@@ -1,0 +1,263 @@
+// src/store/plantStore.ts
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { PlantState } from '../types/plant';
+import type { Substrate } from '../types/equipment';
+import { useGameStore } from './gameStore';
+import { calculateQuality } from '../utils/qualityCalculator';
+import { BASE_REWARDS } from '../utils/constants';
+import { SEED_STRAINS } from '../data/seedData';
+
+interface PlantStore {
+  plants: PlantState[];
+  selectedStrainId: string | null;
+  setSelectedStrainId: (strainId: string) => void;
+  plantSeed: (plantedAtDay: number) => boolean;
+  updatePlant: (plantId: string, newState: PlantState) => void;
+  harvest: (plantId: string) => void;
+  waterPlant: (plantId: string) => void;
+  fertilizePlant: (plantId: string) => void;
+  removePlant: (plantId: string) => void;
+  updateHumidifierWater: (newWater: number) => void;
+  getMaxPlants: () => number;
+  getRemainingSlots: () => number;
+}
+
+const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+export const usePlantStore = create<PlantStore>()(
+  persist(
+    (set, get) => ({
+      plants: [],
+      selectedStrainId: null,
+
+      setSelectedStrainId: (strainId) => set({ selectedStrainId: strainId }),
+
+      getMaxPlants: () => {
+        const boxId = useGameStore.getState().selectedEquipment.boxId;
+        if (!boxId) return 1;
+        const inv = useGameStore.getState().inventory.find(i => i.id === boxId && i.type === 'equipment');
+        if (!inv || !inv.equipment || !('volume' in inv.equipment)) return 1;
+        const volume = (inv.equipment as any).volume || 200;
+        return Math.max(1, Math.floor(volume / 50));
+      },
+
+      getRemainingSlots: () => {
+        const max = get().getMaxPlants();
+        const current = get().plants.length;
+        return Math.max(0, max - current);
+      },
+
+      plantSeed: (plantedAtDay) => {
+        const strainId = get().selectedStrainId;
+        if (!strainId) {
+          console.warn('[plantSeed] Сорт не выбран');
+          return false;
+        }
+
+        const gameStore = useGameStore.getState();
+        const seedCount = gameStore.getSeedCount(strainId);
+        if (seedCount < 1) {
+          console.warn('[plantSeed] Нет семян этого сорта');
+          return false;
+        }
+
+        const remaining = get().getRemainingSlots();
+        if (remaining <= 0) {
+          console.warn('[plantSeed] Нет свободных мест в боксе');
+          return false;
+        }
+
+        const strain = SEED_STRAINS.find(s => s.id === strainId);
+        if (!strain) {
+          console.warn('[plantSeed] Сорт не найден');
+          return false;
+        }
+
+        // Проверка на наличие экипированного горшка
+        const selectedEquipment = useGameStore.getState().selectedEquipment;
+        if (!selectedEquipment.potId) {
+          console.warn('[plantSeed] Нет экипированного горшка');
+          return false;
+        }
+
+        // Тратим семя
+        gameStore.useSeed(strainId);
+
+        const bonus = useGameStore.getState().getEquipmentBonus();
+        const totalGrowthTime = strain.baseGrowthDays * 24 * 3600 / (bonus.growthMultiplier || 1);
+        const totalDays = strain.baseGrowthDays;
+
+        const substrateId = selectedEquipment.substrateId;
+        let initialNPK = { n: 50, p: 50, k: 50 };
+
+        if (substrateId) {
+          const inv = useGameStore.getState().inventory.find(
+            (item) => item.id === substrateId && item.type === 'equipment'
+          );
+          if (inv && inv.equipment && 'initialNPK' in inv.equipment) {
+            const sub = inv.equipment as Substrate;
+            if (sub.initialNPK) {
+              initialNPK = sub.initialNPK;
+            }
+          }
+        }
+
+        const ideal = strain.idealConditions;
+
+        const newPlant: PlantState = {
+          plantId: generatePlantId(),
+          variety: strain.category,
+          strainId: strain.id,
+          isAutoflower: strain.isAutoflower || false,
+          stage: 'seed' as any,
+          progress: 0,
+          plantedAt: Date.now(),
+          plantedAtDay,
+          totalGrowthTime,
+          totalDays,
+          health: 100 + bonus.healthBonus,
+          waterLevel: 100,
+          lightLevel: 100,
+          nutrition: 100,
+          temperature: 25,
+          humidity: 60,
+          co2: 400,
+          nitrogen: initialNPK.n,
+          phosphorus: initialNPK.p,
+          potassium: initialNPK.k,
+          potId: selectedEquipment.potId ?? undefined,
+          lightId: selectedEquipment.lightId ?? undefined,
+          substrateId: selectedEquipment.substrateId ?? undefined,
+          boxId: selectedEquipment.boxId ?? undefined,
+          exhaustId: selectedEquipment.exhaustId ?? undefined,
+          fanId: selectedEquipment.fanId ?? undefined,
+          diseases: [],
+          quality: null,
+          photoperiod: ideal ? ideal.photoperiodVeg : 16,
+          humidifierWater: selectedEquipment.humidifierWater ?? 0,
+          lastAutoWaterTime: 0,
+          substrateMoisture: 100,
+        };
+
+        set((state) => ({
+          plants: [...state.plants, newPlant]
+        }));
+
+        console.log(`[plantStore] Посажено растение ${newPlant.plantId} (${strain.name})`);
+        return true;
+      },
+
+      updatePlant: (plantId, newState) => {
+        set((state) => ({
+          plants: state.plants.map(p => p.plantId === plantId ? newState : p)
+        }));
+      },
+
+      harvest: (plantId) => {
+        set((state) => {
+          const plant = state.plants.find(p => p.plantId === plantId);
+          if (!plant) return state;
+
+          if (plant.stage === 'fruiting' && plant.health > 0) {
+            const quality = calculateQuality(plant);
+            const rewards = BASE_REWARDS[plant.variety];
+            if (!rewards) {
+              console.warn('[harvest] Награды не найдены для сорта', plant.variety);
+              return { plants: state.plants.filter(p => p.plantId !== plantId) };
+            }
+
+            const qualityFactor = 1 + (quality / 100) * 2;
+            const profile = useGameStore.getState().profile;
+            const levelBonus = 1 + profile.level * 0.05;
+
+            let coins = Math.round(rewards.coins * qualityFactor * levelBonus * rewards.varietyMultiplier);
+            let exp = Math.round(rewards.exp * qualityFactor * levelBonus * rewards.varietyMultiplier);
+
+            if (quality > 90) {
+              const bonusCoins = Math.round(coins * 0.2);
+              coins += bonusCoins;
+              exp += Math.round(exp * 0.2);
+              console.log(`🌟 Качество ${quality}%! Бонус +${bonusCoins} монет`);
+            }
+
+            if (quality > 90 && Math.random() < 0.2) {
+              const rareSeedId = 'weed-blue-dream';
+              useGameStore.getState().buySeed(rareSeedId);
+              console.log(`🎁 Вы получили редкое семя конопли!`);
+            }
+
+            useGameStore.getState().addCoins(coins);
+            useGameStore.getState().addExperience(exp);
+
+            const profileUpdate = useGameStore.getState().profile;
+            useGameStore.setState({
+              profile: { ...profileUpdate, totalHarvests: profileUpdate.totalHarvests + 1 }
+            });
+
+            console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp}`);
+          } else if (plant.health <= 0) {
+            console.log(`🌱 Растение ${plant.plantId} погибло`);
+          }
+
+          return {
+            plants: state.plants.filter(p => p.plantId !== plantId)
+          };
+        });
+      },
+
+      waterPlant: (plantId) => {
+        set((state) => ({
+          plants: state.plants.map(p => {
+            if (p.plantId !== plantId) return p;
+            const newWater = Math.min(100, p.waterLevel + 20);
+            const newHumidity = Math.min(100, p.humidity + 5);
+            return {
+              ...p,
+              waterLevel: newWater,
+              humidity: newHumidity,
+            };
+          })
+        }));
+        useGameStore.getState().updateQuestProgress('water');
+      },
+
+      fertilizePlant: (plantId) => {
+        set((state) => ({
+          plants: state.plants.map(p => {
+            if (p.plantId !== plantId) return p;
+            const newNutrition = Math.min(100, p.nutrition + 10);
+            const newNitrogen = Math.min(100, p.nitrogen + 8);
+            const newPhosphorus = Math.min(100, p.phosphorus + 5);
+            const newPotassium = Math.min(100, p.potassium + 7);
+            return {
+              ...p,
+              nutrition: newNutrition,
+              nitrogen: newNitrogen,
+              phosphorus: newPhosphorus,
+              potassium: newPotassium,
+            };
+          })
+        }));
+        useGameStore.getState().updateQuestProgress('fertilize');
+      },
+
+      removePlant: (plantId) => {
+        set((state) => ({
+          plants: state.plants.filter(p => p.plantId !== plantId)
+        }));
+      },
+
+      updateHumidifierWater: (newWater) => {
+        set((state) => ({
+          plants: state.plants.map(p => ({
+            ...p,
+            humidifierWater: newWater,
+          }))
+        }));
+      },
+    }),
+    { name: 'plant-storage' }
+  )
+);

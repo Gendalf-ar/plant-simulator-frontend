@@ -1,0 +1,124 @@
+// src/components/Plant/PlantCard.tsx
+
+import type { PlantState } from '../../types/plant';
+import { SEED_STRAINS } from '../../data/seedData';
+import { Icon, ProgressBar, Button } from '../UI';
+import { usePlantStore } from '../../store/plantStore';
+
+interface PlantCardProps {
+  plant: PlantState;
+  onInfoClick: (plant: PlantState) => void;
+}
+
+const stageLabels: Record<string, string> = {
+  seed: 'Семя',
+  sprout: 'Росток',
+  young: 'Молодое',
+  mature: 'Взрослое',
+  flowering: 'Цветение',
+  fruiting: 'Плодоношение',
+};
+
+export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
+  const { waterPlant, fertilizePlant, removePlant } = usePlantStore();
+  const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+  const stageLabel = stageLabels[plant.stage] || plant.stage;
+
+  const handleWater = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    waterPlant(plant.plantId);
+  };
+
+  const handleFertilize = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fertilizePlant(plant.plantId);
+  };
+
+  const handleRemove = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (window.confirm(`Удалить растение ${strain?.name || '?'}?`)) {
+      removePlant(plant.plantId);
+    }
+  };
+
+  const isDead = plant.health <= 0;
+
+  return (
+    <div
+      className={`bg-white rounded-xl shadow p-3 border-l-4 ${
+        isDead
+          ? 'border-red-500 opacity-60'
+          : plant.stage === 'fruiting'
+          ? 'border-yellow-500'
+          : 'border-green-500'
+      } cursor-pointer hover:shadow-md transition`}
+      onClick={() => onInfoClick(plant)}
+    >
+      <div className="flex items-start gap-3">
+        {/* Иконка растения */}
+        <div className="flex-shrink-0">
+          <Icon name="plant.seed" size="lg" />
+        </div>
+
+        {/* Основная информация */}
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between items-start">
+            <div>
+              <p className="font-medium text-gray-800 truncate">
+                {strain?.name || 'Неизвестный сорт'}
+              </p>
+              <p className="text-xs text-gray-500">
+                {stageLabel} • {Math.round(plant.progress)}%
+              </p>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-medium text-gray-600">
+                ❤️ {Math.round(plant.health)}%
+              </span>
+            </div>
+          </div>
+
+          {/* Прогресс-бар */}
+          <div className="mt-1">
+            <ProgressBar
+              value={plant.progress}
+              max={100}
+              color={isDead ? 'bg-red-400' : 'bg-green-500'}
+              className="h-1.5"
+            />
+          </div>
+
+          {/* Кнопки действий */}
+          <div className="flex gap-2 mt-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              className="text-xs px-2 py-1"
+              onClick={handleWater}
+              disabled={isDead}
+            >
+              <Icon name="action.water" size="sm" /> Полив
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              className="text-xs px-2 py-1"
+              onClick={handleFertilize}
+              disabled={isDead}
+            >
+              <Icon name="action.fertilize" size="sm" /> Удобрить
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              className="text-xs px-2 py-1"
+              onClick={handleRemove}
+            >
+              <Icon name="action.remove" size="sm" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

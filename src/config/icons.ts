@@ -1,0 +1,231 @@
+// src/config/icons.ts
+
+export type IconName =
+  // Навигация
+  | 'nav.garden'
+  | 'nav.shop'
+  | 'nav.inventory'
+  | 'nav.settings'
+  | 'nav.rewards'
+  | 'nav.profile'
+  // Общие действия
+  | 'common.back'
+  | 'common.coins'
+  | 'common.info'
+  | 'common.success'
+  | 'common.error'
+  // Семена (виды)
+  | 'seed.tomato'
+  | 'seed.pepper'
+  | 'seed.cucumber'
+  | 'seed.weed'
+  | 'seed.cactus'
+  // Стадии растений
+  | 'plant.seed'
+  | 'plant.sprout'
+  | 'plant.young'
+  | 'plant.mature'
+  | 'plant.flowering'
+  | 'plant.fruiting'
+  // Оборудование (категории)
+  | 'equipment.pot'
+  | 'equipment.light'
+  | 'equipment.substrate'
+  | 'equipment.box'
+  | 'equipment.ventilation'
+  | 'equipment.fan'
+  | 'equipment.treatment'
+  | 'equipment.automation'
+  | 'equipment.cooler'
+  | 'equipment.co2'
+  | 'equipment.timer'
+  | 'equipment.sensor'
+  | 'equipment.climate'
+  | 'equipment.humidifier'
+  | 'equipment.variableExhaust'
+  // Статусы и UI
+  | 'status.health'
+  | 'status.water'
+  | 'status.nutrition'
+  | 'status.quality'
+  | 'status.streak'
+  | 'status.calendar'
+  | 'status.quest'
+  | 'status.disease'
+  | 'status.pest'
+  | 'status.healthy'
+  | 'status.critical'
+  // Действия
+  | 'action.water'
+  | 'action.fertilize'
+  | 'action.harvest'
+  | 'action.treat'
+  | 'action.remove'
+  // Прочее
+  | 'ui.shop'
+  | 'ui.garden'
+  | 'ui.rewards'
+  | 'ui.inventory'
+  | 'ui.settings';
+
+// Реестр иконок: ключ → путь к файлу (пока заглушки-эмодзи, позже заменятся на SVG)
+export const ICONS: Record<IconName, string> = {
+  'nav.garden': '/icons/nav/garden.svg',
+  'nav.shop': '/icons/nav/shop.svg',
+  'nav.inventory': '/icons/nav/inventory.svg',
+  'nav.settings': '/icons/nav/settings.svg',
+  'nav.rewards': '/icons/nav/rewards.svg',
+  'nav.profile': '/icons/nav/profile.svg',
+
+  'common.back': '/icons/common/back.svg',
+  'common.coins': '/icons/common/coins.svg',
+  'common.info': '/icons/common/info.svg',
+  'common.success': '/icons/common/success.svg',
+  'common.error': '/icons/common/error.svg',
+
+  'seed.tomato': '/icons/seeds/tomato.svg',
+  'seed.pepper': '/icons/seeds/pepper.svg',
+  'seed.cucumber': '/icons/seeds/cucumber.svg',
+  'seed.weed': '/icons/seeds/weed.svg',
+  'seed.cactus': '/icons/seeds/cactus.svg',
+
+  'plant.seed': '/icons/plants/seed.svg',
+  'plant.sprout': '/icons/plants/sprout.svg',
+  'plant.young': '/icons/plants/young.svg',
+  'plant.mature': '/icons/plants/mature.svg',
+  'plant.flowering': '/icons/plants/flowering.svg',
+  'plant.fruiting': '/icons/plants/fruiting.svg',
+
+  'equipment.pot': '/icons/equipment/pot.svg',
+  'equipment.light': '/icons/equipment/light.svg',
+  'equipment.substrate': '/icons/equipment/substrate.svg',
+  'equipment.box': '/icons/equipment/box.svg',
+  'equipment.ventilation': '/icons/equipment/ventilation.svg',
+  'equipment.fan': '/icons/equipment/fan.svg',
+  'equipment.treatment': '/icons/equipment/treatment.svg',
+  'equipment.automation': '/icons/equipment/automation.svg',
+  'equipment.cooler': '/icons/equipment/cooler.svg',
+  'equipment.co2': '/icons/equipment/co2.svg',
+  'equipment.timer': '/icons/equipment/timer.svg',
+  'equipment.sensor': '/icons/equipment/sensor.svg',
+  'equipment.climate': '/icons/equipment/climate.svg',
+  'equipment.humidifier': '/icons/equipment/humidifier.svg',
+  'equipment.variableExhaust': '/icons/equipment/variable-exhaust.svg',
+
+  'status.health': '/icons/status/health.svg',
+  'status.water': '/icons/status/water.svg',
+  'status.nutrition': '/icons/status/nutrition.svg',
+  'status.quality': '/icons/status/quality.svg',
+  'status.streak': '/icons/status/streak.svg',
+  'status.calendar': '/icons/status/calendar.svg',
+  'status.quest': '/icons/status/quest.svg',
+  'status.disease': '/icons/status/disease.svg',
+  'status.pest': '/icons/status/pest.svg',
+  'status.healthy': '/icons/status/healthy.svg',
+  'status.critical': '/icons/status/critical.svg',
+
+  'action.water': '/icons/action/water.svg',
+  'action.fertilize': '/icons/action/fertilize.svg',
+  'action.harvest': '/icons/action/harvest.svg',
+  'action.treat': '/icons/action/treat.svg',
+  'action.remove': '/icons/action/remove.svg',
+
+  'ui.shop': '/icons/ui/shop.svg',
+  'ui.garden': '/icons/ui/garden.svg',
+  'ui.rewards': '/icons/ui/rewards.svg',
+  'ui.inventory': '/icons/ui/inventory.svg',
+  'ui.settings': '/icons/ui/settings.svg',
+};
+
+// Эмодзи-заглушки для каждого ключа (пока не загружены картинки)
+export const EMOJI_FALLBACK: Record<IconName, string> = {
+  'nav.garden': '🌱',
+  'nav.shop': '🛒',
+  'nav.inventory': '🎒',
+  'nav.settings': '⚙️',
+  'nav.rewards': '🎁',
+  'nav.profile': '👤',
+
+  'common.back': '←',
+  'common.coins': '💰',
+  'common.info': 'ℹ️',
+  'common.success': '✅',
+  'common.error': '❌',
+
+  'seed.tomato': '🍅',
+  'seed.pepper': '🌶️',
+  'seed.cucumber': '🥒',
+  'seed.weed': '🌿',
+  'seed.cactus': '🌵',
+
+  'plant.seed': '🌱',
+  'plant.sprout': '🌱',
+  'plant.young': '🌿',
+  'plant.mature': '🌳',
+  'plant.flowering': '🌸',
+  'plant.fruiting': '🍎',
+
+  'equipment.pot': '🪴',
+  'equipment.light': '💡',
+  'equipment.substrate': '🌍',
+  'equipment.box': '📦',
+  'equipment.ventilation': '🌀',
+  'equipment.fan': '🌀',
+  'equipment.treatment': '💊',
+  'equipment.automation': '🤖',
+  'equipment.cooler': '❄️',
+  'equipment.co2': '🧪',
+  'equipment.timer': '⏱️',
+  'equipment.sensor': '📡',
+  'equipment.climate': '🌡️',
+  'equipment.humidifier': '💧',
+  'equipment.variableExhaust': '🌀',
+
+  'status.health': '❤️',
+  'status.water': '💧',
+  'status.nutrition': '🧪',
+  'status.quality': '⭐',
+  'status.streak': '🔥',
+  'status.calendar': '📅',
+  'status.quest': '📋',
+  'status.disease': '⚠️',
+  'status.pest': '🐛',
+  'status.healthy': '🌿',
+  'status.critical': '⚠️',
+
+  'action.water': '💧',
+  'action.fertilize': '🧪',
+  'action.harvest': '🌾',
+  'action.treat': '💊',
+  'action.remove': '🗑️',
+
+  'ui.shop': '🛒',
+  'ui.garden': '🌱',
+  'ui.rewards': '🎁',
+  'ui.inventory': '🎒',
+  'ui.settings': '⚙️',
+};
+
+// Маппинг для обратной совместимости с категориями из shopService
+export const CATEGORY_ICON_KEY: Record<string, IconName> = {
+  'Томаты': 'seed.tomato',
+  'Перцы': 'seed.pepper',
+  'Огурцы': 'seed.cucumber',
+  'Конопля': 'seed.weed',
+  'Кактусы': 'seed.cactus',
+  'Горшки': 'equipment.pot',
+  'Освещение': 'equipment.light',
+  'Субстраты': 'equipment.substrate',
+  'Боксы': 'equipment.box',
+  'Вентиляция': 'equipment.ventilation',
+  'Вентилятор': 'equipment.fan',
+  'Лечение': 'equipment.treatment',
+  'Автоматизация': 'equipment.automation',
+  'Кондиционеры': 'equipment.cooler',
+  'CO₂-генераторы': 'equipment.co2',
+  'Таймеры': 'equipment.timer',
+  'Датчики': 'equipment.sensor',
+  'Климат-контроль': 'equipment.climate',
+  'Увлажнители': 'equipment.humidifier',
+  'Регулируемые вытяжки': 'equipment.variableExhaust',
+};
