@@ -34,6 +34,11 @@ export const Settings = () => {
     setExhaustMode,
     setAutoWaterEnabled,
     setHumidifierMode,
+    // ✅ UV/IR методы
+    setUVEnabled,
+    setIREnabled,
+    setUVIntensity,
+    setIRIntensity,
   } = useGameStore();
 
   const { plants, updateHumidifierWater } = usePlantStore();
@@ -181,64 +186,139 @@ export const Settings = () => {
           >
             {/* ЛАМПА */}
             {lightItem && lightData && (
-              <Card className="p-0 overflow-hidden">
-                <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
-                <SectionContent section="light">
-                  {isLightDimmable && (
-                    <div className="mb-3">
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Диммер: {currentDimLevel}%</label>
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={currentDimLevel}
-                        onChange={(e) => setLightDimLevel(Number(e.target.value))}
-                        className="w-full mt-1 accent-primary-500"
-                      />
-                    </div>
-                  )}
-                  {lightData.spectrumModes && lightData.spectrumModes.length > 1 && (
-                    <div className="mb-3">
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Спектр:</label>
-                      <div className="flex gap-2 mt-1 flex-wrap">
-                        {lightData.spectrumModes.map((mode) => (
-                          <Button
-                            key={mode}
-                            size="sm"
-                            variant={currentSpectrum === mode ? 'primary' : 'outline'}
-                            onClick={() => setLightSpectrumMode(mode)}
-                          >
-                            {mode === 'veg' ? '🌱 Вегетация' : mode === 'flower' ? '🌸 Цветение' : '🌞 Полный'}
-                          </Button>
-                        ))}
+              <div id="section-light">
+                <Card className="p-0 overflow-hidden">
+                  <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
+                  <SectionContent section="light">
+                    {isLightDimmable && (
+                      <div className="mb-3">
+                        <label className="text-sm text-surface-600 dark:text-surface-300">Диммер: {currentDimLevel}%</label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={currentDimLevel}
+                          onChange={(e) => setLightDimLevel(Number(e.target.value))}
+                          className="w-full mt-1 accent-primary-500"
+                        />
                       </div>
+                    )}
+                    {lightData.spectrumModes && lightData.spectrumModes.length > 1 && (
+                      <div className="mb-3">
+                        <label className="text-sm text-surface-600 dark:text-surface-300">Спектр:</label>
+                        <div className="flex gap-2 mt-1 flex-wrap">
+                          {lightData.spectrumModes.map((mode) => (
+                            <Button
+                              key={mode}
+                              size="sm"
+                              variant={currentSpectrum === mode ? 'primary' : 'outline'}
+                              onClick={() => setLightSpectrumMode(mode)}
+                            >
+                              {mode === 'veg' ? '🌱 Вегетация' : mode === 'flower' ? '🌸 Цветение' : '🌞 Полный'}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant={selectedEquipment.lightManualOverride === 'on' ? 'primary' : 'outline'}
+                        onClick={() => setLightManualOverride('on')}
+                      >
+                        💡 Вкл
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={selectedEquipment.lightManualOverride === 'off' ? 'danger' : 'outline'}
+                        onClick={() => setLightManualOverride('off')}
+                      >
+                        Выкл
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={selectedEquipment.lightManualOverride === null ? 'primary' : 'outline'}
+                        onClick={() => setLightManualOverride(null)}
+                      >
+                        ⏳ Авто
+                      </Button>
                     </div>
-                  )}
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant={selectedEquipment.lightManualOverride === 'on' ? 'primary' : 'outline'}
-                      onClick={() => setLightManualOverride('on')}
-                    >
-                      💡 Вкл
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={selectedEquipment.lightManualOverride === 'off' ? 'danger' : 'outline'}
-                      onClick={() => setLightManualOverride('off')}
-                    >
-                      Выкл
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={selectedEquipment.lightManualOverride === null ? 'primary' : 'outline'}
-                      onClick={() => setLightManualOverride(null)}
-                    >
-                      ⏳ Авто
-                    </Button>
-                  </div>
-                </SectionContent>
-              </Card>
+
+                    {/* ✅ UV/IR блок */}
+                    <div className="mt-3 border-t border-surface-200 pt-3">
+                      {/* UV */}
+                      {lightData.hasUV && (
+                        <div className="mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">☀️ УФ-спектр</span>
+                            <Button
+                              size="sm"
+                              variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
+                              onClick={() => setUVEnabled(!selectedEquipment.uvEnabled)}
+                            >
+                              {selectedEquipment.uvEnabled ? '✅ Вкл' : '❌ Выкл'}
+                            </Button>
+                          </div>
+                          {selectedEquipment.uvEnabled && (
+                            <div className="mt-2">
+                              <label className="text-sm text-surface-600">
+                                Интенсивность UV: {selectedEquipment.uvIntensity}%
+                              </label>
+                              <input
+                                type="range"
+                                min="0"
+                                max={lightData.uvIntensity || 100}
+                                value={selectedEquipment.uvIntensity}
+                                onChange={(e) => setUVIntensity(Number(e.target.value))}
+                                className="w-full mt-1 accent-primary-500"
+                              />
+                              <p className="text-xs text-surface-400 mt-1">
+                                Повышает качество урожая, но при длительном воздействии (&gt;8 ч/день) снижает здоровье.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* IR */}
+                      {lightData.hasIR && (
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">🔥 ИК-спектр</span>
+                            <Button
+                              size="sm"
+                              variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
+                              onClick={() => setIREnabled(!selectedEquipment.irEnabled)}
+                            >
+                              {selectedEquipment.irEnabled ? '✅ Вкл' : '❌ Выкл'}
+                            </Button>
+                          </div>
+                          {selectedEquipment.irEnabled && (
+                            <div className="mt-2">
+                              <label className="text-sm text-surface-600">
+                                Интенсивность IR: {selectedEquipment.irIntensity}%
+                              </label>
+                              <input
+                                type="range"
+                                min="0"
+                                max={lightData.irIntensity || 100}
+                                value={selectedEquipment.irIntensity}
+                                onChange={(e) => setIRIntensity(Number(e.target.value))}
+                                className="w-full mt-1 accent-primary-500"
+                              />
+                              <p className="text-xs text-surface-400 mt-1">
+                                Повышает урожайность, но увеличивает тепловыделение.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {/* конец UV/IR блока */}
+
+                  </SectionContent>
+                </Card>
+              </div>
             )}
 
             {/* ТАЙМЕР */}

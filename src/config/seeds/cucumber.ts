@@ -6,7 +6,6 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.8, flower: 0.8 });
 
 export const cucumberSeeds: SeedStrain[] = [
-  // ... существующие сорта (оставляем без изменений)
   {
     id: 'cucumber-german-f1',
     name: 'Герман F1',
@@ -14,6 +13,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Ультраранний, корнишоны 8–10 см, урожайность до 12 кг/м², без горечи.',
     price: 200,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 70, humidityMax: 90,
@@ -31,6 +31,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Суперранний, до 12 кг/м², подходит для открытого грунта и теплиц.',
     price: 350,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 70, humidityMax: 85,
@@ -48,6 +49,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Салатный, длинные плоды, срок 40–45 дней.',
     price: 350,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 65, humidityMax: 80,
@@ -65,6 +67,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Плотная мякоть, хрустящий, ранний сорт.',
     price: 350,
     baseGrowthDays: 7,
+    requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 70, humidityMax: 85,
@@ -82,6 +85,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Самоопыляемый, плоды до 60 г, длина до 10 см, устойчив к мучнистой росе.',
     price: 500,
     baseGrowthDays: 7,
+    requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 65, humidityMax: 80,
@@ -92,7 +96,6 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
   },
-  // ✅ НОВЫЙ СОРТ: Тепличный огурец
   {
     id: 'cucumber-greenhouse',
     name: 'Тепличный огурец',
@@ -100,6 +103,7 @@ export const cucumberSeeds: SeedStrain[] = [
     description: 'Высокая урожайность, требует высокой влажности. Плоды 12–15 см.',
     price: 250,
     baseGrowthDays: 6,
+    requiredLevel: 7,
     idealConditions: {
       tempMin: 22, tempMax: 28,
       humidityMin: 80, humidityMax: 95,

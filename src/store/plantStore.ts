@@ -81,7 +81,6 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        // Тратим семя
         gameStore.useSeed(strainId);
 
         const bonus = useGameStore.getState().getEquipmentBonus();
@@ -138,13 +137,14 @@ export const usePlantStore = create<PlantStore>()(
           humidifierWater: selectedEquipment.humidifierWater ?? 0,
           lastAutoWaterTime: 0,
           substrateMoisture: 100,
+          uvBonus: 1,
+          irBonus: 1,
         };
 
         set((state) => ({
           plants: [...state.plants, newPlant]
         }));
 
-        // ✅ Обновляем достижения
         const game = useGameStore.getState();
         game.addAchievementProgress('planting', 1);
         game.addAchievementProgress('strain', 1, strainId);
@@ -176,8 +176,12 @@ export const usePlantStore = create<PlantStore>()(
             const profile = useGameStore.getState().profile;
             const levelBonus = 1 + profile.level * 0.05;
 
-            let coins = Math.round(rewards.coins * qualityFactor * levelBonus * rewards.varietyMultiplier);
-            let exp = Math.round(rewards.exp * qualityFactor * levelBonus * rewards.varietyMultiplier);
+            // ✅ UV/IR бонусы
+            const uvBonus = plant.uvBonus || 1;
+            const irBonus = plant.irBonus || 1;
+
+            let coins = Math.round(rewards.coins * qualityFactor * levelBonus * rewards.varietyMultiplier * uvBonus * irBonus);
+            let exp = Math.round(rewards.exp * qualityFactor * levelBonus * rewards.varietyMultiplier * uvBonus * irBonus);
 
             if (quality > 90) {
               const bonusCoins = Math.round(coins * 0.2);
@@ -200,10 +204,9 @@ export const usePlantStore = create<PlantStore>()(
               profile: { ...profileUpdate, totalHarvests: profileUpdate.totalHarvests + 1 }
             });
 
-            // ✅ Обновляем достижения (урожай)
             useGameStore.getState().addAchievementProgress('harvest', 1);
 
-            console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp}`);
+            console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp} (UV x${uvBonus}, IR x${irBonus})`);
           } else if (plant.health <= 0) {
             console.log(`🌱 Растение ${plant.plantId} погибло`);
           }

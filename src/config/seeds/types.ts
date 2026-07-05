@@ -11,6 +11,7 @@ export interface SeedStrain {
   baseGrowthDays: number;
   isAutoflower?: boolean;
   thcContent?: string;
+  requiredLevel: number; // ✅ добавлено
   idealConditions: {
     tempMin: number; tempMax: number;
     humidityMin: number; humidityMax: number;

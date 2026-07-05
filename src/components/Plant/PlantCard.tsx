@@ -32,6 +32,8 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
     comfortScore = calculateComfortScore(plant, ideal);
   }
 
+  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
+
   const handleWater = (e: React.MouseEvent) => {
     e.stopPropagation();
     waterPlant(plant.plantId);
@@ -86,7 +88,6 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             </div>
           </div>
 
-          {/* Прогресс-бар здоровья */}
           <div className="mt-1">
             <ProgressBar
               value={plant.progress}
@@ -96,7 +97,7 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             />
           </div>
 
-          {/* Прогресс-бар идеальных условий (с учётом здоровья и болезней) */}
+          {/* Идеальные условия */}
           <div className="mt-1">
             <div className="flex justify-between text-xs text-gray-500">
               <span>Идеальные условия</span>
@@ -108,6 +109,11 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
                 style={{ width: `${comfortScore}%` }}
               />
             </div>
+          </div>
+
+          {/* ✅ Дней с посадки */}
+          <div className="mt-1 text-xs text-gray-400 flex justify-end">
+            <span>🌱 {daysSincePlanted} дн.</span>
           </div>
 
           <div className="flex gap-2 mt-2">

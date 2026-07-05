@@ -8,6 +8,7 @@ export interface Pot {
   bonusGrowth: number;
   volumeMultiplier: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Light {
@@ -21,7 +22,12 @@ export interface Light {
   tier: number;
   dimmable: boolean;
   spectrumModes: ('veg' | 'flower' | 'full')[];
+  hasUV?: boolean;
+  hasIR?: boolean;
+  uvIntensity?: number;
+  irIntensity?: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Substrate {
@@ -31,6 +37,7 @@ export interface Substrate {
   waterRetention: number;
   initialNPK: { n: number; p: number; k: number };
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Box {
@@ -38,10 +45,11 @@ export interface Box {
   name: string;
   type: 'open' | 'growbox' | 'greenhouse';
   climateControl: boolean;
-  protection: number;        // защита от внешних воздействий (%)
-  volume: number;            // объём в литрах
-  insulation: number;        // 0–1 (1 – идеальная изоляция)
+  protection: number;
+  volume: number;
+  insulation: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Ventilation {
@@ -53,6 +61,7 @@ export interface Ventilation {
   bonusHealth: number;
   bonusGrowth: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Treatment {
@@ -60,6 +69,7 @@ export interface Treatment {
   name: string;
   type: 'fungicide' | 'insecticide';
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Automation {
@@ -67,6 +77,7 @@ export interface Automation {
   name: string;
   type: 'water' | 'fertilizer';
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Cooler {
@@ -74,6 +85,7 @@ export interface Cooler {
   name: string;
   coolingPower: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface CO2Generator {
@@ -83,12 +95,14 @@ export interface CO2Generator {
   co2Boost: number;
   durationHours: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Timer {
   id: string;
   name: string;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Sensor {
@@ -97,20 +111,23 @@ export interface Sensor {
   type: 'co2' | 'temperature' | 'humidity' | 'substrate-moisture';
   accuracy: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface ClimateController {
   id: string;
   name: string;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface Humidifier {
   id: string;
   name: string;
-  capacity: number;          // литры воды
-  evaporationRate: number;   // литров в час
+  capacity: number;
+  evaporationRate: number;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export interface VariableExhaust {
@@ -120,6 +137,7 @@ export interface VariableExhaust {
   maxPower: number;
   speedControl: boolean;
   price: number;
+  requiredLevel: number; // ✅
 }
 
 export type Equipment = Pot | Light | Substrate | Box | Ventilation | Treatment | Automation | Cooler | CO2Generator | Timer | Sensor | ClimateController | Humidifier | VariableExhaust;

@@ -16,6 +16,9 @@ export interface PlantProblem {
   requiredLevel: number;
 }
 
+// Вспомогательная функция для форматирования чисел
+const fmt = (v: number) => v.toFixed(1);
+
 export const usePlantProblems = () => {
   const { plants } = usePlantStore();
   const level = useGameStore((state) => state.profile.level);
@@ -106,7 +109,7 @@ export const usePlantProblems = () => {
             plantName,
             type: 'deficiency',
             severity: Math.abs(nDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} азота (N): ${plant.nitrogen} (нужно ${ideal.npk.n})`,
+            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} азота (N): ${fmt(plant.nitrogen)} (нужно ${ideal.npk.n})`,
             recommendation: isDeficiency
               ? 'Внесите азотное удобрение'
               : 'Уменьшите дозу азотного удобрения',
@@ -120,7 +123,7 @@ export const usePlantProblems = () => {
             plantName,
             type: 'deficiency',
             severity: Math.abs(pDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} фосфора (P): ${plant.phosphorus} (нужно ${ideal.npk.p})`,
+            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} фосфора (P): ${fmt(plant.phosphorus)} (нужно ${ideal.npk.p})`,
             recommendation: isDeficiency
               ? 'Внесите фосфорное удобрение'
               : 'Уменьшите дозу фосфорного удобрения',
@@ -134,7 +137,7 @@ export const usePlantProblems = () => {
             plantName,
             type: 'deficiency',
             severity: Math.abs(kDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} калия (K): ${plant.potassium} (нужно ${ideal.npk.k})`,
+            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} калия (K): ${fmt(plant.potassium)} (нужно ${ideal.npk.k})`,
             recommendation: isDeficiency
               ? 'Внесите калийное удобрение'
               : 'Уменьшите дозу калийного удобрения',
@@ -215,7 +218,7 @@ export const usePlantProblems = () => {
           plantName,
           type: 'deficiency',
           severity: 'low',
-          message: `Оптимальный NPK для ${plantName}: ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k}, у вас ${plant.nitrogen}-${plant.phosphorus}-${plant.potassium}`,
+          message: `Оптимальный NPK для ${plantName}: ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k}, у вас ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
           recommendation: `Доведите NPK до ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k} для максимального урожая`,
           requiredLevel: 20,
         });

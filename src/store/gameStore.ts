@@ -87,6 +87,11 @@ interface GameState {
     exhaustMode: 'off' | 'on' | 'auto';
     autoWaterEnabled: boolean;
     humidifierMode: 'auto' | 'on' | 'off';
+    // ✅ UV/IR
+    uvEnabled: boolean;
+    irEnabled: boolean;
+    uvIntensity: number;
+    irIntensity: number;
   };
   season: Season;
   day: number;
@@ -95,7 +100,6 @@ interface GameState {
   lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
   externalTemperature: number;
-  // Достижения
   achievements: Achievement[];
   // Методы
   addCoins: (amount: number) => void;
@@ -148,6 +152,13 @@ interface GameState {
   addAchievementProgress: (category: AchievementCategory, amount?: number, strainId?: string) => void;
   claimAchievement: (id: string) => boolean;
   getAchievements: () => Achievement[];
+  // ✅ UV/IR методы
+  setUVEnabled: (enabled: boolean) => void;
+  setIREnabled: (enabled: boolean) => void;
+  setUVIntensity: (value: number) => void;
+  setIRIntensity: (value: number) => void;
+  getUVBonus: () => number;
+  getIRBonus: () => number;
 }
 
 export const useGameStore = create<GameState>()(
@@ -198,6 +209,11 @@ export const useGameStore = create<GameState>()(
         exhaustMode: 'auto',
         autoWaterEnabled: true,
         humidifierMode: 'auto',
+        // ✅ UV/IR начальные значения
+        uvEnabled: false,
+        irEnabled: false,
+        uvIntensity: 0,
+        irIntensity: 0,
       },
       season: 'spring',
       day: 1,
@@ -213,7 +229,6 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           profile: { ...state.profile, coins: state.profile.coins + amount }
         }));
-        // Обновляем достижение по монетам
         get().addAchievementProgress('coins', amount);
       },
 
@@ -756,7 +771,6 @@ export const useGameStore = create<GameState>()(
               : inv
           )
         }));
-        // Обновляем достижение "Доктор"
         get().addAchievementProgress('treatment', 1);
         return true;
       },
@@ -796,9 +810,7 @@ export const useGameStore = create<GameState>()(
             if (ach.completed) return ach;
             if (ach.category !== category) return ach;
 
-            // Для сортов проверяем соответствие strainId
             if (category === 'strain' && strainId) {
-              // Простой маппинг: id достижения содержит 'tomato' или 'weed'
               const isTomato = strainId.includes('tomato');
               const isWeed = strainId.includes('weed');
               if (ach.id.includes('tomato') && !isTomato) return ach;
@@ -818,14 +830,67 @@ export const useGameStore = create<GameState>()(
         set((state) => {
           const ach = state.achievements.find(a => a.id === id);
           if (!ach || !ach.completed) return state;
-          // Начисляем награду
           state.profile.coins += ach.reward.coins;
           state.profile.experience += ach.reward.exp;
-          // Отмечаем как полученное (можно добавить поле claimed, но пока просто оставляем completed)
           success = true;
           return state;
         });
         return success;
+      },
+
+      // ✅ UV/IR
+      setUVEnabled: (enabled) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            uvEnabled: enabled,
+          }
+        })),
+
+      setIREnabled: (enabled) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            irEnabled: enabled,
+          }
+        })),
+
+      setUVIntensity: (value) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            uvIntensity: Math.max(0, Math.min(100, value)),
+          }
+        })),
+
+      setIRIntensity: (value) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            irIntensity: Math.max(0, Math.min(100, value)),
+          }
+        })),
+
+      getUVBonus: () => {
+        const { uvEnabled, uvIntensity, lightId } = get().selectedEquipment;
+        if (!uvEnabled || !lightId) return 0;
+        const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
+        if (!light || !light.hasUV) return 0;
+        const maxUV = light.uvIntensity || 0;
+        if (maxUV === 0) return 0;
+        const factor = uvIntensity / maxUV;
+        return factor * 0.05; // до +5% качества
+      },
+
+      getIRBonus: () => {
+        const { irEnabled, irIntensity, lightId } = get().selectedEquipment;
+        if (!irEnabled || !lightId) return 0;
+        const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
+        if (!light || !light.hasIR) return 0;
+        const maxIR = light.irIntensity || 0;
+        if (maxIR === 0) return 0;
+        const factor = irIntensity / maxIR;
+        return factor * 0.1; // до +10% урожайности
       },
 
       advanceDay: () => {

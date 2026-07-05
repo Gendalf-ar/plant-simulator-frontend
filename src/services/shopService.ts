@@ -4,8 +4,9 @@ import { SEED_STRAINS } from '../config/seeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import type { ShopItem, ShopItemType } from '../types/shop';
 import { PlantVariety } from '../types/plant';
-import type { IconName } from '../config/icons';
+import type { IconName } from '../config/icons'; // ✅ тип импортируется с type
 
+// Маппинг категорий семян в читаемые названия
 const categoryNames: Record<PlantVariety, string> = {
   [PlantVariety.TOMATO]: 'Томаты',
   [PlantVariety.PEPPER]: 'Перцы',
@@ -55,6 +56,7 @@ function seedToShopItem(seed: typeof SEED_STRAINS[0]): ShopItem {
       thcContent: seed.thcContent,
       isAutoflower: seed.isAutoflower,
       idealConditions: seed.idealConditions,
+      requiredLevel: seed.requiredLevel, // ✅
     },
   };
 }
@@ -70,6 +72,9 @@ function equipmentToShopItem(item: any, categoryLabel: string): ShopItem {
     category: categoryLabel,
     subcategory: item.type || undefined,
     equipmentData: item,
+    meta: {
+      requiredLevel: item.requiredLevel, // ✅
+    },
   };
 }
 
@@ -98,9 +103,11 @@ function getAllShopItems(): ShopItem[] {
 
 export const shopService = {
   getAllItems: (): ShopItem[] => getAllShopItems(),
+
   getById: (id: string): ShopItem | undefined => {
     return getAllShopItems().find(item => item.id === id);
   },
+
   getSeedVarieties: () => {
     return Object.values(PlantVariety).map((variety) => ({
       key: variety,
@@ -109,6 +116,7 @@ export const shopService = {
       color: varietyMeta[variety].color,
     }));
   },
+
   getEquipmentCategories: () => {
     return equipmentCategories.map((cat) => ({
       key: cat.key,
@@ -117,21 +125,26 @@ export const shopService = {
       color: cat.color,
     }));
   },
+
   getSeedsByVariety: (variety: PlantVariety): ShopItem[] => {
     const categoryLabel = categoryNames[variety];
     return getAllShopItems().filter(item => item.type === 'seed' && item.category === categoryLabel);
   },
+
   getByCategory: (category: string): ShopItem[] => {
     return getAllShopItems().filter(item => item.category === category);
   },
+
   getByType: (type: ShopItemType): ShopItem[] => {
     return getAllShopItems().filter(item => item.type === type);
   },
+
   getSubcategories: (category: string): string[] => {
     const items = getAllShopItems().filter(item => item.category === category);
     const subs = new Set(items.map(item => item.subcategory).filter(Boolean) as string[]);
     return Array.from(subs).sort();
   },
+
   search: (query: string): ShopItem[] => {
     const lower = query.toLowerCase();
     return getAllShopItems().filter(item =>
@@ -139,6 +152,7 @@ export const shopService = {
       item.description.toLowerCase().includes(lower)
     );
   },
+
   invalidateCache: () => {
     cachedItems = null;
   },

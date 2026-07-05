@@ -7,27 +7,34 @@ import { equipmentImages, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
+import { SEED_STRAINS } from '../data/seedData';
+import { EQUIPMENT_SHOP } from '../config/equipment';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
-// Локальный тип для предмета инвентаря
-interface InventoryItem {
-  id: string;
-  type: 'seed' | 'equipment' | 'treatment';
-  name: string;
-  quantity: number;
-  equipment?: any;
-}
-
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, profile } = useGameStore();
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const playerLevel = profile.level;
+
   const isEquipped = (id: string) => {
     return Object.values(selectedEquipment).some(value => value === id);
+  };
+
+  // Функция для получения requiredLevel предмета
+  const getRequiredLevel = (id: string): number => {
+    // Сначала ищем среди семян
+    const seed = SEED_STRAINS.find(s => s.id === id);
+    if (seed) return seed.requiredLevel || 1;
+    // Потом среди оборудования
+    const allEquip = Object.values(EQUIPMENT_SHOP).flatMap((arr: any[]) => arr);
+    const equip = allEquip.find(e => e.id === id);
+    if (equip) return equip.requiredLevel || 1;
+    return 1;
   };
 
   const getEquipmentType = (id: string): string | null => {
@@ -58,7 +65,7 @@ export const Inventory = () => {
     return null;
   };
 
-  const handleEquipToggle = (item: InventoryItem) => {
+  const handleEquipToggle = (item: any) => {
     const type = getEquipmentType(item.id);
     if (!type) {
       error('❌ Этот предмет нельзя экипировать');
@@ -68,12 +75,18 @@ export const Inventory = () => {
       unequipItem(type);
       success(`✅ ${item.name} снят`);
     } else {
+      // Проверка уровня
+      const requiredLevel = getRequiredLevel(item.id);
+      if (playerLevel < requiredLevel) {
+        error(`❌ Требуется уровень ${requiredLevel}`);
+        return;
+      }
       equipItem(type, item.id);
       success(`✅ ${item.name} экипирован`);
     }
   };
 
-  const handleSell = (item: InventoryItem) => {
+  const handleSell = (item: any) => {
     if (isEquipped(item.id)) {
       error(`❌ ${item.name} экипирован. Снимите его перед продажей.`);
       return;
@@ -101,22 +114,24 @@ export const Inventory = () => {
   const equippedItems = filteredItems.filter(item => isEquipped(item.id));
   const nonEquippedItems = filteredItems.filter(item => !isEquipped(item.id));
 
-  const getImageSrc = (item: InventoryItem) => {
+  const getImageSrc = (item: any) => {
     if (item.type === 'seed') return seedImages[item.id];
     if (item.type === 'equipment' || item.type === 'treatment') return equipmentImages[item.id];
     return undefined;
   };
 
-  const getFallbackEmoji = (item: InventoryItem) => {
+  const getFallbackEmoji = (item: any) => {
     if (item.type === 'seed') return '🌱';
     if (item.type === 'treatment') return '💊';
     return '🔧';
   };
 
-  const renderItemCard = (item: InventoryItem, isEquippedItem: boolean) => {
+  const renderItemCard = (item: any, isEquippedItem: boolean) => {
     const imageSrc = getImageSrc(item);
     const fallback = getFallbackEmoji(item);
     const canEquip = getEquipmentType(item.id) !== null;
+    const requiredLevel = getRequiredLevel(item.id);
+    const isLocked = playerLevel < requiredLevel;
 
     return (
       <motion.div
@@ -127,6 +142,7 @@ export const Inventory = () => {
         exit={{ opacity: 0, scale: 0.8 }}
         transition={{ duration: 0.2 }}
         whileHover={{ y: -2, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}
+        className={isLocked ? 'opacity-60' : ''}
       >
         <Card className="flex flex-col items-center p-3 h-full">
           <div className="relative w-12 h-12 flex items-center justify-center">
@@ -145,6 +161,11 @@ export const Inventory = () => {
                 ✓
               </span>
             )}
+            {isLocked && (
+              <span className="absolute -top-1 -left-1 text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
+                🔒
+              </span>
+            )}
           </div>
           <p className="font-medium text-xs text-center mt-1 text-surface-800 dark:text-surface-100 line-clamp-2">
             {item.name}
@@ -155,11 +176,12 @@ export const Inventory = () => {
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"
-                  variant={isEquippedItem ? 'danger' : 'secondary'}
+                  variant={isEquippedItem ? 'danger' : (isLocked ? 'outline' : 'secondary')}
                   className="w-full text-xs"
                   onClick={() => handleEquipToggle(item)}
+                  disabled={isLocked}
                 >
-                  {isEquippedItem ? 'Снять' : 'Экип.'}
+                  {isEquippedItem ? 'Снять' : (isLocked ? '🔒' : 'Экип.')}
                 </Button>
               </motion.div>
             )}

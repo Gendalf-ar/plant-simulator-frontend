@@ -6,7 +6,6 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.7, flower: 0.9 });
 
 export const pepperSeeds: SeedStrain[] = [
-  // ... существующие сорта (оставляем без изменений)
   {
     id: 'pepper-vinni-pukh',
     name: 'Винни Пух',
@@ -14,6 +13,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Устойчив к заболеваниям, компактный куст, идеален для теплиц.',
     price: 250,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 30,
       humidityMin: 50, humidityMax: 70,
@@ -31,6 +31,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Классический сорт, плоды до 250 г, стенка 8 мм.',
     price: 400,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 30,
       humidityMin: 55, humidityMax: 75,
@@ -48,6 +49,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Устойчив к стрессовым условиям, 4–6 кг/м², плоды до 160 г.',
     price: 400,
     baseGrowthDays: 7,
+    requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 28,
       humidityMin: 50, humidityMax: 70,
@@ -65,6 +67,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Ранний сорт, плоды 100–120 г, стенка 7 мм.',
     price: 400,
     baseGrowthDays: 7,
+    requiredLevel: 3,
     idealConditions: {
       tempMin: 22, tempMax: 30,
       humidityMin: 55, humidityMax: 75,
@@ -82,6 +85,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Устойчив к холоду, плоды до 200 г, длина до 13 см, высокая урожайность.',
     price: 550,
     baseGrowthDays: 7,
+    requiredLevel: 7,
     idealConditions: {
       tempMin: 20, tempMax: 28,
       humidityMin: 50, humidityMax: 70,
@@ -92,7 +96,6 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
   },
-  // ✅ НОВЫЙ СОРТ: Халапеньо
   {
     id: 'pepper-jalapeno',
     name: 'Халапеньо',
@@ -100,6 +103,7 @@ export const pepperSeeds: SeedStrain[] = [
     description: 'Острый перец, устойчив к болезням. Плоды 5–8 см, хорошо растёт в теплицах.',
     price: 300,
     baseGrowthDays: 6,
+    requiredLevel: 5,
     idealConditions: {
       tempMin: 22, tempMax: 30,
       humidityMin: 50, humidityMax: 70,

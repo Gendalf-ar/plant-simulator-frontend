@@ -25,6 +25,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   if (!plant) return null;
 
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : total - 1));
@@ -159,6 +160,14 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
               <span className="text-gray-500 dark:text-gray-400">Фотопериод:</span>
               <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{plant.photoperiod} ч</span>
             </div>
+            <div className="col-span-2">
+              <span className="text-gray-500 dark:text-gray-400">Дней:</span>
+              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{daysSincePlanted}</span>
+            </div>
+            <div className="col-span-2">
+              <span className="text-gray-500 dark:text-gray-400">Посажено:</span>
+              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{formatDate(plant.plantedAt)}</span>
+            </div>
             {plant.diseases.length > 0 && (
               <div className="col-span-2">
                 <span className="text-gray-500 dark:text-gray-400">Болезни:</span>
@@ -171,10 +180,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
                 <span className="font-medium ml-1 text-yellow-600">{Math.round(plant.quality)}%</span>
               </div>
             )}
-            <div className="col-span-2">
-              <span className="text-gray-500 dark:text-gray-400">Посажено:</span>
-              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{formatDate(plant.plantedAt)}</span>
-            </div>
           </div>
 
           <div className="flex gap-2 mt-4">

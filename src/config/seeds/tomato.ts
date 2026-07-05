@@ -6,7 +6,6 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.8, flower: 0.9 });
 
 export const tomatoSeeds: SeedStrain[] = [
-  // ... существующие сорта (оставляем без изменений)
   {
     id: 'tomato-de-barao',
     name: 'Де Барао',
@@ -14,6 +13,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Неприхотливый, стрессоустойчивый сорт. Даёт 2.7–3.4 кг с растения. Идеален для начинающих.',
     price: 200,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 28,
       humidityMin: 60, humidityMax: 80,
@@ -31,6 +31,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Крупные плоды до 500 г, салатный сорт. Требует подвязки и хорошего освещения.',
     price: 350,
     baseGrowthDays: 8,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 28,
       humidityMin: 60, humidityMax: 75,
@@ -48,6 +49,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Плоды тёмного цвета, мясистые, 200–300 г. Один из самых популярных сортов.',
     price: 350,
     baseGrowthDays: 7,
+    requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 55, humidityMax: 70,
@@ -65,6 +67,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Оранжевые сладкие плоды, устойчив к перепадам температур.',
     price: 350,
     baseGrowthDays: 7,
+    requiredLevel: 3,
     idealConditions: {
       tempMin: 22, tempMax: 28,
       humidityMin: 60, humidityMax: 80,
@@ -82,6 +85,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Идеален для консервации, урожайный, среднерослый.',
     price: 500,
     baseGrowthDays: 7,
+    requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 55, humidityMax: 70,
@@ -92,7 +96,6 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
   },
-  // ✅ НОВЫЙ СОРТ: Черри-томат
   {
     id: 'tomato-cherry',
     name: 'Черри-томат',
@@ -100,6 +103,7 @@ export const tomatoSeeds: SeedStrain[] = [
     description: 'Быстрый рост, мелкие сладкие плоды. Идеален для салатов и закусок.',
     price: 150,
     baseGrowthDays: 4,
+    requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
       humidityMin: 60, humidityMax: 80,

@@ -18,7 +18,7 @@ export enum PlantVariety {
 }
 
 export interface PlantState {
-  plantId: string;            // ✅ уникальный ID для каждого растения
+  plantId: string;
   variety: PlantVariety;
   strainId: string;
   isAutoflower: boolean;
@@ -55,4 +55,8 @@ export interface PlantState {
   humidifierWater: number;
   lastAutoWaterTime: number;
   substrateMoisture: number;
+
+  // ✅ UV/IR бонусы (множители)
+  uvBonus?: number;  // множитель качества (1 + бонус)
+  irBonus?: number;  // множитель урожайности (1 + бонус)
 }
