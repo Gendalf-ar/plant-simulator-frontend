@@ -3,7 +3,6 @@
 import { Card } from './Card';
 import { useRef, useEffect } from 'react';
 import { Icon } from './Icon';
-import { useGameStore } from '../../store/gameStore';
 
 interface EnvironmentStatsProps {
   temperature?: number;
@@ -15,6 +14,8 @@ interface EnvironmentStatsProps {
   photoperiod?: number;
   substrateMoisture?: number;
   exhaustSpeed?: number;
+  season?: string;
+  externalTemperature?: number;
 }
 
 type ParamKey = 
@@ -27,10 +28,9 @@ type ParamKey =
   | 'photoperiod'
   | 'substrateMoisture'
   | 'exhaustSpeed'
-  | 'season'
-  | 'day';
+  | 'externalTemp';
 
-const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string; thresholds?: { min: number; max: number } }> = {
+const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string; thresholds: { min: number; max: number } }> = {
   temperature: {
     label: 'Температура',
     icon: 'status.health',
@@ -85,22 +85,23 @@ const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string
     unit: '%',
     thresholds: { min: 0, max: 100 },
   },
-  // Добавляем сезон и день (без единиц измерения, без порогов)
-  season: {
-    label: 'Сезон',
-    icon: 'status.health', // можно заменить на другую иконку
-    unit: '',
+  externalTemp: {
+    label: 'Температура снаружи',
+    icon: 'status.health',
+    unit: '°C',
+    thresholds: { min: -10, max: 40 },
   },
-  day: {
-    label: 'День',
-    icon: 'status.calendar',
-    unit: '',
-  },
+};
+
+const seasonIcons: Record<string, string> = {
+  spring: '🌱',
+  summer: '☀️',
+  autumn: '🍂',
+  winter: '❄️',
 };
 
 export const EnvironmentStats = (props: EnvironmentStatsProps) => {
   const prevValues = useRef<Partial<Record<ParamKey, number>>>({});
-  const { season, day } = useGameStore();
 
   useEffect(() => {
     const current = props as Record<string, number | undefined>;
@@ -115,9 +116,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
 
   const formatValue = (key: ParamKey, val: number | undefined): string => {
     if (val === undefined) return '—';
-    if (key === 'season') return val as unknown as string; // сезон – строка
-    if (key === 'day') return val.toString();
-    if (key === 'temperature' || key === 'humidity' || key === 'co2' || key === 'substrateMoisture') {
+    if (key === 'temperature' || key === 'humidity' || key === 'co2' || key === 'substrateMoisture' || key === 'externalTemp') {
       return val.toFixed(1);
     }
     if (key === 'nitrogen' || key === 'phosphorus' || key === 'potassium') {
@@ -130,7 +129,6 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
   };
 
   const renderTrend = (key: ParamKey, currentValue: number | undefined) => {
-    if (key === 'season' || key === 'day') return null; // для сезона и дня тренд не показываем
     if (currentValue === undefined) return null;
     const prev = prevValues.current[key];
     if (prev === undefined) return <span className="text-gray-400 ml-1">•</span>;
@@ -144,9 +142,8 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
   };
 
   const getValueColor = (key: ParamKey, val: number | undefined): string => {
-    if (key === 'season' || key === 'day') return 'text-surface-700 dark:text-surface-300';
     if (val === undefined) return 'text-gray-400';
-    const thresholds = PARAM_CONFIG[key]?.thresholds;
+    const thresholds = PARAM_CONFIG[key].thresholds;
     if (!thresholds) return 'text-gray-800';
     const { min, max } = thresholds;
     if (val < min || val > max) return 'text-red-600';
@@ -154,7 +151,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     return 'text-green-700';
   };
 
-  const params: { key: ParamKey; value: any }[] = [
+  const params: { key: ParamKey; value: number | undefined }[] = [
     { key: 'temperature', value: props.temperature },
     { key: 'humidity', value: props.humidity },
     { key: 'co2', value: props.co2 },
@@ -164,9 +161,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     { key: 'photoperiod', value: props.photoperiod },
     { key: 'substrateMoisture', value: props.substrateMoisture },
     { key: 'exhaustSpeed', value: props.exhaustSpeed },
-    // Добавляем сезон и день
-    { key: 'season', value: season },
-    { key: 'day', value: day },
+    { key: 'externalTemp', value: props.externalTemperature },
   ];
 
   const visibleParams = params.filter(p => p.value !== undefined && p.value !== null);
@@ -181,9 +176,19 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
 
   return (
     <Card className="mt-4 p-4">
-      <h3 className="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3 flex items-center gap-2">
+      <h3 className="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
         <Icon name="status.health" size="sm" /> Параметры среды
       </h3>
+
+      {props.season && (
+        <div className="flex items-center justify-between text-sm border-b border-gray-100 pb-2 mb-2">
+          <span className="text-gray-600 flex items-center gap-1">
+            <span>{seasonIcons[props.season] || '🌍'}</span> Сезон
+          </span>
+          <span className="font-medium text-gray-800 capitalize">{props.season}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         {visibleParams.map((p) => {
           const config = PARAM_CONFIG[p.key];
@@ -194,11 +199,11 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
           return (
             <div
               key={p.key}
-              className="flex items-center justify-between py-1 border-b border-gray-50 dark:border-gray-700 last:border-b-0"
+              className="flex items-center justify-between py-1 border-b border-gray-50 last:border-b-0"
             >
               <div className="flex items-center gap-1 min-w-0 flex-shrink-0">
-                <Icon name={config.icon as any} size="sm" className="text-gray-500 dark:text-gray-400" />
-                <span className="text-xs text-gray-600 dark:text-gray-300 whitespace-nowrap">{config.label}</span>
+                <Icon name={config.icon as any} size="sm" className="text-gray-500" />
+                <span className="text-xs text-gray-600 whitespace-nowrap">{config.label}</span>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0 ml-2">
                 <span className={`text-sm font-medium ${color}`}>

@@ -22,7 +22,7 @@ import { useNotification } from '../hooks/useNotification';
 export const Garden = () => {
   const { plants, plantSeed, selectedStrainId } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment } = useGameStore();
+  const { day, selectedEquipment, season, externalTemperature } = useGameStore();
   const { error, success } = useNotification();
 
   const [selectedPlant, setSelectedPlant] = useState<PlantState | null>(null);
@@ -60,8 +60,8 @@ export const Garden = () => {
       return Math.round((power / vent.maxPower) * 100);
     }
     if (exhaustMode === 'auto') {
-      // Упрощённая логика авто (заглушка, чтобы не было undefined)
-      return 50; // или можно вычислить, но для демонстрации оставим
+      // Упрощённая логика авто (заглушка)
+      return 50;
     }
     return 0;
   };
@@ -107,7 +107,6 @@ export const Garden = () => {
             </button>
           </div>
           <div className="flex items-center gap-3">
-            {/* Индикатор свободных мест */}
             <motion.span
               key={remainingSlots}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -123,12 +122,12 @@ export const Garden = () => {
           </div>
         </div>
 
-        {/* Сцена (бокс) */}
+        {/* Сцена */}
         <div className="relative">
           <GardenScene />
         </div>
 
-        {/* Список растений с анимацией */}
+        {/* Список растений */}
         <AnimatePresence mode="wait">
           {hasPlants ? (
             <motion.div
@@ -184,6 +183,8 @@ export const Garden = () => {
             photoperiod={firstPlant ? firstPlant.photoperiod : undefined}
             substrateMoisture={firstPlant ? firstPlant.substrateMoisture : undefined}
             exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
+            season={season}
+            externalTemperature={externalTemperature}
           />
         </div>
 
