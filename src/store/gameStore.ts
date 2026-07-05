@@ -93,6 +93,8 @@ interface GameState {
   dailyStreak: number;
   lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
+  // Внешняя температура (добавлено)
+  externalTemperature: number;
   // Методы
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
@@ -135,10 +137,11 @@ interface GameState {
   updateQuestProgress: (type: QuestType, amount?: number) => void;
   claimQuestReward: (questId: string) => boolean;
   getTodayDate: () => string;
-
-  // ========== НОВЫЕ МЕТОДЫ ДЛЯ РАБОТЫ С СЕМЕНАМИ ==========
+  // Семена
   getSeedCount: (strainId: string) => number;
   useSeed: (strainId: string) => boolean;
+  // Внешняя температура
+  setExternalTemperature: (temp: number) => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -196,7 +199,9 @@ export const useGameStore = create<GameState>()(
       dailyStreak: 0,
       lastDailyRewardDate: '',
       dailyQuests: [],
+      externalTemperature: 20, // начальное значение
 
+      // ---- Методы ----
       addCoins: (amount) =>
         set((state) => ({
           profile: { ...state.profile, coins: state.profile.coins + amount }
@@ -458,43 +463,43 @@ export const useGameStore = create<GameState>()(
         }));
       },
 
-refillHumidifier: () => {
-  const { selectedEquipment, inventory } = get();
-  const humidifierId = selectedEquipment.humidifierId;
-  if (!humidifierId) return;
-  const item = inventory.find((i) => i.id === humidifierId && i.type === 'equipment');
-  if (!item || !item.equipment || !('capacity' in item.equipment)) return;
-  const capacity = (item.equipment as any).capacity || 3;
-  set((state) => ({
-    selectedEquipment: {
-      ...state.selectedEquipment,
-      humidifierWater: capacity,
-    }
-  }));
-  // Обновляем humidifierWater у всех растений
-  const { plants } = usePlantStore.getState();
-  if (plants.length > 0) {
-    plants.forEach(() => usePlantStore.getState().updateHumidifierWater(capacity));
-  }
-},
+      refillHumidifier: () => {
+        const { selectedEquipment, inventory } = get();
+        const humidifierId = selectedEquipment.humidifierId;
+        if (!humidifierId) return;
+        const item = inventory.find((i) => i.id === humidifierId && i.type === 'equipment');
+        if (!item || !item.equipment || !('capacity' in item.equipment)) return;
+        const capacity = (item.equipment as any).capacity || 3;
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            humidifierWater: capacity,
+          }
+        }));
+        // Обновляем humidifierWater у всех растений
+        const { plants } = usePlantStore.getState();
+        if (plants.length > 0) {
+          plants.forEach(() => usePlantStore.getState().updateHumidifierWater(capacity));
+        }
+      },
 
-refillCo2: () => {
-  const { selectedEquipment, inventory } = get();
-  const co2Id = selectedEquipment.co2GeneratorId;
-  if (!co2Id) return;
-  const item = inventory.find((i) => i.id === co2Id && i.type === 'equipment');
-  if (!item || !item.equipment || !('durationHours' in item.equipment)) return;
-  const duration = (item.equipment as any).durationHours || 0;
-  const { coins } = get().profile;
-  if (coins < 50) return;
-  set((state) => ({
-    profile: { ...state.profile, coins: state.profile.coins - 50 },
-    selectedEquipment: {
-      ...state.selectedEquipment,
-      co2Remaining: duration,
-    }
-  }));
-},
+      refillCo2: () => {
+        const { selectedEquipment, inventory } = get();
+        const co2Id = selectedEquipment.co2GeneratorId;
+        if (!co2Id) return;
+        const item = inventory.find((i) => i.id === co2Id && i.type === 'equipment');
+        if (!item || !item.equipment || !('durationHours' in item.equipment)) return;
+        const duration = (item.equipment as any).durationHours || 0;
+        const { coins } = get().profile;
+        if (coins < 50) return;
+        set((state) => ({
+          profile: { ...state.profile, coins: state.profile.coins - 50 },
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            co2Remaining: duration,
+          }
+        }));
+      },
 
       setHumidifierManual: (enabled) => {
         set((state) => ({
@@ -768,6 +773,9 @@ refillCo2: () => {
         return success;
       },
 
+      // ========== ВНЕШНЯЯ ТЕМПЕРАТУРА ==========
+      setExternalTemperature: (temp) => set({ externalTemperature: temp }),
+
       advanceDay: () => {
         set((state) => {
           const newDay = state.day + 1;
@@ -909,7 +917,3 @@ refillCo2: () => {
     { name: 'game-storage' }
   )
 );
-// в самом низу файла, после export const useGameStore = ...
-if (typeof window !== 'undefined') {
-  (window as any).__gameStore = useGameStore;
-}

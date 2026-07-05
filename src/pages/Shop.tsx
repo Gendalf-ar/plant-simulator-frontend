@@ -1,6 +1,7 @@
 // src/pages/Shop.tsx
 
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
@@ -8,6 +9,7 @@ import { PlantVariety } from '../types/plant';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
+import { useNotification } from '../hooks/useNotification';
 
 // Маппинг категорий для покупки оборудования (из gameStore)
 const categoryToEquipmentType: Record<string, string> = {
@@ -31,35 +33,34 @@ type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';
 
 export const Shop = () => {
   const { buySeed, buyEquipment, profile } = useGameStore();
-  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const { success, error } = useNotification();
+
   const [page, setPage] = useState<Page>('root');
   const [selectedVariety, setSelectedVariety] = useState<PlantVariety | null>(null);
   const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<string | null>(null);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 
-  const showMessage = (text: string, type: 'success' | 'error') => {
-    setMessage({ text, type });
-    setTimeout(() => setMessage(null), 2000);
-  };
-
   const handleBuy = (item: ShopItem) => {
-    let success = false;
+    let isSuccess = false;
     if (item.type === 'seed') {
-      success = buySeed(item.id);
+      isSuccess = buySeed(item.id);
     } else if (item.type === 'equipment' || item.type === 'treatment') {
       const type = categoryToEquipmentType[item.category];
       if (type) {
-        success = buyEquipment(type, item.id);
+        isSuccess = buyEquipment(type, item.id);
       } else {
-        console.warn('Неизвестный тип оборудования для категории:', item.category);
-        showMessage('❌ Ошибка покупки', 'error');
+        error('❌ Ошибка покупки');
         return;
       }
     } else {
-      showMessage('❌ Неподдерживаемый тип товара', 'error');
+      error('❌ Неподдерживаемый тип товара');
       return;
     }
-    showMessage(success ? '✅ Куплено!' : '❌ Недостаточно монет!', success ? 'success' : 'error');
+    if (isSuccess) {
+      success('✅ Куплено!');
+    } else {
+      error('❌ Недостаточно монет!');
+    }
   };
 
   const toggleExpand = (id: string) => {
@@ -82,7 +83,7 @@ export const Shop = () => {
   const equipmentCategories = shopService.getEquipmentCategories();
 
   let items: ShopItem[] = [];
-  let title: string = 'Магазин';
+  let title = 'Магазин';
   let showBack = false;
 
   if (page === 'root') {
@@ -103,189 +104,237 @@ export const Shop = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 to-white pb-20">
+    <div className="min-h-screen bg-gradient-green pb-20">
       <div className="max-w-md mx-auto px-4 py-6">
-        {/* Шапка */}
-        <div className="flex justify-between items-center mb-4">
+        {/* Шапка с анимацией */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex justify-between items-center mb-4"
+        >
           <div className="flex items-center gap-2">
             {showBack && (
-              <button onClick={goBack} className="text-2xl">
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={goBack}
+                className="text-2xl"
+              >
                 <Icon name="common.back" size="lg" />
-              </button>
+              </motion.button>
             )}
-            <h1 className="text-2xl font-bold text-green-700">
+            <h1 className="text-2xl font-bold text-primary-700">
               {page === 'root' ? <Icon name="ui.shop" size="lg" className="mr-2" /> : null}
               {title}
             </h1>
           </div>
-          <span className="text-sm font-semibold text-gray-700">
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="text-sm font-semibold text-surface-600 flex items-center gap-1"
+          >
             <Icon name="common.coins" size="sm" /> {profile.coins}
-          </span>
-        </div>
+          </motion.span>
+        </motion.div>
 
-        {/* Сообщение */}
-        {message && (
-          <div className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-4 py-2 rounded-xl shadow-lg transition-all duration-300 ${message.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}`}>
-            {message.type === 'success' ? <Icon name="common.success" size="sm" /> : <Icon name="common.error" size="sm" />}
-            {message.text}
-          </div>
-        )}
+        {/* Основной контент с анимацией переходов */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={page}
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Корневой экран */}
+            {page === 'root' && (
+              <div className="grid grid-cols-3 gap-3">
+                {/* Плитка "Семена" */}
+                <motion.div
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setPage('seeds-varieties')}
+                  className="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition"
+                >
+                  <Icon name="plant.seed" size="xl" />
+                  <span className="text-xs font-medium text-surface-700 mt-1 text-center">Семена</span>
+                </motion.div>
 
-        {/* Корневой экран */}
-        {page === 'root' && (
-          <div className="grid grid-cols-3 gap-3">
-            <div
-              onClick={() => setPage('seeds-varieties')}
-              className="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-4 flex flex-col items-center justify-center shadow cursor-pointer hover:shadow-lg transition"
-            >
-              <Icon name="plant.seed" size="xl" />
-              <span className="text-xs font-medium text-gray-700 mt-1 text-center">Семена</span>
-            </div>
-
-            {equipmentCategories.map((cat) => (
-              <div
-                key={cat.key}
-                onClick={() => {
-                  setSelectedEquipmentCategory(cat.label);
-                  setPage('equipment-list');
-                }}
-                className={`${cat.color} rounded-xl p-4 flex flex-col items-center justify-center shadow cursor-pointer hover:shadow-lg transition`}
-              >
-                <Icon name={cat.iconKey} size="xl" />
-                <span className="text-xs font-medium text-gray-700 mt-1 text-center">{cat.label}</span>
+                {/* Категории оборудования с анимацией появления */}
+                {equipmentCategories.map((cat, index) => (
+                  <motion.div
+                    key={cat.key}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => {
+                      setSelectedEquipmentCategory(cat.label);
+                      setPage('equipment-list');
+                    }}
+                    className={`${cat.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
+                  >
+                    <Icon name={cat.iconKey} size="xl" />
+                    <span className="text-xs font-medium text-surface-700 mt-1 text-center">{cat.label}</span>
+                  </motion.div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {/* Экран выбора вида (семена) */}
-        {page === 'seeds-varieties' && (
-          <div className="grid grid-cols-3 gap-3">
-            {seedVarieties.map((variety) => (
-              <div
-                key={variety.key}
-                onClick={() => {
-                  setSelectedVariety(variety.key);
-                  setPage('seeds-strains');
-                }}
-                className={`${variety.color} rounded-xl p-4 flex flex-col items-center justify-center shadow cursor-pointer hover:shadow-lg transition`}
-              >
-                <Icon name={variety.iconKey} size="xl" />
-                <span className="text-xs font-medium text-gray-700 mt-1 text-center">{variety.label}</span>
+            {/* Экран выбора вида (семена) */}
+            {page === 'seeds-varieties' && (
+              <div className="grid grid-cols-3 gap-3">
+                {seedVarieties.map((variety) => (
+                  <motion.div
+                    key={variety.key}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.1 }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => {
+                      setSelectedVariety(variety.key);
+                      setPage('seeds-strains');
+                    }}
+                    className={`${variety.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
+                  >
+                    <Icon name={variety.iconKey} size="xl" />
+                    <span className="text-xs font-medium text-surface-700 mt-1 text-center">{variety.label}</span>
+                  </motion.div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {/* Экран списка сортов или оборудования */}
-        {(page === 'seeds-strains' || page === 'equipment-list') && (
-          <div className="space-y-3">
-            {items.map((item) => {
-              const isExpanded = expandedItemId === item.id;
-              const imageSrc = item.type === 'seed'
-                ? (seedImages[item.id] || seedImages[(item.strainData as any)?.category] || undefined)
-                : undefined;
-              const fallbackIcon = item.type === 'seed' ? 'plant.seed' : 'equipment.pot';
-              const isAutoflower = item.meta?.isAutoflower;
-              const thcContent = item.meta?.thcContent;
-              const idealConditions = item.meta?.idealConditions;
+            {/* Экран списка сортов или оборудования */}
+            {(page === 'seeds-strains' || page === 'equipment-list') && (
+              <div className="space-y-3">
+                {items.map((item, index) => {
+                  const isExpanded = expandedItemId === item.id;
+                  const imageSrc = item.type === 'seed'
+                    ? (seedImages[item.id] || seedImages[(item.strainData as any)?.category] || undefined)
+                    : undefined;
+                  const fallbackIcon = item.type === 'seed' ? 'plant.seed' : 'equipment.pot';
+                  const isAutoflower = item.meta?.isAutoflower;
+                  const thcContent = item.meta?.thcContent;
+                  const idealConditions = item.meta?.idealConditions;
 
-              return (
-                <Card key={item.id} className="p-3">
-                  <div className="flex items-center gap-3">
-                    {imageSrc ? (
-                      <ImageWithFallback
-                        src={imageSrc}
-                        fallback={<Icon name={fallbackIcon} size="lg" />}
-                        className="w-12 h-12 object-contain"
-                        alt={item.name}
-                      />
-                    ) : (
-                      <Icon name={fallbackIcon} size="lg" />
-                    )}
-                    <div className="flex-1">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="font-medium">{item.name}</p>
-                          <p className="text-xs text-gray-500">
-                            {item.type === 'seed' && isAutoflower !== undefined
-                              ? (isAutoflower ? 'Автоцвет' : 'Фотопериодный')
-                              : item.type === 'equipment'
-                                ? 'Оборудование'
-                                : item.type === 'treatment'
-                                  ? 'Лечение'
-                                  : ''}
-                            {item.subcategory && ` • ${item.subcategory}`}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-green-700">
-                            <Icon name="common.coins" size="sm" /> {item.price}
-                          </span>
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => handleBuy(item)}
-                          >
-                            Купить
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-2 flex justify-end">
-                    <button
-                      onClick={() => toggleExpand(item.id)}
-                      className="text-sm text-blue-500 hover:text-blue-700 flex items-center gap-1"
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      whileHover={{ scale: 1.01 }}
                     >
-                      <Icon name="common.info" size="sm" />
-                      <span>{isExpanded ? 'Скрыть детали' : 'Показать детали'}</span>
-                    </button>
-                  </div>
-
-                  {isExpanded && (
-                    <div className="mt-2 p-2 bg-gray-50 rounded text-xs space-y-1">
-                      <p className="font-medium text-gray-700">📋 Описание</p>
-                      <p className="text-gray-600">{item.description}</p>
-
-                      {item.type === 'seed' && idealConditions && (
-                        <>
-                          <p className="font-medium text-gray-700 mt-1">🌡️ Идеальные условия</p>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-gray-600">
-                            <span>Температура: {idealConditions.tempMin}–{idealConditions.tempMax}°C</span>
-                            <span>Влажность: {idealConditions.humidityMin}–{idealConditions.humidityMax}%</span>
-                            <span>CO₂: {idealConditions.co2Min}–{idealConditions.co2Max} ppm</span>
-                            <span>NPK: {idealConditions.npk.n}:{idealConditions.npk.p}:{idealConditions.npk.k}</span>
-                            <span>Фотопериод VEG: {idealConditions.photoperiodVeg} ч</span>
-                            <span>Фотопериод FLOWER: {idealConditions.photoperiodFlower} ч</span>
-                            {isAutoflower !== undefined && (
-                              <span className="col-span-2">
-                                {isAutoflower ? '🌱 Автоцвет: цветёт автоматически' : '🌱 Фотопериодный: требует 12/12 для цветения'}
-                              </span>
-                            )}
-                            {thcContent && (
-                              <span className="col-span-2">🧪 THC: {thcContent}</span>
-                            )}
+                      <Card className="p-3 hover:shadow-card-hover transition">
+                        <div className="flex items-center gap-3">
+                          {imageSrc ? (
+                            <ImageWithFallback
+                              src={imageSrc}
+                              fallback={<Icon name={fallbackIcon} size="lg" />}
+                              className="w-12 h-12 object-contain"
+                              alt={item.name}
+                            />
+                          ) : (
+                            <Icon name={fallbackIcon} size="lg" />
+                          )}
+                          <div className="flex-1">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <p className="font-medium text-surface-800">{item.name}</p>
+                                <p className="text-xs text-surface-500">
+                                  {item.type === 'seed' && isAutoflower !== undefined
+                                    ? (isAutoflower ? 'Автоцвет' : 'Фотопериодный')
+                                    : item.type === 'equipment'
+                                      ? 'Оборудование'
+                                      : item.type === 'treatment'
+                                        ? 'Лечение'
+                                        : ''}
+                                  {item.subcategory && ` • ${item.subcategory}`}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-primary-600">
+                                  <Icon name="common.coins" size="sm" /> {item.price}
+                                </span>
+                                <motion.div whileTap={{ scale: 0.9 }}>
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    onClick={() => handleBuy(item)}
+                                  >
+                                    Купить
+                                  </Button>
+                                </motion.div>
+                              </div>
+                            </div>
                           </div>
-                        </>
-                      )}
-
-                      {item.type === 'equipment' && item.equipmentData && (
-                        <div className="text-gray-600">
-                          <p className="font-medium text-gray-700">⚙️ Характеристики</p>
-                          <pre className="text-xs whitespace-pre-wrap bg-gray-100 p-1 rounded">
-                            {JSON.stringify(item.equipmentData, null, 2)}
-                          </pre>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </Card>
-              );
-            })}
-          </div>
-        )}
+
+                        <div className="mt-2 flex justify-end">
+                          <motion.button
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => toggleExpand(item.id)}
+                            className="text-sm text-info hover:text-info/80 flex items-center gap-1"
+                          >
+                            <Icon name="common.info" size="sm" />
+                            <span>{isExpanded ? 'Скрыть детали' : 'Показать детали'}</span>
+                          </motion.button>
+                        </div>
+
+                        <AnimatePresence>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.3 }}
+                              className="mt-2 p-2 bg-surface-50 dark:bg-surface-700 rounded text-xs space-y-1 overflow-hidden"
+                            >
+                              <p className="font-medium text-surface-700">📋 Описание</p>
+                              <p className="text-surface-600">{item.description}</p>
+
+                              {item.type === 'seed' && idealConditions && (
+                                <>
+                                  <p className="font-medium text-surface-700 mt-1">🌡️ Идеальные условия</p>
+                                  <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-surface-600">
+                                    <span>Температура: {idealConditions.tempMin}–{idealConditions.tempMax}°C</span>
+                                    <span>Влажность: {idealConditions.humidityMin}–{idealConditions.humidityMax}%</span>
+                                    <span>CO₂: {idealConditions.co2Min}–{idealConditions.co2Max} ppm</span>
+                                    <span>NPK: {idealConditions.npk.n}:{idealConditions.npk.p}:{idealConditions.npk.k}</span>
+                                    <span>Фотопериод VEG: {idealConditions.photoperiodVeg} ч</span>
+                                    <span>Фотопериод FLOWER: {idealConditions.photoperiodFlower} ч</span>
+                                    {isAutoflower !== undefined && (
+                                      <span className="col-span-2">
+                                        {isAutoflower ? '🌱 Автоцвет: цветёт автоматически' : '🌱 Фотопериодный: требует 12/12 для цветения'}
+                                      </span>
+                                    )}
+                                    {thcContent && (
+                                      <span className="col-span-2">🧪 THC: {thcContent}</span>
+                                    )}
+                                  </div>
+                                </>
+                              )}
+
+                              {item.type === 'equipment' && item.equipmentData && (
+                                <div className="text-surface-600">
+                                  <p className="font-medium text-surface-700">⚙️ Характеристики</p>
+                                  <pre className="text-xs whitespace-pre-wrap bg-surface-100 dark:bg-surface-800 p-1 rounded">
+                                    {JSON.stringify(item.equipmentData, null, 2)}
+                                  </pre>
+                                </div>
+                              )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </Card>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
       <TabBar />
     </div>

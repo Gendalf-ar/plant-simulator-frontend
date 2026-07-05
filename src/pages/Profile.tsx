@@ -1,56 +1,107 @@
 // src/pages/Profile.tsx
 
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { Card, TabBar } from '../components/UI';
+import { Card, TabBar, Icon } from '../components/UI';
 
 export const Profile = () => {
   const { profile, season, day } = useGameStore();
 
-  // Получаем данные пользователя из Telegram
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   const userName = tgUser?.first_name || tgUser?.username || 'Игрок';
   const userInitial = userName[0]?.toUpperCase() || '?';
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 to-white pb-20">
-      <div className="max-w-md mx-auto px-4 py-6">
-        <h1 className="text-2xl font-bold text-green-700 mb-6">👤 Профиль</h1>
+  const currentLevel = profile.level;
+  const currentExp = profile.experience;
+  const progressToNext = Math.min(100, (currentExp % 100) / 100 * 100);
 
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-24 h-24 rounded-full bg-green-200 flex items-center justify-center text-4xl text-green-800 font-bold border-4 border-green-400">
+  const stats = useMemo(() => [
+    { label: '🏅 Уровень', value: profile.level, icon: 'status.quality' },
+    { label: '⭐ Опыт', value: profile.experience, icon: 'status.quality' },
+    { label: '💰 Монет', value: profile.coins, icon: 'common.coins' },
+    { label: '🌾 Урожаев', value: profile.totalHarvests, icon: 'action.harvest' },
+    { label: '🌤️ Сезон', value: season.charAt(0).toUpperCase() + season.slice(1), icon: 'status.health' },
+    { label: '📅 День', value: day, icon: 'status.calendar' },
+  ], [profile, season, day]);
+
+  return (
+    <div className="min-h-screen bg-gradient-green pb-20">
+      <div className="max-w-md mx-auto px-4 py-6">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 mb-6"
+        >
+          <Icon name="nav.profile" size="lg" />
+          <h1 className="text-2xl font-bold text-primary-700">Профиль</h1>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.1 }}
+          className="flex flex-col items-center mb-6"
+        >
+          <div className="w-24 h-24 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-4xl text-primary-700 dark:text-primary-300 font-bold border-4 border-primary-300 dark:border-primary-600 shadow-card">
             {userInitial}
           </div>
-          <p className="text-xl font-semibold text-gray-800 mt-2">{userName}</p>
-          <p className="text-sm text-gray-500">садовод</p>
-        </div>
+          <p className="text-xl font-semibold text-surface-800 dark:text-surface-100 mt-2">{userName}</p>
+          <p className="text-sm text-surface-500 dark:text-surface-400">садовод</p>
+        </motion.div>
 
-        <Card className="space-y-3">
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-            <span className="text-gray-600">🏅 Уровень</span>
-            <span className="font-bold text-lg">{profile.level}</span>
-          </div>
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-            <span className="text-gray-600">⭐ Опыт</span>
-            <span className="font-bold">{profile.experience}</span>
-          </div>
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-            <span className="text-gray-600">💰 Монет</span>
-            <span className="font-bold text-green-600">{profile.coins}</span>
-          </div>
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-            <span className="text-gray-600">🌾 Урожаев</span>
-            <span className="font-bold">{profile.totalHarvests}</span>
-          </div>
-          {/* НОВОЕ: сезон и день */}
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-            <span className="text-gray-600">🌤️ Сезон</span>
-            <span className="font-bold capitalize">{season}</span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-gray-600">📅 День</span>
-            <span className="font-bold">{day}</span>
-          </div>
-        </Card>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <Card className="space-y-1">
+            {stats.map((stat, index) => (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 + index * 0.05 }}
+                className="flex justify-between items-center border-b border-surface-100 dark:border-surface-700 py-2 last:border-0"
+              >
+                <span className="text-surface-600 dark:text-surface-300 flex items-center gap-2">
+                  <Icon name={stat.icon as any} size="sm" />
+                  {stat.label}
+                </span>
+                <span className="font-bold text-surface-800 dark:text-surface-100">
+                  {stat.value}
+                </span>
+              </motion.div>
+            ))}
+          </Card>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="mt-4"
+        >
+          <Card>
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-sm text-surface-600 dark:text-surface-300">Прогресс до уровня {currentLevel + 1}</span>
+              <span className="text-sm font-medium text-primary-600 dark:text-primary-400">
+                {Math.round(progressToNext)}%
+              </span>
+            </div>
+            <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2">
+              <motion.div
+                className="bg-primary-500 h-2 rounded-full"
+                initial={{ width: 0 }}
+                animate={{ width: `${progressToNext}%` }}
+                transition={{ duration: 0.8, ease: 'easeOut' }}
+              />
+            </div>
+            <p className="text-xs text-surface-400 dark:text-surface-500 mt-1">
+              {currentExp % 100} / 100 опыта до следующего уровня
+            </p>
+          </Card>
+        </motion.div>
       </div>
       <TabBar />
     </div>
