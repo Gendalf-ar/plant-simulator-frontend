@@ -13,7 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { useHistoryStore, type HistoryRecord } from '../../store/historyStore';
-import { Button } from '../UI'; // Icon удалён
+import { Button } from '../UI';
 import type { ParamKey } from '../UI/EnvironmentStats';
 
 type HistoryParamKey = Exclude<keyof HistoryRecord, 'timestamp'>;
@@ -57,13 +57,16 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
       case 'year': ms = 365 * 24 * 3600 * 1000; break;
     }
     const cutoff = now - ms;
-    return records
+    const filtered = records
       .filter(r => r.timestamp >= cutoff)
       .map(r => ({
         time: new Date(r.timestamp).toLocaleString(),
         value: r[historyKey],
         fullTime: r.timestamp,
       }));
+    // Отладка (можно убрать после проверки)
+    console.log(`[GraphModal] Диапазон: ${range}, точек: ${filtered.length}`);
+    return filtered;
   }, [records, range, historyKey]);
 
   return (
@@ -89,45 +92,54 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
               key={r}
               size="sm"
               variant={range === r ? 'primary' : 'outline'}
-              onClick={() => setRange(r)}
+              onClick={() => {
+                console.log(`[GraphModal] Выбран диапазон: ${r}`);
+                setRange(r);
+              }}
             >
               {r === 'day' ? 'Сутки' : r === 'week' ? 'Неделя' : r === 'month' ? 'Месяц' : 'Год'}
             </Button>
           ))}
         </div>
 
-        <div className="w-full h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={filteredData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis
-                dataKey="time"
-                tick={{ fontSize: 10 }}
-                interval="preserveStartEnd"
-                tickFormatter={(tick) => tick}
-              />
-              <YAxis
-                domain={['auto', 'auto']}
-                tick={{ fontSize: 10 }}
-                label={{ value: unit, angle: -90, position: 'insideLeft' }}
-              />
-              <Tooltip
-                labelFormatter={(label) => `Время: ${label}`}
-                formatter={(value: any) => [`${value} ${unit}`, label]}
-              />
-              <Legend />
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke={color}
-                strokeWidth={2}
-                dot={false}
-                activeDot={{ r: 6 }}
-                name={label}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        {filteredData.length === 0 ? (
+          <div className="w-full h-72 flex items-center justify-center text-surface-500">
+            Нет данных за выбранный период
+          </div>
+        ) : (
+          <div className="w-full h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart key={range} data={filteredData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis
+                  dataKey="time"
+                  tick={{ fontSize: 10 }}
+                  interval="preserveStartEnd"
+                  tickFormatter={(tick) => tick}
+                />
+                <YAxis
+                  domain={['auto', 'auto']}
+                  tick={{ fontSize: 10 }}
+                  label={{ value: unit, angle: -90, position: 'insideLeft' }}
+                />
+                <Tooltip
+                  labelFormatter={(label) => `Время: ${label}`}
+                  formatter={(value: any) => [`${value} ${unit}`, label]}
+                />
+                <Legend />
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke={color}
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 6 }}
+                  name={label}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
 
         <div className="mt-4 text-xs text-surface-400 text-center">
           Всего точек: {filteredData.length}
