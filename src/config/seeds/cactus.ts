@@ -6,6 +6,7 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.6, flower: 0.7 });
 
 export const cactusSeeds: SeedStrain[] = [
+  // ... существующие сорта (оставляем без изменений)
   {
     id: 'cactus-mammillaria',
     name: 'Маммилярия',
@@ -81,6 +82,24 @@ export const cactusSeeds: SeedStrain[] = [
     description: '«Морской еж», медленный рост, требует хорошего дренажа.',
     price: 450,
     baseGrowthDays: 14,
+    idealConditions: {
+      tempMin: 25, tempMax: 35,
+      humidityMin: 10, humidityMax: 30,
+      co2Min: 300, co2Max: 800,
+      npk: { n: 1, p: 2, k: 1 },
+      photoperiodVeg: 14,
+      photoperiodFlower: 10,
+      lightPreference: getLightPreference(),
+    },
+  },
+  // ✅ НОВЫЙ СОРТ: Эхинопсис розовый
+  {
+    id: 'cactus-echinopsis-pink',
+    name: 'Эхинопсис розовый',
+    category: PlantVariety.CACTUS,
+    description: 'Крупные розовые цветы, длительное цветение. Требует хорошего освещения.',
+    price: 400,
+    baseGrowthDays: 15,
     idealConditions: {
       tempMin: 25, tempMax: 35,
       humidityMin: 10, humidityMax: 30,

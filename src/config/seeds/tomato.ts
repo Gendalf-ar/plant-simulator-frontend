@@ -6,6 +6,7 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.8, flower: 0.9 });
 
 export const tomatoSeeds: SeedStrain[] = [
+  // ... существующие сорта (оставляем без изменений)
   {
     id: 'tomato-de-barao',
     name: 'Де Барао',
@@ -85,6 +86,24 @@ export const tomatoSeeds: SeedStrain[] = [
       tempMin: 20, tempMax: 26,
       humidityMin: 55, humidityMax: 70,
       co2Min: 400, co2Max: 1100,
+      npk: { n: 2, p: 1, k: 3 },
+      photoperiodVeg: 16,
+      photoperiodFlower: 12,
+      lightPreference: getLightPreference(),
+    },
+  },
+  // ✅ НОВЫЙ СОРТ: Черри-томат
+  {
+    id: 'tomato-cherry',
+    name: 'Черри-томат',
+    category: PlantVariety.TOMATO,
+    description: 'Быстрый рост, мелкие сладкие плоды. Идеален для салатов и закусок.',
+    price: 150,
+    baseGrowthDays: 4,
+    idealConditions: {
+      tempMin: 20, tempMax: 26,
+      humidityMin: 60, humidityMax: 80,
+      co2Min: 400, co2Max: 1200,
       npk: { n: 2, p: 1, k: 3 },
       photoperiodVeg: 16,
       photoperiodFlower: 12,

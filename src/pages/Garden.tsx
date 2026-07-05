@@ -1,6 +1,6 @@
 // src/pages/Garden.tsx
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
@@ -15,10 +15,9 @@ import { PlantCard } from '../components/Plant/PlantCard';
 import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
-import { PlantDetailModal } from '../components/Modals/PlantDetailModal';
 import { GraphModal } from '../components/Modals/GraphModal';
+import { PlantRecommendations } from '../components/UI/PlantRecommendations'; // ✅ добавлено
 import GardenScene from '../components/Garden/GardenScene';
-import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import type { PlantState } from '../types/plant';
 import type { ParamKey } from '../components/UI/EnvironmentStats';
 import { useNotification } from '../hooks/useNotification';
@@ -29,14 +28,15 @@ export const Garden = () => {
   const { day, selectedEquipment, season, externalTemperature } = useGameStore();
   const { error, success } = useNotification();
 
-  const [selectedPlant, setSelectedPlant] = useState<PlantState | null>(null);
+  const [selectedPlantIndex, setSelectedPlantIndex] = useState<number | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
-  const [detailPlantIndex, setDetailPlantIndex] = useState<number | null>(null);
+  const [activePlantIndex, setActivePlantIndex] = useState(0);
   const [graphParam, setGraphParam] = useState<{ key: ParamKey; label: string; unit: string; color: string } | null>(null);
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
   const firstPlant = displayPlants.length > 0 ? displayPlants[0] : null;
+  const totalPlants = displayPlants.length;
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   const userInitial = tgUser?.first_name?.[0] || tgUser?.username?.[0] || '?';
@@ -66,7 +66,7 @@ export const Garden = () => {
   };
   const exhaustSpeed = getExhaustSpeed();
 
-  const handlePlant = () => {
+  const handlePlantSeed = () => {
     if (!hasPot) { error('🪴 Экипируйте горшок!'); return; }
     if (!hasSubstrate) { error('🌍 Экипируйте субстрат!'); return; }
     if (!selectedStrainId) { setShowSeedModal(true); return; }
@@ -75,13 +75,31 @@ export const Garden = () => {
     else success('🌱 Семя посажено!');
   };
 
-  const handlePlantClick = (index: number) => {
-    setDetailPlantIndex(index);
+  // Клик по растению в боксе
+  const handlePlantClick = () => {
+    if (totalPlants === 0) return;
+    setSelectedPlantIndex(activePlantIndex);
+  };
+
+  // Клик по карточке в списке
+  const handleCardClick = (plant: PlantState) => {
+    const idx = displayPlants.findIndex(p => p.plantId === plant.plantId);
+    if (idx !== -1) {
+      setActivePlantIndex(idx);
+      setSelectedPlantIndex(idx);
+    }
   };
 
   const handleParamClick = (key: ParamKey, label: string, unit: string, color: string) => {
     setGraphParam({ key, label, unit, color });
   };
+
+  // Для отладки (можно убрать позже)
+  useEffect(() => {
+    if (selectedPlantIndex !== null) {
+      console.log('[Garden] Открыта модалка для растения', selectedPlantIndex);
+    }
+  }, [selectedPlantIndex]);
 
   return (
     <div className="min-h-screen bg-gradient-green pb-20">
@@ -116,10 +134,15 @@ export const Garden = () => {
           </div>
         </div>
 
+        {/* Бокс с растением */}
         <div className="relative">
-          <GardenScene onPlantClick={handlePlantClick} />
+          <GardenScene
+            activeIndex={activePlantIndex}
+            onPlantClick={handlePlantClick}
+          />
         </div>
 
+        {/* Список растений */}
         <AnimatePresence mode="wait">
           {hasPlants ? (
             <motion.div
@@ -146,7 +169,7 @@ export const Garden = () => {
                 >
                   <PlantCard
                     plant={plant}
-                    onInfoClick={(p) => setSelectedPlant(p)}
+                    onInfoClick={handleCardClick}
                   />
                 </motion.div>
               ))}
@@ -163,6 +186,7 @@ export const Garden = () => {
           )}
         </AnimatePresence>
 
+        {/* Климат и рекомендации */}
         <div className="mt-4">
           <EnvironmentStats
             temperature={firstPlant ? firstPlant.temperature : undefined}
@@ -178,9 +202,11 @@ export const Garden = () => {
             externalTemperature={externalTemperature}
             onParamClick={handleParamClick}
           />
+          {/* ✅ Рекомендации */}
           <PlantRecommendations />
         </div>
 
+        {/* Кнопка посадки */}
         {remainingSlots > 0 && hasPot && hasSubstrate ? (
           <motion.div
             className="mt-6"
@@ -189,7 +215,7 @@ export const Garden = () => {
             transition={{ delay: 0.2 }}
           >
             <Button
-              onClick={handlePlant}
+              onClick={handlePlantSeed}
               className="w-full"
               variant="primary"
             >
@@ -204,10 +230,12 @@ export const Garden = () => {
           </div>
         )}
 
-        {selectedPlant && (
+        {/* Модалки */}
+        {selectedPlantIndex !== null && (
           <PlantInfoModal
-            plant={selectedPlant}
-            onClose={() => setSelectedPlant(null)}
+            plants={displayPlants}
+            initialIndex={selectedPlantIndex}
+            onClose={() => setSelectedPlantIndex(null)}
           />
         )}
         {showEquipmentModal && (
@@ -223,13 +251,6 @@ export const Garden = () => {
               else success('🌱 Семя посажено!');
             }}
             onClose={() => setShowSeedModal(false)}
-          />
-        )}
-        {detailPlantIndex !== null && (
-          <PlantDetailModal
-            plants={displayPlants}
-            initialIndex={detailPlantIndex}
-            onClose={() => setDetailPlantIndex(null)}
           />
         )}
         {graphParam && (

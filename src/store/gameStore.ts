@@ -3,12 +3,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Equipment, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
-import type { Season } from '../types/game';
+import type { Season, Achievement, AchievementCategory } from '../types/game';
 import { INITIAL_PROFILE } from '../data/initialData';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
+import { ACHIEVEMENTS } from '../data/achievements';
 
 // Предварительно собираем все предметы магазина для быстрого поиска цены
 const allShopItems = Object.values(EQUIPMENT_SHOP).flatMap((category: any) =>
@@ -93,8 +94,9 @@ interface GameState {
   dailyStreak: number;
   lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
-  // Внешняя температура (добавлено)
   externalTemperature: number;
+  // Достижения
+  achievements: Achievement[];
   // Методы
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
@@ -142,6 +144,10 @@ interface GameState {
   useSeed: (strainId: string) => boolean;
   // Внешняя температура
   setExternalTemperature: (temp: number) => void;
+  // Достижения
+  addAchievementProgress: (category: AchievementCategory, amount?: number, strainId?: string) => void;
+  claimAchievement: (id: string) => boolean;
+  getAchievements: () => Achievement[];
 }
 
 export const useGameStore = create<GameState>()(
@@ -199,13 +205,17 @@ export const useGameStore = create<GameState>()(
       dailyStreak: 0,
       lastDailyRewardDate: '',
       dailyQuests: [],
-      externalTemperature: 20, // начальное значение
+      externalTemperature: 20,
+      achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false })),
 
       // ---- Методы ----
-      addCoins: (amount) =>
+      addCoins: (amount) => {
         set((state) => ({
           profile: { ...state.profile, coins: state.profile.coins + amount }
-        })),
+        }));
+        // Обновляем достижение по монетам
+        get().addAchievementProgress('coins', amount);
+      },
 
       addExperience: (amount) =>
         set((state) => {
@@ -476,7 +486,6 @@ export const useGameStore = create<GameState>()(
             humidifierWater: capacity,
           }
         }));
-        // Обновляем humidifierWater у всех растений
         const { plants } = usePlantStore.getState();
         if (plants.length > 0) {
           plants.forEach(() => usePlantStore.getState().updateHumidifierWater(capacity));
@@ -747,10 +756,12 @@ export const useGameStore = create<GameState>()(
               : inv
           )
         }));
+        // Обновляем достижение "Доктор"
+        get().addAchievementProgress('treatment', 1);
         return true;
       },
 
-      // ========== НОВЫЕ МЕТОДЫ ДЛЯ РАБОТЫ С СЕМЕНАМИ ==========
+      // ---- Семена ----
       getSeedCount: (strainId) => {
         const item = get().inventory.find(i => i.id === strainId && i.type === 'seed');
         return item ? item.quantity : 0;
@@ -773,8 +784,49 @@ export const useGameStore = create<GameState>()(
         return success;
       },
 
-      // ========== ВНЕШНЯЯ ТЕМПЕРАТУРА ==========
+      // ---- Внешняя температура ----
       setExternalTemperature: (temp) => set({ externalTemperature: temp }),
+
+      // ---- Достижения ----
+      getAchievements: () => get().achievements,
+
+      addAchievementProgress: (category, amount = 1, strainId) => {
+        set((state) => {
+          const updated = state.achievements.map((ach) => {
+            if (ach.completed) return ach;
+            if (ach.category !== category) return ach;
+
+            // Для сортов проверяем соответствие strainId
+            if (category === 'strain' && strainId) {
+              // Простой маппинг: id достижения содержит 'tomato' или 'weed'
+              const isTomato = strainId.includes('tomato');
+              const isWeed = strainId.includes('weed');
+              if (ach.id.includes('tomato') && !isTomato) return ach;
+              if (ach.id.includes('weed') && !isWeed) return ach;
+            }
+
+            const newCurrent = ach.current + amount;
+            const completed = newCurrent >= ach.condition;
+            return { ...ach, current: newCurrent, completed };
+          });
+          return { achievements: updated };
+        });
+      },
+
+      claimAchievement: (id) => {
+        let success = false;
+        set((state) => {
+          const ach = state.achievements.find(a => a.id === id);
+          if (!ach || !ach.completed) return state;
+          // Начисляем награду
+          state.profile.coins += ach.reward.coins;
+          state.profile.experience += ach.reward.exp;
+          // Отмечаем как полученное (можно добавить поле claimed, но пока просто оставляем completed)
+          success = true;
+          return state;
+        });
+        return success;
+      },
 
       advanceDay: () => {
         set((state) => {
@@ -816,7 +868,6 @@ export const useGameStore = create<GameState>()(
       },
 
       // ---- Daily Rewards ----
-
       getTodayDate: () => {
         const now = new Date();
         return now.toISOString().split('T')[0];

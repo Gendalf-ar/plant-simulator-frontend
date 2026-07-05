@@ -6,6 +6,7 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.8, flower: 0.8 });
 
 export const cucumberSeeds: SeedStrain[] = [
+  // ... существующие сорта (оставляем без изменений)
   {
     id: 'cucumber-german-f1',
     name: 'Герман F1',
@@ -85,6 +86,24 @@ export const cucumberSeeds: SeedStrain[] = [
       tempMin: 20, tempMax: 26,
       humidityMin: 65, humidityMax: 80,
       co2Min: 400, co2Max: 1000,
+      npk: { n: 3, p: 1, k: 4 },
+      photoperiodVeg: 16,
+      photoperiodFlower: 12,
+      lightPreference: getLightPreference(),
+    },
+  },
+  // ✅ НОВЫЙ СОРТ: Тепличный огурец
+  {
+    id: 'cucumber-greenhouse',
+    name: 'Тепличный огурец',
+    category: PlantVariety.CUCUMBER,
+    description: 'Высокая урожайность, требует высокой влажности. Плоды 12–15 см.',
+    price: 250,
+    baseGrowthDays: 6,
+    idealConditions: {
+      tempMin: 22, tempMax: 28,
+      humidityMin: 80, humidityMax: 95,
+      co2Min: 400, co2Max: 1100,
       npk: { n: 3, p: 1, k: 4 },
       photoperiodVeg: 16,
       photoperiodFlower: 12,

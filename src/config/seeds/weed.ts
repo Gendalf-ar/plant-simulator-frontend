@@ -6,7 +6,7 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.9, flower: 1.0 });
 
 export const weedSeeds: SeedStrain[] = [
-  // Фотопериодные
+  // Фотопериодные (существующие)
   {
     id: 'weed-blue-dream',
     name: 'Blue Dream',
@@ -102,7 +102,7 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
   },
-  // Автоцветущие
+  // Автоцветы (существующие)
   {
     id: 'weed-skunk-auto',
     name: 'Skunk Automatic',
@@ -187,6 +187,26 @@ export const weedSeeds: SeedStrain[] = [
     thcContent: '22–26%',
     description: 'Fast Buds, 70–75 дней, фруктовый вкус, мощный эффект.',
     price: 1400,
+    baseGrowthDays: 7,
+    idealConditions: {
+      tempMin: 22, tempMax: 28,
+      humidityMin: 40, humidityMax: 60,
+      co2Min: 400, co2Max: 1500,
+      npk: { n: 3, p: 1, k: 2 },
+      photoperiodVeg: 18,
+      photoperiodFlower: 12,
+      lightPreference: getLightPreference(),
+    },
+  },
+  // ✅ НОВЫЙ СОРТ: Auto Purple
+  {
+    id: 'weed-purple-auto',
+    name: 'Auto Purple',
+    category: PlantVariety.WEED,
+    isAutoflower: true,
+    thcContent: '18–22%',
+    description: 'Фиолетовый оттенок, сладкий аромат, компактный куст.',
+    price: 700,
     baseGrowthDays: 7,
     idealConditions: {
       tempMin: 22, tempMax: 28,

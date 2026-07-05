@@ -75,7 +75,6 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        // Проверка на наличие экипированного горшка
         const selectedEquipment = useGameStore.getState().selectedEquipment;
         if (!selectedEquipment.potId) {
           console.warn('[plantSeed] Нет экипированного горшка');
@@ -145,6 +144,11 @@ export const usePlantStore = create<PlantStore>()(
           plants: [...state.plants, newPlant]
         }));
 
+        // ✅ Обновляем достижения
+        const game = useGameStore.getState();
+        game.addAchievementProgress('planting', 1);
+        game.addAchievementProgress('strain', 1, strainId);
+
         console.log(`[plantStore] Посажено растение ${newPlant.plantId} (${strain.name})`);
         return true;
       },
@@ -195,6 +199,9 @@ export const usePlantStore = create<PlantStore>()(
             useGameStore.setState({
               profile: { ...profileUpdate, totalHarvests: profileUpdate.totalHarvests + 1 }
             });
+
+            // ✅ Обновляем достижения (урожай)
+            useGameStore.getState().addAchievementProgress('harvest', 1);
 
             console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp}`);
           } else if (plant.health <= 0) {

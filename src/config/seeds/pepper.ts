@@ -6,6 +6,7 @@ import type { SeedStrain } from './types';
 const getLightPreference = () => ({ veg: 0.7, flower: 0.9 });
 
 export const pepperSeeds: SeedStrain[] = [
+  // ... существующие сорта (оставляем без изменений)
   {
     id: 'pepper-vinni-pukh',
     name: 'Винни Пух',
@@ -86,6 +87,24 @@ export const pepperSeeds: SeedStrain[] = [
       humidityMin: 50, humidityMax: 70,
       co2Min: 400, co2Max: 1100,
       npk: { n: 2, p: 1, k: 3 },
+      photoperiodVeg: 16,
+      photoperiodFlower: 12,
+      lightPreference: getLightPreference(),
+    },
+  },
+  // ✅ НОВЫЙ СОРТ: Халапеньо
+  {
+    id: 'pepper-jalapeno',
+    name: 'Халапеньо',
+    category: PlantVariety.PEPPER,
+    description: 'Острый перец, устойчив к болезням. Плоды 5–8 см, хорошо растёт в теплицах.',
+    price: 300,
+    baseGrowthDays: 6,
+    idealConditions: {
+      tempMin: 22, tempMax: 30,
+      humidityMin: 50, humidityMax: 70,
+      co2Min: 400, co2Max: 1200,
+      npk: { n: 2, p: 1, k: 2 },
       photoperiodVeg: 16,
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),

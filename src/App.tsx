@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useTelegram } from './hooks/useTelegram';
-import { Toast } from './components/UI/Toast'; // ✅ импорт
+import { Toast } from './components/UI/Toast';
 import { Garden } from './pages/Garden';
 import { Shop } from './pages/Shop';
 import { Inventory } from './pages/Inventory';
@@ -37,7 +37,7 @@ function App() {
           </Routes>
         </MainLayout>
       </BrowserRouter>
-      <Toast /> {/* ✅ глобальный тост */}
+      <Toast />
     </>
   );
 }

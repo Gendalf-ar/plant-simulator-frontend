@@ -1,75 +1,90 @@
 // src/components/Garden/GardenScene.tsx
 
-import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
-import { BoxRenderer, Pot, Substrate, EquipmentOverlay } from './index';
+import { usePlantStore } from '../../store/plantStore';
 import PlantDisplay from '../Plant/PlantDisplay';
+import { ImageWithFallback } from '../UI/ImageWithFallback';
+import { equipmentImages } from '../../data/imagePaths';
 import { SEED_STRAINS } from '../../data/seedData';
 
 interface GardenSceneProps {
-  onPlantClick: (index: number) => void;
+  activeIndex: number;
+  onPlantClick: () => void;
 }
 
-export const GardenScene = ({ onPlantClick }: GardenSceneProps) => {
+const GardenScene = ({ activeIndex, onPlantClick }: GardenSceneProps) => {
+  const { selectedEquipment, inventory } = useGameStore();
   const { plants } = usePlantStore();
-  const { selectedEquipment } = useGameStore();
 
-  const hasPlants = plants.length > 0;
+  const currentPlant = plants.length > 0 ? plants[activeIndex] : null;
+  const totalPlants = plants.length;
 
-  const getPotSize = () => {
-    const potId = selectedEquipment.potId;
-    if (!potId) return 'medium';
-    if (potId.includes('small')) return 'small';
-    if (potId.includes('large')) return 'large';
-    return 'medium';
-  };
+  const boxImage = (() => {
+    const id = selectedEquipment.boxId;
+    if (!id) return null;
+    const item = inventory.find((inv) => inv.id === id && inv.type === 'equipment');
+    if (!item) return null;
+    return equipmentImages[id] || null;
+  })();
 
-  const getSubstrateType = () => {
-    const subId = selectedEquipment.substrateId;
-    if (!subId) return 'soil';
-    if (subId.includes('coconut')) return 'coconut';
-    if (subId.includes('hydro')) return 'hydro';
-    return 'soil';
-  };
-
-  const potSize = getPotSize();
-  const substrateType = getSubstrateType();
+  const strainName = currentPlant?.strainId
+    ? SEED_STRAINS.find(s => s.id === currentPlant.strainId)?.name
+    : null;
 
   return (
-    <BoxRenderer>
-      <div className="flex flex-wrap justify-center items-end h-full w-full gap-3 p-2">
-        {hasPlants ? (
-          plants.map((plant, index) => {
-            const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
-            return (
-              <div
-                key={plant.plantId}
-                className="cursor-pointer hover:scale-105 transition-transform duration-200"
-                onClick={() => onPlantClick(index)}
-                title={`Нажмите, чтобы рассмотреть ${strain?.name || 'растение'}`}
-              >
-                <Pot size={potSize}>
-                  <Substrate type={substrateType} />
-                  <div className="absolute inset-0 flex items-center justify-center z-10">
-                    <PlantDisplay
-                      stage={plant.stage}
-                      progress={plant.progress}
-                      variety={plant.variety}
-                      className="w-full h-full"
-                    />
-                  </div>
-                </Pot>
-              </div>
-            );
-          })
+    <div className="relative w-full h-64 mx-auto">
+      <div className="absolute inset-0 z-0">
+        {boxImage ? (
+          <ImageWithFallback
+            src={boxImage}
+            fallback={<div className="w-full h-full border-4 border-green-700 rounded-lg bg-green-50/30" />}
+            className="w-full h-full object-contain"
+            alt="Бокс"
+          />
         ) : (
-          <div className="text-surface-400 text-sm text-center w-full py-8">
-            🌱 Посадите первое растение
+          <div className="w-full h-full border-4 border-dashed border-gray-300 rounded-lg bg-gray-50/30 flex items-center justify-center text-gray-400">
+            <span className="text-sm">Экипируйте бокс</span>
           </div>
         )}
       </div>
-      <EquipmentOverlay />
-    </BoxRenderer>
+
+      {currentPlant ? (
+        <div
+          className="absolute inset-0 z-10 flex flex-col items-center justify-center cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlantClick();
+          }}
+        >
+          <div className="w-48 h-48">
+            <PlantDisplay
+              stage={currentPlant.stage}
+              progress={currentPlant.progress}
+              variety={currentPlant.variety}
+              diseases={currentPlant.diseases}
+              health={currentPlant.health}
+              className="w-full h-full"
+            />
+          </div>
+          <p className="text-sm font-medium text-gray-700 mt-1">
+            {strainName || 'Растение'}
+          </p>
+          <p className="text-xs text-gray-500">
+            {Math.round(currentPlant.progress)}% • ❤️ {Math.round(currentPlant.health)}%
+          </p>
+        </div>
+      ) : (
+        <div className="absolute inset-0 z-10 flex items-center justify-center text-gray-400">
+          <span>🌱 Нет растений</span>
+        </div>
+      )}
+
+      {totalPlants > 0 && (
+        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-20 bg-black/50 text-white text-xs px-2 py-1 rounded-full pointer-events-none">
+          {activeIndex + 1} / {totalPlants}
+        </div>
+      )}
+    </div>
   );
 };
 
