@@ -1,62 +1,75 @@
 // src/components/Garden/GardenScene.tsx
 
-import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
+import { useGameStore } from '../../store/gameStore';
+import { BoxRenderer, Pot, Substrate, EquipmentOverlay } from './index';
 import PlantDisplay from '../Plant/PlantDisplay';
-import { ImageWithFallback } from '../UI/ImageWithFallback';
-import { equipmentImages } from '../../data/imagePaths';
+import { SEED_STRAINS } from '../../data/seedData';
 
-export const GardenScene = () => {
-  const { selectedEquipment, inventory } = useGameStore();
+interface GardenSceneProps {
+  onPlantClick: (index: number) => void;
+}
+
+export const GardenScene = ({ onPlantClick }: GardenSceneProps) => {
   const { plants } = usePlantStore();
+  const { selectedEquipment } = useGameStore();
 
-  // Берём первое растение (или null, если нет растений)
-  const currentPlant = plants.length > 0 ? plants[0] : null;
+  const hasPlants = plants.length > 0;
 
-  // Получаем изображение бокса (если экипирован)
-  const boxImage = (() => {
-    const id = selectedEquipment.boxId;
-    if (!id) return null;
-    const item = inventory.find((inv) => inv.id === id && inv.type === 'equipment');
-    if (!item) return null;
-    return equipmentImages[id] || null;
-  })();
+  const getPotSize = () => {
+    const potId = selectedEquipment.potId;
+    if (!potId) return 'medium';
+    if (potId.includes('small')) return 'small';
+    if (potId.includes('large')) return 'large';
+    return 'medium';
+  };
 
-  const hasPlant = !!currentPlant;
+  const getSubstrateType = () => {
+    const subId = selectedEquipment.substrateId;
+    if (!subId) return 'soil';
+    if (subId.includes('coconut')) return 'coconut';
+    if (subId.includes('hydro')) return 'hydro';
+    return 'soil';
+  };
+
+  const potSize = getPotSize();
+  const substrateType = getSubstrateType();
 
   return (
-    <div className="relative w-64 h-64 mx-auto">
-      {/* Бокс (фон) */}
-      {boxImage && (
-        <div className="absolute inset-0 z-0">
-          <ImageWithFallback
-            src={boxImage}
-            fallback={<div className="w-full h-full border-4 border-green-700 rounded-lg bg-green-50/30" />}
-            className="w-full h-full object-contain"
-            alt="Бокс"
-          />
-        </div>
-      )}
-
-      {/* Растение (первое из массива) */}
-      {hasPlant && currentPlant && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center">
-          <PlantDisplay
-            stage={currentPlant.stage}
-            progress={currentPlant.progress}
-            variety={currentPlant.variety}
-            className="w-full h-full"
-          />
-        </div>
-      )}
-
-      {/* Если растений несколько, можно показать индикатор */}
-      {plants.length > 1 && (
-        <div className="absolute bottom-2 right-2 z-20 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-          +{plants.length - 1}
-        </div>
-      )}
-    </div>
+    <BoxRenderer>
+      <div className="flex flex-wrap justify-center items-end h-full w-full gap-3 p-2">
+        {hasPlants ? (
+          plants.map((plant, index) => {
+            const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+            return (
+              <div
+                key={plant.plantId}
+                className="cursor-pointer hover:scale-105 transition-transform duration-200"
+                onClick={() => onPlantClick(index)}
+                title={`Нажмите, чтобы рассмотреть ${strain?.name || 'растение'}`}
+              >
+                <Pot size={potSize}>
+                  <Substrate type={substrateType} />
+                  <div className="absolute inset-0 flex items-center justify-center z-10">
+                    <PlantDisplay
+                      stage={plant.stage}
+                      progress={plant.progress}
+                      variety={plant.variety}
+                      className="w-full h-full"
+                    />
+                  </div>
+                </Pot>
+              </div>
+            );
+          })
+        ) : (
+          <div className="text-surface-400 text-sm text-center w-full py-8">
+            🌱 Посадите первое растение
+          </div>
+        )}
+      </div>
+      <EquipmentOverlay />
+    </BoxRenderer>
   );
 };
 

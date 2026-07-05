@@ -15,8 +15,12 @@ import { PlantCard } from '../components/Plant/PlantCard';
 import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
+import { PlantDetailModal } from '../components/Modals/PlantDetailModal';
+import { GraphModal } from '../components/Modals/GraphModal';
 import GardenScene from '../components/Garden/GardenScene';
+import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import type { PlantState } from '../types/plant';
+import type { ParamKey } from '../components/UI/EnvironmentStats';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
@@ -28,6 +32,8 @@ export const Garden = () => {
   const [selectedPlant, setSelectedPlant] = useState<PlantState | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
+  const [detailPlantIndex, setDetailPlantIndex] = useState<number | null>(null);
+  const [graphParam, setGraphParam] = useState<{ key: ParamKey; label: string; unit: string; color: string } | null>(null);
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
   const firstPlant = displayPlants.length > 0 ? displayPlants[0] : null;
@@ -40,53 +46,41 @@ export const Garden = () => {
   const hasPot = !!selectedEquipment.potId;
   const hasSubstrate = !!selectedEquipment.substrateId;
 
-  // ---- Скорость вытяжки (для передачи в EnvironmentStats) ----
   const getExhaustSpeed = (): number => {
     const varExhaustId = selectedEquipment.variableExhaustId;
     if (!varExhaustId) return 0;
-
     const vent = useGameStore.getState().inventory.find(
       (i) => i.id === varExhaustId && i.type === 'equipment'
     )?.equipment;
     if (!vent || !('minPower' in vent)) return 0;
-
     const exhaustMode = selectedEquipment.exhaustMode || 'auto';
     const manualSpeed = selectedEquipment.exhaustManualSpeed ?? 0;
-
     if (exhaustMode === 'off') return 0;
     if (exhaustMode === 'on') {
       const ratio = Math.max(0, Math.min(1, manualSpeed / 100));
       const power = vent.minPower + (vent.maxPower - vent.minPower) * ratio;
       return Math.round((power / vent.maxPower) * 100);
     }
-    if (exhaustMode === 'auto') {
-      // Упрощённая логика авто (заглушка)
-      return 50;
-    }
+    if (exhaustMode === 'auto') return 50;
     return 0;
   };
-
   const exhaustSpeed = getExhaustSpeed();
 
   const handlePlant = () => {
-    if (!hasPot) {
-      error('🪴 Экипируйте горшок!');
-      return;
-    }
-    if (!hasSubstrate) {
-      error('🌍 Экипируйте субстрат!');
-      return;
-    }
-    if (!selectedStrainId) {
-      setShowSeedModal(true);
-      return;
-    }
-    const successResult = plantSeed(day);
-    if (!successResult) {
-      error('❌ Не удалось посадить. Проверьте наличие семян и свободные места.');
-    } else {
-      success('🌱 Семя посажено!');
-    }
+    if (!hasPot) { error('🪴 Экипируйте горшок!'); return; }
+    if (!hasSubstrate) { error('🌍 Экипируйте субстрат!'); return; }
+    if (!selectedStrainId) { setShowSeedModal(true); return; }
+    const res = plantSeed(day);
+    if (!res) error('❌ Не удалось посадить. Проверьте наличие семян и свободные места.');
+    else success('🌱 Семя посажено!');
+  };
+
+  const handlePlantClick = (index: number) => {
+    setDetailPlantIndex(index);
+  };
+
+  const handleParamClick = (key: ParamKey, label: string, unit: string, color: string) => {
+    setGraphParam({ key, label, unit, color });
   };
 
   return (
@@ -122,12 +116,10 @@ export const Garden = () => {
           </div>
         </div>
 
-        {/* Сцена */}
         <div className="relative">
-          <GardenScene />
+          <GardenScene onPlantClick={handlePlantClick} />
         </div>
 
-        {/* Список растений */}
         <AnimatePresence mode="wait">
           {hasPlants ? (
             <motion.div
@@ -171,7 +163,6 @@ export const Garden = () => {
           )}
         </AnimatePresence>
 
-        {/* Климат */}
         <div className="mt-4">
           <EnvironmentStats
             temperature={firstPlant ? firstPlant.temperature : undefined}
@@ -185,10 +176,11 @@ export const Garden = () => {
             exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
             season={season}
             externalTemperature={externalTemperature}
+            onParamClick={handleParamClick}
           />
+          <PlantRecommendations />
         </div>
 
-        {/* Кнопка посадки */}
         {remainingSlots > 0 && hasPot && hasSubstrate ? (
           <motion.div
             className="mt-6"
@@ -212,7 +204,6 @@ export const Garden = () => {
           </div>
         )}
 
-        {/* Модалки */}
         {selectedPlant && (
           <PlantInfoModal
             plant={selectedPlant}
@@ -227,14 +218,27 @@ export const Garden = () => {
             onSelect={(strainId) => {
               usePlantStore.getState().setSelectedStrainId(strainId);
               setShowSeedModal(false);
-              const successResult = plantSeed(day);
-              if (!successResult) {
-                error('❌ Не удалось посадить. Проверьте наличие семян.');
-              } else {
-                success('🌱 Семя посажено!');
-              }
+              const res = plantSeed(day);
+              if (!res) error('❌ Не удалось посадить. Проверьте наличие семян.');
+              else success('🌱 Семя посажено!');
             }}
             onClose={() => setShowSeedModal(false)}
+          />
+        )}
+        {detailPlantIndex !== null && (
+          <PlantDetailModal
+            plants={displayPlants}
+            initialIndex={detailPlantIndex}
+            onClose={() => setDetailPlantIndex(null)}
+          />
+        )}
+        {graphParam && (
+          <GraphModal
+            paramKey={graphParam.key}
+            label={graphParam.label}
+            unit={graphParam.unit}
+            color={graphParam.color}
+            onClose={() => setGraphParam(null)}
           />
         )}
       </div>

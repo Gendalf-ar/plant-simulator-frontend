@@ -4,6 +4,18 @@ import { Card } from './Card';
 import { useRef, useEffect } from 'react';
 import { Icon } from './Icon';
 
+export type ParamKey =
+  | 'temperature'
+  | 'humidity'
+  | 'co2'
+  | 'nitrogen'
+  | 'phosphorus'
+  | 'potassium'
+  | 'photoperiod'
+  | 'substrateMoisture'
+  | 'exhaustSpeed'
+  | 'externalTemp';
+
 interface EnvironmentStatsProps {
   temperature?: number;
   humidity?: number;
@@ -16,79 +28,78 @@ interface EnvironmentStatsProps {
   exhaustSpeed?: number;
   season?: string;
   externalTemperature?: number;
+  onParamClick?: (key: ParamKey, label: string, unit: string, color: string) => void;
 }
 
-type ParamKey = 
-  | 'temperature'
-  | 'humidity'
-  | 'co2'
-  | 'nitrogen'
-  | 'phosphorus'
-  | 'potassium'
-  | 'photoperiod'
-  | 'substrateMoisture'
-  | 'exhaustSpeed'
-  | 'externalTemp';
-
-const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string; thresholds: { min: number; max: number } }> = {
+const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string; color: string; thresholds: { min: number; max: number } }> = {
   temperature: {
     label: 'Температура',
     icon: 'status.health',
     unit: '°C',
+    color: '#ef4444',
     thresholds: { min: 18, max: 30 },
   },
   humidity: {
     label: 'Влажность воздуха',
     icon: 'status.water',
     unit: '%',
+    color: '#3b82f6',
     thresholds: { min: 40, max: 80 },
   },
   co2: {
     label: 'CO₂',
     icon: 'equipment.co2',
     unit: 'ppm',
+    color: '#8b5cf6',
     thresholds: { min: 300, max: 1500 },
   },
   nitrogen: {
     label: 'N (Азот)',
     icon: 'status.nutrition',
     unit: '',
+    color: '#22c55e',
     thresholds: { min: 20, max: 80 },
   },
   phosphorus: {
     label: 'P (Фосфор)',
     icon: 'status.nutrition',
     unit: '',
+    color: '#eab308',
     thresholds: { min: 20, max: 80 },
   },
   potassium: {
     label: 'K (Калий)',
     icon: 'status.nutrition',
     unit: '',
+    color: '#f97316',
     thresholds: { min: 20, max: 80 },
   },
   photoperiod: {
     label: 'Фотопериод',
     icon: 'equipment.timer',
     unit: 'ч',
+    color: '#6366f1',
     thresholds: { min: 0, max: 24 },
   },
   substrateMoisture: {
     label: 'Влажность субстрата',
     icon: 'status.water',
     unit: '%',
+    color: '#0ea5e9',
     thresholds: { min: 40, max: 80 },
   },
   exhaustSpeed: {
     label: 'Вытяжка',
     icon: 'equipment.ventilation',
     unit: '%',
+    color: '#64748b',
     thresholds: { min: 0, max: 100 },
   },
   externalTemp: {
     label: 'Температура снаружи',
     icon: 'status.health',
     unit: '°C',
+    color: '#f43f5e',
     thresholds: { min: -10, max: 40 },
   },
 };
@@ -174,6 +185,13 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     );
   }
 
+  const handleParamClick = (key: ParamKey) => {
+    if (props.onParamClick) {
+      const config = PARAM_CONFIG[key];
+      props.onParamClick(key, config.label, config.unit, config.color);
+    }
+  };
+
   return (
     <Card className="mt-4 p-4">
       <h3 className="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
@@ -199,7 +217,8 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
           return (
             <div
               key={p.key}
-              className="flex items-center justify-between py-1 border-b border-gray-50 last:border-b-0"
+              className="flex items-center justify-between py-1 border-b border-gray-50 last:border-b-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-surface-700 transition rounded px-1"
+              onClick={() => handleParamClick(p.key)}
             >
               <div className="flex items-center gap-1 min-w-0 flex-shrink-0">
                 <Icon name={config.icon as any} size="sm" className="text-gray-500" />

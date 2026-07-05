@@ -3,10 +3,14 @@
 import { useEffect, useRef } from 'react';
 import { usePlantStore } from '../store/plantStore';
 import { updatePlants } from '../utils/growthCalculator';
+import { useHistoryStore } from '../store/historyStore';
+import { useGameStore } from '../store/gameStore';
 
 export const usePlantGrowth = () => {
   const { plants, removePlant } = usePlantStore();
   const plantsRef = useRef(plants);
+  const { addRecord } = useHistoryStore();
+  const lastRecordTimeRef = useRef<number>(0);
 
   useEffect(() => {
     plantsRef.current = plants;
@@ -17,10 +21,8 @@ export const usePlantGrowth = () => {
       const currentPlants = plantsRef.current;
       if (!currentPlants || currentPlants.length === 0) return;
 
-      // 1. Обновляем все растения
       const updated = updatePlants(currentPlants);
 
-      // 2. Разделяем на живые и мёртвые
       const alive: typeof updated = [];
       const dead: typeof updated = [];
       for (const p of updated) {
@@ -31,21 +33,55 @@ export const usePlantGrowth = () => {
         }
       }
 
-      // 3. Обновляем store живыми растениями
       usePlantStore.setState({ plants: alive });
 
-      // 4. Удаляем мёртвые (без наград, так как они погибли)
       for (const p of dead) {
         removePlant(p.plantId);
-        console.log(`🌱 Растение ${p.plantId} (${p.stage}) погибло и удалено.`);
+        console.log(`🌱 Растение ${p.plantId} погибло и удалено.`);
+      }
+
+      const now = Date.now();
+      const hour = 3600000;
+      if (now - lastRecordTimeRef.current >= hour) {
+        const firstPlant = alive.length > 0 ? alive[0] : null;
+        if (firstPlant) {
+          const { externalTemperature, selectedEquipment } = useGameStore.getState();
+
+          // Вычисляем скорость вытяжки (если есть)
+          let exhaustSpeed = 0;
+          const varExhaustId = selectedEquipment.variableExhaustId;
+          if (varExhaustId) {
+            const vent = useGameStore.getState().inventory.find(
+              (i) => i.id === varExhaustId && i.type === 'equipment'
+            )?.equipment;
+            if (vent && 'minPower' in vent) {
+              const ratio = Math.max(0, Math.min(1, (selectedEquipment.exhaustManualSpeed ?? 0) / 100));
+              exhaustSpeed = Math.round((vent.minPower + (vent.maxPower - vent.minPower) * ratio) / vent.maxPower * 100);
+            }
+          }
+
+          addRecord({
+            timestamp: now,
+            temperature: firstPlant.temperature,
+            humidity: firstPlant.humidity,
+            co2: firstPlant.co2,
+            nitrogen: firstPlant.nitrogen,
+            phosphorus: firstPlant.phosphorus,
+            potassium: firstPlant.potassium,
+            externalTemperature: externalTemperature,
+            photoperiod: firstPlant.photoperiod,
+            substrateMoisture: firstPlant.substrateMoisture,
+            exhaustSpeed: exhaustSpeed,
+          });
+          lastRecordTimeRef.current = now;
+        }
       }
     };
 
-    // Запускаем сразу, затем каждую секунду
     update();
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
-  }, [removePlant]);
+  }, [removePlant, addRecord]);
 
   return plants;
 };

@@ -11,4 +11,5 @@ export { Controls } from './Controls';
 export { EnvironmentStats } from './EnvironmentStats';
 export { SeedSelection } from './SeedSelection';
 export { ImageWithFallback } from './ImageWithFallback';
-export { Icon } from './Icon'; // ✅ добавлено
+export { Icon } from './Icon';
+export { PlantRecommendations } from './PlantRecommendations'; // ✅ добавлено

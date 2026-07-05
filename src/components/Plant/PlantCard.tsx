@@ -4,6 +4,7 @@ import type { PlantState } from '../../types/plant';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, ProgressBar, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
+import { calculateComfortScore } from '../../utils/comfortScore';
 
 interface PlantCardProps {
   plant: PlantState;
@@ -24,6 +25,13 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
+  const ideal = strain?.idealConditions;
+
+  let comfortScore = 0;
+  if (ideal) {
+    comfortScore = calculateComfortScore(plant, ideal);
+  }
+
   const handleWater = (e: React.MouseEvent) => {
     e.stopPropagation();
     waterPlant(plant.plantId);
@@ -43,6 +51,8 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
 
   const isDead = plant.health <= 0;
 
+  const comfortColor = comfortScore > 70 ? 'bg-green-500' : comfortScore > 40 ? 'bg-yellow-500' : 'bg-red-500';
+
   return (
     <div
       className={`bg-white rounded-xl shadow p-3 border-l-4 ${
@@ -55,12 +65,10 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
       onClick={() => onInfoClick(plant)}
     >
       <div className="flex items-start gap-3">
-        {/* Иконка растения */}
         <div className="flex-shrink-0">
           <Icon name="plant.seed" size="lg" />
         </div>
 
-        {/* Основная информация */}
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start">
             <div>
@@ -78,7 +86,7 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             </div>
           </div>
 
-          {/* Прогресс-бар */}
+          {/* Прогресс-бар здоровья */}
           <div className="mt-1">
             <ProgressBar
               value={plant.progress}
@@ -88,7 +96,20 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             />
           </div>
 
-          {/* Кнопки действий */}
+          {/* Прогресс-бар идеальных условий (с учётом здоровья и болезней) */}
+          <div className="mt-1">
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Идеальные условия</span>
+              <span>{comfortScore}%</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-1.5">
+              <div
+                className={`h-1.5 rounded-full transition-all duration-500 ${comfortColor}`}
+                style={{ width: `${comfortScore}%` }}
+              />
+            </div>
+          </div>
+
           <div className="flex gap-2 mt-2">
             <Button
               size="sm"
