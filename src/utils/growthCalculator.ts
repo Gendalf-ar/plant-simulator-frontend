@@ -107,7 +107,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const now = new Date();
   const hour = now.getHours();
   const externalTemp = getExternalTemperature(season, day, hour);
-  // Сохраняем в store
   useGameStore.getState().setExternalTemperature(externalTemp);
 
   // ---- 3. Получение настроек оборудования (общие для всех растений) ----
@@ -426,7 +425,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let newPhosphorus = Math.max(0, plant.phosphorus - NPK_DRAIN_PER_SECOND);
     let newPotassium = Math.max(0, plant.potassium - NPK_DRAIN_PER_SECOND);
 
-    // Автополив
+    // ---- АВТОПОЛИВ (с логами) ----
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
     if (autoWaterId && autoWaterEnabled) {
       const nowSec = Date.now() / 1000;
@@ -436,6 +435,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
           shouldWater = true;
         }
       } else if (autoWaterMode === 'sensor') {
+        // Проверка: есть датчик и влажность ниже порога
         if (hasSubstrateSensor && plant.waterLevel < autoWaterThreshold) {
           shouldWater = true;
         }
@@ -443,10 +443,16 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       if (shouldWater) {
         newWater = Math.min(100, newWater + 20);
         newLastAutoWaterTime = nowSec;
+        console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито. Влажность: ${plant.waterLevel}% → ${newWater}% (режим: ${autoWaterMode})`);
+      } else {
+        // Лог для отладки (можно закомментировать, если слишком шумно)
+        if (autoWaterMode === 'sensor' && hasSubstrateSensor) {
+          console.log(`[Автополив] Растение ${plant.plantId}: влажность ${plant.waterLevel}% < порог ${autoWaterThreshold}%? ${plant.waterLevel < autoWaterThreshold ? 'ДА' : 'НЕТ'}`);
+        }
       }
     }
 
-    // Автоудобрение
+    // ---- Автоудобрение ----
     let autoFertilizerEffectN = 0, autoFertilizerEffectP = 0, autoFertilizerEffectK = 0;
     if (autoFertilizerId && autoFertilizerEnabled) {
       const RATE = 0.5;
