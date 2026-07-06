@@ -54,6 +54,7 @@ interface GameState {
     autoWaterId: string | null;
     autoFertilizerId: string | null;
     coolerId: string | null;
+    coolerTargetTemp: number | null; // ✅ добавлено
     co2GeneratorId: string | null;
     timerId: string | null;
     timerOnHour: number | null;
@@ -128,6 +129,7 @@ interface GameState {
   setAutoFertilizerTargetK: (value: number) => void;
   setCo2Mode: (mode: 'auto' | 'on' | 'off') => void;
   setCoolerMode: (mode: 'on' | 'off') => void;
+  setCoolerTargetTemp: (temp: number | null) => void; // ✅ добавлен метод
   setExhaustMode: (mode: 'off' | 'on' | 'auto') => void;
   setAutoWaterEnabled: (enabled: boolean) => void;
   setHumidifierMode: (mode: 'auto' | 'on' | 'off') => void;
@@ -176,6 +178,7 @@ export const useGameStore = create<GameState>()(
         autoWaterId: null,
         autoFertilizerId: null,
         coolerId: null,
+        coolerTargetTemp: null, // ✅ добавлено
         co2GeneratorId: null,
         timerId: null,
         timerOnHour: 8,
@@ -619,6 +622,14 @@ export const useGameStore = create<GameState>()(
           selectedEquipment: {
             ...state.selectedEquipment,
             coolerMode: mode,
+          }
+        })),
+
+      setCoolerTargetTemp: (temp) => // ✅ новый метод
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            coolerTargetTemp: temp,
           }
         })),
 

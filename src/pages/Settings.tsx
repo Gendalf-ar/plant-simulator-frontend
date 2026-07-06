@@ -31,6 +31,7 @@ export const Settings = () => {
     setAutoFertilizerTargetK,
     setCo2Mode,
     setCoolerMode,
+    setCoolerTargetTemp,      // ✅ добавлен
     setExhaustMode,
     setAutoWaterEnabled,
     setHumidifierMode,
@@ -40,6 +41,9 @@ export const Settings = () => {
     setUVIntensity,
     setIRIntensity,
   } = useGameStore();
+
+  // ✅ Получаем внешнюю температуру из стора (не из selectedEquipment)
+  const externalTemperature = useGameStore((state) => state.externalTemperature);
 
   const { plants, updateHumidifierWater } = usePlantStore();
   const plant = plants.length > 0 ? plants[0] : null;
@@ -653,12 +657,42 @@ export const Settings = () => {
               </Card>
             )}
 
-            {/* КОНДИЦИОНЕР */}
+            {/* КОНДИЦИОНЕР - ОБНОВЛЁННЫЙ БЛОК */}
             {coolerItem && coolerData && (
               <Card className="p-0 overflow-hidden">
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
-                  <p className="text-sm text-surface-600 dark:text-surface-300">Охлаждение: {coolerData.coolingPower} ед.</p>
+                  {/* Добавляем настройку целевой температуры */}
+                  <div className="mb-3">
+                    <label className="text-sm text-surface-600 dark:text-surface-300">
+                      🌡️ Целевая температура в комнате (°C)
+                    </label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="10"
+                        max="40"
+                        value={selectedEquipment.coolerTargetTemp ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value ? Number(e.target.value) : null;
+                          setCoolerTargetTemp(val);
+                        }}
+                        className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
+                        placeholder="25"
+                      />
+                      <span className="text-xs text-surface-400">°C</span>
+                    </div>
+                    <p className="text-xs text-surface-400 mt-1">
+                      Кондиционер будет охлаждать комнату до этой температуры.
+                      <br />
+                      Текущая температура снаружи: {externalTemperature?.toFixed(1) ?? '--'}°C
+                    </p>
+                  </div>
+
+                  <p className="text-sm text-surface-600 dark:text-surface-300">
+                    ❄️ Охлаждение: {coolerData.coolingPower} ед.
+                  </p>
                   <div className="flex gap-2 mt-2">
                     <Button
                       size="sm"

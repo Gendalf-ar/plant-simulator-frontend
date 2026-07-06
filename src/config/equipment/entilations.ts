@@ -1,10 +1,10 @@
 import type { Ventilation } from '../../types/equipment';
 
 export const ventilations: Ventilation[] = [
-  { id: 'vent-exhaust-small', name: 'Вытяжка малая', type: 'exhaust', power: 100, noiseLevel: 30, bonusHealth: 5, bonusGrowth: 1.05, price: 3000 },
-  { id: 'vent-exhaust-medium', name: 'Вытяжка средняя', type: 'exhaust', power: 200, noiseLevel: 40, bonusHealth: 10, bonusGrowth: 1.1, price: 5500 },
-  { id: 'vent-exhaust-large', name: 'Вытяжка мощная', type: 'exhaust', power: 400, noiseLevel: 50, bonusHealth: 15, bonusGrowth: 1.2, price: 10000 },
-  { id: 'vent-fan-small', name: 'Вентилятор малый', type: 'fan', power: 50, noiseLevel: 25, bonusHealth: 3, bonusGrowth: 1.02, price: 2000 },
-  { id: 'vent-fan-medium', name: 'Вентилятор средний', type: 'fan', power: 100, noiseLevel: 35, bonusHealth: 6, bonusGrowth: 1.05, price: 3500 },
-  { id: 'vent-fan-large', name: 'Вентилятор мощный', type: 'fan', power: 200, noiseLevel: 45, bonusHealth: 10, bonusGrowth: 1.1, price: 6000 },
+  { id: 'vent-exhaust-small', name: 'Вытяжка малая', type: 'exhaust', power: 100, noiseLevel: 30, bonusHealth: 5, bonusGrowth: 1.05, requiredLevel: 2, price: 3000 },
+  { id: 'vent-exhaust-medium', name: 'Вытяжка средняя', type: 'exhaust', power: 200, noiseLevel: 40, bonusHealth: 10, bonusGrowth: 1.1, requiredLevel: 6, price: 5500 },
+  { id: 'vent-exhaust-large', name: 'Вытяжка мощная', type: 'exhaust', power: 400, noiseLevel: 50, bonusHealth: 15, bonusGrowth: 1.2, requiredLevel: 8, price: 10000 },
+  { id: 'vent-fan-small', name: 'Вентилятор малый', type: 'fan', power: 50, noiseLevel: 25, bonusHealth: 3, bonusGrowth: 1.02, requiredLevel: 2, price: 2000 },
+  { id: 'vent-fan-medium', name: 'Вентилятор средний', type: 'fan', power: 100, noiseLevel: 35, bonusHealth: 6, bonusGrowth: 1.05, requiredLevel: 4, price: 3500 },
+  { id: 'vent-fan-large', name: 'Вентилятор мощный', type: 'fan', power: 200, noiseLevel: 45, bonusHealth: 10, bonusGrowth: 1.1, requiredLevel: 6, price: 6000 },
 ];

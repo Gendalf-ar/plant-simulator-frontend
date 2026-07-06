@@ -14,7 +14,7 @@ export type ParamKey =
   | 'photoperiod'
   | 'substrateMoisture'
   | 'exhaustSpeed'
-  | 'externalTemp';
+  | 'externalTemp'; // используется в params
 
 interface EnvironmentStatsProps {
   temperature?: number;
@@ -27,7 +27,7 @@ interface EnvironmentStatsProps {
   substrateMoisture?: number;
   exhaustSpeed?: number;
   season?: string;
-  externalTemperature?: number;
+  externalTemperature?: number; // приходит из стора
   onParamClick?: (key: ParamKey, label: string, unit: string, color: string) => void;
 }
 
@@ -115,14 +115,18 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
   const prevValues = useRef<Partial<Record<ParamKey, number>>>({});
 
   useEffect(() => {
-    const current = props as Record<string, number | undefined>;
     const prev = prevValues.current;
-    Object.keys(current).forEach((key) => {
-      const val = current[key];
-      if (val !== undefined) {
-        prev[key as ParamKey] = val;
-      }
-    });
+    // Сохраняем предыдущие значения, сопоставляя имена пропсов с ключами в params
+    if (props.temperature !== undefined) prev.temperature = props.temperature;
+    if (props.humidity !== undefined) prev.humidity = props.humidity;
+    if (props.co2 !== undefined) prev.co2 = props.co2;
+    if (props.nitrogen !== undefined) prev.nitrogen = props.nitrogen;
+    if (props.phosphorus !== undefined) prev.phosphorus = props.phosphorus;
+    if (props.potassium !== undefined) prev.potassium = props.potassium;
+    if (props.photoperiod !== undefined) prev.photoperiod = props.photoperiod;
+    if (props.substrateMoisture !== undefined) prev.substrateMoisture = props.substrateMoisture;
+    if (props.exhaustSpeed !== undefined) prev.exhaustSpeed = props.exhaustSpeed;
+    if (props.externalTemperature !== undefined) prev.externalTemp = props.externalTemperature; // ✅ ключ externalTemp
   }, [props]);
 
   const formatValue = (key: ParamKey, val: number | undefined): string => {
@@ -172,7 +176,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     { key: 'photoperiod', value: props.photoperiod },
     { key: 'substrateMoisture', value: props.substrateMoisture },
     { key: 'exhaustSpeed', value: props.exhaustSpeed },
-    { key: 'externalTemp', value: props.externalTemperature },
+    { key: 'externalTemp', value: props.externalTemperature }, // ✅ используем ключ externalTemp
   ];
 
   const visibleParams = params.filter(p => p.value !== undefined && p.value !== null);

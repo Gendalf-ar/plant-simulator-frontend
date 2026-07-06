@@ -1,5 +1,3 @@
-// src/hooks/usePlantProblems.ts
-
 import { useMemo } from 'react';
 import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
@@ -22,6 +20,14 @@ const fmt = (v: number) => v.toFixed(1);
 export const usePlantProblems = () => {
   const { plants } = usePlantStore();
   const level = useGameStore((state) => state.profile.level);
+  const { selectedEquipment } = useGameStore.getState();
+
+  // ---- Проверка активности автоматического климат-контроля ----
+  const exhaustMode = selectedEquipment.exhaustMode;
+  const climateControllerId = selectedEquipment.climateControllerId;
+  const hasTempSensor = !!selectedEquipment.sensorTempId;
+  const hasHumiditySensor = !!selectedEquipment.sensorHumidityId;
+  const autoClimateActive = exhaustMode === 'auto' && climateControllerId && hasTempSensor && hasHumiditySensor;
 
   return useMemo(() => {
     const problems: PlantProblem[] = [];
@@ -68,8 +74,9 @@ export const usePlantProblems = () => {
         });
       }
 
-      // ---- 3. Температура (уровень 3) ----
-      if (ideal && level >= 3) {
+      // ---- 3. Температура и влажность (уровень 3) ----
+      // Показываем только если авторежим НЕ активен
+      if (ideal && level >= 3 && !autoClimateActive) {
         const tempOk = plant.temperature >= ideal.tempMin && plant.temperature <= ideal.tempMax;
         if (!tempOk) {
           problems.push({
@@ -185,13 +192,14 @@ export const usePlantProblems = () => {
             requiredLevel: 12,
           });
         }
-        if (plant.nitrogen < 20) {
+        // Исправлено: сравниваем с половиной идеала
+        if (plant.nitrogen < ideal.npk.n * 0.5) {
           problems.push({
             plantId: plant.plantId,
             plantName,
             type: 'deficiency',
             severity: 'medium',
-            message: 'Дефицит азота может остановить рост через 3 дня',
+            message: `Дефицит азота (${fmt(plant.nitrogen)} вместо ${ideal.npk.n}) может остановить рост через 3 дня`,
             recommendation: 'Срочно внесите азотное удобрение',
             requiredLevel: 12,
           });
@@ -199,7 +207,8 @@ export const usePlantProblems = () => {
       }
 
       // ---- 7. Рекомендации по оборудованию (уровень 15) ----
-      if (level >= 15 && ideal && plant.temperature > ideal.tempMax + 2) {
+      // Показываем только если авторежим НЕ активен
+      if (level >= 15 && ideal && !autoClimateActive && plant.temperature > ideal.tempMax + 2) {
         problems.push({
           plantId: plant.plantId,
           plantName,
@@ -213,15 +222,20 @@ export const usePlantProblems = () => {
 
       // ---- 8. Детальный анализ (уровень 20) ----
       if (ideal && level >= 20) {
-        problems.push({
-          plantId: plant.plantId,
-          plantName,
-          type: 'deficiency',
-          severity: 'low',
-          message: `Оптимальный NPK для ${plantName}: ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k}, у вас ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
-          recommendation: `Доведите NPK до ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k} для максимального урожая`,
-          requiredLevel: 20,
-        });
+        const diffN = Math.abs(plant.nitrogen - ideal.npk.n);
+        const diffP = Math.abs(plant.phosphorus - ideal.npk.p);
+        const diffK = Math.abs(plant.potassium - ideal.npk.k);
+        if (diffN > 0.5 || diffP > 0.5 || diffK > 0.5) {
+          problems.push({
+            plantId: plant.plantId,
+            plantName,
+            type: 'deficiency',
+            severity: 'low',
+            message: `Оптимальный NPK для ${plantName}: ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k}, у вас ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
+            recommendation: `Доведите NPK до ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k} для максимального урожая`,
+            requiredLevel: 20,
+          });
+        }
       }
     }
 
@@ -248,5 +262,5 @@ export const usePlantProblems = () => {
       nextLevel: level + 1,
       problemsAtNextLevel: sorted.filter(p => p.requiredLevel === level + 1).length,
     };
-  }, [plants, level]);
+  }, [plants, level, autoClimateActive]);
 };

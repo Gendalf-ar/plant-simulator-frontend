@@ -15,7 +15,8 @@ const WATER_DRAIN_PER_SECOND = 0.002;
 const NUTRITION_DRAIN_PER_SECOND = 0.02;
 const HUMIDITY_DRAIN_PER_SECOND = 0.02;
 const NPK_DRAIN_PER_SECOND = 0.02;
-const TEMP_DRIFT_TO_ROOM = 0.01;
+const TEMP_DRIFT_TO_ROOM = 0.01; // скорость теплообмена бокс-комната
+const ROOM_DRIFT_TO_OUTSIDE = 0.005; // скорость теплообмена комната-улица (добавим)
 
 const EVAPORATION_RATE = 0.03;
 const evaporationFactorByStage: Record<PlantStage, number> = {
@@ -112,12 +113,49 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
   const volumeFactor = BASE_VOLUME / boxVolume;
   const protectionFactor = 1 - (boxProtection / 100) * 0.5;
+  const driftFactor = (1 - boxInsulation) * protectionFactor;
 
-  // ---- 2. Внешняя температура ----
+  // ---- 2. Внешняя температура и кондиционер ----
   const now = new Date();
   const hour = now.getHours();
-  const externalTemp = getExternalTemperature(season, day, hour);
-  useGameStore.getState().setExternalTemperature(externalTemp);
+  // Базовая температура на улице (симуляция)
+  const baseExternalTemp = getExternalTemperature(season, day, hour);
+
+  // Получаем текущую температуру в комнате из стора
+  let roomTemp = useGameStore.getState().externalTemperature;
+  // Если ещё не установлена, инициализируем базовой
+  if (roomTemp === undefined || roomTemp === null || isNaN(roomTemp)) {
+    roomTemp = baseExternalTemp;
+  }
+
+  // ---- 2.1 Влияние кондиционера на комнатную температуру ----
+  const coolerId = selectedEquipment.coolerId;
+  const coolerMode = selectedEquipment.coolerMode ?? 'on';
+  if (coolerId && coolerMode === 'on') {
+    const coolerItem = inventory.find(item => item.id === coolerId && item.type === 'equipment');
+    if (coolerItem && coolerItem.equipment && 'coolingPower' in coolerItem.equipment) {
+      const cooler = coolerItem.equipment as Cooler;
+      const target = selectedEquipment.coolerTargetTemp ?? 25;
+      const diff = roomTemp - target;
+      if (diff > 0) {
+        const coolingRate = cooler.coolingPower * 0.015; // коэффициент для плавности
+        const delta = Math.min(diff, coolingRate);
+        roomTemp = roomTemp - delta;
+      }
+      // Если diff < 0, кондиционер не греет — оставляем как есть
+    }
+  }
+
+  // ---- 2.2 Естественный теплообмен комнаты с улицей ----
+  // Комната стремится к температуре улицы с коэффициентом ROOM_DRIFT_TO_OUTSIDE
+  const roomDrift = (baseExternalTemp - roomTemp) * ROOM_DRIFT_TO_OUTSIDE * driftFactor * volumeFactor;
+  roomTemp = roomTemp + roomDrift;
+
+  // Ограничим, чтобы не улететь в космос
+  roomTemp = Math.max(-5, Math.min(45, roomTemp));
+
+  // Сохраняем обновлённую комнатную температуру в стор
+  useGameStore.getState().setExternalTemperature(roomTemp);
 
   // ---- 3. Состояние света ----
   const lightOn = isLightCurrentlyOn(selectedEquipment);
@@ -126,7 +164,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 4. Получение настроек оборудования ----
   const exhaustId = selectedEquipment.exhaustId;
   const fanId = selectedEquipment.fanId;
-  const coolerId = selectedEquipment.coolerId;
   const co2GeneratorId = selectedEquipment.co2GeneratorId;
   const timerId = selectedEquipment.timerId;
   const variableExhaustId = selectedEquipment.variableExhaustId;
@@ -148,7 +185,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const targetP = selectedEquipment.autoFertilizerTargetP ?? 50;
   const targetK = selectedEquipment.autoFertilizerTargetK ?? 50;
   const co2Mode = selectedEquipment.co2Mode ?? 'auto';
-  const coolerMode = selectedEquipment.coolerMode ?? 'on';
   const exhaustMode = selectedEquipment.exhaustMode ?? 'auto';
   const autoWaterEnabled = selectedEquipment.autoWaterEnabled ?? true;
   const humidifierMode = selectedEquipment.humidifierMode ?? 'auto';
@@ -308,15 +344,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHumidifierWater = firstHumidifierWater;
   }
 
-  // ---- 6.5 Кондиционер ----
-  let coolingEffect = 0;
-  if (coolerId && coolerMode === 'on') {
-    const invItem = inventory.find((item) => item.id === coolerId && item.type === 'equipment');
-    if (invItem && invItem.equipment && 'coolingPower' in invItem.equipment) {
-      const cooler = invItem.equipment as Cooler;
-      coolingEffect = cooler.coolingPower * 0.02;
-    }
-  }
+  // ---- 6.5 Кондиционер больше не влияет напрямую ----
 
   // ---- 6.6 CO₂ генератор ----
   let co2Boost = 0;
@@ -361,14 +389,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.8 Расчёт климата ----
-  const driftFactor = (1 - boxInsulation) * protectionFactor;
-
+  // ---- 6.8 Расчёт климата бокса ----
+  // Используем roomTemp (температура в комнате) для теплообмена с боксом
   let newCommonTemp = commonTemp
-    + (externalTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
+    + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
-    - totalTempEffect * volumeFactor
-    - coolingEffect * volumeFactor;
+    - totalTempEffect * volumeFactor;
 
   let newCommonHumidity = commonHumidity
     - HUMIDITY_DRAIN_PER_SECOND * volumeFactor
@@ -536,9 +562,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // ---- 7.7 UV/IR бонусы ----
     let uvBonus = 1;
     let irBonus = 1;
-    let healthPenalty = 0; // для UV
+    let healthPenalty = 0;
 
-    // Часы света в день
     let lightHours = 0;
     if (selectedEquipment.lightManualOverride === 'on') {
       lightHours = 24;
@@ -550,24 +575,22 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       lightHours = duration;
     }
 
-    // UV
     if (lightId && uvEnabled) {
       const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
       if (light && light.hasUV && light.uvIntensity && light.uvIntensity > 0) {
         const factor = Math.min(1, uvIntensity / light.uvIntensity);
-        uvBonus = 1 + factor * 0.05; // до +5% качества
+        uvBonus = 1 + factor * 0.05;
         if (lightHours > 8) {
-          healthPenalty = factor * 0.1; // до -10% здоровья (применим позже)
+          healthPenalty = factor * 0.1;
         }
       }
     }
 
-    // IR
     if (lightId && irEnabled) {
       const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
       if (light && light.hasIR && light.irIntensity && light.irIntensity > 0) {
         const factor = Math.min(1, irIntensity / light.irIntensity);
-        irBonus = 1 + factor * 0.1; // до +10% урожайности
+        irBonus = 1 + factor * 0.1;
       }
     }
 
@@ -587,7 +610,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const diseasePenalty = diseaseHealthDrain * 0.1;
       healthFactor = Math.max(0, healthFactor - diseasePenalty);
 
-      // UV штраф к здоровью
       if (healthPenalty > 0) {
         healthFactor = Math.max(0, healthFactor - healthPenalty);
       }
