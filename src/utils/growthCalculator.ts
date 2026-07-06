@@ -555,25 +555,41 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let newPhosphorus = Math.max(0, plant.phosphorus - NPK_DRAIN_PER_SECOND);
     let newPotassium = Math.max(0, plant.potassium - NPK_DRAIN_PER_SECOND);
 
-    // ---- Автополив ----
-    let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
-    if (autoWaterId && autoWaterEnabled) {
-      const nowSec = Date.now() / 1000;
-      let shouldWater = false;
-      if (autoWaterMode === 'timer') {
-        if (nowSec - newLastAutoWaterTime >= autoWaterInterval) {
-          shouldWater = true;
-        }
-      } else if (autoWaterMode === 'sensor') {
-        if (hasSubstrateSensor && plant.waterLevel < autoWaterThreshold) {
-          shouldWater = true;
-        }
-      }
-      if (shouldWater) {
-        newWater = Math.min(100, newWater + 20);
-        newLastAutoWaterTime = nowSec;
-      }
+// ---- Автополив (с использованием бака и учётом горшка) ----
+let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
+if (autoWaterId && autoWaterEnabled) {
+  const nowSec = Date.now() / 1000;
+  let shouldWater = false;
+  if (autoWaterMode === 'timer') {
+    if (nowSec - newLastAutoWaterTime >= autoWaterInterval) {
+      shouldWater = true;
     }
+  } else if (autoWaterMode === 'sensor') {
+    if (hasSubstrateSensor && plant.waterLevel < autoWaterThreshold) {
+      shouldWater = true;
+    }
+  }
+
+  if (shouldWater) {
+    // Рассчитываем объём воды на основе горшка
+    const potId = plant.potId;
+    const potItem = potId ? inventory.find(i => i.id === potId) : null;
+    const pot = potItem?.equipment as any;
+    const baseVolume = 0.5;
+    const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+    const waterVolume = baseVolume * volumeMultiplier;
+
+    // Проверяем и расходуем воду из бака
+    const tankHasWater = useGameStore.getState().useWaterFromTank(waterVolume);
+    if (tankHasWater) {
+      newWater = Math.min(100, newWater + 20);
+      newLastAutoWaterTime = nowSec;
+      console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито из бака. Объём: ${waterVolume.toFixed(1)} л`);
+    } else {
+      console.warn(`[Автополив] ❌ Недостаточно воды в баке для растения ${plant.plantId} (нужно ${waterVolume.toFixed(1)} л)`);
+    }
+  }
+}
 
     // ---- Автоудобрение ----
     let autoFertilizerEffectN = 0, autoFertilizerEffectP = 0, autoFertilizerEffectK = 0;

@@ -13,15 +13,16 @@ interface PlantStore {
   plants: PlantState[];
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
-  plantSeed: (plantedAtDay: number, strainId?: string) => boolean; // 🔥 добавлен необязательный параметр
+  plantSeed: (plantedAtDay: number, strainId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   harvest: (plantId: string) => void;
-  waterPlant: (plantId: string) => void;
+  waterPlant: (plantId: string, volume?: number) => void;
   fertilizePlant: (plantId: string) => void;
   removePlant: (plantId: string) => void;
   updateHumidifierWater: (newWater: number) => void;
   getMaxPlants: () => number;
   getRemainingSlots: () => number;
+  cureDisease: (plantId: string, disease: string) => void; // ✅ добавлен
 }
 
 const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -49,9 +50,7 @@ export const usePlantStore = create<PlantStore>()(
         return Math.max(0, max - current);
       },
 
-      // 🔥 Теперь принимает необязательный strainId
       plantSeed: (plantedAtDay, strainId) => {
-        // Если передан strainId, используем его, иначе берём из стора
         const finalStrainId = strainId || get().selectedStrainId;
         if (!finalStrainId) {
           console.warn('[plantSeed] Сорт не выбран');
@@ -59,12 +58,9 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const gameStore = useGameStore.getState();
-
-        // Проверяем наличие семян по id (теперь ищем напрямую)
         let seedCount = gameStore.getSeedCount(finalStrainId);
         console.log('[plantSeed] Проверка семян для id:', finalStrainId, 'количество:', seedCount);
 
-        // Если не нашли по id, попробуем найти по имени (на случай неправильного id)
         let foundSeedItem = null;
         if (seedCount === 0) {
           const strain = SEED_STRAINS.find(s => s.id === finalStrainId);
@@ -103,7 +99,6 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        // Если нашли по имени, но id другой – временно исправляем для useSeed
         let originalId: string | null = null;
         if (foundSeedItem && foundSeedItem.id !== finalStrainId) {
           originalId = foundSeedItem.id;
@@ -116,7 +111,6 @@ export const usePlantStore = create<PlantStore>()(
           }
         }
 
-        // Расходуем семя
         const useSuccess = gameStore.useSeed(finalStrainId);
         if (!useSuccess) {
           console.warn('[plantSeed] Не удалось использовать семя');
@@ -131,7 +125,6 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        // Восстанавливаем id, если меняли
         if (originalId && foundSeedItem) {
           const inventory = gameStore.inventory;
           const idx = inventory.findIndex(i => i.id === finalStrainId && i.type === 'seed');
@@ -212,7 +205,6 @@ export const usePlantStore = create<PlantStore>()(
         return true;
       },
 
-      // ... остальные методы без изменений (updatePlant, harvest, waterPlant, fertilizePlant, removePlant, updateHumidifierWater)
       updatePlant: (plantId, newState) => {
         set((state) => ({
           plants: state.plants.map(p => p.plantId === plantId ? newState : p)
@@ -276,20 +268,51 @@ export const usePlantStore = create<PlantStore>()(
         });
       },
 
-      waterPlant: (plantId) => {
+      waterPlant: (plantId, volume) => {
+        const state = get();
+        const plantIndex = state.plants.findIndex((p) => p.plantId === plantId);
+        if (plantIndex === -1) return;
+
+        const plant = state.plants[plantIndex];
+        const gameStore = useGameStore.getState();
+        const inventory = gameStore.inventory;
+
+        const potId = plant.potId;
+        const potItem = potId ? inventory.find(i => i.id === potId) : null;
+        const pot = potItem?.equipment as any;
+        const baseVolume = volume ?? 0.5;
+        const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+        const actualVolume = baseVolume * volumeMultiplier;
+
+        const tankWater = gameStore.selectedEquipment.tankWater ?? 0;
+        if (tankWater < actualVolume) {
+          console.warn(`[waterPlant] Недостаточно воды в баке! Нужно ${actualVolume.toFixed(1)} л`);
+          return;
+        }
+
+        const successWater = gameStore.useWaterFromTank(actualVolume);
+        if (!successWater) {
+          console.warn(`[waterPlant] Не удалось израсходовать воду`);
+          return;
+        }
+
+        const newWater = Math.min(100, plant.waterLevel + 20);
+        const newHumidity = Math.min(100, plant.humidity + 5);
+
         set((state) => ({
-          plants: state.plants.map(p => {
-            if (p.plantId !== plantId) return p;
-            const newWater = Math.min(100, p.waterLevel + 20);
-            const newHumidity = Math.min(100, p.humidity + 5);
-            return {
-              ...p,
-              waterLevel: newWater,
-              humidity: newHumidity,
-            };
-          })
+          plants: state.plants.map((p) =>
+            p.plantId === plantId
+              ? {
+                  ...p,
+                  waterLevel: newWater,
+                  humidity: newHumidity,
+                }
+              : p
+          ),
         }));
-        useGameStore.getState().updateQuestProgress('water');
+
+        gameStore.updateQuestProgress('water');
+        console.log(`[waterPlant] Полив выполнен, израсходовано ${actualVolume.toFixed(1)} л`);
       },
 
       fertilizePlant: (plantId) => {
@@ -325,6 +348,18 @@ export const usePlantStore = create<PlantStore>()(
             humidifierWater: newWater,
           }))
         }));
+      },
+
+      // ✅ Добавлен cureDisease
+      cureDisease: (plantId, disease) => {
+        set((state) => ({
+          plants: state.plants.map(p =>
+            p.plantId === plantId
+              ? { ...p, diseases: p.diseases.filter(d => d !== disease) }
+              : p
+          )
+        }));
+        console.log(`[cureDisease] Болезнь ${disease} удалена у растения ${plantId}`);
       },
     }),
     { name: 'plant-storage' }

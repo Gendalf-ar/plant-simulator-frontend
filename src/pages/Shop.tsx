@@ -1,5 +1,3 @@
-// src/pages/Shop.tsx
-
 import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
@@ -26,6 +24,13 @@ const categoryToEquipmentType: Record<string, string> = {
   'Климат-контроль': 'climate',
   'Увлажнители': 'humidifier',
   'Регулируемые вытяжки': 'variable-exhaust',
+  'Удобрения': 'fertilizer',
+  'PH-регуляторы': 'phAdjuster',
+  'PH-метры': 'phMeter',
+  'TDS-метры': 'tdsMeter',
+  // 🔥 НОВЫЕ КАТЕГОРИИ
+  'PH-датчики авто': 'autoPHMeter',
+  'TDS-датчики авто': 'autoTDSMeter',
 };
 
 type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';

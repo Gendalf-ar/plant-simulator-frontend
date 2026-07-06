@@ -4,7 +4,8 @@ import type { PlantState } from '../../types/plant';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, ProgressBar, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
-import { calculateComfortScore } from '../../utils/comfortScore';
+import { useGameStore } from '../../store/gameStore';
+import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
 
 interface PlantCardProps {
   plant: PlantState;
@@ -22,21 +23,33 @@ const stageLabels: Record<string, string> = {
 
 export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
   const { waterPlant, fertilizePlant, removePlant } = usePlantStore();
+  const { inventory } = useGameStore();
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
   const ideal = strain?.idealConditions;
 
-  let comfortScore = 0;
+  let comfortScoreValue = 0;
   if (ideal) {
-    comfortScore = calculateComfortScore(plant, ideal);
+    comfortScoreValue = comfortScore(plant, ideal);
   }
 
   const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
 
+  // Расчёт объёма воды на основе горшка
+  const getWaterVolume = () => {
+    const potId = plant.potId;
+    const potItem = potId ? inventory.find(i => i.id === potId) : null;
+    const pot = potItem?.equipment as any;
+    const baseVolume = 0.5;
+    const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+    return baseVolume * volumeMultiplier;
+  };
+
   const handleWater = (e: React.MouseEvent) => {
     e.stopPropagation();
-    waterPlant(plant.plantId);
+    const volume = getWaterVolume();
+    waterPlant(plant.plantId, volume);
   };
 
   const handleFertilize = (e: React.MouseEvent) => {
@@ -53,7 +66,7 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
 
   const isDead = plant.health <= 0;
 
-  const comfortColor = comfortScore > 70 ? 'bg-green-500' : comfortScore > 40 ? 'bg-yellow-500' : 'bg-red-500';
+  const comfortColor = comfortScoreValue > 70 ? 'bg-green-500' : comfortScoreValue > 40 ? 'bg-yellow-500' : 'bg-red-500';
 
   return (
     <div
@@ -101,17 +114,17 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
           <div className="mt-1">
             <div className="flex justify-between text-xs text-gray-500">
               <span>Идеальные условия</span>
-              <span>{comfortScore}%</span>
+              <span>{comfortScoreValue}%</span>
             </div>
             <div className="w-full bg-gray-200 rounded-full h-1.5">
               <div
                 className={`h-1.5 rounded-full transition-all duration-500 ${comfortColor}`}
-                style={{ width: `${comfortScore}%` }}
+                style={{ width: `${comfortScoreValue}%` }}
               />
             </div>
           </div>
 
-          {/* ✅ Дней с посадки */}
+          {/* Дней с посадки */}
           <div className="mt-1 text-xs text-gray-400 flex justify-end">
             <span>🌱 {daysSincePlanted} дн.</span>
           </div>

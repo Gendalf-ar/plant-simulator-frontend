@@ -1,0 +1,72 @@
+import type { Fertilizer } from '../../types/equipment';
+
+export const fertilizers: Fertilizer[] = [
+  // Вегетация
+  {
+    id: 'fertilizer-veg-basic',
+    name: 'Вегетационное (базовое)',
+    type: 'veg',
+    tier: 1,
+    npk: { n: 3, p: 1, k: 2 },
+    price: 20,
+    requiredLevel: 1,
+    consumptionPerLiter: 4,
+    volumePerUnit: 1000, // 1 л
+  },
+  {
+    id: 'fertilizer-veg-mid',
+    name: 'Вегетационное (среднее)',
+    type: 'veg',
+    tier: 2,
+    npk: { n: 3, p: 1, k: 2 },
+    price: 40,
+    requiredLevel: 5,
+    consumptionPerLiter: 2.5,
+    volumePerUnit: 1000,
+  },
+  {
+    id: 'fertilizer-veg-adv',
+    name: 'Вегетационное (продвинутое)',
+    type: 'veg',
+    tier: 3,
+    npk: { n: 3, p: 1, k: 2 },
+    price: 80,
+    requiredLevel: 12,
+    consumptionPerLiter: 1.5,
+    volumePerUnit: 1000,
+  },
+  // Цветение
+  {
+    id: 'fertilizer-bloom-basic',
+    name: 'Цветочное (базовое)',
+    type: 'bloom',
+    tier: 1,
+    npk: { n: 1, p: 3, k: 2 },
+    price: 25,
+    requiredLevel: 1,
+    consumptionPerLiter: 4,
+    volumePerUnit: 1000,
+  },
+  {
+    id: 'fertilizer-bloom-mid',
+    name: 'Цветочное (среднее)',
+    type: 'bloom',
+    tier: 2,
+    npk: { n: 1, p: 3, k: 2 },
+    price: 50,
+    requiredLevel: 5,
+    consumptionPerLiter: 2.5,
+    volumePerUnit: 1000,
+  },
+  {
+    id: 'fertilizer-bloom-adv',
+    name: 'Цветочное (продвинутое)',
+    type: 'bloom',
+    tier: 3,
+    npk: { n: 1, p: 3, k: 2 },
+    price: 100,
+    requiredLevel: 12,
+    consumptionPerLiter: 1.5,
+    volumePerUnit: 1000,
+  },
+];

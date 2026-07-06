@@ -1,5 +1,3 @@
-// src/pages/Inventory.tsx
-
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
@@ -12,12 +10,14 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
-// 🔥 Список типов, которые можно экипировать
+// 🔥 Список типов, которые можно экипировать (добавлены auto-ph-meter и auto-tds-meter)
 const EQUIPPABLE_TYPES = new Set([
   'pot', 'light', 'substrate', 'box', 'exhaust', 'fan',
   'auto-water', 'auto-fertilizer', 'cooler', 'co2', 'timer',
   'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
-  'climate', 'humidifier', 'variable-exhaust'
+  'climate', 'humidifier', 'variable-exhaust',
+  'ph-meter', 'tds-meter',
+  'auto-ph-meter', 'auto-tds-meter', // 🔥 добавлено
 ]);
 
 export const Inventory = () => {
@@ -33,13 +33,18 @@ export const Inventory = () => {
     return Object.values(selectedEquipment).some(value => value === id);
   };
 
-  // 🔥 Определяем тип для экипировки
+  // 🔥 Определяем тип для экипировки (добавлены проверки для auto-ph-meter и auto-tds-meter)
   const getEquipmentType = (item: any): string | null => {
-    // Сначала проверяем тип предмета
+    // Сначала проверяем по id (новые типы)
+    if (item.id.startsWith('ph-meter')) return 'ph-meter';
+    if (item.id.startsWith('tds-meter')) return 'tds-meter';
+    if (item.id.startsWith('auto-ph-meter')) return 'auto-ph-meter';
+    if (item.id.startsWith('auto-tds-meter')) return 'auto-tds-meter';
+
+    // Существующая логика
     if (EQUIPPABLE_TYPES.has(item.type)) {
       return item.type;
     }
-    // fallback по id (старая логика)
     const map: Record<string, string> = {
       'pot': 'pot',
       'light': 'light',
@@ -112,7 +117,6 @@ export const Inventory = () => {
   const filteredItems = useMemo(() => {
     let items = [...inventory];
     if (activeTab === 'seeds') items = items.filter(i => i.type === 'seed');
-    // 🔥 Для оборудования – всё, что не seed и не treatment
     else if (activeTab === 'equipment') items = items.filter(i => i.type !== 'seed' && i.type !== 'treatment');
     else if (activeTab === 'treatment') items = items.filter(i => i.type === 'treatment');
     if (searchQuery.trim()) {
@@ -334,7 +338,9 @@ export const Inventory = () => {
                           'pot', 'light', 'substrate', 'box', 'exhaust', 'fan',
                           'auto-water', 'auto-fertilizer', 'cooler', 'co2', 'timer',
                           'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
-                          'climate', 'humidifier', 'variable-exhaust'
+                          'climate', 'humidifier', 'variable-exhaust',
+                          'ph-meter', 'tds-meter',
+                          'auto-ph-meter', 'auto-tds-meter', // 🔥 добавлено
                         ];
                         types.forEach(t => unequipItem(t));
                         success('✅ Вся экипировка сброшена');

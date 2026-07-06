@@ -1,5 +1,3 @@
-// src/store/gameStore.ts
-
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Equipment, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
@@ -11,12 +9,10 @@ import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
 
-// Предварительно собираем все предметы магазина для быстрого поиска цены
 const allShopItems = Object.values(EQUIPMENT_SHOP).flatMap((category: any) =>
   Array.isArray(category) ? category : []
 );
 
-// Типы для ежедневных заданий
 export type QuestType = 'water' | 'fertilize' | 'harvest' | 'login' | 'equip';
 export interface DailyQuest {
   id: string;
@@ -30,7 +26,7 @@ export interface DailyQuest {
 
 interface InventoryItem {
   id: string;
-  type: 'seed' | 'equipment' | 'treatment';
+  type: 'seed' | 'equipment' | 'treatment' | 'fertilizer' | 'phAdjuster' | 'phMeter' | 'tdsMeter' | 'autoPHMeter' | 'autoTDSMeter';
   name: string;
   quantity: number;
   equipment?: Equipment;
@@ -92,8 +88,17 @@ interface GameState {
     irEnabled: boolean;
     uvIntensity: number;
     irIntensity: number;
-    // 🔥 Новое поле для текущей мощности вытяжки
     exhaustCurrentPower: number | null;
+    tankCapacity: number;
+    tankWater: number;
+    tankFertilizerAmount: number;
+    tankPH: number;
+    tankTDS: number;
+    targetPH: number | null;
+    phMeterId: string | null;
+    tdsMeterId: string | null;
+    autoPHMeterId: string | null;
+    autoTDSMeterId: string | null;
   };
   season: Season;
   day: number;
@@ -140,30 +145,34 @@ interface GameState {
   useTreatment: (id: string) => boolean;
   advanceDay: () => void;
   syncDay: () => void;
-  // Daily rewards
   checkAndClaimDailyReward: () => { canClaim: boolean; reward: { coins: number; exp: number; streak: number; extra?: string } | null };
   claimDailyReward: () => void;
   generateDailyQuests: () => void;
   updateQuestProgress: (type: QuestType, amount?: number) => void;
   claimQuestReward: (questId: string) => boolean;
   getTodayDate: () => string;
-  // Семена
   getSeedCount: (strainId: string) => number;
   useSeed: (strainId: string) => boolean;
-  // Внешняя температура
   setExternalTemperature: (temp: number) => void;
   setBaseExternalTemperature: (temp: number) => void;
-  // Достижения
   addAchievementProgress: (category: AchievementCategory, amount?: number, strainId?: string) => void;
   claimAchievement: (id: string) => boolean;
   getAchievements: () => Achievement[];
-  // UV/IR методы
   setUVEnabled: (enabled: boolean) => void;
   setIREnabled: (enabled: boolean) => void;
   setUVIntensity: (value: number) => void;
   setIRIntensity: (value: number) => void;
   getUVBonus: () => number;
   getIRBonus: () => number;
+  refillTank: () => void;
+  useWaterFromTank: (volume: number) => boolean;
+  addFertilizerToTank: (fertilizerId: string, amountMl: number) => void;
+  addPHAdjuster: (adjusterId: string, amountMl: number) => void;
+  setTargetPH: (target: number | null) => void;
+  setPHMeter: (id: string | null) => void;
+  setTDSMeter: (id: string | null) => void;
+  setAutoPHMeter: (id: string | null) => void;
+  setAutoTDSMeter: (id: string | null) => void;
 }
 
 export const useGameStore = create<GameState>()(
@@ -219,8 +228,17 @@ export const useGameStore = create<GameState>()(
         irEnabled: false,
         uvIntensity: 0,
         irIntensity: 0,
-        // 🔥 Начальное значение
         exhaustCurrentPower: null,
+        tankCapacity: 5,
+        tankWater: 5,
+        tankFertilizerAmount: 0,
+        tankPH: 7.0,
+        tankTDS: 0,
+        targetPH: null,
+        phMeterId: null,
+        tdsMeterId: null,
+        autoPHMeterId: null,
+        autoTDSMeterId: null,
       },
       season: 'spring',
       day: 1,
@@ -230,9 +248,9 @@ export const useGameStore = create<GameState>()(
       dailyQuests: [],
       externalTemperature: 20,
       baseExternalTemperature: 20,
-      achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false })),
+      achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
 
-      // ---- Методы ----
+      // ---------- Базовые методы ----------
       addCoins: (amount) => {
         set((state) => ({
           profile: { ...state.profile, coins: state.profile.coins + amount }
@@ -290,6 +308,7 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
+      // ----- ОБНОВЛЁННЫЙ buyEquipment (для удобрений и pH-регуляторов - храним в мл) -----
       buyEquipment: (type, id) => {
         const shopMap: Record<string, any[]> = {
           'pot': EQUIPMENT_SHOP.pots,
@@ -306,13 +325,25 @@ export const useGameStore = create<GameState>()(
           'climate': EQUIPMENT_SHOP.climateControllers,
           'humidifier': EQUIPMENT_SHOP.humidifiers,
           'variable-exhaust': EQUIPMENT_SHOP.variableExhausts,
+          'fertilizer': EQUIPMENT_SHOP.fertilizers,
+          'phAdjuster': EQUIPMENT_SHOP.phAdjusters,
+          'phMeter': EQUIPMENT_SHOP.phMeters,
+          'tdsMeter': EQUIPMENT_SHOP.tdsMeters,
+          'autoPHMeter': EQUIPMENT_SHOP.autoPHMeters,
+          'autoTDSMeter': EQUIPMENT_SHOP.autoTDSMeters,
         };
 
         const items = shopMap[type];
-        if (!items) return false;
+        if (!items) {
+          console.warn(`[buyEquipment] Неизвестный тип: ${type}`);
+          return false;
+        }
 
         const item = items.find((i) => i.id === id);
-        if (!item) return false;
+        if (!item) {
+          console.warn(`[buyEquipment] Товар с id ${id} не найден в категории ${type}`);
+          return false;
+        }
 
         const { coins } = get().profile;
         if (coins < item.price) return false;
@@ -321,15 +352,35 @@ export const useGameStore = create<GameState>()(
           profile: { ...state.profile, coins: state.profile.coins - item.price }
         }));
 
+        let invType: InventoryItem['type'];
+        if (type === 'treatment') invType = 'treatment';
+        else if (type === 'fertilizer') invType = 'fertilizer';
+        else if (type === 'phAdjuster') invType = 'phAdjuster';
+        else if (type === 'phMeter') invType = 'phMeter';
+        else if (type === 'tdsMeter') invType = 'tdsMeter';
+        else if (type === 'autoPHMeter') invType = 'autoPHMeter';
+        else if (type === 'autoTDSMeter') invType = 'autoTDSMeter';
+        else invType = 'equipment';
+
+        // Для удобрений и PH-регуляторов quantity = объём в мл (volumePerUnit)
+        let quantityToAdd = 1;
+        if (invType === 'fertilizer') {
+          const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === id);
+          quantityToAdd = config?.volumePerUnit || 1000;
+        } else if (invType === 'phAdjuster') {
+          const config = EQUIPMENT_SHOP.phAdjusters.find(p => p.id === id);
+          quantityToAdd = config?.volumePerUnit || 1000;
+        }
+
         set((state) => {
           const existing = state.inventory.find(
-            (inv) => inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
+            (inv) => inv.id === id && inv.type === invType
           );
           if (existing) {
             return {
               inventory: state.inventory.map((inv) =>
-                inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
-                  ? { ...inv, quantity: inv.quantity + 1 }
+                inv.id === id && inv.type === invType
+                  ? { ...inv, quantity: inv.quantity + quantityToAdd }
                   : inv
               )
             };
@@ -339,10 +390,12 @@ export const useGameStore = create<GameState>()(
                 ...state.inventory,
                 {
                   id,
-                  type: type === 'treatment' ? 'treatment' : 'equipment',
+                  type: invType,
                   name: item.name,
-                  quantity: 1,
-                  equipment: type === 'treatment' ? undefined : item,
+                  quantity: quantityToAdd,
+                  equipment: (invType === 'treatment' || invType === 'fertilizer' || invType === 'phAdjuster' || invType === 'phMeter' || invType === 'tdsMeter' || invType === 'autoPHMeter' || invType === 'autoTDSMeter')
+                    ? undefined
+                    : item,
                 }
               ]
             };
@@ -352,6 +405,7 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
+      // ---------- Остальные методы (без изменений) ----------
       equipItem: (type, id) => {
         const keyMap: Record<string, string> = {
           'pot': 'potId',
@@ -373,6 +427,10 @@ export const useGameStore = create<GameState>()(
           'climate': 'climateControllerId',
           'humidifier': 'humidifierId',
           'variable-exhaust': 'variableExhaustId',
+          'ph-meter': 'phMeterId',
+          'tds-meter': 'tdsMeterId',
+          'auto-ph-meter': 'autoPHMeterId',
+          'auto-tds-meter': 'autoTDSMeterId',
         };
         const key = keyMap[type];
         if (!key) return;
@@ -386,11 +444,20 @@ export const useGameStore = create<GameState>()(
               co2Remaining = 0;
             }
           }
+          let newTankCapacity = state.selectedEquipment.tankCapacity;
+          let newTankWater = state.selectedEquipment.tankWater;
+          if (type === 'auto-water' || type === 'auto-fertilizer') {
+            newTankCapacity = 10;
+            if (newTankWater > newTankCapacity) {
+              newTankWater = newTankCapacity;
+            }
+          }
           return {
             selectedEquipment: {
               ...state.selectedEquipment,
               [key]: id,
               ...(type === 'co2' ? { co2Remaining } : {}),
+              ...(type === 'auto-water' || type === 'auto-fertilizer' ? { tankCapacity: newTankCapacity, tankWater: newTankWater } : {}),
             }
           };
         });
@@ -418,20 +485,36 @@ export const useGameStore = create<GameState>()(
           'climate': 'climateControllerId',
           'humidifier': 'humidifierId',
           'variable-exhaust': 'variableExhaustId',
+          'ph-meter': 'phMeterId',
+          'tds-meter': 'tdsMeterId',
+          'auto-ph-meter': 'autoPHMeterId',
+          'auto-tds-meter': 'autoTDSMeterId',
         };
         const key = keyMap[type];
         if (!key) {
           console.warn(`[unequipItem] Неизвестный тип: ${type}`);
           return;
         }
-        set((state) => ({
-          selectedEquipment: {
-            ...state.selectedEquipment,
-            [key]: null,
+        set((state) => {
+          let newTankCapacity = state.selectedEquipment.tankCapacity;
+          let newTankWater = state.selectedEquipment.tankWater;
+          if (type === 'auto-water' || type === 'auto-fertilizer') {
+            newTankCapacity = 5;
+            if (newTankWater > newTankCapacity) {
+              newTankWater = newTankCapacity;
+            }
           }
-        }));
+          return {
+            selectedEquipment: {
+              ...state.selectedEquipment,
+              [key]: null,
+              ...(type === 'auto-water' || type === 'auto-fertilizer' ? { tankCapacity: newTankCapacity, tankWater: newTankWater } : {}),
+            }
+          };
+        });
       },
 
+      // ---------- Остальные методы (уже были) ----------
       setTimerHours: (onHour, offHour) => {
         set((state) => ({
           selectedEquipment: {
@@ -694,7 +777,7 @@ export const useGameStore = create<GameState>()(
         } else if (item.type === 'treatment') {
           const treatment = EQUIPMENT_SHOP.treatments.find(t => t.id === item.id);
           if (treatment) price = treatment.price;
-        } else if (item.type === 'equipment') {
+        } else if (item.type === 'equipment' || item.type === 'fertilizer' || item.type === 'phAdjuster' || item.type === 'phMeter' || item.type === 'tdsMeter' || item.type === 'autoPHMeter' || item.type === 'autoTDSMeter') {
           const found = allShopItems.find(e => e.id === item.id);
           if (found) {
             price = found.price;
@@ -791,7 +874,6 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      // ---- Семена ----
       getSeedCount: (strainId) => {
         const item = get().inventory.find(i => i.id === strainId && i.type === 'seed');
         return item ? item.quantity : 0;
@@ -814,11 +896,9 @@ export const useGameStore = create<GameState>()(
         return success;
       },
 
-      // ---- Внешняя температура ----
       setExternalTemperature: (temp) => set({ externalTemperature: temp }),
       setBaseExternalTemperature: (temp) => set({ baseExternalTemperature: temp }),
 
-      // ---- Достижения ----
       getAchievements: () => get().achievements,
 
       addAchievementProgress: (category, amount = 1, strainId) => {
@@ -826,14 +906,12 @@ export const useGameStore = create<GameState>()(
           const updated = state.achievements.map((ach) => {
             if (ach.completed) return ach;
             if (ach.category !== category) return ach;
-
             if (category === 'strain' && strainId) {
               const isTomato = strainId.includes('tomato');
               const isWeed = strainId.includes('weed');
               if (ach.id.includes('tomato') && !isTomato) return ach;
               if (ach.id.includes('weed') && !isWeed) return ach;
             }
-
             const newCurrent = ach.current + amount;
             const completed = newCurrent >= ach.condition;
             return { ...ach, current: newCurrent, completed };
@@ -842,23 +920,20 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-     claimAchievement: (id) => {
-  let success = false;
-  set((state) => {
-    const ach = state.achievements.find(a => a.id === id);
-    if (!ach || !ach.completed || ach.claimed) {
-      return state;
-    }
-    state.profile.coins += ach.reward.coins;
-    state.profile.experience += ach.reward.exp;
-    ach.claimed = true;
-    success = true;
-    return state;
-  });
-  return success;
-},
+      claimAchievement: (id) => {
+        let success = false;
+        set((state) => {
+          const ach = state.achievements.find(a => a.id === id);
+          if (!ach || !ach.completed || ach.claimed) return state;
+          state.profile.coins += ach.reward.coins;
+          state.profile.experience += ach.reward.exp;
+          ach.claimed = true;
+          success = true;
+          return state;
+        });
+        return success;
+      },
 
-      // UV/IR
       setUVEnabled: (enabled) =>
         set((state) => ({
           selectedEquipment: {
@@ -952,7 +1027,6 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-      // ---- Daily Rewards ----
       getTodayDate: () => {
         const now = new Date();
         return now.toISOString().split('T')[0];
@@ -963,9 +1037,7 @@ export const useGameStore = create<GameState>()(
         const lastDate = get().lastDailyRewardDate;
         const streak = get().dailyStreak;
         const canClaim = lastDate !== today;
-        if (!canClaim) {
-          return { canClaim: false, reward: null };
-        }
+        if (!canClaim) return { canClaim: false, reward: null };
         const day = streak + 1;
         let coins = 0, exp = 0, extra = '';
         if (day === 1) { coins = 50; exp = 10; }
@@ -1032,9 +1104,7 @@ export const useGameStore = create<GameState>()(
           updated = true;
           return { ...quest, current: newCurrent };
         });
-        if (updated) {
-          set({ dailyQuests: newQuests });
-        }
+        if (updated) set({ dailyQuests: newQuests });
       },
 
       claimQuestReward: (questId) => {
@@ -1049,6 +1119,189 @@ export const useGameStore = create<GameState>()(
         console.log(`✅ Задание выполнено! Получено ${quest.reward.coins} монет, ${quest.reward.exp} опыта.`);
         return true;
       },
+
+      // ---------- Бак и полив (С ИСПРАВЛЕНИЕМ РАСХОДА УДОБРЕНИЙ) ----------
+      refillTank: () => {
+  set((state) => {
+    const capacity = state.selectedEquipment.tankCapacity ?? 5;
+    const currentWater = state.selectedEquipment.tankWater ?? 0;
+    const currentTDS = state.selectedEquipment.tankTDS ?? 0;
+    let newTDS = currentTDS;
+
+    // Если доливаем воду (текущая вода < capacity и > 0)
+    if (currentWater < capacity && currentWater > 0) {
+      // Разбавляем TDS пропорционально увеличению объёма
+      newTDS = currentTDS * (currentWater / capacity);
+    } else if (currentWater === 0) {
+      // Если воды не было, то TDS становится 0 (чистая вода)
+      newTDS = 0;
+    }
+    // Если currentWater === capacity, ничего не меняем (бак уже полон)
+
+    return {
+      selectedEquipment: {
+        ...state.selectedEquipment,
+        tankWater: capacity,
+        tankTDS: newTDS,
+      }
+    };
+  });
+  const capacity = get().selectedEquipment.tankCapacity ?? 5;
+  console.log(`[refillTank] Бак наполнен до ${capacity} л`);
+},
+
+      useWaterFromTank: (volume) => {
+        const state = get();
+        const currentWater = state.selectedEquipment.tankWater ?? 0;
+        if (currentWater < volume) {
+          console.warn(`[useWaterFromTank] Недостаточно воды: ${currentWater} л, требуется ${volume} л`);
+          return false;
+        }
+
+        const newWater = currentWater - volume;
+
+        // Расход удобрений пропорционально объёму
+        const totalWater = state.selectedEquipment.tankCapacity ?? 5;
+        const currentFertilizer = state.selectedEquipment.tankFertilizerAmount ?? 0;
+        let newFertilizer = currentFertilizer;
+        if (totalWater > 0 && currentFertilizer > 0) {
+          const consumed = (currentFertilizer / totalWater) * volume;
+          newFertilizer = Math.max(0, currentFertilizer - consumed);
+        }
+
+        set({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            tankWater: newWater,
+            tankFertilizerAmount: newFertilizer,
+          }
+        });
+
+        console.log(`[useWaterFromTank] Израсходовано ${volume} л воды, ${(currentFertilizer - newFertilizer).toFixed(1)} мл удобрений. Осталось: ${newWater} л, ${newFertilizer.toFixed(1)} мл удобрений.`);
+        return true;
+      },
+
+      // ---------- Добавление удобрений (в мл) ----------
+      addFertilizerToTank: (fertilizerId, amountMl) => {
+        const { inventory, selectedEquipment } = get();
+        const item = inventory.find(i => i.id === fertilizerId && i.type === 'fertilizer');
+        if (!item) {
+          console.warn(`[addFertilizerToTank] Удобрение ${fertilizerId} не найдено`);
+          return;
+        }
+        if (item.quantity < amountMl) {
+          console.warn(`[addFertilizerToTank] Недостаточно удобрений: доступно ${item.quantity} мл, запрошено ${amountMl} мл`);
+          return;
+        }
+
+        const newQuantity = item.quantity - amountMl;
+        const newInventory = inventory.map(i => {
+          if (i.id === fertilizerId && i.type === 'fertilizer') {
+            return { ...i, quantity: newQuantity };
+          }
+          return i;
+        }).filter(i => i.quantity > 0 || (i.type !== 'fertilizer' && i.type !== 'phAdjuster'));
+
+        set({ inventory: newInventory });
+
+        const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
+        const tdsIncrease = amountMl * 10;
+        const newTDS = Math.min(2000, selectedEquipment.tankTDS + tdsIncrease);
+
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            tankFertilizerAmount: newAmount,
+            tankTDS: newTDS,
+          }
+        }));
+
+        console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл удобрений. В баке ${newAmount} мл, TDS ${newTDS} ppm`);
+      },
+
+      // ---------- Добавление PH-регуляторов (в мл) ----------
+      addPHAdjuster: (adjusterId, amountMl) => {
+        const { inventory, selectedEquipment } = get();
+        const item = inventory.find(i => i.id === adjusterId && i.type === 'phAdjuster');
+        if (!item) {
+          console.warn(`[addPHAdjuster] PH-регулятор ${adjusterId} не найден`);
+          return;
+        }
+        if (item.quantity < amountMl) {
+          console.warn(`[addPHAdjuster] Недостаточно PH-регулятора: доступно ${item.quantity} мл, запрошено ${amountMl} мл`);
+          return;
+        }
+
+        const newQuantity = item.quantity - amountMl;
+        const newInventory = inventory.map(i => {
+          if (i.id === adjusterId && i.type === 'phAdjuster') {
+            return { ...i, quantity: newQuantity };
+          }
+          return i;
+        }).filter(i => i.quantity > 0 || (i.type !== 'phAdjuster' && i.type !== 'fertilizer'));
+
+        set({ inventory: newInventory });
+
+        const config = EQUIPMENT_SHOP.phAdjusters.find(p => p.id === adjusterId);
+        const strength = config?.strength || 0.1;
+        const isUp = adjusterId.includes('ph-up');
+        let newPH = selectedEquipment.tankPH;
+        const delta = amountMl * strength;
+        if (isUp) {
+          newPH = Math.min(14, newPH + delta);
+        } else {
+          newPH = Math.max(0, newPH - delta);
+        }
+
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            tankPH: newPH,
+          }
+        }));
+
+        console.log(`[addPHAdjuster] Добавлено ${amountMl} мл ${item.name}. Новый pH: ${newPH.toFixed(1)}`);
+      },
+
+      setTargetPH: (target) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            targetPH: target,
+          }
+        })),
+
+      setPHMeter: (id) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            phMeterId: id,
+          }
+        })),
+
+      setTDSMeter: (id) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            tdsMeterId: id,
+          }
+        })),
+
+      setAutoPHMeter: (id) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            autoPHMeterId: id,
+          }
+        })),
+
+      setAutoTDSMeter: (id) =>
+        set((state) => ({
+          selectedEquipment: {
+            ...state.selectedEquipment,
+            autoTDSMeterId: id,
+          }
+        })),
     }),
     { name: 'game-storage' }
   )

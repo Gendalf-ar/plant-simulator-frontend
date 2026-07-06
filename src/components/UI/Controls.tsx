@@ -7,11 +7,10 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 
 export const Controls = () => {
-  const { plants, waterPlant, fertilizePlant, harvest, removePlant, updatePlant } = usePlantStore();
-  const { useTreatment } = useGameStore();
+  const { plants, waterPlant, fertilizePlant, harvest, removePlant, cureDisease } = usePlantStore();
+  const { inventory } = useGameStore();
   const [message, setMessage] = useState('');
 
-  // Берём первое растение (или null)
   const plant = plants.length > 0 ? plants[0] : null;
 
   const isFruiting = plant?.stage === 'fruiting';
@@ -19,53 +18,48 @@ export const Controls = () => {
   const isDead = plant ? plant.health <= 0 : false;
   const hasDisease = plant && plant.diseases.length > 0;
 
+  const getWaterVolume = () => {
+    if (!plant) return 0.5;
+    const potId = plant.potId;
+    const potItem = potId ? inventory.find(i => i.id === potId) : null;
+    const pot = potItem?.equipment as any;
+    const baseVolume = 0.5;
+    const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+    return baseVolume * volumeMultiplier;
+  };
+
   const handleWater = () => {
-    if (isGrowing && !isDead && plant) waterPlant(plant.plantId);
+    if (isGrowing && !isDead && plant) {
+      const volume = getWaterVolume();
+      waterPlant(plant.plantId, volume);
+    }
   };
 
   const handleFertilize = () => {
-    if (isGrowing && !isDead && plant) fertilizePlant(plant.plantId);
+    if (isGrowing && !isDead && plant) {
+      fertilizePlant(plant.plantId);
+    }
   };
 
   const handleHarvest = () => {
-    if (isFruiting && !isDead && plant) harvest(plant.plantId);
+    if (isFruiting && !isDead && plant) {
+      harvest(plant.plantId);
+    }
   };
 
   const handleRemove = () => {
     if (!plant) return;
-    if (window.confirm(`Вы уверены, что хотите убрать растение ${plant.strainId}?`)) {
+    if (window.confirm(`Удалить растение ${plant.strainId}?`)) {
       removePlant(plant.plantId);
     }
   };
 
   const handleTreat = () => {
     if (!plant || !hasDisease) return;
-
-    let treatmentId: string | null = null;
-    let diseaseToRemove: string | null = null;
-
-    if (plant.diseases.includes('phytophthora')) {
-      treatmentId = 'treatment-fungicide';
-      diseaseToRemove = 'phytophthora';
-    } else if (plant.diseases.includes('aphids')) {
-      treatmentId = 'treatment-insecticide';
-      diseaseToRemove = 'aphids';
-    }
-
-    if (!treatmentId || !diseaseToRemove) {
-      setMessage('❌ Неизвестная болезнь');
-      setTimeout(() => setMessage(''), 2000);
-      return;
-    }
-
-    const success = useTreatment(treatmentId);
-    if (success) {
-      const newDiseases = plant.diseases.filter(d => d !== diseaseToRemove);
-      updatePlant(plant.plantId, { ...plant, diseases: newDiseases });
-      setMessage('✅ Лечение применено!');
-    } else {
-      setMessage('❌ Нет препарата! Купите в магазине.');
-    }
+    const disease = plant.diseases[0];
+    if (!disease) return;
+    cureDisease(plant.plantId, disease);
+    setMessage(`💊 Лечение от ${disease} применено`);
     setTimeout(() => setMessage(''), 2000);
   };
 

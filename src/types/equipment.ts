@@ -1,5 +1,3 @@
-// src/types/equipment.ts
-
 export interface Pot {
   id: string;
   name: string;
@@ -8,7 +6,7 @@ export interface Pot {
   bonusGrowth: number;
   volumeMultiplier: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Light {
@@ -27,7 +25,7 @@ export interface Light {
   uvIntensity?: number;
   irIntensity?: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Substrate {
@@ -37,7 +35,7 @@ export interface Substrate {
   waterRetention: number;
   initialNPK: { n: number; p: number; k: number };
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Box {
@@ -49,7 +47,7 @@ export interface Box {
   volume: number;
   insulation: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Ventilation {
@@ -61,7 +59,7 @@ export interface Ventilation {
   bonusHealth: number;
   bonusGrowth: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Treatment {
@@ -69,7 +67,7 @@ export interface Treatment {
   name: string;
   type: 'fungicide' | 'insecticide';
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Automation {
@@ -77,7 +75,7 @@ export interface Automation {
   name: string;
   type: 'water' | 'fertilizer';
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Cooler {
@@ -85,7 +83,7 @@ export interface Cooler {
   name: string;
   coolingPower: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface CO2Generator {
@@ -95,30 +93,30 @@ export interface CO2Generator {
   co2Boost: number;
   durationHours: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Timer {
   id: string;
   name: string;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Sensor {
   id: string;
   name: string;
-  type: 'co2' | 'temperature' | 'humidity' | 'substrate-moisture';
+  type: 'co2' | 'temperature' | 'humidity' | 'substrate-moisture' | 'ph' | 'tds';
   accuracy: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface ClimateController {
   id: string;
   name: string;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface Humidifier {
@@ -127,7 +125,7 @@ export interface Humidifier {
   capacity: number;
   evaporationRate: number;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
 export interface VariableExhaust {
@@ -137,7 +135,81 @@ export interface VariableExhaust {
   maxPower: number;
   speedControl: boolean;
   price: number;
-  requiredLevel: number; // ✅
+  requiredLevel: number;
 }
 
-export type Equipment = Pot | Light | Substrate | Box | Ventilation | Treatment | Automation | Cooler | CO2Generator | Timer | Sensor | ClimateController | Humidifier | VariableExhaust;
+export interface Fertilizer {
+  id: string;
+  name: string;
+  type: 'veg' | 'bloom';
+  tier: 1 | 2 | 3;
+  npk: { n: number; p: number; k: number };
+  price: number;
+  requiredLevel: number;
+  consumptionPerLiter: number; // мл на литр воды
+  volumePerUnit: number;       // объём одной бутылки в мл
+}
+
+export interface PHAdjuster {
+  id: string;
+  name: string;
+  type: 'up' | 'down';
+  price: number;
+  requiredLevel: number;
+  strength: number;            // изменение pH на 1 мл
+  volumePerUnit: number;       // объём одной бутылки в мл (добавлено)
+}
+
+export interface PHMeter {
+  id: string;
+  name: string;
+  price: number;
+  requiredLevel: number;
+  accuracy: number;
+}
+
+export interface TDSMeter {
+  id: string;
+  name: string;
+  price: number;
+  requiredLevel: number;
+  accuracy: number;
+}
+
+export interface AutoPHMeter {
+  id: string;
+  name: string;
+  price: number;
+  requiredLevel: number;
+  accuracy: number;
+}
+
+export interface AutoTDSMeter {
+  id: string;
+  name: string;
+  price: number;
+  requiredLevel: number;
+  accuracy: number;
+}
+
+export type Equipment =
+  | Pot
+  | Light
+  | Substrate
+  | Box
+  | Ventilation
+  | Treatment
+  | Automation
+  | Cooler
+  | CO2Generator
+  | Timer
+  | Sensor
+  | ClimateController
+  | Humidifier
+  | VariableExhaust
+  | Fertilizer
+  | PHAdjuster
+  | PHMeter
+  | TDSMeter
+  | AutoPHMeter
+  | AutoTDSMeter;

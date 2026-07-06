@@ -1,10 +1,8 @@
-// src/services/shopService.ts
-
 import { SEED_STRAINS } from '../config/seeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import type { ShopItem, ShopItemType } from '../types/shop';
 import { PlantVariety } from '../types/plant';
-import type { IconName } from '../config/icons'; // ✅ тип импортируется с type
+import type { IconName } from '../config/icons';
 
 // Маппинг категорий семян в читаемые названия
 const categoryNames: Record<PlantVariety, string> = {
@@ -38,6 +36,13 @@ const equipmentCategories = [
   { key: 'climateControllers', label: 'Климат-контроль', iconKey: 'equipment.climate' as IconName, color: 'bg-emerald-100' },
   { key: 'humidifiers', label: 'Увлажнители', iconKey: 'equipment.humidifier' as IconName, color: 'bg-blue-50' },
   { key: 'variableExhausts', label: 'Регулируемые вытяжки', iconKey: 'equipment.variableExhaust' as IconName, color: 'bg-violet-100' },
+  { key: 'fertilizers', label: 'Удобрения', iconKey: 'equipment.fertilizer' as IconName, color: 'bg-green-100' },
+  { key: 'phAdjusters', label: 'PH-регуляторы', iconKey: 'equipment.phAdjuster' as IconName, color: 'bg-purple-100' },
+  { key: 'phMeters', label: 'PH-метры', iconKey: 'equipment.phMeter' as IconName, color: 'bg-indigo-100' },
+  { key: 'tdsMeters', label: 'TDS-метры', iconKey: 'equipment.tdsMeter' as IconName, color: 'bg-blue-200' },
+  // 🔥 НОВЫЕ КАТЕГОРИИ
+  { key: 'autoPHMeters', label: 'PH-датчики авто', iconKey: 'equipment.sensor' as IconName, color: 'bg-indigo-200' },
+  { key: 'autoTDSMeters', label: 'TDS-датчики авто', iconKey: 'equipment.sensor' as IconName, color: 'bg-blue-300' },
 ];
 
 function seedToShopItem(seed: typeof SEED_STRAINS[0]): ShopItem {
@@ -56,7 +61,7 @@ function seedToShopItem(seed: typeof SEED_STRAINS[0]): ShopItem {
       thcContent: seed.thcContent,
       isAutoflower: seed.isAutoflower,
       idealConditions: seed.idealConditions,
-      requiredLevel: seed.requiredLevel, // ✅
+      requiredLevel: seed.requiredLevel,
     },
   };
 }
@@ -73,7 +78,7 @@ function equipmentToShopItem(item: any, categoryLabel: string): ShopItem {
     subcategory: item.type || undefined,
     equipmentData: item,
     meta: {
-      requiredLevel: item.requiredLevel, // ✅
+      requiredLevel: item.requiredLevel,
     },
   };
 }

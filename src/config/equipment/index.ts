@@ -12,6 +12,12 @@ import { sensors } from './sensors';
 import { climateControllers } from './climateControllers';
 import { humidifiers } from './humidifiers';
 import { variableExhausts } from './variableExhausts';
+import { fertilizers } from './fertilizers';
+import { phAdjusters } from './phAdjusters';
+import { phMeters } from './phMeters';
+import { tdsMeters } from './tdsMeters';
+import { autoPHMeters } from './autoPHMeters';
+import { autoTDSMeters } from './autoTDSMeters';
 
 export const EQUIPMENT_SHOP = {
   pots,
@@ -28,9 +34,14 @@ export const EQUIPMENT_SHOP = {
   climateControllers,
   humidifiers,
   variableExhausts,
+  fertilizers,
+  phAdjusters,
+  phMeters,
+  tdsMeters,
+  autoPHMeters,
+  autoTDSMeters,
 };
 
-// Экспортируем типы для удобства (если нужно)
 export type {
   Pot,
   Light,
@@ -46,4 +57,10 @@ export type {
   ClimateController,
   Humidifier,
   VariableExhaust,
+  Fertilizer,
+  PHAdjuster,
+  PHMeter,
+  TDSMeter,
+  AutoPHMeter,
+  AutoTDSMeter,
 } from '../../types/equipment';

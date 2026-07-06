@@ -6,6 +6,8 @@ import type { PlantState } from '../../types/plant';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
+import { useGameStore } from '../../store/gameStore';
+import { useNotification } from '../../hooks/useNotification';
 import PlantDisplay from '../Plant/PlantDisplay';
 
 interface PlantInfoModalProps {
@@ -22,10 +24,25 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const total = plants.length;
   const plant = plants[currentIndex];
+  const { waterPlant, removePlant } = usePlantStore();
+  const { selectedEquipment, refillTank, inventory } = useGameStore();
+  const { success, error } = useNotification();
+
   if (!plant) return null;
 
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
+
+  const tankCapacity = selectedEquipment.tankCapacity ?? 5;
+  const tankWater = selectedEquipment.tankWater ?? 0;
+
+  // Расчёт объёма воды на полив на основе горшка
+  const potId = plant.potId;
+  const potItem = potId ? inventory.find(i => i.id === potId) : null;
+  const pot = potItem?.equipment as any;
+  const baseVolume = 0.5;
+  const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+  const waterVolume = baseVolume * volumeMultiplier;
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : total - 1));
@@ -37,7 +54,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
 
   const handleRemove = () => {
     if (window.confirm(`Удалить растение ${strain?.name || '?'}?`)) {
-      usePlantStore.getState().removePlant(plant.plantId);
+      removePlant(plant.plantId);
       if (total === 1) {
         onClose();
       } else {
@@ -48,6 +65,11 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
         }
       }
     }
+  };
+
+  const handleWater = () => {
+    // waterPlant теперь сам проверит воду в баке и израсходует её
+    waterPlant(plant.plantId, waterVolume);
   };
 
   return (
@@ -111,6 +133,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
         )}
 
         <div className="space-y-4">
+          {/* Информация о растении (без изменений) */}
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <span className="text-gray-500 dark:text-gray-400">Сорт:</span>
@@ -179,6 +202,51 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
                 <span className="text-gray-500 dark:text-gray-400">Качество урожая:</span>
                 <span className="font-medium ml-1 text-yellow-600">{Math.round(plant.quality)}%</span>
               </div>
+            )}
+          </div>
+
+          {/* Блок полива и бака */}
+          <div className="border-t border-gray-200 dark:border-surface-700 pt-4 mt-2">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-600 dark:text-gray-400">Бак с водой:</span>
+              <span className="font-medium text-gray-800 dark:text-gray-200">
+                {tankWater.toFixed(1)} / {tankCapacity} л
+              </span>
+            </div>
+            <div className="w-full bg-gray-200 dark:bg-surface-700 rounded-full h-2 mt-1">
+              <div
+                className="bg-blue-500 h-2 rounded-full transition-all"
+                style={{ width: `${Math.min(100, (tankWater / tankCapacity) * 100)}%` }}
+              />
+            </div>
+            <div className="text-xs text-gray-500 mt-1">
+              Горшок: {pot?.name || 'не экипирован'} (расход на полив: {waterVolume.toFixed(1)} л)
+            </div>
+            <div className="flex gap-2 mt-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="flex-1"
+                onClick={handleWater}
+                disabled={tankWater < waterVolume || plant.health <= 0}
+              >
+                <Icon name="action.water" size="sm" /> Полить ({waterVolume.toFixed(1)}л)
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={() => {
+                  refillTank();
+                  success('💧 Бак наполнен');
+                }}
+                disabled={tankWater >= tankCapacity}
+              >
+                <Icon name="action.water" size="sm" /> Наполнить
+              </Button>
+            </div>
+            {tankWater < waterVolume && (
+              <p className="text-xs text-red-500 mt-1">⚠️ Недостаточно воды в баке</p>
             )}
           </div>
 
