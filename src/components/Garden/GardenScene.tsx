@@ -5,7 +5,6 @@ import { usePlantStore } from '../../store/plantStore';
 import PlantDisplay from '../Plant/PlantDisplay';
 import { ImageWithFallback } from '../UI/ImageWithFallback';
 import { equipmentImages } from '../../data/imagePaths';
-import { SEED_STRAINS } from '../../data/seedData';
 
 interface GardenSceneProps {
   activeIndex: number;
@@ -27,12 +26,9 @@ const GardenScene = ({ activeIndex, onPlantClick }: GardenSceneProps) => {
     return equipmentImages[id] || null;
   })();
 
-  const strainName = currentPlant?.strainId
-    ? SEED_STRAINS.find(s => s.id === currentPlant.strainId)?.name
-    : null;
-
   return (
     <div className="relative w-full h-64 mx-auto">
+      {/* Бокс (фон) */}
       <div className="absolute inset-0 z-0">
         {boxImage ? (
           <ImageWithFallback
@@ -42,15 +38,14 @@ const GardenScene = ({ activeIndex, onPlantClick }: GardenSceneProps) => {
             alt="Бокс"
           />
         ) : (
-          <div className="w-full h-full border-4 border-dashed border-gray-300 rounded-lg bg-gray-50/30 flex items-center justify-center text-gray-400">
-            <span className="text-sm">Экипируйте бокс</span>
-          </div>
+          <div className="w-full h-full border-4 border-dashed border-gray-300 rounded-lg bg-gray-50/30" />
         )}
       </div>
 
+      {/* Растение (только иконка, без подписей) */}
       {currentPlant ? (
         <div
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center cursor-pointer"
+          className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
           onClick={(e) => {
             e.stopPropagation();
             onPlantClick();
@@ -64,21 +59,15 @@ const GardenScene = ({ activeIndex, onPlantClick }: GardenSceneProps) => {
               diseases={currentPlant.diseases}
               health={currentPlant.health}
               className="w-full h-full"
+              showLabels={false} // ✅ скрываем подписи
             />
           </div>
-          <p className="text-sm font-medium text-gray-700 mt-1">
-            {strainName || 'Растение'}
-          </p>
-          <p className="text-xs text-gray-500">
-            {Math.round(currentPlant.progress)}% • ❤️ {Math.round(currentPlant.health)}%
-          </p>
         </div>
       ) : (
-        <div className="absolute inset-0 z-10 flex items-center justify-center text-gray-400">
-          <span>🌱 Нет растений</span>
-        </div>
+        <div className="absolute inset-0 z-10" />
       )}
 
+      {/* Счётчик растений (если есть) */}
       {totalPlants > 0 && (
         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 z-20 bg-black/50 text-white text-xs px-2 py-1 rounded-full pointer-events-none">
           {activeIndex + 1} / {totalPlants}

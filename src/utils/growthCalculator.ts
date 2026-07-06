@@ -15,8 +15,8 @@ const WATER_DRAIN_PER_SECOND = 0.002;
 const NUTRITION_DRAIN_PER_SECOND = 0.02;
 const HUMIDITY_DRAIN_PER_SECOND = 0.02;
 const NPK_DRAIN_PER_SECOND = 0.02;
-const TEMP_DRIFT_TO_ROOM = 0.01; // скорость теплообмена бокс-комната
-const ROOM_DRIFT_TO_OUTSIDE = 0.005; // скорость теплообмена комната-улица (добавим)
+const TEMP_DRIFT_TO_ROOM = 0.01;
+const ROOM_DRIFT_TO_OUTSIDE = 0.005;
 
 const EVAPORATION_RATE = 0.03;
 const evaporationFactorByStage: Record<PlantStage, number> = {
@@ -59,19 +59,30 @@ const calculateScore = (value: number, min: number, max: number): number => {
 
 const getExternalTemperature = (season: Season, day: number, hour: number): number => {
   const baseTempMap: Record<Season, number> = {
-    spring: 18,
-    summer: 28,
-    autumn: 16,
-    winter: 10,
+    winter: 21,
+    spring: 22.5,
+    summer: 28.5,
+    autumn: 25,
   };
+
   const baseTemp = baseTempMap[season] || 20;
   const hourOffset = (hour - 6) / 24 * 2 * Math.PI;
   const dailyVariation = 5 * Math.sin(hourOffset);
-  const seed = day * 1000;
+  const seed = day * 1000 + hour;
   const rand = ((Math.sin(seed) * 10000) % 1 + 1) % 1;
-  const randomOffset = (rand - 0.5) * 2;
+  const randomOffset = (rand - 0.5) * 4;
+
   let temp = baseTemp + dailyVariation + randomOffset;
-  temp = Math.max(-5, Math.min(45, temp));
+
+  const seasonLimits: Record<Season, { min: number; max: number }> = {
+    winter: { min: 18, max: 23 },
+    spring: { min: 18, max: 26 },
+    summer: { min: 23, max: 34 },
+    autumn: { min: 20, max: 30 },
+  };
+  const limits = seasonLimits[season] || { min: 15, max: 35 };
+  temp = Math.max(limits.min, Math.min(limits.max, temp));
+
   return Math.round(temp * 10) / 10;
 };
 
@@ -93,7 +104,42 @@ const isLightCurrentlyOn = (selectedEquipment: any): boolean => {
 };
 
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
-  if (plants.length === 0) return plants;
+  let workingPlants = plants;
+  let isVirtual = false;
+  if (plants.length === 0) {
+    const virtualPlant: PlantState = {
+      plantId: 'virtual',
+      strainId: 'virtual',
+      variety: PlantVariety.TOMATO,
+      isAutoflower: false,
+      stage: PlantStageEnum.SEED,
+      progress: 0,
+      plantedAt: Date.now(),
+      plantedAtDay: 1,
+      totalGrowthTime: 7,
+      totalDays: 7,
+      health: 100,
+      waterLevel: 80,
+      lightLevel: 0,
+      nutrition: 50,
+      temperature: 25,
+      humidity: 60,
+      co2: 400,
+      nitrogen: 50,
+      phosphorus: 50,
+      potassium: 50,
+      diseases: [],
+      quality: null,
+      photoperiod: 16,
+      humidifierWater: 0,
+      lastAutoWaterTime: 0,
+      substrateMoisture: 80,
+      uvBonus: 1,
+      irBonus: 1,
+    };
+    workingPlants = [virtualPlant];
+    isVirtual = true;
+  }
 
   const { selectedEquipment, inventory, season, day } = useGameStore.getState();
   const bonus = useGameStore.getState().getEquipmentBonus();
@@ -118,17 +164,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 2. Внешняя температура и кондиционер ----
   const now = new Date();
   const hour = now.getHours();
-  // Базовая температура на улице (симуляция)
   const baseExternalTemp = getExternalTemperature(season, day, hour);
+  useGameStore.getState().setBaseExternalTemperature(baseExternalTemp);
 
-  // Получаем текущую температуру в комнате из стора
   let roomTemp = useGameStore.getState().externalTemperature;
-  // Если ещё не установлена, инициализируем базовой
   if (roomTemp === undefined || roomTemp === null || isNaN(roomTemp)) {
     roomTemp = baseExternalTemp;
   }
 
-  // ---- 2.1 Влияние кондиционера на комнатную температуру ----
   const coolerId = selectedEquipment.coolerId;
   const coolerMode = selectedEquipment.coolerMode ?? 'on';
   if (coolerId && coolerMode === 'on') {
@@ -138,23 +181,16 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const target = selectedEquipment.coolerTargetTemp ?? 25;
       const diff = roomTemp - target;
       if (diff > 0) {
-        const coolingRate = cooler.coolingPower * 0.015; // коэффициент для плавности
+        const coolingRate = cooler.coolingPower * 0.015;
         const delta = Math.min(diff, coolingRate);
         roomTemp = roomTemp - delta;
       }
-      // Если diff < 0, кондиционер не греет — оставляем как есть
     }
   }
 
-  // ---- 2.2 Естественный теплообмен комнаты с улицей ----
-  // Комната стремится к температуре улицы с коэффициентом ROOM_DRIFT_TO_OUTSIDE
   const roomDrift = (baseExternalTemp - roomTemp) * ROOM_DRIFT_TO_OUTSIDE * driftFactor * volumeFactor;
   roomTemp = roomTemp + roomDrift;
-
-  // Ограничим, чтобы не улететь в космос
   roomTemp = Math.max(-5, Math.min(45, roomTemp));
-
-  // Сохраняем обновлённую комнатную температуру в стор
   useGameStore.getState().setExternalTemperature(roomTemp);
 
   // ---- 3. Состояние света ----
@@ -201,7 +237,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const irIntensity = selectedEquipment.irIntensity ?? 0;
 
   // ---- 6. Вычисление общих климатических параметров ----
-  const firstPlant = plants[0];
+  const firstPlant = workingPlants[0];
   let commonTemp = firstPlant.temperature;
   let commonHumidity = firstPlant.humidity;
   let commonCo2 = firstPlant.co2;
@@ -217,7 +253,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // Добавляем нагрев от IR (если включён и лампа поддерживает)
   if (lightId && irEnabled) {
     const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
     if (light && light.hasIR && light.irIntensity && light.irIntensity > 0) {
@@ -257,8 +292,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 6.3 Регулируемая вытяжка ----
   let varExhaustEffectHumidity = 0, varExhaustEffectTemp = 0, varExhaustEffectCO2 = 0;
   let varExhaustPower = 0;
+  let exhaustPowerPercent: number | null = null;
+
   if (variableExhaustId && exhaustMode !== 'off') {
-    const invItem = inventory.find((item) => item.id === variableExhaustId && item.type === 'equipment');
+    const invItem = inventory.find((item) => item.id === variableExhaustId);
     if (invItem && invItem.equipment && 'minPower' in invItem.equipment) {
       const vent = invItem.equipment as VariableExhaust;
       let targetPower = vent.maxPower;
@@ -287,18 +324,44 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
               powerFromHum = ratio;
             }
           }
-          const combinedRatio = Math.max(powerFromTemp, powerFromHum);
+          let combinedRatio = Math.max(powerFromTemp, powerFromHum);
+          combinedRatio = Math.max(0.1, combinedRatio);
           targetPower = vent.minPower + (vent.maxPower - vent.minPower) * combinedRatio;
         } else {
           targetPower = vent.maxPower;
         }
       }
       varExhaustPower = Math.min(vent.maxPower, Math.max(vent.minPower, targetPower));
+      const powerPercent = Math.round(((varExhaustPower - vent.minPower) / (vent.maxPower - vent.minPower)) * 100);
+      exhaustPowerPercent = Math.max(0, Math.min(100, powerPercent));
       const powerFactor = varExhaustPower / 100;
       varExhaustEffectHumidity = VAR_EXHAUST_HUMIDITY_IMPACT_PER_100 * powerFactor;
       varExhaustEffectTemp = VAR_EXHAUST_TEMP_IMPACT_PER_100 * powerFactor;
       varExhaustEffectCO2 = VAR_EXHAUST_CO2_IMPACT_PER_100 * powerFactor;
     }
+  }
+
+  if (exhaustPowerPercent !== null) {
+    useGameStore.setState((state) => ({
+      selectedEquipment: {
+        ...state.selectedEquipment,
+        exhaustCurrentPower: exhaustPowerPercent,
+      }
+    }));
+  } else if (variableExhaustId && exhaustMode === 'off') {
+    useGameStore.setState((state) => ({
+      selectedEquipment: {
+        ...state.selectedEquipment,
+        exhaustCurrentPower: 0,
+      }
+    }));
+  } else {
+    useGameStore.setState((state) => ({
+      selectedEquipment: {
+        ...state.selectedEquipment,
+        exhaustCurrentPower: null,
+      }
+    }));
   }
 
   const totalHumidityEffect = exhaustEffectHumidity + fanEffectHumidity + varExhaustEffectHumidity;
@@ -375,7 +438,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   let totalEvaporation = 0;
   let totalCO2Consumption = 0;
   let totalCO2Release = 0;
-  for (const p of plants) {
+  for (const p of workingPlants) {
     const stageEvapFactor = evaporationFactorByStage[p.stage] || 1;
     const evap = EVAPORATION_RATE * (p.waterLevel / 100) * stageEvapFactor;
     totalEvaporation += evap;
@@ -390,7 +453,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 6.8 Расчёт климата бокса ----
-  // Используем roomTemp (температура в комнате) для теплообмена с боксом
   let newCommonTemp = commonTemp
     + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
@@ -410,8 +472,17 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     + co2Boost * volumeFactor;
   newCommonCo2 = Math.max(300, Math.min(1500, newCommonCo2));
 
-  // ---- 7. Обновление каждого растения ----
-  const updatedPlants = plants.map((plant) => {
+  // ---- 7. Обновление растений ----
+  const updatedPlants = workingPlants.map((plant) => {
+    if (isVirtual && plant.plantId === 'virtual') {
+      return {
+        ...plant,
+        temperature: newCommonTemp,
+        humidity: newCommonHumidity,
+        co2: newCommonCo2,
+      };
+    }
+
     // ---- 7.1 Прогресс ----
     const now = Date.now();
     const elapsedSeconds = (now - plant.plantedAt) / 1000;
@@ -501,7 +572,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       if (shouldWater) {
         newWater = Math.min(100, newWater + 20);
         newLastAutoWaterTime = nowSec;
-        console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито. Влажность: ${plant.waterLevel}% → ${newWater}%`);
       }
     }
 
@@ -655,6 +725,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         co2Remaining: newCo2Remaining,
       }
     }));
+  }
+
+  if (isVirtual) {
+    return plants;
   }
 
   return updatedPlants;

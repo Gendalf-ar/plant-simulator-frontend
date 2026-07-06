@@ -28,10 +28,9 @@ export interface DailyQuest {
   completed: boolean;
 }
 
-// 🔥 Расширяем типы инвентаря для правильной экипировки
 interface InventoryItem {
   id: string;
-  type: 'seed' | 'equipment' | 'treatment' | 'light' | 'pot' | 'substrate' | 'box' | 'exhaust' | 'fan' | 'auto-water' | 'auto-fertilizer' | 'cooler' | 'co2' | 'timer' | 'sensor' | 'climate' | 'humidifier' | 'variable-exhaust';
+  type: 'seed' | 'equipment' | 'treatment';
   name: string;
   quantity: number;
   equipment?: Equipment;
@@ -89,11 +88,12 @@ interface GameState {
     exhaustMode: 'off' | 'on' | 'auto';
     autoWaterEnabled: boolean;
     humidifierMode: 'auto' | 'on' | 'off';
-    // ✅ UV/IR
     uvEnabled: boolean;
     irEnabled: boolean;
     uvIntensity: number;
     irIntensity: number;
+    // 🔥 Новое поле для текущей мощности вытяжки
+    exhaustCurrentPower: number | null;
   };
   season: Season;
   day: number;
@@ -102,6 +102,7 @@ interface GameState {
   lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
   externalTemperature: number;
+  baseExternalTemperature: number;
   achievements: Achievement[];
   // Методы
   addCoins: (amount: number) => void;
@@ -151,6 +152,7 @@ interface GameState {
   useSeed: (strainId: string) => boolean;
   // Внешняя температура
   setExternalTemperature: (temp: number) => void;
+  setBaseExternalTemperature: (temp: number) => void;
   // Достижения
   addAchievementProgress: (category: AchievementCategory, amount?: number, strainId?: string) => void;
   claimAchievement: (id: string) => boolean;
@@ -217,6 +219,8 @@ export const useGameStore = create<GameState>()(
         irEnabled: false,
         uvIntensity: 0,
         irIntensity: 0,
+        // 🔥 Начальное значение
+        exhaustCurrentPower: null,
       },
       season: 'spring',
       day: 1,
@@ -225,6 +229,7 @@ export const useGameStore = create<GameState>()(
       lastDailyRewardDate: '',
       dailyQuests: [],
       externalTemperature: 20,
+      baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false })),
 
       // ---- Методы ----
@@ -285,7 +290,6 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      // 🔥 ИСПРАВЛЕННЫЙ buyEquipment
       buyEquipment: (type, id) => {
         const shopMap: Record<string, any[]> = {
           'pot': EQUIPMENT_SHOP.pots,
@@ -317,44 +321,14 @@ export const useGameStore = create<GameState>()(
           profile: { ...state.profile, coins: state.profile.coins - item.price }
         }));
 
-        // Определяем тип инвентаря
-        let invType: InventoryItem['type'];
-        if (type === 'treatment') invType = 'treatment';
-        else if (type === 'pot') invType = 'pot';
-        else if (type === 'light') invType = 'light';
-        else if (type === 'substrate') invType = 'substrate';
-        else if (type === 'box') invType = 'box';
-        else if (type === 'ventilation') invType = 'exhaust'; // по умолчанию exhaust, но можно уточнять
-        else if (type === 'automation') {
-          // Проверяем id, чтобы определить water или fertilizer
-          if (id.includes('water') || id.includes('капель')) invType = 'auto-water';
-          else if (id.includes('fertilizer') || id.includes('дозатор')) invType = 'auto-fertilizer';
-          else invType = 'auto-water'; // fallback
-        }
-        else if (type === 'cooler') invType = 'cooler';
-        else if (type === 'co2') invType = 'co2';
-        else if (type === 'timer') invType = 'timer';
-        else if (type === 'sensor') {
-          // Уточняем тип датчика по id (co2, temp, humidity, substrate)
-          if (id.includes('co2')) invType = 'sensor';
-          else if (id.includes('temp')) invType = 'sensor';
-          else if (id.includes('humidity')) invType = 'sensor';
-          else if (id.includes('substrate')) invType = 'sensor';
-          else invType = 'sensor';
-        }
-        else if (type === 'climate') invType = 'climate';
-        else if (type === 'humidifier') invType = 'humidifier';
-        else if (type === 'variable-exhaust') invType = 'variable-exhaust';
-        else invType = 'equipment';
-
         set((state) => {
           const existing = state.inventory.find(
-            (inv) => inv.id === id && inv.type === invType
+            (inv) => inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
           );
           if (existing) {
             return {
               inventory: state.inventory.map((inv) =>
-                inv.id === id && inv.type === invType
+                inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
                   ? { ...inv, quantity: inv.quantity + 1 }
                   : inv
               )
@@ -365,7 +339,7 @@ export const useGameStore = create<GameState>()(
                 ...state.inventory,
                 {
                   id,
-                  type: invType,
+                  type: type === 'treatment' ? 'treatment' : 'equipment',
                   name: item.name,
                   quantity: 1,
                   equipment: type === 'treatment' ? undefined : item,
@@ -458,7 +432,6 @@ export const useGameStore = create<GameState>()(
         }));
       },
 
-      // ---- Остальные методы (без изменений) ----
       setTimerHours: (onHour, offHour) => {
         set((state) => ({
           selectedEquipment: {
@@ -721,7 +694,7 @@ export const useGameStore = create<GameState>()(
         } else if (item.type === 'treatment') {
           const treatment = EQUIPMENT_SHOP.treatments.find(t => t.id === item.id);
           if (treatment) price = treatment.price;
-        } else if (item.type === 'equipment' || item.type === 'light' || item.type === 'pot' || item.type === 'substrate' || item.type === 'box' || item.type === 'exhaust' || item.type === 'fan' || item.type === 'auto-water' || item.type === 'auto-fertilizer' || item.type === 'cooler' || item.type === 'co2' || item.type === 'timer' || item.type === 'sensor' || item.type === 'climate' || item.type === 'humidifier' || item.type === 'variable-exhaust') {
+        } else if (item.type === 'equipment') {
           const found = allShopItems.find(e => e.id === item.id);
           if (found) {
             price = found.price;
@@ -843,6 +816,7 @@ export const useGameStore = create<GameState>()(
 
       // ---- Внешняя температура ----
       setExternalTemperature: (temp) => set({ externalTemperature: temp }),
+      setBaseExternalTemperature: (temp) => set({ baseExternalTemperature: temp }),
 
       // ---- Достижения ----
       getAchievements: () => get().achievements,
@@ -881,7 +855,7 @@ export const useGameStore = create<GameState>()(
         return success;
       },
 
-      // ✅ UV/IR
+      // UV/IR
       setUVEnabled: (enabled) =>
         set((state) => ({
           selectedEquipment: {

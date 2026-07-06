@@ -14,7 +14,7 @@ export type ParamKey =
   | 'photoperiod'
   | 'substrateMoisture'
   | 'exhaustSpeed'
-  | 'externalTemp'; // используется в params
+  | 'externalTemp';
 
 interface EnvironmentStatsProps {
   temperature?: number;
@@ -27,7 +27,8 @@ interface EnvironmentStatsProps {
   substrateMoisture?: number;
   exhaustSpeed?: number;
   season?: string;
-  externalTemperature?: number; // приходит из стора
+  seasonTemperature?: number; // ✅ добавлено
+  externalTemperature?: number;
   onParamClick?: (key: ParamKey, label: string, unit: string, color: string) => void;
 }
 
@@ -116,7 +117,6 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
 
   useEffect(() => {
     const prev = prevValues.current;
-    // Сохраняем предыдущие значения, сопоставляя имена пропсов с ключами в params
     if (props.temperature !== undefined) prev.temperature = props.temperature;
     if (props.humidity !== undefined) prev.humidity = props.humidity;
     if (props.co2 !== undefined) prev.co2 = props.co2;
@@ -126,7 +126,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     if (props.photoperiod !== undefined) prev.photoperiod = props.photoperiod;
     if (props.substrateMoisture !== undefined) prev.substrateMoisture = props.substrateMoisture;
     if (props.exhaustSpeed !== undefined) prev.exhaustSpeed = props.exhaustSpeed;
-    if (props.externalTemperature !== undefined) prev.externalTemp = props.externalTemperature; // ✅ ключ externalTemp
+    if (props.externalTemperature !== undefined) prev.externalTemp = props.externalTemperature;
   }, [props]);
 
   const formatValue = (key: ParamKey, val: number | undefined): string => {
@@ -176,7 +176,7 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     { key: 'photoperiod', value: props.photoperiod },
     { key: 'substrateMoisture', value: props.substrateMoisture },
     { key: 'exhaustSpeed', value: props.exhaustSpeed },
-    { key: 'externalTemp', value: props.externalTemperature }, // ✅ используем ключ externalTemp
+    { key: 'externalTemp', value: props.externalTemperature },
   ];
 
   const visibleParams = params.filter(p => p.value !== undefined && p.value !== null);
@@ -202,12 +202,15 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
         <Icon name="status.health" size="sm" /> Параметры среды
       </h3>
 
+      {/* Сезон + температура сезона */}
       {props.season && (
         <div className="flex items-center justify-between text-sm border-b border-gray-100 pb-2 mb-2">
           <span className="text-gray-600 flex items-center gap-1">
             <span>{seasonIcons[props.season] || '🌍'}</span> Сезон
           </span>
-          <span className="font-medium text-gray-800 capitalize">{props.season}</span>
+          <span className="font-medium text-gray-800 capitalize">
+            {props.season} {props.seasonTemperature !== undefined ? `(${props.seasonTemperature.toFixed(1)}°C)` : ''}
+          </span>
         </div>
       )}
 

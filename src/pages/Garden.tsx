@@ -24,10 +24,9 @@ import { useNotification } from '../hooks/useNotification';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 
 export const Garden = () => {
-  // 🔥 Убрали selectedStrainId, так как теперь передаём напрямую
   const { plants, plantSeed } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, season, externalTemperature } = useGameStore();
+  const { day, selectedEquipment, season, externalTemperature, baseExternalTemperature } = useGameStore();
   const { error, success } = useNotification();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
@@ -48,6 +47,9 @@ export const Garden = () => {
   const hasPot = !!selectedEquipment.potId;
   const hasSubstrate = !!selectedEquipment.substrateId;
   const hasBox = !!selectedEquipment.boxId;
+
+  // 🔥 Используем реальную мощность вытяжки из стора
+  const exhaustSpeed = selectedEquipment.exhaustCurrentPower ?? 0;
 
   // === ВЫЧИСЛЕНИЕ КЛИМАТА БЕЗ РАСТЕНИЙ ===
   const getAmbientClimate = () => {
@@ -157,25 +159,6 @@ export const Garden = () => {
         };
       })();
 
-  const getExhaustSpeed = (): number => {
-    const varExhaustId = selectedEquipment.variableExhaustId;
-    if (!varExhaustId) return 0;
-    const ventItem = useGameStore.getState().inventory.find(i => i.id === varExhaustId)?.equipment;
-    if (!ventItem || !('minPower' in ventItem)) return 0;
-    const vent = ventItem as any;
-    const exhaustMode = selectedEquipment.exhaustMode || 'auto';
-    const manualSpeed = selectedEquipment.exhaustManualSpeed ?? 0;
-    if (exhaustMode === 'off') return 0;
-    if (exhaustMode === 'on') {
-      const ratio = Math.max(0, Math.min(1, manualSpeed / 100));
-      const power = vent.minPower + (vent.maxPower - vent.minPower) * ratio;
-      return Math.round((power / vent.maxPower) * 100);
-    }
-    return 50;
-  };
-  const exhaustSpeed = getExhaustSpeed();
-
-  // 🔥 Всегда открываем модалку, даже если сорт выбран
   const handlePlantSeed = () => {
     if (!hasBox) { error('📦 Экипируйте бокс!'); return; }
     if (!hasPot) { error('🪴 Экипируйте горшок!'); return; }
@@ -199,6 +182,29 @@ export const Garden = () => {
 
   const handleCloseModal = () => {
     setSelectedPlantId(null);
+  };
+
+  const renderBoxInfo = () => {
+    if (!hasBox) return null;
+    const box = useGameStore.getState().inventory.find(i => i.id === selectedEquipment.boxId);
+    return (
+      <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-3 mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Icon name="equipment.box" size="sm" />
+          <span className="text-sm font-medium text-surface-700 dark:text-surface-300">Бокс:</span>
+          {box ? (
+            <span className="text-sm font-semibold text-surface-800 dark:text-surface-200">
+              {box.name} ({box.equipment && 'volume' in box.equipment ? `${box.equipment.volume}л` : '?'})
+            </span>
+          ) : (
+            <span className="text-sm text-red-500">⚠️ Не найден</span>
+          )}
+        </div>
+        <span className="text-xs text-surface-400">
+          Свободно мест: {remainingSlots}
+        </span>
+      </div>
+    );
   };
 
   return (
@@ -232,31 +238,6 @@ export const Garden = () => {
               {userInitial}
             </div>
           </div>
-        </div>
-
-        {/* Индикатор бокса */}
-        <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-3 mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Icon name="equipment.box" size="sm" />
-            <span className="text-sm font-medium text-surface-700 dark:text-surface-300">Бокс:</span>
-            {selectedEquipment.boxId ? (
-              (() => {
-                const box = useGameStore.getState().inventory.find(i => i.id === selectedEquipment.boxId);
-                return box ? (
-                  <span className="text-sm font-semibold text-surface-800 dark:text-surface-200">
-                    {box.name} ({box.equipment && 'volume' in box.equipment ? `${box.equipment.volume}л` : '?'})
-                  </span>
-                ) : (
-                  <span className="text-sm text-red-500">⚠️ Не найден</span>
-                );
-              })()
-            ) : (
-              <span className="text-sm text-red-500 font-medium">❌ Не экипирован</span>
-            )}
-          </div>
-          <span className="text-xs text-surface-400">
-            Свободно мест: {remainingSlots}
-          </span>
         </div>
 
         {/* Бокс с растением */}
@@ -311,24 +292,8 @@ export const Garden = () => {
           )}
         </AnimatePresence>
 
-        {/* Климат и рекомендации */}
-        <div className="mt-4">
-          <EnvironmentStats
-            temperature={climateData.temperature}
-            humidity={climateData.humidity}
-            co2={climateData.co2}
-            nitrogen={climateData.nitrogen}
-            phosphorus={climateData.phosphorus}
-            potassium={climateData.potassium}
-            photoperiod={climateData.photoperiod}
-            substrateMoisture={climateData.substrateMoisture}
-            exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
-            season={season}
-            externalTemperature={externalTemperature}
-            onParamClick={handleParamClick}
-          />
-          <PlantRecommendations />
-        </div>
+        {/* Информация о боксе */}
+        {renderBoxInfo()}
 
         {/* Кнопка посадки */}
         {remainingSlots > 0 && hasBox && hasPot && hasSubstrate ? (
@@ -348,12 +313,32 @@ export const Garden = () => {
           </motion.div>
         ) : (
           <div className="mt-6 text-center text-sm text-surface-400">
-            {remainingSlots === 0 && '🌱 Нет свободных мест'}
+            {remainingSlots === 0 && '🌱 Свободных мест нет'}
             {!hasBox && '📦 Экипируйте бокс'}
             {!hasPot && '🪴 Экипируйте горшок'}
             {!hasSubstrate && '🌍 Экипируйте субстрат'}
           </div>
         )}
+
+        {/* Климат и рекомендации */}
+        <div className="mt-4">
+          <EnvironmentStats
+            temperature={climateData.temperature}
+            humidity={climateData.humidity}
+            co2={climateData.co2}
+            nitrogen={climateData.nitrogen}
+            phosphorus={climateData.phosphorus}
+            potassium={climateData.potassium}
+            photoperiod={climateData.photoperiod}
+            substrateMoisture={climateData.substrateMoisture}
+            exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
+            season={season}
+            seasonTemperature={baseExternalTemperature}
+            externalTemperature={externalTemperature}
+            onParamClick={handleParamClick}
+          />
+          <PlantRecommendations />
+        </div>
 
         {/* Модалки */}
         {selectedPlantId && (

@@ -15,6 +15,7 @@ interface PlantDisplayProps {
   health?: number;
   className?: string;
   interactive?: boolean;
+  showLabels?: boolean; // ✅ добавлен
 }
 
 const stageEmojis: Record<PlantStage, string> = {
@@ -188,6 +189,7 @@ export const PlantDisplay = ({
   health = 100, 
   className = '',
   interactive = false,
+  showLabels = true, // ✅ по умолчанию показываем
 }: PlantDisplayProps) => {
   const varietyImages = variety ? plantStageImagesByVariety[variety] : null;
   const images = varietyImages || plantStageImages;
@@ -200,9 +202,7 @@ export const PlantDisplay = ({
   const [hoveredSymptom, setHoveredSymptom] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
 
-  // ✅ Получаем реальный уровень игрока
   const level = useGameStore((state) => state.profile.level);
-
   const currentSymptom = hoveredSymptom && symptomDescriptions[hoveredSymptom];
 
   return (
@@ -254,35 +254,40 @@ export const PlantDisplay = ({
         </motion.div>
       </AnimatePresence>
 
-      <motion.h2
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-xl font-semibold text-green-700 mt-2"
-      >
-        {label}
-      </motion.h2>
+      {/* ✅ Подписи показываем только если showLabels = true */}
+      {showLabels && (
+        <>
+          <motion.h2
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="text-xl font-semibold text-green-700 mt-2"
+          >
+            {label}
+          </motion.h2>
 
-      {health !== undefined && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="text-sm text-gray-600"
-        >
-          ❤️ {Math.round(health)}%
-        </motion.p>
-      )}
+          {health !== undefined && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="text-sm text-gray-600"
+            >
+              ❤️ {Math.round(health)}%
+            </motion.p>
+          )}
 
-      {diseases.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="text-xs text-red-500 mt-1"
-        >
-          ⚠️ {diseases.join(', ')}
-        </motion.div>
+          {diseases.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="text-xs text-red-500 mt-1"
+            >
+              ⚠️ {diseases.join(', ')}
+            </motion.div>
+          )}
+        </>
       )}
     </div>
   );
