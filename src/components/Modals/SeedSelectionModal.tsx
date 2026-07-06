@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { SEED_STRAINS } from '../../data/seedData';
-import { Button, Icon } from '../UI'; // убрали Card
+import { Button, Icon } from '../UI';
 
 interface SeedSelectionModalProps {
   onSelect: (strainId: string) => void;
@@ -13,21 +13,44 @@ interface SeedSelectionModalProps {
 
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
   const { inventory } = useGameStore();
-  const { selectedStrainId } = usePlantStore();
-  const [selectedId, setSelectedId] = useState<string | null>(selectedStrainId);
+  const { selectedStrainId, setSelectedStrainId } = usePlantStore();
+  const [tempSelectedId, setTempSelectedId] = useState<string | null>(selectedStrainId);
 
   const availableStrains = SEED_STRAINS.filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
     return item && item.quantity > 0;
   });
 
-  const handleSelect = () => {
-    if (selectedId) {
-      onSelect(selectedId);
+  const handleSelect = (strainId: string) => {
+    console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);
+    setTempSelectedId(strainId);
+    // Сразу устанавливаем в стор, чтобы не терять
+    setSelectedStrainId(strainId);
+  };
+
+  const handleConfirm = () => {
+    if (tempSelectedId) {
+      console.log('[SeedSelectionModal] Подтверждён сорт с id:', tempSelectedId);
+      onSelect(tempSelectedId);
     } else {
       alert('Выберите сорт');
     }
   };
+
+  // Если доступных сортов нет – показываем сообщение
+  if (availableStrains.length === 0) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Нет семян</h2>
+          <p className="text-sm text-gray-500">В инвентаре нет семян. Купите их в магазине.</p>
+          <Button variant="primary" className="mt-4 w-full" onClick={onClose}>
+            Закрыть
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -43,41 +66,35 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-2">
-          {availableStrains.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-8">
-              Нет семян в инвентаре. Купите в магазине.
-            </p>
-          ) : (
-            availableStrains.map((strain) => {
-              const isSelected = selectedId === strain.id;
-              const count = inventory.find(i => i.id === strain.id && i.type === 'seed')?.quantity || 0;
-              return (
-                <div
-                  key={strain.id}
-                  onClick={() => setSelectedId(strain.id)}
-                  className={`p-3 rounded-lg border-2 cursor-pointer transition ${
-                    isSelected ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-400'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <p className="font-medium">{strain.name}</p>
-                      <p className="text-xs text-gray-500">{count} шт. в инвентаре</p>
-                    </div>
-                    <Icon
-                      name={isSelected ? 'common.success' : 'plant.seed'}
-                      size="md"
-                      className={isSelected ? 'text-green-500' : 'text-gray-300'}
-                    />
+          {availableStrains.map((strain) => {
+            const isSelected = tempSelectedId === strain.id;
+            const count = inventory.find(i => i.id === strain.id && i.type === 'seed')?.quantity || 0;
+            return (
+              <div
+                key={strain.id}
+                onClick={() => handleSelect(strain.id)}
+                className={`p-3 rounded-lg border-2 cursor-pointer transition ${
+                  isSelected ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-400'
+                }`}
+              >
+                <div className="flex justify-between items-center">
+                  <div>
+                    <p className="font-medium">{strain.name}</p>
+                    <p className="text-xs text-gray-500">{count} шт. в инвентаре</p>
                   </div>
+                  <Icon
+                    name={isSelected ? 'common.success' : 'plant.seed'}
+                    size="md"
+                    className={isSelected ? 'text-green-500' : 'text-gray-300'}
+                  />
                 </div>
-              );
-            })
-          )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex gap-2 mt-4">
-          <Button variant="primary" className="flex-1" onClick={handleSelect} disabled={!selectedId}>
+          <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId}>
             Посадить
           </Button>
           <Button variant="secondary" className="flex-1" onClick={onClose}>

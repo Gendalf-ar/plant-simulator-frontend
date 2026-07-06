@@ -31,29 +31,26 @@ export const Settings = () => {
     setAutoFertilizerTargetK,
     setCo2Mode,
     setCoolerMode,
-    setCoolerTargetTemp,      // ✅ добавлен
+    setCoolerTargetTemp,
     setExhaustMode,
     setAutoWaterEnabled,
     setHumidifierMode,
-    // ✅ UV/IR методы
     setUVEnabled,
     setIREnabled,
     setUVIntensity,
     setIRIntensity,
   } = useGameStore();
 
-  // ✅ Получаем внешнюю температуру из стора (не из selectedEquipment)
   const externalTemperature = useGameStore((state) => state.externalTemperature);
-
   const { plants, updateHumidifierWater } = usePlantStore();
   const plant = plants.length > 0 ? plants[0] : null;
   const { success } = useNotification();
-
   const { openSettingsSections, toggleSection } = useUIStore();
 
+  // 🔥 Ищем по ID без проверки типа
   const getEquippedItem = (id: string | null) => {
     if (!id) return null;
-    return inventory.find((item) => item.id === id && item.type === 'equipment');
+    return inventory.find((item) => item.id === id);
   };
 
   // ---- Данные ----
@@ -96,20 +93,8 @@ export const Settings = () => {
   const sensorHumidity = getEquippedItem(selectedEquipment.sensorHumidityId);
   const sensorSubstrate = getEquippedItem(selectedEquipment.sensorSubstrateId);
 
-  const hasAnySettings =
-    lightItem ||
-    timerItem ||
-    autoWaterItem ||
-    autoFertilizerItem ||
-    coolerItem ||
-    co2Item ||
-    climateItem ||
-    humidifierItem ||
-    varExhaustItem ||
-    sensorCo2 ||
-    sensorTemp ||
-    sensorHumidity ||
-    sensorSubstrate;
+  // 🔥 Проверяем наличие любого экипированного предмета
+  const hasAnySettings = Object.values(selectedEquipment).some(id => id !== null);
 
   // ---- Компоненты аккордеона ----
   const SectionHeader = ({ section, icon, label, count }: { section: Section; icon: string; label: string; count?: number }) => (
@@ -182,309 +167,122 @@ export const Settings = () => {
             Купите и экипируйте устройства в магазине и инвентаре.
           </motion.p>
         ) : (
-          <motion.div
-            className="space-y-2"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3 }}
-          >
+          <motion.div className="space-y-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
             {/* ЛАМПА */}
             {lightItem && lightData && (
-              <div id="section-light">
-                <Card className="p-0 overflow-hidden">
-                  <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
-                  <SectionContent section="light">
-                    {isLightDimmable && (
-                      <div className="mb-3">
-                        <label className="text-sm text-surface-600 dark:text-surface-300">Диммер: {currentDimLevel}%</label>
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={currentDimLevel}
-                          onChange={(e) => setLightDimLevel(Number(e.target.value))}
-                          className="w-full mt-1 accent-primary-500"
-                        />
-                      </div>
-                    )}
-                    {lightData.spectrumModes && lightData.spectrumModes.length > 1 && (
-                      <div className="mb-3">
-                        <label className="text-sm text-surface-600 dark:text-surface-300">Спектр:</label>
-                        <div className="flex gap-2 mt-1 flex-wrap">
-                          {lightData.spectrumModes.map((mode) => (
-                            <Button
-                              key={mode}
-                              size="sm"
-                              variant={currentSpectrum === mode ? 'primary' : 'outline'}
-                              onClick={() => setLightSpectrumMode(mode)}
-                            >
-                              {mode === 'veg' ? '🌱 Вегетация' : mode === 'flower' ? '🌸 Цветение' : '🌞 Полный'}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant={selectedEquipment.lightManualOverride === 'on' ? 'primary' : 'outline'}
-                        onClick={() => setLightManualOverride('on')}
-                      >
-                        💡 Вкл
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={selectedEquipment.lightManualOverride === 'off' ? 'danger' : 'outline'}
-                        onClick={() => setLightManualOverride('off')}
-                      >
-                        Выкл
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={selectedEquipment.lightManualOverride === null ? 'primary' : 'outline'}
-                        onClick={() => setLightManualOverride(null)}
-                      >
-                        ⏳ Авто
-                      </Button>
-                    </div>
-
-                    {/* ✅ UV/IR блок */}
-                    <div className="mt-3 border-t border-surface-200 pt-3">
-                      {/* UV */}
-                      {lightData.hasUV && (
-                        <div className="mb-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">☀️ УФ-спектр</span>
-                            <Button
-                              size="sm"
-                              variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
-                              onClick={() => setUVEnabled(!selectedEquipment.uvEnabled)}
-                            >
-                              {selectedEquipment.uvEnabled ? '✅ Вкл' : '❌ Выкл'}
-                            </Button>
-                          </div>
-                          {selectedEquipment.uvEnabled && (
-                            <div className="mt-2">
-                              <label className="text-sm text-surface-600">
-                                Интенсивность UV: {selectedEquipment.uvIntensity}%
-                              </label>
-                              <input
-                                type="range"
-                                min="0"
-                                max={lightData.uvIntensity || 100}
-                                value={selectedEquipment.uvIntensity}
-                                onChange={(e) => setUVIntensity(Number(e.target.value))}
-                                className="w-full mt-1 accent-primary-500"
-                              />
-                              <p className="text-xs text-surface-400 mt-1">
-                                Повышает качество урожая, но при длительном воздействии (&gt;8 ч/день) снижает здоровье.
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* IR */}
-                      {lightData.hasIR && (
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">🔥 ИК-спектр</span>
-                            <Button
-                              size="sm"
-                              variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
-                              onClick={() => setIREnabled(!selectedEquipment.irEnabled)}
-                            >
-                              {selectedEquipment.irEnabled ? '✅ Вкл' : '❌ Выкл'}
-                            </Button>
-                          </div>
-                          {selectedEquipment.irEnabled && (
-                            <div className="mt-2">
-                              <label className="text-sm text-surface-600">
-                                Интенсивность IR: {selectedEquipment.irIntensity}%
-                              </label>
-                              <input
-                                type="range"
-                                min="0"
-                                max={lightData.irIntensity || 100}
-                                value={selectedEquipment.irIntensity}
-                                onChange={(e) => setIRIntensity(Number(e.target.value))}
-                                className="w-full mt-1 accent-primary-500"
-                              />
-                              <p className="text-xs text-surface-400 mt-1">
-                                Повышает урожайность, но увеличивает тепловыделение.
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    {/* конец UV/IR блока */}
-
-                  </SectionContent>
-                </Card>
-              </div>
-            )}
-
-            {/* ТАЙМЕР */}
-            {timerItem && (
               <Card className="p-0 overflow-hidden">
-                <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
-                <SectionContent section="timer">
-                  <div className="flex gap-4 items-end">
-                    <div>
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Вкл (ч)</label>
+                <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
+                <SectionContent section="light">
+                  {isLightDimmable && (
+                    <div className="mb-3">
+                      <label className="text-sm text-surface-600 dark:text-surface-300">Диммер: {currentDimLevel}%</label>
                       <input
-                        type="number"
+                        type="range"
                         min="0"
-                        max="23"
-                        value={onHour}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          if (val >= 0 && val <= 23) setTimerHours(val, offHour);
-                        }}
-                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
+                        max="100"
+                        value={currentDimLevel}
+                        onChange={(e) => setLightDimLevel(Number(e.target.value))}
+                        className="w-full mt-1 accent-primary-500"
                       />
                     </div>
-                    <div>
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Выкл (ч)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="23"
-                        value={offHour}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          if (val >= 0 && val <= 23) setTimerHours(onHour, val);
-                        }}
-                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      />
+                  )}
+                  {lightData.spectrumModes && lightData.spectrumModes.length > 1 && (
+                    <div className="mb-3">
+                      <label className="text-sm text-surface-600 dark:text-surface-300">Спектр:</label>
+                      <div className="flex gap-2 mt-1 flex-wrap">
+                        {lightData.spectrumModes.map((mode) => (
+                          <Button
+                            key={mode}
+                            size="sm"
+                            variant={currentSpectrum === mode ? 'primary' : 'outline'}
+                            onClick={() => setLightSpectrumMode(mode)}
+                          >
+                            {mode === 'veg' ? '🌱 Вегетация' : mode === 'flower' ? '🌸 Цветение' : '🌞 Полный'}
+                          </Button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <p className="text-xs text-surface-400 mt-1">
-                    День: {String(onHour).padStart(2, '0')}:00 – {String(offHour).padStart(2, '0')}:00
-                    <br />
-                    Длительность: {offHour > onHour ? offHour - onHour : offHour - onHour + 24} ч
-                  </p>
-                </SectionContent>
-              </Card>
-            )}
-
-            {/* КЛИМАТ-КОНТРОЛЬ */}
-            {climateItem && (
-              <Card className="p-0 overflow-hidden">
-                <SectionHeader section="climate" icon="equipment.climate" label={climateItem.name} />
-                <SectionContent section="climate">
-                  <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая температура (°C)</label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="10"
-                      max="40"
-                      value={targetTemp}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setTargetTemperature(val);
-                      }}
-                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      placeholder="–"
-                    />
-                  </div>
-                  <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая влажность (%)</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="100"
-                      value={targetHum}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setTargetHumidity(val);
-                      }}
-                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      placeholder="–"
-                    />
-                  </div>
-                  <div className="text-xs space-y-1 border-t border-surface-200 dark:border-surface-700 pt-2">
-                    <div className="flex items-center gap-2">
-                      <span>🌡️ Датчик температуры:</span>
-                      {selectedEquipment.sensorTempId ? (
-                        <span className="text-success font-medium">✅ установлен</span>
-                      ) : (
-                        <span className="text-danger font-medium">❌ не установлен</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span>💧 Датчик влажности:</span>
-                      {selectedEquipment.sensorHumidityId ? (
-                        <span className="text-success font-medium">✅ установлен</span>
-                      ) : (
-                        <span className="text-danger font-medium">❌ не установлен</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span>🌬️ Датчик CO₂:</span>
-                      {selectedEquipment.sensorCo2Id ? (
-                        <span className="text-success font-medium">✅ установлен</span>
-                      ) : (
-                        <span className="text-surface-400 font-medium">⏳ не требуется</span>
-                      )}
-                    </div>
-                  </div>
-                </SectionContent>
-              </Card>
-            )}
-
-            {/* УВЛАЖНИТЕЛЬ */}
-            {humidifierItem && humidifierData && (
-              <Card className="p-0 overflow-hidden">
-                <SectionHeader section="humidifier" icon="equipment.humidifier" label={humidifierItem.name} />
-                <SectionContent section="humidifier">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm text-surface-600 dark:text-surface-300">Вода: {currentWater.toFixed(1)} / {maxWater} л</span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        refillHumidifier();
-                        updateHumidifierWater(maxWater);
-                        success('💧 Увлажнитель заправлен');
-                      }}
-                      disabled={currentWater >= maxWater}
-                    >
-                      Долить
-                    </Button>
-                  </div>
-                  <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-3">
-                    <div
-                      className="bg-primary-500 h-2 rounded-full transition-all"
-                      style={{ width: `${(currentWater / maxWater) * 100}%` }}
-                    />
-                  </div>
+                  )}
                   <div className="flex gap-2">
                     <Button
                       size="sm"
-                      variant={selectedEquipment.humidifierMode === 'on' ? 'primary' : 'outline'}
-                      onClick={() => setHumidifierMode('on')}
+                      variant={selectedEquipment.lightManualOverride === 'on' ? 'primary' : 'outline'}
+                      onClick={() => setLightManualOverride('on')}
                     >
-                      💨 Вкл
+                      💡 Вкл
                     </Button>
                     <Button
                       size="sm"
-                      variant={selectedEquipment.humidifierMode === 'off' ? 'danger' : 'outline'}
-                      onClick={() => setHumidifierMode('off')}
+                      variant={selectedEquipment.lightManualOverride === 'off' ? 'danger' : 'outline'}
+                      onClick={() => setLightManualOverride('off')}
                     >
                       Выкл
                     </Button>
                     <Button
                       size="sm"
-                      variant={selectedEquipment.humidifierMode === 'auto' ? 'primary' : 'outline'}
-                      onClick={() => setHumidifierMode('auto')}
+                      variant={selectedEquipment.lightManualOverride === null ? 'primary' : 'outline'}
+                      onClick={() => setLightManualOverride(null)}
                     >
                       ⏳ Авто
                     </Button>
                   </div>
+                  {/* UV/IR блок (если есть) */}
+                  {lightData.hasUV && (
+                    <div className="mt-3 border-t border-surface-200 pt-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">☀️ УФ-спектр</span>
+                        <Button
+                          size="sm"
+                          variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
+                          onClick={() => setUVEnabled(!selectedEquipment.uvEnabled)}
+                        >
+                          {selectedEquipment.uvEnabled ? '✅ Вкл' : '❌ Выкл'}
+                        </Button>
+                      </div>
+                      {selectedEquipment.uvEnabled && (
+                        <div className="mt-2">
+                          <label className="text-sm text-surface-600">Интенсивность UV: {selectedEquipment.uvIntensity}%</label>
+                          <input
+                            type="range"
+                            min="0"
+                            max={lightData.uvIntensity || 100}
+                            value={selectedEquipment.uvIntensity}
+                            onChange={(e) => setUVIntensity(Number(e.target.value))}
+                            className="w-full mt-1 accent-primary-500"
+                          />
+                          <p className="text-xs text-surface-400 mt-1">Повышает качество урожая, но при длительном воздействии (&gt;8 ч/день) снижает здоровье.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {lightData.hasIR && (
+                    <div className="mt-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">🔥 ИК-спектр</span>
+                        <Button
+                          size="sm"
+                          variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
+                          onClick={() => setIREnabled(!selectedEquipment.irEnabled)}
+                        >
+                          {selectedEquipment.irEnabled ? '✅ Вкл' : '❌ Выкл'}
+                        </Button>
+                      </div>
+                      {selectedEquipment.irEnabled && (
+                        <div className="mt-2">
+                          <label className="text-sm text-surface-600">Интенсивность IR: {selectedEquipment.irIntensity}%</label>
+                          <input
+                            type="range"
+                            min="0"
+                            max={lightData.irIntensity || 100}
+                            value={selectedEquipment.irIntensity}
+                            onChange={(e) => setIRIntensity(Number(e.target.value))}
+                            className="w-full mt-1 accent-primary-500"
+                          />
+                          <p className="text-xs text-surface-400 mt-1">Повышает урожайность, но увеличивает тепловыделение.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </SectionContent>
               </Card>
             )}
@@ -505,11 +303,8 @@ export const Settings = () => {
                       value={manualSpeed ?? 0}
                       onChange={(e) => {
                         const val = Number(e.target.value);
-                        if (val === 0) {
-                          setExhaustManualSpeed(null);
-                        } else {
-                          setExhaustManualSpeed(val);
-                        }
+                        if (val === 0) setExhaustManualSpeed(null);
+                        else setExhaustManualSpeed(val);
                       }}
                       className="w-full mt-1 accent-primary-500"
                     />
@@ -550,6 +345,155 @@ export const Settings = () => {
               </Card>
             )}
 
+            {/* ТАЙМЕР */}
+            {timerItem && (
+              <Card className="p-0 overflow-hidden">
+                <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
+                <SectionContent section="timer">
+                  <div className="flex gap-4 items-end">
+                    <div>
+                      <label className="text-sm text-surface-600 dark:text-surface-300">Вкл (ч)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="23"
+                        value={onHour}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (val >= 0 && val <= 23) setTimerHours(val, offHour);
+                        }}
+                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm text-surface-600 dark:text-surface-300">Выкл (ч)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="23"
+                        value={offHour}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (val >= 0 && val <= 23) setTimerHours(onHour, val);
+                        }}
+                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-surface-400 mt-1">
+                    День: {String(onHour).padStart(2, '0')}:00 – {String(offHour).padStart(2, '0')}:00
+                    <br />
+                    Длительность: {offHour > onHour ? offHour - onHour : offHour - onHour + 24} ч
+                  </p>
+                </SectionContent>
+              </Card>
+            )}
+
+            {/* КЛИМАТ-КОНТРОЛЬ */}
+            {climateItem && (
+              <Card className="p-0 overflow-hidden">
+                <SectionHeader section="climate" icon="equipment.climate" label={climateItem.name} />
+                <SectionContent section="climate">
+                  <div className="mb-3">
+                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая температура (°C)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="10"
+                      max="40"
+                      value={targetTemp}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : null;
+                        setTargetTemperature(val);
+                      }}
+                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700"
+                      placeholder="–"
+                    />
+                  </div>
+                  <div className="mb-3">
+                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая влажность (%)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="100"
+                      value={targetHum}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : null;
+                        setTargetHumidity(val);
+                      }}
+                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700"
+                      placeholder="–"
+                    />
+                  </div>
+                  <div className="text-xs space-y-1 border-t border-surface-200 dark:border-surface-700 pt-2">
+                    <div className="flex items-center gap-2">
+                      <span>🌡️ Датчик температуры:</span>
+                      {selectedEquipment.sensorTempId ? <span className="text-success font-medium">✅ установлен</span> : <span className="text-danger font-medium">❌ не установлен</span>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span>💧 Датчик влажности:</span>
+                      {selectedEquipment.sensorHumidityId ? <span className="text-success font-medium">✅ установлен</span> : <span className="text-danger font-medium">❌ не установлен</span>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span>🌬️ Датчик CO₂:</span>
+                      {selectedEquipment.sensorCo2Id ? <span className="text-success font-medium">✅ установлен</span> : <span className="text-surface-400 font-medium">⏳ не требуется</span>}
+                    </div>
+                  </div>
+                </SectionContent>
+              </Card>
+            )}
+
+            {/* УВЛАЖНИТЕЛЬ */}
+            {humidifierItem && humidifierData && (
+              <Card className="p-0 overflow-hidden">
+                <SectionHeader section="humidifier" icon="equipment.humidifier" label={humidifierItem.name} />
+                <SectionContent section="humidifier">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm text-surface-600 dark:text-surface-300">Вода: {currentWater.toFixed(1)} / {maxWater} л</span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        refillHumidifier();
+                        updateHumidifierWater(maxWater);
+                        success('💧 Увлажнитель заправлен');
+                      }}
+                      disabled={currentWater >= maxWater}
+                    >
+                      Долить
+                    </Button>
+                  </div>
+                  <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-3">
+                    <div className="bg-primary-500 h-2 rounded-full transition-all" style={{ width: `${(currentWater / maxWater) * 100}%` }} />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant={selectedEquipment.humidifierMode === 'on' ? 'primary' : 'outline'}
+                      onClick={() => setHumidifierMode('on')}
+                    >
+                      💨 Вкл
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={selectedEquipment.humidifierMode === 'off' ? 'danger' : 'outline'}
+                      onClick={() => setHumidifierMode('off')}
+                    >
+                      Выкл
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={selectedEquipment.humidifierMode === 'auto' ? 'primary' : 'outline'}
+                      onClick={() => setHumidifierMode('auto')}
+                    >
+                      ⏳ Авто
+                    </Button>
+                  </div>
+                </SectionContent>
+              </Card>
+            )}
+
             {/* АВТОМАТИЗАЦИЯ */}
             {(autoWaterItem || autoFertilizerItem) && (
               <Card className="p-0 overflow-hidden">
@@ -563,7 +507,6 @@ export const Settings = () => {
                           size="sm"
                           variant={selectedEquipment.autoWaterEnabled ? 'primary' : 'outline'}
                           onClick={() => setAutoWaterEnabled(!selectedEquipment.autoWaterEnabled)}
-                          className="text-xs"
                         >
                           {selectedEquipment.autoWaterEnabled ? '✅ Вкл' : '❌ Выкл'}
                         </Button>
@@ -625,7 +568,6 @@ export const Settings = () => {
                           size="sm"
                           variant={selectedEquipment.autoFertilizerEnabled ? 'primary' : 'outline'}
                           onClick={() => setAutoFertilizerEnabled(!selectedEquipment.autoFertilizerEnabled)}
-                          className="text-xs"
                         >
                           {selectedEquipment.autoFertilizerEnabled ? '✅ Вкл' : '❌ Выкл'}
                         </Button>
@@ -657,16 +599,13 @@ export const Settings = () => {
               </Card>
             )}
 
-            {/* КОНДИЦИОНЕР - ОБНОВЛЁННЫЙ БЛОК */}
+            {/* КОНДИЦИОНЕР */}
             {coolerItem && coolerData && (
               <Card className="p-0 overflow-hidden">
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
-                  {/* Добавляем настройку целевой температуры */}
                   <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">
-                      🌡️ Целевая температура в комнате (°C)
-                    </label>
+                    <label className="text-sm text-surface-600 dark:text-surface-300">🌡️ Целевая температура в комнате (°C)</label>
                     <div className="flex items-center gap-2 mt-1">
                       <input
                         type="number"
@@ -678,7 +617,7 @@ export const Settings = () => {
                           const val = e.target.value ? Number(e.target.value) : null;
                           setCoolerTargetTemp(val);
                         }}
-                        className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
+                        className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700"
                         placeholder="25"
                       />
                       <span className="text-xs text-surface-400">°C</span>
@@ -689,10 +628,7 @@ export const Settings = () => {
                       Текущая температура снаружи: {externalTemperature?.toFixed(1) ?? '--'}°C
                     </p>
                   </div>
-
-                  <p className="text-sm text-surface-600 dark:text-surface-300">
-                    ❄️ Охлаждение: {coolerData.coolingPower} ед.
-                  </p>
+                  <p className="text-sm text-surface-600 dark:text-surface-300">❄️ Охлаждение: {coolerData.coolingPower} ед.</p>
                   <div className="flex gap-2 mt-2">
                     <Button
                       size="sm"

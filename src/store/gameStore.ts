@@ -28,9 +28,10 @@ export interface DailyQuest {
   completed: boolean;
 }
 
+// 🔥 Расширяем типы инвентаря для правильной экипировки
 interface InventoryItem {
   id: string;
-  type: 'seed' | 'equipment' | 'treatment';
+  type: 'seed' | 'equipment' | 'treatment' | 'light' | 'pot' | 'substrate' | 'box' | 'exhaust' | 'fan' | 'auto-water' | 'auto-fertilizer' | 'cooler' | 'co2' | 'timer' | 'sensor' | 'climate' | 'humidifier' | 'variable-exhaust';
   name: string;
   quantity: number;
   equipment?: Equipment;
@@ -54,7 +55,7 @@ interface GameState {
     autoWaterId: string | null;
     autoFertilizerId: string | null;
     coolerId: string | null;
-    coolerTargetTemp: number | null; // ✅ добавлено
+    coolerTargetTemp: number | null;
     co2GeneratorId: string | null;
     timerId: string | null;
     timerOnHour: number | null;
@@ -129,7 +130,7 @@ interface GameState {
   setAutoFertilizerTargetK: (value: number) => void;
   setCo2Mode: (mode: 'auto' | 'on' | 'off') => void;
   setCoolerMode: (mode: 'on' | 'off') => void;
-  setCoolerTargetTemp: (temp: number | null) => void; // ✅ добавлен метод
+  setCoolerTargetTemp: (temp: number | null) => void;
   setExhaustMode: (mode: 'off' | 'on' | 'auto') => void;
   setAutoWaterEnabled: (enabled: boolean) => void;
   setHumidifierMode: (mode: 'auto' | 'on' | 'off') => void;
@@ -154,7 +155,7 @@ interface GameState {
   addAchievementProgress: (category: AchievementCategory, amount?: number, strainId?: string) => void;
   claimAchievement: (id: string) => boolean;
   getAchievements: () => Achievement[];
-  // ✅ UV/IR методы
+  // UV/IR методы
   setUVEnabled: (enabled: boolean) => void;
   setIREnabled: (enabled: boolean) => void;
   setUVIntensity: (value: number) => void;
@@ -178,7 +179,7 @@ export const useGameStore = create<GameState>()(
         autoWaterId: null,
         autoFertilizerId: null,
         coolerId: null,
-        coolerTargetTemp: null, // ✅ добавлено
+        coolerTargetTemp: null,
         co2GeneratorId: null,
         timerId: null,
         timerOnHour: 8,
@@ -212,7 +213,6 @@ export const useGameStore = create<GameState>()(
         exhaustMode: 'auto',
         autoWaterEnabled: true,
         humidifierMode: 'auto',
-        // ✅ UV/IR начальные значения
         uvEnabled: false,
         irEnabled: false,
         uvIntensity: 0,
@@ -285,6 +285,7 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
+      // 🔥 ИСПРАВЛЕННЫЙ buyEquipment
       buyEquipment: (type, id) => {
         const shopMap: Record<string, any[]> = {
           'pot': EQUIPMENT_SHOP.pots,
@@ -316,14 +317,44 @@ export const useGameStore = create<GameState>()(
           profile: { ...state.profile, coins: state.profile.coins - item.price }
         }));
 
+        // Определяем тип инвентаря
+        let invType: InventoryItem['type'];
+        if (type === 'treatment') invType = 'treatment';
+        else if (type === 'pot') invType = 'pot';
+        else if (type === 'light') invType = 'light';
+        else if (type === 'substrate') invType = 'substrate';
+        else if (type === 'box') invType = 'box';
+        else if (type === 'ventilation') invType = 'exhaust'; // по умолчанию exhaust, но можно уточнять
+        else if (type === 'automation') {
+          // Проверяем id, чтобы определить water или fertilizer
+          if (id.includes('water') || id.includes('капель')) invType = 'auto-water';
+          else if (id.includes('fertilizer') || id.includes('дозатор')) invType = 'auto-fertilizer';
+          else invType = 'auto-water'; // fallback
+        }
+        else if (type === 'cooler') invType = 'cooler';
+        else if (type === 'co2') invType = 'co2';
+        else if (type === 'timer') invType = 'timer';
+        else if (type === 'sensor') {
+          // Уточняем тип датчика по id (co2, temp, humidity, substrate)
+          if (id.includes('co2')) invType = 'sensor';
+          else if (id.includes('temp')) invType = 'sensor';
+          else if (id.includes('humidity')) invType = 'sensor';
+          else if (id.includes('substrate')) invType = 'sensor';
+          else invType = 'sensor';
+        }
+        else if (type === 'climate') invType = 'climate';
+        else if (type === 'humidifier') invType = 'humidifier';
+        else if (type === 'variable-exhaust') invType = 'variable-exhaust';
+        else invType = 'equipment';
+
         set((state) => {
           const existing = state.inventory.find(
-            (inv) => inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
+            (inv) => inv.id === id && inv.type === invType
           );
           if (existing) {
             return {
               inventory: state.inventory.map((inv) =>
-                inv.id === id && (inv.type === 'equipment' || inv.type === 'treatment')
+                inv.id === id && inv.type === invType
                   ? { ...inv, quantity: inv.quantity + 1 }
                   : inv
               )
@@ -334,7 +365,7 @@ export const useGameStore = create<GameState>()(
                 ...state.inventory,
                 {
                   id,
-                  type: type === 'treatment' ? 'treatment' : 'equipment',
+                  type: invType,
                   name: item.name,
                   quantity: 1,
                   equipment: type === 'treatment' ? undefined : item,
@@ -427,6 +458,7 @@ export const useGameStore = create<GameState>()(
         }));
       },
 
+      // ---- Остальные методы (без изменений) ----
       setTimerHours: (onHour, offHour) => {
         set((state) => ({
           selectedEquipment: {
@@ -625,7 +657,7 @@ export const useGameStore = create<GameState>()(
           }
         })),
 
-      setCoolerTargetTemp: (temp) => // ✅ новый метод
+      setCoolerTargetTemp: (temp) =>
         set((state) => ({
           selectedEquipment: {
             ...state.selectedEquipment,
@@ -689,7 +721,7 @@ export const useGameStore = create<GameState>()(
         } else if (item.type === 'treatment') {
           const treatment = EQUIPMENT_SHOP.treatments.find(t => t.id === item.id);
           if (treatment) price = treatment.price;
-        } else if (item.type === 'equipment') {
+        } else if (item.type === 'equipment' || item.type === 'light' || item.type === 'pot' || item.type === 'substrate' || item.type === 'box' || item.type === 'exhaust' || item.type === 'fan' || item.type === 'auto-water' || item.type === 'auto-fertilizer' || item.type === 'cooler' || item.type === 'co2' || item.type === 'timer' || item.type === 'sensor' || item.type === 'climate' || item.type === 'humidifier' || item.type === 'variable-exhaust') {
           const found = allShopItems.find(e => e.id === item.id);
           if (found) {
             price = found.price;
@@ -890,7 +922,7 @@ export const useGameStore = create<GameState>()(
         const maxUV = light.uvIntensity || 0;
         if (maxUV === 0) return 0;
         const factor = uvIntensity / maxUV;
-        return factor * 0.05; // до +5% качества
+        return factor * 0.05;
       },
 
       getIRBonus: () => {
@@ -901,7 +933,7 @@ export const useGameStore = create<GameState>()(
         const maxIR = light.irIntensity || 0;
         if (maxIR === 0) return 0;
         const factor = irIntensity / maxIR;
-        return factor * 0.1; // до +10% урожайности
+        return factor * 0.1;
       },
 
       advanceDay: () => {

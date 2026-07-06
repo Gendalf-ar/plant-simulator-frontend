@@ -12,6 +12,14 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
+// 🔥 Список типов, которые можно экипировать
+const EQUIPPABLE_TYPES = new Set([
+  'pot', 'light', 'substrate', 'box', 'exhaust', 'fan',
+  'auto-water', 'auto-fertilizer', 'cooler', 'co2', 'timer',
+  'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
+  'climate', 'humidifier', 'variable-exhaust'
+]);
+
 export const Inventory = () => {
   const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, profile } = useGameStore();
   const { success, error } = useNotification();
@@ -25,19 +33,13 @@ export const Inventory = () => {
     return Object.values(selectedEquipment).some(value => value === id);
   };
 
-  // Функция для получения requiredLevel предмета
-  const getRequiredLevel = (id: string): number => {
-    // Сначала ищем среди семян
-    const seed = SEED_STRAINS.find(s => s.id === id);
-    if (seed) return seed.requiredLevel || 1;
-    // Потом среди оборудования
-    const allEquip = Object.values(EQUIPMENT_SHOP).flatMap((arr: any[]) => arr);
-    const equip = allEquip.find(e => e.id === id);
-    if (equip) return equip.requiredLevel || 1;
-    return 1;
-  };
-
-  const getEquipmentType = (id: string): string | null => {
+  // 🔥 Определяем тип для экипировки
+  const getEquipmentType = (item: any): string | null => {
+    // Сначала проверяем тип предмета
+    if (EQUIPPABLE_TYPES.has(item.type)) {
+      return item.type;
+    }
+    // fallback по id (старая логика)
     const map: Record<string, string> = {
       'pot': 'pot',
       'light': 'light',
@@ -58,15 +60,24 @@ export const Inventory = () => {
       'humidifier': 'humidifier',
       'variable-exhaust': 'variable-exhaust',
     };
-    if (map[id]) return map[id];
+    if (map[item.id]) return map[item.id];
     for (const [key, value] of Object.entries(map)) {
-      if (id.startsWith(key)) return value;
+      if (item.id.startsWith(key)) return value;
     }
     return null;
   };
 
+  const getRequiredLevel = (id: string): number => {
+    const seed = SEED_STRAINS.find(s => s.id === id);
+    if (seed) return seed.requiredLevel || 1;
+    const allEquip = Object.values(EQUIPMENT_SHOP).flatMap((arr: any[]) => arr);
+    const equip = allEquip.find(e => e.id === id);
+    if (equip) return equip.requiredLevel || 1;
+    return 1;
+  };
+
   const handleEquipToggle = (item: any) => {
-    const type = getEquipmentType(item.id);
+    const type = getEquipmentType(item);
     if (!type) {
       error('❌ Этот предмет нельзя экипировать');
       return;
@@ -75,7 +86,6 @@ export const Inventory = () => {
       unequipItem(type);
       success(`✅ ${item.name} снят`);
     } else {
-      // Проверка уровня
       const requiredLevel = getRequiredLevel(item.id);
       if (playerLevel < requiredLevel) {
         error(`❌ Требуется уровень ${requiredLevel}`);
@@ -102,7 +112,8 @@ export const Inventory = () => {
   const filteredItems = useMemo(() => {
     let items = [...inventory];
     if (activeTab === 'seeds') items = items.filter(i => i.type === 'seed');
-    else if (activeTab === 'equipment') items = items.filter(i => i.type === 'equipment');
+    // 🔥 Для оборудования – всё, что не seed и не treatment
+    else if (activeTab === 'equipment') items = items.filter(i => i.type !== 'seed' && i.type !== 'treatment');
     else if (activeTab === 'treatment') items = items.filter(i => i.type === 'treatment');
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -129,7 +140,7 @@ export const Inventory = () => {
   const renderItemCard = (item: any, isEquippedItem: boolean) => {
     const imageSrc = getImageSrc(item);
     const fallback = getFallbackEmoji(item);
-    const canEquip = getEquipmentType(item.id) !== null;
+    const canEquip = getEquipmentType(item) !== null;
     const requiredLevel = getRequiredLevel(item.id);
     const isLocked = playerLevel < requiredLevel;
 

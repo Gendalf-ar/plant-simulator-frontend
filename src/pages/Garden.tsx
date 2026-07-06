@@ -1,6 +1,6 @@
 // src/pages/Garden.tsx
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
@@ -16,22 +16,24 @@ import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
 import { GraphModal } from '../components/Modals/GraphModal';
-import { PlantRecommendations } from '../components/UI/PlantRecommendations'; // ✅ добавлено
+import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import GardenScene from '../components/Garden/GardenScene';
 import type { PlantState } from '../types/plant';
 import type { ParamKey } from '../components/UI/EnvironmentStats';
 import { useNotification } from '../hooks/useNotification';
+import { EQUIPMENT_SHOP } from '../config/equipment';
 
 export const Garden = () => {
-  const { plants, plantSeed, selectedStrainId } = usePlantStore();
+  // 🔥 Убрали selectedStrainId, так как теперь передаём напрямую
+  const { plants, plantSeed } = usePlantStore();
   const currentPlants = usePlantGrowth();
   const { day, selectedEquipment, season, externalTemperature } = useGameStore();
   const { error, success } = useNotification();
 
-  const [selectedPlantIndex, setSelectedPlantIndex] = useState<number | null>(null);
+  const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
-  const [activePlantIndex, setActivePlantIndex] = useState(0);
+  const [activePlantIndex] = useState(0);
   const [graphParam, setGraphParam] = useState<{ key: ParamKey; label: string; unit: string; color: string } | null>(null);
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
@@ -45,14 +47,122 @@ export const Garden = () => {
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
   const hasPot = !!selectedEquipment.potId;
   const hasSubstrate = !!selectedEquipment.substrateId;
+  const hasBox = !!selectedEquipment.boxId;
+
+  // === ВЫЧИСЛЕНИЕ КЛИМАТА БЕЗ РАСТЕНИЙ ===
+  const getAmbientClimate = () => {
+    let ambientTemp = externalTemperature ?? 20;
+    let ambientHumidity = 50;
+    let ambientCo2 = 400;
+
+    const lightId = selectedEquipment.lightId;
+    if (lightId) {
+      const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
+      if (light) {
+        const dimLevel = selectedEquipment.lightDimLevel ?? 100;
+        const dimFactor = dimLevel / 100;
+        const heat = light.heatOutput * dimFactor * 0.02;
+        ambientTemp += heat;
+      }
+    }
+
+    const varExhaustId = selectedEquipment.variableExhaustId;
+    if (varExhaustId) {
+      const ventItem = useGameStore.getState().inventory.find(i => i.id === varExhaustId);
+      if (ventItem?.equipment && 'minPower' in ventItem.equipment) {
+        const vent = ventItem.equipment as any;
+        const exhaustMode = selectedEquipment.exhaustMode || 'auto';
+        let powerRatio = 0;
+        if (exhaustMode === 'on') {
+          const manualSpeed = selectedEquipment.exhaustManualSpeed ?? 0;
+          powerRatio = manualSpeed / 100;
+        } else if (exhaustMode === 'auto') {
+          powerRatio = 0.5;
+        }
+        const power = vent.minPower + (vent.maxPower - vent.minPower) * powerRatio;
+        const coolingEffect = (power / vent.maxPower) * 2;
+        ambientTemp -= coolingEffect;
+        ambientHumidity -= coolingEffect * 5;
+        ambientCo2 -= coolingEffect * 20;
+      }
+    }
+
+    const humidifierId = selectedEquipment.humidifierId;
+    if (humidifierId) {
+      const humidItem = useGameStore.getState().inventory.find(i => i.id === humidifierId);
+      if (humidItem?.equipment && 'evaporationRate' in humidItem.equipment) {
+        const mode = selectedEquipment.humidifierMode || 'auto';
+        let ratio = 0;
+        if (mode === 'on') ratio = 1;
+        else if (mode === 'auto') ratio = 0.5;
+        ambientHumidity += ratio * 10;
+      }
+    }
+
+    const coolerId = selectedEquipment.coolerId;
+    if (coolerId && selectedEquipment.coolerMode === 'on') {
+      const coolerItem = useGameStore.getState().inventory.find(i => i.id === coolerId);
+      if (coolerItem?.equipment && 'coolingPower' in coolerItem.equipment) {
+        const cooler = coolerItem.equipment as any;
+        const target = selectedEquipment.coolerTargetTemp ?? 25;
+        const diff = ambientTemp - target;
+        if (diff > 0) {
+          const coolingRate = cooler.coolingPower * 0.015;
+          ambientTemp -= Math.min(diff, coolingRate);
+        }
+      }
+    }
+
+    const co2GenId = selectedEquipment.co2GeneratorId;
+    if (co2GenId && selectedEquipment.co2Mode !== 'off') {
+      const genItem = useGameStore.getState().inventory.find(i => i.id === co2GenId);
+      if (genItem?.equipment && 'co2Boost' in genItem.equipment) {
+        const gen = genItem.equipment as any;
+        const boost = gen.co2Boost;
+        ambientCo2 += boost * 0.1;
+      }
+    }
+
+    ambientTemp = Math.max(-5, Math.min(45, ambientTemp));
+    ambientHumidity = Math.max(0, Math.min(100, ambientHumidity));
+    ambientCo2 = Math.max(300, Math.min(1500, ambientCo2));
+
+    return { temperature: ambientTemp, humidity: ambientHumidity, co2: ambientCo2 };
+  };
+
+  const climateData = firstPlant
+    ? {
+        temperature: firstPlant.temperature,
+        humidity: firstPlant.humidity,
+        co2: firstPlant.co2,
+        nitrogen: firstPlant.nitrogen,
+        phosphorus: firstPlant.phosphorus,
+        potassium: firstPlant.potassium,
+        photoperiod: firstPlant.photoperiod,
+        substrateMoisture: firstPlant.substrateMoisture,
+      }
+    : (() => {
+        const ambient = getAmbientClimate();
+        return {
+          temperature: ambient.temperature,
+          humidity: ambient.humidity,
+          co2: ambient.co2,
+          nitrogen: undefined,
+          phosphorus: undefined,
+          potassium: undefined,
+          photoperiod: selectedEquipment.timerOnHour && selectedEquipment.timerOffHour
+            ? (selectedEquipment.timerOffHour - selectedEquipment.timerOnHour + 24) % 24
+            : 16,
+          substrateMoisture: undefined,
+        };
+      })();
 
   const getExhaustSpeed = (): number => {
     const varExhaustId = selectedEquipment.variableExhaustId;
     if (!varExhaustId) return 0;
-    const vent = useGameStore.getState().inventory.find(
-      (i) => i.id === varExhaustId && i.type === 'equipment'
-    )?.equipment;
-    if (!vent || !('minPower' in vent)) return 0;
+    const ventItem = useGameStore.getState().inventory.find(i => i.id === varExhaustId)?.equipment;
+    if (!ventItem || !('minPower' in ventItem)) return 0;
+    const vent = ventItem as any;
     const exhaustMode = selectedEquipment.exhaustMode || 'auto';
     const manualSpeed = selectedEquipment.exhaustManualSpeed ?? 0;
     if (exhaustMode === 'off') return 0;
@@ -61,45 +171,35 @@ export const Garden = () => {
       const power = vent.minPower + (vent.maxPower - vent.minPower) * ratio;
       return Math.round((power / vent.maxPower) * 100);
     }
-    if (exhaustMode === 'auto') return 50;
-    return 0;
+    return 50;
   };
   const exhaustSpeed = getExhaustSpeed();
 
+  // 🔥 Всегда открываем модалку, даже если сорт выбран
   const handlePlantSeed = () => {
+    if (!hasBox) { error('📦 Экипируйте бокс!'); return; }
     if (!hasPot) { error('🪴 Экипируйте горшок!'); return; }
     if (!hasSubstrate) { error('🌍 Экипируйте субстрат!'); return; }
-    if (!selectedStrainId) { setShowSeedModal(true); return; }
-    const res = plantSeed(day);
-    if (!res) error('❌ Не удалось посадить. Проверьте наличие семян и свободные места.');
-    else success('🌱 Семя посажено!');
+    setShowSeedModal(true);
   };
 
-  // Клик по растению в боксе
   const handlePlantClick = () => {
     if (totalPlants === 0) return;
-    setSelectedPlantIndex(activePlantIndex);
+    const activePlant = displayPlants[activePlantIndex];
+    if (activePlant) setSelectedPlantId(activePlant.plantId);
   };
 
-  // Клик по карточке в списке
   const handleCardClick = (plant: PlantState) => {
-    const idx = displayPlants.findIndex(p => p.plantId === plant.plantId);
-    if (idx !== -1) {
-      setActivePlantIndex(idx);
-      setSelectedPlantIndex(idx);
-    }
+    setSelectedPlantId(plant.plantId);
   };
 
   const handleParamClick = (key: ParamKey, label: string, unit: string, color: string) => {
     setGraphParam({ key, label, unit, color });
   };
 
-  // Для отладки (можно убрать позже)
-  useEffect(() => {
-    if (selectedPlantIndex !== null) {
-      console.log('[Garden] Открыта модалка для растения', selectedPlantIndex);
-    }
-  }, [selectedPlantIndex]);
+  const handleCloseModal = () => {
+    setSelectedPlantId(null);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-green pb-20">
@@ -132,6 +232,31 @@ export const Garden = () => {
               {userInitial}
             </div>
           </div>
+        </div>
+
+        {/* Индикатор бокса */}
+        <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-3 mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Icon name="equipment.box" size="sm" />
+            <span className="text-sm font-medium text-surface-700 dark:text-surface-300">Бокс:</span>
+            {selectedEquipment.boxId ? (
+              (() => {
+                const box = useGameStore.getState().inventory.find(i => i.id === selectedEquipment.boxId);
+                return box ? (
+                  <span className="text-sm font-semibold text-surface-800 dark:text-surface-200">
+                    {box.name} ({box.equipment && 'volume' in box.equipment ? `${box.equipment.volume}л` : '?'})
+                  </span>
+                ) : (
+                  <span className="text-sm text-red-500">⚠️ Не найден</span>
+                );
+              })()
+            ) : (
+              <span className="text-sm text-red-500 font-medium">❌ Не экипирован</span>
+            )}
+          </div>
+          <span className="text-xs text-surface-400">
+            Свободно мест: {remainingSlots}
+          </span>
         </div>
 
         {/* Бокс с растением */}
@@ -189,25 +314,24 @@ export const Garden = () => {
         {/* Климат и рекомендации */}
         <div className="mt-4">
           <EnvironmentStats
-            temperature={firstPlant ? firstPlant.temperature : undefined}
-            humidity={firstPlant ? firstPlant.humidity : undefined}
-            co2={firstPlant ? firstPlant.co2 : undefined}
-            nitrogen={firstPlant ? firstPlant.nitrogen : undefined}
-            phosphorus={firstPlant ? firstPlant.phosphorus : undefined}
-            potassium={firstPlant ? firstPlant.potassium : undefined}
-            photoperiod={firstPlant ? firstPlant.photoperiod : undefined}
-            substrateMoisture={firstPlant ? firstPlant.substrateMoisture : undefined}
+            temperature={climateData.temperature}
+            humidity={climateData.humidity}
+            co2={climateData.co2}
+            nitrogen={climateData.nitrogen}
+            phosphorus={climateData.phosphorus}
+            potassium={climateData.potassium}
+            photoperiod={climateData.photoperiod}
+            substrateMoisture={climateData.substrateMoisture}
             exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
             season={season}
             externalTemperature={externalTemperature}
             onParamClick={handleParamClick}
           />
-          {/* ✅ Рекомендации */}
           <PlantRecommendations />
         </div>
 
         {/* Кнопка посадки */}
-        {remainingSlots > 0 && hasPot && hasSubstrate ? (
+        {remainingSlots > 0 && hasBox && hasPot && hasSubstrate ? (
           <motion.div
             className="mt-6"
             initial={{ scale: 0.95, opacity: 0 }}
@@ -225,17 +349,18 @@ export const Garden = () => {
         ) : (
           <div className="mt-6 text-center text-sm text-surface-400">
             {remainingSlots === 0 && '🌱 Нет свободных мест'}
+            {!hasBox && '📦 Экипируйте бокс'}
             {!hasPot && '🪴 Экипируйте горшок'}
             {!hasSubstrate && '🌍 Экипируйте субстрат'}
           </div>
         )}
 
         {/* Модалки */}
-        {selectedPlantIndex !== null && (
+        {selectedPlantId && (
           <PlantInfoModal
             plants={displayPlants}
-            initialIndex={selectedPlantIndex}
-            onClose={() => setSelectedPlantIndex(null)}
+            initialIndex={displayPlants.findIndex(p => p.plantId === selectedPlantId)}
+            onClose={handleCloseModal}
           />
         )}
         {showEquipmentModal && (
@@ -244,9 +369,9 @@ export const Garden = () => {
         {showSeedModal && (
           <SeedSelectionModal
             onSelect={(strainId) => {
-              usePlantStore.getState().setSelectedStrainId(strainId);
+              console.log('[Garden] Выбран сорт с id:', strainId);
               setShowSeedModal(false);
-              const res = plantSeed(day);
+              const res = plantSeed(day, strainId);
               if (!res) error('❌ Не удалось посадить. Проверьте наличие семян.');
               else success('🌱 Семя посажено!');
             }}

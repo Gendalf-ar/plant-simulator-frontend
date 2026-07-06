@@ -13,7 +13,7 @@ interface PlantStore {
   plants: PlantState[];
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
-  plantSeed: (plantedAtDay: number) => boolean;
+  plantSeed: (plantedAtDay: number, strainId?: string) => boolean; // 🔥 добавлен необязательный параметр
   updatePlant: (plantId: string, newState: PlantState) => void;
   harvest: (plantId: string) => void;
   waterPlant: (plantId: string) => void;
@@ -49,15 +49,37 @@ export const usePlantStore = create<PlantStore>()(
         return Math.max(0, max - current);
       },
 
-      plantSeed: (plantedAtDay) => {
-        const strainId = get().selectedStrainId;
-        if (!strainId) {
+      // 🔥 Теперь принимает необязательный strainId
+      plantSeed: (plantedAtDay, strainId) => {
+        // Если передан strainId, используем его, иначе берём из стора
+        const finalStrainId = strainId || get().selectedStrainId;
+        if (!finalStrainId) {
           console.warn('[plantSeed] Сорт не выбран');
           return false;
         }
 
         const gameStore = useGameStore.getState();
-        const seedCount = gameStore.getSeedCount(strainId);
+
+        // Проверяем наличие семян по id (теперь ищем напрямую)
+        let seedCount = gameStore.getSeedCount(finalStrainId);
+        console.log('[plantSeed] Проверка семян для id:', finalStrainId, 'количество:', seedCount);
+
+        // Если не нашли по id, попробуем найти по имени (на случай неправильного id)
+        let foundSeedItem = null;
+        if (seedCount === 0) {
+          const strain = SEED_STRAINS.find(s => s.id === finalStrainId);
+          if (strain) {
+            const item = gameStore.inventory.find(i => 
+              i.type === 'seed' && i.name.toLowerCase() === strain.name.toLowerCase()
+            );
+            if (item && item.quantity > 0) {
+              seedCount = item.quantity;
+              foundSeedItem = item;
+              console.log('[plantSeed] Нашли по имени', strain.name, 'количество:', seedCount);
+            }
+          }
+        }
+
         if (seedCount < 1) {
           console.warn('[plantSeed] Нет семян этого сорта');
           return false;
@@ -69,7 +91,7 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        const strain = SEED_STRAINS.find(s => s.id === strainId);
+        const strain = SEED_STRAINS.find(s => s.id === finalStrainId);
         if (!strain) {
           console.warn('[plantSeed] Сорт не найден');
           return false;
@@ -81,7 +103,44 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        gameStore.useSeed(strainId);
+        // Если нашли по имени, но id другой – временно исправляем для useSeed
+        let originalId: string | null = null;
+        if (foundSeedItem && foundSeedItem.id !== finalStrainId) {
+          originalId = foundSeedItem.id;
+          const inventory = gameStore.inventory;
+          const idx = inventory.findIndex(i => i.id === originalId && i.type === 'seed');
+          if (idx !== -1) {
+            inventory[idx].id = finalStrainId;
+            useGameStore.setState({ inventory: [...inventory] });
+            console.log('[plantSeed] Временно исправлен id семени с', originalId, 'на', finalStrainId);
+          }
+        }
+
+        // Расходуем семя
+        const useSuccess = gameStore.useSeed(finalStrainId);
+        if (!useSuccess) {
+          console.warn('[plantSeed] Не удалось использовать семя');
+          if (originalId && foundSeedItem) {
+            const inventory = gameStore.inventory;
+            const idx = inventory.findIndex(i => i.id === finalStrainId && i.type === 'seed');
+            if (idx !== -1) {
+              inventory[idx].id = originalId;
+              useGameStore.setState({ inventory: [...inventory] });
+            }
+          }
+          return false;
+        }
+
+        // Восстанавливаем id, если меняли
+        if (originalId && foundSeedItem) {
+          const inventory = gameStore.inventory;
+          const idx = inventory.findIndex(i => i.id === finalStrainId && i.type === 'seed');
+          if (idx !== -1) {
+            inventory[idx].id = originalId;
+            useGameStore.setState({ inventory: [...inventory] });
+            console.log('[plantSeed] Восстановлен оригинальный id семени', originalId);
+          }
+        }
 
         const bonus = useGameStore.getState().getEquipmentBonus();
         const totalGrowthTime = strain.baseGrowthDays * 24 * 3600 / (bonus.growthMultiplier || 1);
@@ -147,12 +206,13 @@ export const usePlantStore = create<PlantStore>()(
 
         const game = useGameStore.getState();
         game.addAchievementProgress('planting', 1);
-        game.addAchievementProgress('strain', 1, strainId);
+        game.addAchievementProgress('strain', 1, finalStrainId);
 
         console.log(`[plantStore] Посажено растение ${newPlant.plantId} (${strain.name})`);
         return true;
       },
 
+      // ... остальные методы без изменений (updatePlant, harvest, waterPlant, fertilizePlant, removePlant, updateHumidifierWater)
       updatePlant: (plantId, newState) => {
         set((state) => ({
           plants: state.plants.map(p => p.plantId === plantId ? newState : p)
@@ -176,7 +236,6 @@ export const usePlantStore = create<PlantStore>()(
             const profile = useGameStore.getState().profile;
             const levelBonus = 1 + profile.level * 0.05;
 
-            // ✅ UV/IR бонусы
             const uvBonus = plant.uvBonus || 1;
             const irBonus = plant.irBonus || 1;
 
