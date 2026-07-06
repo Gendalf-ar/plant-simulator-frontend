@@ -58,7 +58,6 @@ export const DailyRewards = () => {
     }
   };
 
-  // Данные для календаря (без изменений)
   const calendarDays = [
     { day: 1, coins: 50, exp: 10 },
     { day: 2, coins: 75, exp: 15 },
@@ -74,7 +73,6 @@ export const DailyRewards = () => {
     { key: 'achievements', label: 'Достижения', icon: 'status.quality' },
   ];
 
-  // Статистика достижений
   const completed = achievements.filter(a => a.completed);
   const total = achievements.length;
   const progress = total > 0 ? Math.round((completed.length / total) * 100) : 0;
@@ -91,7 +89,6 @@ export const DailyRewards = () => {
           <h1 className="text-2xl font-bold text-primary-700">Награды</h1>
         </motion.div>
 
-        {/* Вкладки */}
         <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
           {tabs.map((tab) => (
             <motion.button
@@ -112,7 +109,6 @@ export const DailyRewards = () => {
           ))}
         </div>
 
-        {/* Вкладка: Ежедневные награды */}
         <AnimatePresence mode="wait">
           {activeTab === 'rewards' && (
             <motion.div
@@ -122,7 +118,6 @@ export const DailyRewards = () => {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              {/* Карточка стрейка */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -169,7 +164,6 @@ export const DailyRewards = () => {
                 </Card>
               </motion.div>
 
-              {/* Календарь наград */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -211,7 +205,6 @@ export const DailyRewards = () => {
                 </Card>
               </motion.div>
 
-              {/* Задания */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -283,7 +276,6 @@ export const DailyRewards = () => {
             </motion.div>
           )}
 
-          {/* Вкладка: Достижения */}
           {activeTab === 'achievements' && (
             <motion.div
               key="achievements"
@@ -305,54 +297,68 @@ export const DailyRewards = () => {
               </Card>
 
               <div className="space-y-3">
-                {achievements.map((ach) => (
-                  <motion.div
-                    key={ach.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <Card className={`p-3 border-l-4 ${ach.completed ? 'border-green-500' : 'border-gray-300'}`}>
-                      <div className="flex items-center gap-3">
-                        <div className="text-2xl">
-                          <Icon name={ach.icon as any || 'common.info'} size="lg" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium text-surface-800 dark:text-surface-100">
-                            {ach.name}
-                            {ach.secret && !ach.completed && ' 🔒'}
-                          </p>
-                          <p className="text-xs text-surface-500 dark:text-surface-400">{ach.description}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <div className="w-full bg-surface-200 rounded-full h-1.5 max-w-24">
-                              <div
-                                className={`h-1.5 rounded-full ${ach.completed ? 'bg-green-500' : 'bg-primary-500'}`}
-                                style={{ width: `${Math.min(100, (ach.current / ach.condition) * 100)}%` }}
-                              />
+                {achievements.map((ach) => {
+                  const isCompleted = ach.completed;
+                  const isClaimed = ach.claimed || false;
+                  return (
+                    <motion.div
+                      key={ach.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <Card className={`p-3 border-l-4 ${isCompleted ? 'border-green-500' : 'border-gray-300'}`}>
+                        <div className="flex items-center gap-3">
+                          <div className="text-2xl">
+                            <Icon name={ach.icon as any || 'common.info'} size="lg" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-medium text-surface-800 dark:text-surface-100">
+                              {ach.name}
+                              {ach.secret && !isCompleted && ' 🔒'}
+                            </p>
+                            <p className="text-xs text-surface-500 dark:text-surface-400">{ach.description}</p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <div className="w-full bg-surface-200 rounded-full h-1.5 max-w-24">
+                                <div
+                                  className={`h-1.5 rounded-full ${isCompleted ? 'bg-green-500' : 'bg-primary-500'}`}
+                                  style={{ width: `${Math.min(100, (ach.current / ach.condition) * 100)}%` }}
+                                />
+                              </div>
+                              <span className="text-xs text-surface-500">
+                                {ach.current}/{ach.condition}
+                              </span>
                             </div>
-                            <span className="text-xs text-surface-500">
-                              {ach.current}/{ach.condition}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between mt-1">
-                            <span className="text-xs text-surface-400">
-                              Награда: {ach.reward.coins}💰 {ach.reward.exp}⭐
-                            </span>
-                            {ach.completed && (
-                              <Button
-                                size="sm"
-                                variant="success"
-                                onClick={() => handleClaimAchievement(ach.id)}
-                              >
-                                Получить
-                              </Button>
-                            )}
+                            <div className="flex items-center justify-between mt-1">
+                              <span className="text-xs text-surface-400">
+                                Награда: {ach.reward.coins}💰 {ach.reward.exp}⭐
+                              </span>
+                              {isCompleted && !isClaimed && (
+                                <Button
+                                  size="sm"
+                                  variant="success"
+                                  onClick={() => handleClaimAchievement(ach.id)}
+                                >
+                                  Получить
+                                </Button>
+                              )}
+                              {isClaimed && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={true}
+                                  className="opacity-50 cursor-not-allowed"
+                                >
+                                  Получено ✅
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </Card>
-                  </motion.div>
-                ))}
+                      </Card>
+                    </motion.div>
+                  );
+                })}
               </div>
             </motion.div>
           )}

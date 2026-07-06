@@ -2,13 +2,13 @@
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
-export type AchievementCategory = 
-  | 'planting' 
-  | 'harvest' 
-  | 'coins' 
-  | 'strain' 
-  | 'treatment' 
-  | 'equipment' 
+export type AchievementCategory =
+  | 'planting'
+  | 'harvest'
+  | 'coins'
+  | 'strain'
+  | 'treatment'
+  | 'equipment'
   | 'level';
 
 export interface Achievement {
@@ -19,18 +19,19 @@ export interface Achievement {
   condition: number;
   current: number;
   completed: boolean;
+  claimed?: boolean; // 🔥 добавлено – флаг получения награды
   reward: { coins: number; exp: number };
-  secret?: boolean;
   icon?: string;
+  secret?: boolean;
 }
 
 export interface GameEvent {
   id: string;
   name: string;
   description: string;
-  type: 'double_harvest' | 'discount_seeds' | 'faster_growth' | 'double_quests';
-  startTime: number;
-  endTime: number;
+  type: 'bonus' | 'discount' | 'double';
+  duration: number; // в часах
   active: boolean;
-  bonus?: number;
+  multiplier?: number;
+  discount?: number;
 }

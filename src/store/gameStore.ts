@@ -842,18 +842,21 @@ export const useGameStore = create<GameState>()(
         });
       },
 
-      claimAchievement: (id) => {
-        let success = false;
-        set((state) => {
-          const ach = state.achievements.find(a => a.id === id);
-          if (!ach || !ach.completed) return state;
-          state.profile.coins += ach.reward.coins;
-          state.profile.experience += ach.reward.exp;
-          success = true;
-          return state;
-        });
-        return success;
-      },
+     claimAchievement: (id) => {
+  let success = false;
+  set((state) => {
+    const ach = state.achievements.find(a => a.id === id);
+    if (!ach || !ach.completed || ach.claimed) {
+      return state;
+    }
+    state.profile.coins += ach.reward.coins;
+    state.profile.experience += ach.reward.exp;
+    ach.claimed = true;
+    success = true;
+    return state;
+  });
+  return success;
+},
 
       // UV/IR
       setUVEnabled: (enabled) =>
