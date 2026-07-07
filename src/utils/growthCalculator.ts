@@ -13,8 +13,8 @@ import { SEED_STRAINS } from '../data/seedData';
 // ========== НАСТРАИВАЕМЫЕ КОНСТАНТЫ ==========
 const WATER_DRAIN_PER_SECOND = 0.002;
 const NUTRITION_DRAIN_PER_SECOND = 0.02;
-const HUMIDITY_DRAIN_PER_SECOND = 0.02;
 const NPK_DRAIN_PER_SECOND = 0.02;
+const HUMIDITY_DRAIN_PER_SECOND = 0.02;
 const TEMP_DRIFT_TO_ROOM = 0.01;
 const ROOM_DRIFT_TO_OUTSIDE = 0.005;
 
@@ -26,6 +26,16 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
   [PlantStageEnum.MATURE]: 1.0,
   [PlantStageEnum.FLOWERING]: 1.0,
   [PlantStageEnum.FRUITING]: 1.0,
+};
+
+// 🔥 НОВОЕ: коэффициенты потребления воды, питания и NPK по стадиям
+const STAGE_DRAIN_MULTIPLIERS: Record<PlantStage, { water: number; nutrition: number; npk: number }> = {
+  [PlantStageEnum.SEED]: { water: 0.05, nutrition: 0, npk: 0 },
+  [PlantStageEnum.SPROUT]: { water: 0.3, nutrition: 0.3, npk: 0.3 },
+  [PlantStageEnum.YOUNG]: { water: 0.7, nutrition: 0.7, npk: 0.7 },
+  [PlantStageEnum.MATURE]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
+  [PlantStageEnum.FLOWERING]: { water: 1.2, nutrition: 1.2, npk: 1.2 },
+  [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
 };
 
 const EXHAUST_HUMIDITY_IMPACT = 0.003;
@@ -220,7 +230,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const targetN = selectedEquipment.autoFertilizerTargetN ?? 50;
   const targetP = selectedEquipment.autoFertilizerTargetP ?? 50;
   const targetK = selectedEquipment.autoFertilizerTargetK ?? 50;
-  const targetPH = selectedEquipment.targetPH; // 🔥 для автодозатора pH
+  const targetPH = selectedEquipment.targetPH;
   const co2Mode = selectedEquipment.co2Mode ?? 'auto';
   const exhaustMode = selectedEquipment.exhaustMode ?? 'auto';
   const autoWaterEnabled = selectedEquipment.autoWaterEnabled ?? true;
@@ -408,9 +418,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHumidifierWater = firstHumidifierWater;
   }
 
-  // ---- 6.5 Кондиционер больше не влияет напрямую ----
-
-  // ---- 6.6 CO₂ генератор ----
+  // ---- 6.5 CO₂ генератор ----
   let co2Boost = 0;
   let newCo2Remaining = co2Remaining;
   if (co2GeneratorId && co2Mode !== 'off') {
@@ -435,7 +443,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.7 Суммарное испарение и потребление CO₂ ----
+  // ---- 6.6 Суммарное испарение и потребление CO₂ ----
   let totalEvaporation = 0;
   let totalCO2Consumption = 0;
   let totalCO2Release = 0;
@@ -453,7 +461,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.8 Расчёт климата бокса ----
+  // ---- 6.7 Расчёт климата бокса ----
   let newCommonTemp = commonTemp
     + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
@@ -538,8 +546,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-// ... (всё до блока автодозатора pH остаётся без изменений)
-
   // ========== АВТОДОЗАТОР pH ==========
   if (autoFertilizerId && autoFertilizerEnabled && targetPH !== null && targetPH !== undefined) {
     const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
@@ -547,13 +553,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     
     if (tankWater > 0) {
       const diff = targetPH - currentPH;
-      const tolerance = 0.1; // допустимое отклонение
+      const tolerance = 0.1;
       
       if (Math.abs(diff) > tolerance) {
         const needUp = diff > 0;
         const adjusterType = needUp ? 'up' : 'down';
         
-        // Ищем в инвентаре подходящий pH-регулятор
         const inventoryItems = useGameStore.getState().inventory;
         const availableAdjusters = inventoryItems.filter(item => 
           item.type === 'phAdjuster' && item.quantity > 0
@@ -573,7 +578,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         
         if (bestAdjuster && bestConfig) {
           const neededMl = Math.abs(diff) / bestConfig.strength;
-          const maxMlPerTick = 5; // 🔥 увеличено с 2 до 5
+          const maxMlPerTick = 5;
           const actualMl = Math.min(neededMl, maxMlPerTick, bestAdjuster.quantity);
           
           if (actualMl > 0 && bestAdjuster.quantity >= actualMl) {
@@ -586,15 +591,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
           console.warn(`[Дозатор pH] Нет подходящего pH-регулятора (${adjusterType}) в инвентаре`);
         }
       } else {
-        // pH в пределах нормы
         console.log(`[Дозатор pH] pH в норме (${currentPH.toFixed(1)}), цель ${targetPH}`);
       }
     } else {
       console.log('[Дозатор pH] Бак пуст, автодозатор pH не активен');
     }
   }
-
-// ... (остальное без изменений)
 
   // ---- 7. Обновление растений ----
   const updatedPlants = workingPlants.map((plant) => {
@@ -613,13 +615,15 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
     let progress = plant.totalDays > 0 ? Math.min(elapsedDays / plant.totalDays, 1) : 0;
 
-    // ---- 7.2 Стадия ----
+    // ---- 7.2 Стадия (с новыми границами) ----
     const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
     const ideal = strain?.idealConditions || IDEAL_CONDITIONS[plant.variety];
     let newStage: PlantStage;
     let phaseProgress: number;
 
+    // 🔥 НОВЫЕ ГРАНИЦЫ ДЛЯ ОБЫЧНЫХ РАСТЕНИЙ (НЕ АВТОЦВЕТОВ)
     if (plant.isAutoflower && strain) {
+      // для автоцветов пока оставим как было (можно тоже подкорректировать, но пока пропустим)
       if (progress < 0.1) { newStage = PlantStageEnum.SEED; phaseProgress = progress / 0.1; }
       else if (progress < 0.25) { newStage = PlantStageEnum.SPROUT; phaseProgress = (progress - 0.1) / 0.15; }
       else if (progress < 0.5) { newStage = PlantStageEnum.YOUNG; phaseProgress = (progress - 0.25) / 0.25; }
@@ -627,18 +631,34 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       else if (progress < 0.85) { newStage = PlantStageEnum.FLOWERING; phaseProgress = (progress - 0.65) / 0.2; }
       else { newStage = PlantStageEnum.FRUITING; phaseProgress = (progress - 0.85) / 0.15; }
     } else {
-      if (progress < 0.1) { newStage = PlantStageEnum.SEED; phaseProgress = progress / 0.1; }
-      else if (progress < 0.25) { newStage = PlantStageEnum.SPROUT; phaseProgress = (progress - 0.1) / 0.15; }
-      else if (progress < 0.5) { newStage = PlantStageEnum.YOUNG; phaseProgress = (progress - 0.25) / 0.25; }
-      else if (progress < 0.75) { newStage = PlantStageEnum.MATURE; phaseProgress = (progress - 0.5) / 0.25; }
-      else if (progress < 0.9) { newStage = PlantStageEnum.FLOWERING; phaseProgress = (progress - 0.75) / 0.15; }
-      else { newStage = PlantStageEnum.FRUITING; phaseProgress = (progress - 0.9) / 0.1; }
+      // 🔥 НОВЫЕ ПРОЦЕНТЫ ДЛЯ ОБЫЧНЫХ РАСТЕНИЙ
+      if (progress < 0.03) {
+        newStage = PlantStageEnum.SEED;
+        phaseProgress = progress / 0.03; // 0-3% - семя
+      } else if (progress < 0.15) {
+        newStage = PlantStageEnum.SPROUT;
+        phaseProgress = (progress - 0.03) / 0.12; // 3-15% - росток
+      } else if (progress < 0.40) {
+        newStage = PlantStageEnum.YOUNG;
+        phaseProgress = (progress - 0.15) / 0.25; // 15-40% - молодая
+      } else if (progress < 0.70) {
+        newStage = PlantStageEnum.MATURE;
+        phaseProgress = (progress - 0.40) / 0.30; // 40-70% - зрелая
+      } else if (progress < 0.88) {
+        newStage = PlantStageEnum.FLOWERING;
+        phaseProgress = (progress - 0.70) / 0.18; // 70-88% - цветение
+      } else {
+        newStage = PlantStageEnum.FRUITING;
+        phaseProgress = (progress - 0.88) / 0.12; // 88-100% - плодоношение
+      }
+      // Дополнительная проверка для фотопериодных растений (WEED)
       if (plant.variety === PlantVariety.WEED && !plant.isAutoflower && strain) {
         const onHour = selectedEquipment.timerOnHour ?? 8;
         const offHour = selectedEquipment.timerOffHour ?? 20;
         let dayLength = offHour - onHour;
         if (dayLength <= 0) dayLength += 24;
-        if (newStage === PlantStageEnum.MATURE && dayLength <= 12) {
+        // Если растение ещё не в цветении и день короткий, переключаем в цветение
+        if ((newStage === PlantStageEnum.MATURE || newStage === PlantStageEnum.YOUNG) && dayLength <= 12) {
           newStage = PlantStageEnum.FLOWERING;
           phaseProgress = 0;
         }
@@ -671,13 +691,22 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       }
     }
 
-    // ---- 7.4 Индивидуальные параметры ----
-    const effectiveWaterDrain = WATER_DRAIN_PER_SECOND / bonus.waterEfficiency;
+    // ---- 7.4 Индивидуальные параметры с учётом коэффициентов стадии ----
+    const stageDrain = STAGE_DRAIN_MULTIPLIERS[newStage] || STAGE_DRAIN_MULTIPLIERS[PlantStageEnum.MATURE];
+    
+    // Вода
+    const effectiveWaterDrain = WATER_DRAIN_PER_SECOND / bonus.waterEfficiency * stageDrain.water;
     let newWater = Math.max(0, plant.waterLevel - effectiveWaterDrain);
-    let newNutrition = Math.max(0, plant.nutrition - NUTRITION_DRAIN_PER_SECOND);
-    let newNitrogen = Math.max(0, plant.nitrogen - NPK_DRAIN_PER_SECOND);
-    let newPhosphorus = Math.max(0, plant.phosphorus - NPK_DRAIN_PER_SECOND);
-    let newPotassium = Math.max(0, plant.potassium - NPK_DRAIN_PER_SECOND);
+    
+    // Питание (общее)
+    const effectiveNutritionDrain = NUTRITION_DRAIN_PER_SECOND * stageDrain.nutrition;
+    let newNutrition = Math.max(0, plant.nutrition - effectiveNutritionDrain);
+    
+    // NPK
+    const effectiveNPKDrain = NPK_DRAIN_PER_SECOND * stageDrain.npk;
+    let newNitrogen = Math.max(0, plant.nitrogen - effectiveNPKDrain);
+    let newPhosphorus = Math.max(0, plant.phosphorus - effectiveNPKDrain);
+    let newPotassium = Math.max(0, plant.potassium - effectiveNPKDrain);
 
     // ---- Автополив (с использованием бака и учётом горшка) ----
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
@@ -789,15 +818,22 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       }
     }
 
-    // ---- 7.8 Здоровье ----
+    // ---- 7.8 Здоровье (с учётом того, что на SEED NPK не влияет) ----
     let newHealth = plant.health;
     if (ideal) {
       const tempScore = calculateScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
       const humidityScore = calculateScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
       const co2Score = calculateScore(newCommonCo2, ideal.co2Min, ideal.co2Max);
-      const nScore = Math.min(1, Math.max(0, (newNitrogen - 10) / 50));
-      const pScore = Math.min(1, Math.max(0, (newPhosphorus - 10) / 50));
-      const kScore = Math.min(1, Math.max(0, (newPotassium - 10) / 50));
+      
+      let nScore = 0, pScore = 0, kScore = 0;
+      // На стадии семени NPK не влияет на здоровье
+      if (newStage === PlantStageEnum.SEED) {
+        nScore = 1; pScore = 1; kScore = 1;
+      } else {
+        nScore = Math.min(1, Math.max(0, (newNitrogen - 10) / 50));
+        pScore = Math.min(1, Math.max(0, (newPhosphorus - 10) / 50));
+        kScore = Math.min(1, Math.max(0, (newPotassium - 10) / 50));
+      }
       const npkScore = (nScore + pScore + kScore) / 3;
 
       let healthFactor = tempScore * 0.25 + humidityScore * 0.2 + co2Score * 0.2 + npkScore * 0.25;
@@ -814,8 +850,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     } else {
       newHealth = Math.min(100, Math.max(0, newHealth - diseaseHealthDrain * 0.1));
     }
-    if (newWater === 0 || newNutrition === 0) {
-      newHealth = Math.max(0, newHealth - 0.2);
+    // Если нет воды или питания – штраф, но только не на SEED
+    if (newStage !== PlantStageEnum.SEED) {
+      if (newWater === 0 || newNutrition === 0) {
+        newHealth = Math.max(0, newHealth - 0.2);
+      }
     }
 
     // ---- 7.9 Возврат ----

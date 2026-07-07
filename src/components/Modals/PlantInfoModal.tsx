@@ -9,6 +9,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { useNotification } from '../../hooks/useNotification';
 import PlantDisplay from '../Plant/PlantDisplay';
+import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импорт
 
 interface PlantInfoModalProps {
   plants: PlantState[];
@@ -26,12 +27,13 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   const plant = plants[currentIndex];
   const { waterPlant, removePlant } = usePlantStore();
   const { selectedEquipment, refillTank, inventory } = useGameStore();
-  const { success, error } = useNotification();
+  const { success } = useNotification(); // 🔥 убрали error
 
   if (!plant) return null;
 
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
-  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
+  // 🔥 Исправлено: возраст в игровых днях
+  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
   const tankWater = selectedEquipment.tankWater ?? 0;
@@ -68,7 +70,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   };
 
   const handleWater = () => {
-    // waterPlant теперь сам проверит воду в баке и израсходует её
     waterPlant(plant.plantId, waterVolume);
   };
 
@@ -133,7 +134,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
         )}
 
         <div className="space-y-4">
-          {/* Информация о растении (без изменений) */}
+          {/* Информация о растении */}
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <span className="text-gray-500 dark:text-gray-400">Сорт:</span>
