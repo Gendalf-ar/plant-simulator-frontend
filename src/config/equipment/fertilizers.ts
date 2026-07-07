@@ -1,17 +1,20 @@
 import type { Fertilizer } from '../../types/equipment';
 
 export const fertilizers: Fertilizer[] = [
-  // Вегетация
+  // ---- ВЕГЕТАЦИЯ ----
   {
     id: 'fertilizer-veg-basic',
     name: 'Вегетационное (базовое)',
     type: 'veg',
     tier: 1,
     npk: { n: 3, p: 1, k: 2 },
+    npkPercent: { n: 3, p: 1, k: 2 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn',
+    phEffect: 0.1,
     price: 20,
     requiredLevel: 1,
     consumptionPerLiter: 4,
-    volumePerUnit: 1000, // 1 л
+    volumePerUnit: 1000,
   },
   {
     id: 'fertilizer-veg-mid',
@@ -19,6 +22,9 @@ export const fertilizers: Fertilizer[] = [
     type: 'veg',
     tier: 2,
     npk: { n: 3, p: 1, k: 2 },
+    npkPercent: { n: 3.5, p: 1.2, k: 2.5 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn, B, Mo',
+    phEffect: 0.05,
     price: 40,
     requiredLevel: 5,
     consumptionPerLiter: 2.5,
@@ -30,18 +36,24 @@ export const fertilizers: Fertilizer[] = [
     type: 'veg',
     tier: 3,
     npk: { n: 3, p: 1, k: 2 },
+    npkPercent: { n: 4, p: 1.5, k: 3 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn, B, Mo, Co, Cu',
+    phEffect: 0.0,
     price: 80,
     requiredLevel: 12,
     consumptionPerLiter: 1.5,
     volumePerUnit: 1000,
   },
-  // Цветение
+  // ---- ЦВЕТЕНИЕ ----
   {
     id: 'fertilizer-bloom-basic',
     name: 'Цветочное (базовое)',
     type: 'bloom',
     tier: 1,
     npk: { n: 1, p: 3, k: 2 },
+    npkPercent: { n: 1, p: 3, k: 2 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn',
+    phEffect: 0.1,
     price: 25,
     requiredLevel: 1,
     consumptionPerLiter: 4,
@@ -53,6 +65,9 @@ export const fertilizers: Fertilizer[] = [
     type: 'bloom',
     tier: 2,
     npk: { n: 1, p: 3, k: 2 },
+    npkPercent: { n: 1.2, p: 3.5, k: 2.5 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn, B, Mo',
+    phEffect: 0.05,
     price: 50,
     requiredLevel: 5,
     consumptionPerLiter: 2.5,
@@ -64,6 +79,9 @@ export const fertilizers: Fertilizer[] = [
     type: 'bloom',
     tier: 3,
     npk: { n: 1, p: 3, k: 2 },
+    npkPercent: { n: 1.5, p: 4, k: 3 },
+    microElements: 'Mg, Ca, Fe, Zn, Mn, B, Mo, Co, Cu',
+    phEffect: 0.0,
     price: 100,
     requiredLevel: 12,
     consumptionPerLiter: 1.5,

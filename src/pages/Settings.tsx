@@ -52,6 +52,7 @@ export const Settings = () => {
   const tankFertilizerAmount = useGameStore((state) => state.selectedEquipment.tankFertilizerAmount);
   const tankPH = useGameStore((state) => state.selectedEquipment.tankPH);
   const tankTDS = useGameStore((state) => state.selectedEquipment.tankTDS);
+  const tankNPK = useGameStore((state) => state.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 });
   const targetPH = useGameStore((state) => state.selectedEquipment.targetPH);
   const phMeterId = useGameStore((state) => state.selectedEquipment.phMeterId);
   const tdsMeterId = useGameStore((state) => state.selectedEquipment.tdsMeterId);
@@ -853,11 +854,12 @@ export const Settings = () => {
               </Card>
             )}
 
-            {/* БАК И ПОЛИВ */}
+            {/* БАК И ПОЛИВ (с отображением NPK) */}
             <Card className="p-0 overflow-hidden">
               <SectionHeader section="tank" icon="equipment.water" label="Бак и полив" />
               <SectionContent section="tank">
                 <div className="space-y-3">
+                  {/* Вода */}
                   <div className="flex justify-between text-sm">
                     <span className="text-surface-600">Ёмкость бака:</span>
                     <span className="font-medium">{tankCapacity ?? 5} л</span>
@@ -889,10 +891,11 @@ export const Settings = () => {
                       : `Не хватает ${((tankCapacity ?? 5) - (tankWater ?? 0)).toFixed(1)} л до полного`}
                   </p>
 
+                  {/* Удобрения */}
                   <div className="border-t border-surface-200 pt-3 mt-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-surface-600">Удобрений в баке:</span>
-                      <span className="font-medium">{tankFertilizerAmount ?? 0} мл</span>
+                      <span className="font-medium">{Math.round(tankFertilizerAmount ?? 0)} мл</span>
                     </div>
                     <div className="flex flex-wrap gap-2 mt-2">
                       <Button
@@ -909,6 +912,29 @@ export const Settings = () => {
                     </div>
                   </div>
 
+                  {/* NPK концентрация */}
+                  <div className="border-t border-surface-200 pt-3 mt-3">
+                    <p className="text-sm font-medium text-surface-700 mb-1">Концентрация NPK в баке</p>
+                    <div className="grid grid-cols-3 gap-2 text-sm">
+                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
+                        <span className="text-surface-500">N</span>
+                        <span className="block font-bold text-primary-600">{tankNPK.n.toFixed(1)} ppm</span>
+                      </div>
+                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
+                        <span className="text-surface-500">P</span>
+                        <span className="block font-bold text-primary-600">{tankNPK.p.toFixed(1)} ppm</span>
+                      </div>
+                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
+                        <span className="text-surface-500">K</span>
+                        <span className="block font-bold text-primary-600">{tankNPK.k.toFixed(1)} ppm</span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-surface-400 mt-1">
+                      Целевые значения можно настроить в разделе «Автоматизация»
+                    </p>
+                  </div>
+
+                  {/* pH и TDS */}
                   <div className="border-t border-surface-200 pt-3 mt-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-surface-600">pH раствора:</span>
@@ -925,7 +951,7 @@ export const Settings = () => {
                     <div className="flex justify-between text-sm mt-1">
                       <span className="text-surface-600">TDS раствора:</span>
                       <span className="font-medium">
-                        {activeTDSMeterId ? `${tankTDS ?? 0} ppm` : 'не измерено'}
+                        {activeTDSMeterId ? `${Math.round(tankTDS ?? 0)} ppm` : 'не измерено'}
                       </span>
                     </div>
                     {activeTDSMeterItem && (
@@ -1042,7 +1068,7 @@ export const Settings = () => {
         </div>
       )}
 
-      {/* Модалка добавления PH-регулятора (с миллилитрами) */}
+      {/* Модалка добавления PH-регулятора */}
       {showPHModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-surface-800 rounded-xl max-w-sm w-full p-4">

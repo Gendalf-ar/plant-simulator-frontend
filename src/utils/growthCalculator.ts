@@ -220,6 +220,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const targetN = selectedEquipment.autoFertilizerTargetN ?? 50;
   const targetP = selectedEquipment.autoFertilizerTargetP ?? 50;
   const targetK = selectedEquipment.autoFertilizerTargetK ?? 50;
+  const targetPH = selectedEquipment.targetPH; // 🔥 для автодозатора pH
   const co2Mode = selectedEquipment.co2Mode ?? 'auto';
   const exhaustMode = selectedEquipment.exhaustMode ?? 'auto';
   const autoWaterEnabled = selectedEquipment.autoWaterEnabled ?? true;
@@ -472,6 +473,129 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     + co2Boost * volumeFactor;
   newCommonCo2 = Math.max(300, Math.min(1500, newCommonCo2));
 
+  // ========== АВТОДОЗАТОР УДОБРЕНИЙ ==========
+  if (autoFertilizerId && autoFertilizerEnabled) {
+    const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
+    const tankNPK = useGameStore.getState().selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+    
+    if (tankWater > 0) {
+      let hasFlowering = false;
+      for (const p of workingPlants) {
+        if (p.stage === PlantStageEnum.FLOWERING || p.stage === PlantStageEnum.FRUITING) {
+          hasFlowering = true;
+          break;
+        }
+      }
+      const targetType = hasFlowering ? 'bloom' : 'veg';
+      
+      const inventoryItems = useGameStore.getState().inventory;
+      const availableFertilizers = inventoryItems.filter(item => 
+        item.type === 'fertilizer' && item.quantity > 0
+      );
+      
+      let bestFertilizer = null;
+      let bestTier = -1;
+      let bestConfig = null;
+      for (const invItem of availableFertilizers) {
+        const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === invItem.id);
+        if (config && config.type === targetType && config.tier > bestTier) {
+          bestTier = config.tier;
+          bestFertilizer = invItem;
+          bestConfig = config;
+        }
+      }
+      if (!bestFertilizer) {
+        for (const invItem of availableFertilizers) {
+          const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === invItem.id);
+          if (config && config.tier > bestTier) {
+            bestTier = config.tier;
+            bestFertilizer = invItem;
+            bestConfig = config;
+          }
+        }
+      }
+      
+      if (bestFertilizer && bestConfig) {
+        const missingN = Math.max(0, (targetN - tankNPK.n) * tankWater);
+        const missingP = Math.max(0, (targetP - tankNPK.p) * tankWater);
+        const missingK = Math.max(0, (targetK - tankNPK.k) * tankWater);
+        
+        const neededMlN = missingN / (10 * bestConfig.npkPercent.n);
+        const neededMlP = missingP / (10 * bestConfig.npkPercent.p);
+        const neededMlK = missingK / (10 * bestConfig.npkPercent.k);
+        let neededMl = Math.max(neededMlN, neededMlP, neededMlK);
+        
+        const maxMlPerTick = 5;
+        const actualMl = Math.min(neededMl, maxMlPerTick, bestFertilizer.quantity);
+        
+        if (actualMl > 0 && bestFertilizer.quantity >= actualMl) {
+          useGameStore.getState().addFertilizerToTank(bestFertilizer.id, actualMl);
+          console.log(`[Дозатор] Добавлено ${actualMl.toFixed(1)} мл ${bestConfig.name} в бак для коррекции NPK (не хватало N=${missingN.toFixed(1)} мг, P=${missingP.toFixed(1)} мг, K=${missingK.toFixed(1)} мг)`);
+        }
+      }
+    } else {
+      console.log('[Дозатор] Бак пуст, автодозатор не активен');
+    }
+  }
+
+// ... (всё до блока автодозатора pH остаётся без изменений)
+
+  // ========== АВТОДОЗАТОР pH ==========
+  if (autoFertilizerId && autoFertilizerEnabled && targetPH !== null && targetPH !== undefined) {
+    const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
+    const currentPH = useGameStore.getState().selectedEquipment.tankPH ?? 7.0;
+    
+    if (tankWater > 0) {
+      const diff = targetPH - currentPH;
+      const tolerance = 0.1; // допустимое отклонение
+      
+      if (Math.abs(diff) > tolerance) {
+        const needUp = diff > 0;
+        const adjusterType = needUp ? 'up' : 'down';
+        
+        // Ищем в инвентаре подходящий pH-регулятор
+        const inventoryItems = useGameStore.getState().inventory;
+        const availableAdjusters = inventoryItems.filter(item => 
+          item.type === 'phAdjuster' && item.quantity > 0
+        );
+        
+        let bestAdjuster = null;
+        let bestStrength = 0;
+        let bestConfig = null;
+        for (const invItem of availableAdjusters) {
+          const config = EQUIPMENT_SHOP.phAdjusters.find(p => p.id === invItem.id);
+          if (config && config.type === adjusterType && config.strength > bestStrength) {
+            bestStrength = config.strength;
+            bestAdjuster = invItem;
+            bestConfig = config;
+          }
+        }
+        
+        if (bestAdjuster && bestConfig) {
+          const neededMl = Math.abs(diff) / bestConfig.strength;
+          const maxMlPerTick = 5; // 🔥 увеличено с 2 до 5
+          const actualMl = Math.min(neededMl, maxMlPerTick, bestAdjuster.quantity);
+          
+          if (actualMl > 0 && bestAdjuster.quantity >= actualMl) {
+            useGameStore.getState().addPHAdjuster(bestAdjuster.id, actualMl);
+            console.log(`[Дозатор pH] Добавлено ${actualMl.toFixed(1)} мл ${bestConfig.name} для коррекции pH (цель ${targetPH}, текущий ${currentPH.toFixed(1)})`);
+          } else {
+            console.warn(`[Дозатор pH] Недостаточно регулятора ${bestConfig.name}. Нужно ${neededMl.toFixed(1)} мл, доступно ${bestAdjuster.quantity} мл`);
+          }
+        } else {
+          console.warn(`[Дозатор pH] Нет подходящего pH-регулятора (${adjusterType}) в инвентаре`);
+        }
+      } else {
+        // pH в пределах нормы
+        console.log(`[Дозатор pH] pH в норме (${currentPH.toFixed(1)}), цель ${targetPH}`);
+      }
+    } else {
+      console.log('[Дозатор pH] Бак пуст, автодозатор pH не активен');
+    }
+  }
+
+// ... (остальное без изменений)
+
   // ---- 7. Обновление растений ----
   const updatedPlants = workingPlants.map((plant) => {
     if (isVirtual && plant.plantId === 'virtual') {
@@ -555,54 +679,39 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let newPhosphorus = Math.max(0, plant.phosphorus - NPK_DRAIN_PER_SECOND);
     let newPotassium = Math.max(0, plant.potassium - NPK_DRAIN_PER_SECOND);
 
-// ---- Автополив (с использованием бака и учётом горшка) ----
-let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
-if (autoWaterId && autoWaterEnabled) {
-  const nowSec = Date.now() / 1000;
-  let shouldWater = false;
-  if (autoWaterMode === 'timer') {
-    if (nowSec - newLastAutoWaterTime >= autoWaterInterval) {
-      shouldWater = true;
-    }
-  } else if (autoWaterMode === 'sensor') {
-    if (hasSubstrateSensor && plant.waterLevel < autoWaterThreshold) {
-      shouldWater = true;
-    }
-  }
+    // ---- Автополив (с использованием бака и учётом горшка) ----
+    let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
+    if (autoWaterId && autoWaterEnabled) {
+      const nowSec = Date.now() / 1000;
+      let shouldWater = false;
+      if (autoWaterMode === 'timer') {
+        if (nowSec - newLastAutoWaterTime >= autoWaterInterval) {
+          shouldWater = true;
+        }
+      } else if (autoWaterMode === 'sensor') {
+        if (hasSubstrateSensor && plant.waterLevel < autoWaterThreshold) {
+          shouldWater = true;
+        }
+      }
 
-  if (shouldWater) {
-    // Рассчитываем объём воды на основе горшка
-    const potId = plant.potId;
-    const potItem = potId ? inventory.find(i => i.id === potId) : null;
-    const pot = potItem?.equipment as any;
-    const baseVolume = 0.5;
-    const volumeMultiplier = pot?.volumeMultiplier ?? 1;
-    const waterVolume = baseVolume * volumeMultiplier;
+      if (shouldWater) {
+        const potId = plant.potId;
+        const potItem = potId ? inventory.find(i => i.id === potId) : null;
+        const pot = potItem?.equipment as any;
+        const baseVolume = 0.5;
+        const volumeMultiplier = pot?.volumeMultiplier ?? 1;
+        const waterVolume = baseVolume * volumeMultiplier;
 
-    // Проверяем и расходуем воду из бака
-    const tankHasWater = useGameStore.getState().useWaterFromTank(waterVolume);
-    if (tankHasWater) {
-      newWater = Math.min(100, newWater + 20);
-      newLastAutoWaterTime = nowSec;
-      console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито из бака. Объём: ${waterVolume.toFixed(1)} л`);
-    } else {
-      console.warn(`[Автополив] ❌ Недостаточно воды в баке для растения ${plant.plantId} (нужно ${waterVolume.toFixed(1)} л)`);
+        const tankHasWater = useGameStore.getState().useWaterFromTank(waterVolume);
+        if (tankHasWater) {
+          newWater = Math.min(100, newWater + 20);
+          newLastAutoWaterTime = nowSec;
+          console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито из бака. Объём: ${waterVolume.toFixed(1)} л`);
+        } else {
+          console.warn(`[Автополив] ❌ Недостаточно воды в баке для растения ${plant.plantId} (нужно ${waterVolume.toFixed(1)} л)`);
+        }
+      }
     }
-  }
-}
-
-    // ---- Автоудобрение ----
-    let autoFertilizerEffectN = 0, autoFertilizerEffectP = 0, autoFertilizerEffectK = 0;
-    if (autoFertilizerId && autoFertilizerEnabled) {
-      const RATE = 0.5;
-      if (newNitrogen < targetN) autoFertilizerEffectN = Math.min(targetN - newNitrogen, RATE);
-      if (newPhosphorus < targetP) autoFertilizerEffectP = Math.min(targetP - newPhosphorus, RATE);
-      if (newPotassium < targetK) autoFertilizerEffectK = Math.min(targetK - newPotassium, RATE);
-    }
-    newNitrogen += autoFertilizerEffectN;
-    newPhosphorus += autoFertilizerEffectP;
-    newPotassium += autoFertilizerEffectK;
-    newNutrition = (newNitrogen + newPhosphorus + newPotassium) / 3;
 
     const substrateMoisture = newWater;
 

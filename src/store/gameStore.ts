@@ -99,6 +99,8 @@ interface GameState {
     tdsMeterId: string | null;
     autoPHMeterId: string | null;
     autoTDSMeterId: string | null;
+    // 🔥 НОВОЕ ПОЛЕ: концентрация NPK в баке (в ppm или мг/л)
+    tankNPK: { n: number; p: number; k: number };
   };
   season: Season;
   day: number;
@@ -239,6 +241,8 @@ export const useGameStore = create<GameState>()(
         tdsMeterId: null,
         autoPHMeterId: null,
         autoTDSMeterId: null,
+        // 🔥 НАЧАЛЬНАЯ КОНЦЕНТРАЦИЯ NPK
+        tankNPK: { n: 0, p: 0, k: 0 },
       },
       season: 'spring',
       day: 1,
@@ -1120,35 +1124,45 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      // ---------- Бак и полив (С ИСПРАВЛЕНИЕМ РАСХОДА УДОБРЕНИЙ) ----------
+      // ---------- Бак и полив (с расчётом NPK) ----------
       refillTank: () => {
-  set((state) => {
-    const capacity = state.selectedEquipment.tankCapacity ?? 5;
-    const currentWater = state.selectedEquipment.tankWater ?? 0;
-    const currentTDS = state.selectedEquipment.tankTDS ?? 0;
-    let newTDS = currentTDS;
+        set((state) => {
+          const capacity = state.selectedEquipment.tankCapacity ?? 5;
+          const currentWater = state.selectedEquipment.tankWater ?? 0;
+          const currentTDS = state.selectedEquipment.tankTDS ?? 0;
+          const currentNPK = state.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+          let newTDS = currentTDS;
+          let newNPK = { ...currentNPK };
 
-    // Если доливаем воду (текущая вода < capacity и > 0)
-    if (currentWater < capacity && currentWater > 0) {
-      // Разбавляем TDS пропорционально увеличению объёма
-      newTDS = currentTDS * (currentWater / capacity);
-    } else if (currentWater === 0) {
-      // Если воды не было, то TDS становится 0 (чистая вода)
-      newTDS = 0;
-    }
-    // Если currentWater === capacity, ничего не меняем (бак уже полон)
+          // Если доливаем воду (текущая вода < capacity и > 0)
+          if (currentWater < capacity && currentWater > 0) {
+            // Разбавляем TDS и NPK пропорционально увеличению объёма
+            const dilutionFactor = currentWater / capacity;
+            newTDS = currentTDS * dilutionFactor;
+            newNPK = {
+              n: currentNPK.n * dilutionFactor,
+              p: currentNPK.p * dilutionFactor,
+              k: currentNPK.k * dilutionFactor,
+            };
+          } else if (currentWater === 0) {
+            // Если воды не было, то TDS и NPK становятся 0 (чистая вода)
+            newTDS = 0;
+            newNPK = { n: 0, p: 0, k: 0 };
+          }
+          // Если currentWater === capacity, ничего не меняем (бак уже полон)
 
-    return {
-      selectedEquipment: {
-        ...state.selectedEquipment,
-        tankWater: capacity,
-        tankTDS: newTDS,
-      }
-    };
-  });
-  const capacity = get().selectedEquipment.tankCapacity ?? 5;
-  console.log(`[refillTank] Бак наполнен до ${capacity} л`);
-},
+          return {
+            selectedEquipment: {
+              ...state.selectedEquipment,
+              tankWater: capacity,
+              tankTDS: newTDS,
+              tankNPK: newNPK,
+            }
+          };
+        });
+        const capacity = get().selectedEquipment.tankCapacity ?? 5;
+        console.log(`[refillTank] Бак наполнен до ${capacity} л, NPK разбавлен`);
+      },
 
       useWaterFromTank: (volume) => {
         const state = get();
@@ -1169,11 +1183,15 @@ export const useGameStore = create<GameState>()(
           newFertilizer = Math.max(0, currentFertilizer - consumed);
         }
 
+        // Концентрация NPK не меняется при отборе (только объём воды и общее количество удобрений)
+        // Но мы уменьшаем только tankFertilizerAmount, а tankNPK остаётся прежним (концентрация постоянна)
+
         set({
           selectedEquipment: {
             ...state.selectedEquipment,
             tankWater: newWater,
             tankFertilizerAmount: newFertilizer,
+            // tankNPK не меняем – концентрация остаётся той же
           }
         });
 
@@ -1181,7 +1199,7 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      // ---------- Добавление удобрений (в мл) ----------
+      // ---------- Добавление удобрений (в мл) с пересчётом NPK ----------
       addFertilizerToTank: (fertilizerId, amountMl) => {
         const { inventory, selectedEquipment } = get();
         const item = inventory.find(i => i.id === fertilizerId && i.type === 'fertilizer');
@@ -1194,6 +1212,14 @@ export const useGameStore = create<GameState>()(
           return;
         }
 
+        // Находим конфиг удобрения
+        const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === fertilizerId);
+        if (!config) {
+          console.warn(`[addFertilizerToTank] Конфиг для ${fertilizerId} не найден`);
+          return;
+        }
+
+        // Списываем удобрение из инвентаря
         const newQuantity = item.quantity - amountMl;
         const newInventory = inventory.map(i => {
           if (i.id === fertilizerId && i.type === 'fertilizer') {
@@ -1204,19 +1230,84 @@ export const useGameStore = create<GameState>()(
 
         set({ inventory: newInventory });
 
-        const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
+        // Рассчитываем новую концентрацию NPK в баке
+        const currentWater = selectedEquipment.tankWater ?? 0;
+        const currentNPK = selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+        const currentTDS = selectedEquipment.tankTDS ?? 0;
+
+        // Вычисляем добавляемое количество NPK в абсолютных единицах (ppm или мг/л)
+        // Предположим, что 1 мл удобрения с npkPercent (например, 3-1-2) добавляет N = amountMl * (npkPercent.n / 100) * 1000 (переводим % в ppm, 1% = 10000 ppm? Сделаем просто)
+        // Так как мы не знаем точную плотность, сделаем упрощённо: добавляем концентрацию, пропорциональную объёму и проценту.
+        // Но более логично: общее количество NPK в баке (в мг) = концентрация * объём воды.
+        // Тогда добавляем количество = (amountMl * npkPercent.n / 100) * 1000 (мг). Но у нас объём воды в литрах.
+        // Проще: пусть tankNPK хранит концентрацию в ppm (мг/л). Тогда при добавлении удобрений мы увеличиваем общее количество, а объём воды остаётся прежним (кроме случая, когда вода уже есть).
+        // Формула: новая концентрация = (старая концентрация * старый_объём + добавленное_количество) / новый_объём.
+        // Но старый_объём = currentWater, новый_объём = currentWater (вода не добавляется при добавлении удобрений, только увеличивается объём раствора незначительно, но мы пренебрегаем).
+        // Так как объём воды не меняется, концентрация просто увеличивается на добавленное количество / объём воды.
+        // Добавленное количество = (amountMl * npkPercent / 100) * плотность_удобрения (примерно 1 г/мл = 1000 мг/мл). Тогда добавленное количество в мг = amountMl * (npkPercent / 100) * 1000.
+        // Тогда добавленная концентрация (ppm) = добавленное_количество_мг / объём_воды_л.
+        // Упростим: 1 мл удобрения с 3% N даёт 30 мг N, при объёме воды 10 л даёт 3 ppm. Но нам нужны реалистичные цифры, чтобы не было слишком низких значений.
+        // Для простоты сделаем так: npkPercent – это процент от массы удобрения. Будем считать, что плотность удобрения = 1 г/мл. Тогда 1 мл = 1 г = 1000 мг.
+        // Тогда количество N в мг = amountMl * 1000 * (npkPercent.n / 100).
+        // Концентрация в баке = (старое_количество_N_мг + добавленное_N_мг) / объём_воды_л.
+        // Хранить будем tankNPK как концентрацию (ppm = мг/л).
+        const waterVolume = currentWater > 0 ? currentWater : 1; // чтобы избежать деления на 0, но если воды нет, то концентрация бесконечна – установим в 0 и просто добавим.
+
+        // Если воды нет, то мы не можем вычислить концентрацию, просто добавим в tankFertilizerAmount, а NPK оставим 0.
+        if (waterVolume === 0) {
+          // Воды нет, просто увеличиваем tankFertilizerAmount, NPK остаётся 0
+          const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
+          set((state) => ({
+            selectedEquipment: {
+              ...state.selectedEquipment,
+              tankFertilizerAmount: newAmount,
+              tankTDS: 0,
+              tankNPK: { n: 0, p: 0, k: 0 },
+            }
+          }));
+          console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл удобрений, но воды нет, NPK не учитывается`);
+          return;
+        }
+
+        // Вычисляем добавленное количество в мг
+        const addedN = amountMl * 1000 * (config.npkPercent.n / 100);
+        const addedP = amountMl * 1000 * (config.npkPercent.p / 100);
+        const addedK = amountMl * 1000 * (config.npkPercent.k / 100);
+
+        // Текущее общее количество NPK в баке (в мг)
+        const currentN = currentNPK.n * waterVolume;
+        const currentP = currentNPK.p * waterVolume;
+        const currentK = currentNPK.k * waterVolume;
+
+        // Новое общее количество
+        const newN = currentN + addedN;
+        const newP = currentP + addedP;
+        const newK = currentK + addedK;
+
+        // Новая концентрация (мг/л = ppm)
+        const newNPK = {
+          n: newN / waterVolume,
+          p: newP / waterVolume,
+          k: newK / waterVolume,
+        };
+
+        // TDS увеличиваем пропорционально (условно)
         const tdsIncrease = amountMl * 10;
-        const newTDS = Math.min(2000, selectedEquipment.tankTDS + tdsIncrease);
+        const newTDS = Math.min(2000, currentTDS + tdsIncrease);
+
+        // Общее количество удобрений в баке (мл) увеличиваем
+        const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
 
         set((state) => ({
           selectedEquipment: {
             ...state.selectedEquipment,
             tankFertilizerAmount: newAmount,
             tankTDS: newTDS,
+            tankNPK: newNPK,
           }
         }));
 
-        console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл удобрений. В баке ${newAmount} мл, TDS ${newTDS} ppm`);
+        console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл ${config.name}. Новый NPK: N=${newNPK.n.toFixed(1)} ppm, P=${newNPK.p.toFixed(1)} ppm, K=${newNPK.k.toFixed(1)} ppm, TDS=${newTDS} ppm`);
       },
 
       // ---------- Добавление PH-регуляторов (в мл) ----------

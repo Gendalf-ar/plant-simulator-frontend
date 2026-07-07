@@ -1,5 +1,3 @@
-// src/store/plantStore.ts
-
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
@@ -22,7 +20,7 @@ interface PlantStore {
   updateHumidifierWater: (newWater: number) => void;
   getMaxPlants: () => number;
   getRemainingSlots: () => number;
-  cureDisease: (plantId: string, disease: string) => void; // ✅ добавлен
+  cureDisease: (plantId: string, disease: string) => void;
 }
 
 const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
@@ -268,6 +266,7 @@ export const usePlantStore = create<PlantStore>()(
         });
       },
 
+      // 🔥 ОБНОВЛЁННЫЙ waterPlant с передачей NPK из бака
       waterPlant: (plantId, volume) => {
         const state = get();
         const plantIndex = state.plants.findIndex((p) => p.plantId === plantId);
@@ -282,7 +281,7 @@ export const usePlantStore = create<PlantStore>()(
         const pot = potItem?.equipment as any;
         const baseVolume = volume ?? 0.5;
         const volumeMultiplier = pot?.volumeMultiplier ?? 1;
-        const actualVolume = baseVolume * volumeMultiplier;
+        const actualVolume = baseVolume * volumeMultiplier; // в литрах
 
         const tankWater = gameStore.selectedEquipment.tankWater ?? 0;
         if (tankWater < actualVolume) {
@@ -290,14 +289,36 @@ export const usePlantStore = create<PlantStore>()(
           return;
         }
 
+        // Получаем концентрацию NPK из бака (в ppm = мг/л)
+        const tankNPK = gameStore.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+
+        // Расходуем воду из бака (это также уменьшит tankFertilizerAmount пропорционально)
         const successWater = gameStore.useWaterFromTank(actualVolume);
         if (!successWater) {
           console.warn(`[waterPlant] Не удалось израсходовать воду`);
           return;
         }
 
+        // Рассчитываем, сколько NPK (в абсолютных единицах) получит растение
+        // При поливе объёмом actualVolume (л) растение получает amount = concentration * volume (мг)
+        const nReceived = tankNPK.n * actualVolume;
+        const pReceived = tankNPK.p * actualVolume;
+        const kReceived = tankNPK.k * actualVolume;
+
+        // Переводим полученное количество в шкалу 0-100 для растения
+        // Предположим, что 100 мг на литр воды даёт 100 единиц в шкале растения при поливе 1 л.
+        // Для упрощения: делим на 100, чтобы получить прирост.
+        // Но лучше ограничимся небольшим приростом, чтобы не перекормить сразу.
+        const nIncrease = Math.min(20, nReceived / 10);
+        const pIncrease = Math.min(20, pReceived / 10);
+        const kIncrease = Math.min(20, kReceived / 10);
+
+        // Обновляем состояние растения (влажность, NPK)
         const newWater = Math.min(100, plant.waterLevel + 20);
         const newHumidity = Math.min(100, plant.humidity + 5);
+        const newN = Math.min(100, (plant.nitrogen || 0) + nIncrease);
+        const newP = Math.min(100, (plant.phosphorus || 0) + pIncrease);
+        const newK = Math.min(100, (plant.potassium || 0) + kIncrease);
 
         set((state) => ({
           plants: state.plants.map((p) =>
@@ -306,13 +327,16 @@ export const usePlantStore = create<PlantStore>()(
                   ...p,
                   waterLevel: newWater,
                   humidity: newHumidity,
+                  nitrogen: newN,
+                  phosphorus: newP,
+                  potassium: newK,
                 }
               : p
           ),
         }));
 
         gameStore.updateQuestProgress('water');
-        console.log(`[waterPlant] Полив выполнен, израсходовано ${actualVolume.toFixed(1)} л`);
+        console.log(`[waterPlant] Полив выполнен, израсходовано ${actualVolume.toFixed(1)} л воды, получено N=${nReceived.toFixed(1)} мг, P=${pReceived.toFixed(1)} мг, K=${kReceived.toFixed(1)} мг`);
       },
 
       fertilizePlant: (plantId) => {
@@ -350,7 +374,6 @@ export const usePlantStore = create<PlantStore>()(
         }));
       },
 
-      // ✅ Добавлен cureDisease
       cureDisease: (plantId, disease) => {
         set((state) => ({
           plants: state.plants.map(p =>
