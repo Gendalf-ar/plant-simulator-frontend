@@ -1,5 +1,3 @@
-// src/config/seeds/cucumber.ts
-
 import { PlantVariety } from '../../types/plant';
 import type { SeedStrain } from './types';
 
@@ -23,6 +21,10 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-masha-f1',
@@ -41,6 +43,10 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-zozulya-f1',
@@ -59,6 +65,10 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-murashka-f1',
@@ -77,6 +87,10 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-tryukach',
@@ -95,6 +109,10 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-greenhouse',
@@ -113,5 +131,9 @@ export const cucumberSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 28,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
 ];

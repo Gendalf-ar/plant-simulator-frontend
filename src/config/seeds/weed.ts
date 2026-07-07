@@ -1,12 +1,10 @@
-// src/config/seeds/weed.ts
-
 import { PlantVariety } from '../../types/plant';
 import type { SeedStrain } from './types';
 
 const getLightPreference = () => ({ veg: 0.9, flower: 1.0 });
 
 export const weedSeeds: SeedStrain[] = [
-  // Фотопериодные
+  // ===== ФОТОПЕРИОДЫ =====
   {
     id: 'weed-blue-dream',
     name: 'Blue Dream',
@@ -26,6 +24,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'photoperiod',
+    minVegDaysForFlowering: 21,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'weed-og-kush',
@@ -46,6 +48,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'photoperiod',
+    minVegDaysForFlowering: 21,
+    floweringDurationDays: 55,
+    fruitingDurationDays: 20,
   },
   {
     id: 'weed-gorilla-glue',
@@ -66,6 +72,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 4,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'photoperiod',
+    minVegDaysForFlowering: 21,
+    floweringDurationDays: 60,
+    fruitingDurationDays: 20,
   },
   {
     id: 'weed-amnesia-haze',
@@ -86,6 +96,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'photoperiod',
+    minVegDaysForFlowering: 21,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 18,
   },
   {
     id: 'weed-black-domina',
@@ -106,8 +120,12 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'photoperiod',
+    minVegDaysForFlowering: 21,
+    floweringDurationDays: 65,
+    fruitingDurationDays: 20,
   },
-  // Автоцветы
+  // ===== АВТОЦВЕТЫ =====
   {
     id: 'weed-skunk-auto',
     name: 'Skunk Automatic',
@@ -127,6 +145,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 15,
   },
   {
     id: 'weed-purple-auto',
@@ -147,6 +169,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 1,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 15,
   },
   {
     id: 'weed-amnesia-xxl-auto',
@@ -167,6 +193,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 2,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 45,
+    fruitingDurationDays: 15,
   },
   {
     id: 'weed-gelato-auto',
@@ -187,6 +217,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 4,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 28,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 15,
   },
   {
     id: 'weed-blueberry-auto',
@@ -207,6 +241,10 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 6,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 15,
   },
   {
     id: 'weed-strawberry-banana-auto',
@@ -227,5 +265,9 @@ export const weedSeeds: SeedStrain[] = [
       photoperiodFlower: 8,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 28,
+    floweringDurationDays: 45,
+    fruitingDurationDays: 15,
   },
 ];

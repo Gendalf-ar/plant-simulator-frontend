@@ -36,6 +36,8 @@ export interface Substrate {
   initialNPK: { n: number; p: number; k: number };
   price: number;
   requiredLevel: number;
+  // 🔥 НОВОЕ ПОЛЕ
+  cec: number; // катионообменная ёмкость
 }
 
 export interface Box {
@@ -138,20 +140,19 @@ export interface VariableExhaust {
   requiredLevel: number;
 }
 
-// 🔥 ОБНОВЛЁННЫЙ ИНТЕРФЕЙС УДОБРЕНИЯ
 export interface Fertilizer {
   id: string;
   name: string;
   type: 'veg' | 'bloom';
   tier: 1 | 2 | 3;
-  npk: { n: number; p: number; k: number };          // базовое соотношение (например, 3-1-2)
-  npkPercent: { n: number; p: number; k: number };   // процентное содержание (например, 3% N, 1% P₂O₅, 2% K₂O)
-  microElements?: string;                            // микроэлементы (описание)
-  phEffect?: number;                                 // влияние на pH (положительное – кислое, отрицательное – щелочное)
+  npk: { n: number; p: number; k: number };
+  npkPercent: { n: number; p: number; k: number };
+  microElements?: string;
+  phEffect?: number;
   price: number;
   requiredLevel: number;
-  consumptionPerLiter: number;                       // мл на литр воды
-  volumePerUnit: number;                             // объём одной бутылки в мл
+  consumptionPerLiter: number;
+  volumePerUnit: number;
 }
 
 export interface PHAdjuster {
@@ -160,8 +161,8 @@ export interface PHAdjuster {
   type: 'up' | 'down';
   price: number;
   requiredLevel: number;
-  strength: number;            // изменение pH на 1 мл
-  volumePerUnit: number;       // объём одной бутылки в мл
+  strength: number;
+  volumePerUnit: number;
 }
 
 export interface PHMeter {
@@ -196,7 +197,6 @@ export interface AutoTDSMeter {
   accuracy: number;
 }
 
-// Обновлённый объединённый тип
 export type Equipment =
   | Pot
   | Light

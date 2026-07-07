@@ -154,6 +154,18 @@ export const usePlantStore = create<PlantStore>()(
 
         const ideal = strain.idealConditions;
 
+        // 🔥 ВЫЧИСЛЯЕМ ДЛИТЕЛЬНОСТИ СТАДИЙ
+        const seedDuration = strain.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
+        const sproutDuration = strain.sproutDurationDays ?? 3;
+        let vegDuration: number | null = null;
+        if (strain.isAutoflower) {
+          vegDuration = strain.autoflowerTransitionDays ?? 30;
+        } else {
+          vegDuration = null; // для фотопериодов вегетация не ограничена
+        }
+        const floweringDuration = strain.floweringDurationDays ?? 40;
+        const fruitingDuration = strain.fruitingDurationDays ?? 15;
+
         const newPlant: PlantState = {
           plantId: generatePlantId(),
           variety: strain.category,
@@ -189,6 +201,19 @@ export const usePlantStore = create<PlantStore>()(
           substrateMoisture: 100,
           uvBonus: 1,
           irBonus: 1,
+          // 🔥 НОВЫЕ ПОЛЯ
+          seedDurationDays: seedDuration,
+          sproutDurationDays: sproutDuration,
+          vegDurationDays: vegDuration,
+          floweringDurationDays: floweringDuration,
+          fruitingDurationDays: fruitingDuration,
+          seedElapsedDays: 0,
+          sproutElapsedDays: 0,
+          daysInVeg: 0,
+          floweringTriggerDay: null,
+          daysInFlowering: 0,
+          daysInFruiting: 0,
+          isPhotoperiod: strain.floweringType === 'photoperiod',
         };
 
         set((state) => ({
@@ -266,7 +291,6 @@ export const usePlantStore = create<PlantStore>()(
         });
       },
 
-      // 🔥 ОБНОВЛЁННЫЙ waterPlant с передачей NPK из бака
       waterPlant: (plantId, volume) => {
         const state = get();
         const plantIndex = state.plants.findIndex((p) => p.plantId === plantId);
@@ -281,7 +305,7 @@ export const usePlantStore = create<PlantStore>()(
         const pot = potItem?.equipment as any;
         const baseVolume = volume ?? 0.5;
         const volumeMultiplier = pot?.volumeMultiplier ?? 1;
-        const actualVolume = baseVolume * volumeMultiplier; // в литрах
+        const actualVolume = baseVolume * volumeMultiplier;
 
         const tankWater = gameStore.selectedEquipment.tankWater ?? 0;
         if (tankWater < actualVolume) {
@@ -289,31 +313,22 @@ export const usePlantStore = create<PlantStore>()(
           return;
         }
 
-        // Получаем концентрацию NPK из бака (в ppm = мг/л)
         const tankNPK = gameStore.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
 
-        // Расходуем воду из бака (это также уменьшит tankFertilizerAmount пропорционально)
         const successWater = gameStore.useWaterFromTank(actualVolume);
         if (!successWater) {
           console.warn(`[waterPlant] Не удалось израсходовать воду`);
           return;
         }
 
-        // Рассчитываем, сколько NPK (в абсолютных единицах) получит растение
-        // При поливе объёмом actualVolume (л) растение получает amount = concentration * volume (мг)
         const nReceived = tankNPK.n * actualVolume;
         const pReceived = tankNPK.p * actualVolume;
         const kReceived = tankNPK.k * actualVolume;
 
-        // Переводим полученное количество в шкалу 0-100 для растения
-        // Предположим, что 100 мг на литр воды даёт 100 единиц в шкале растения при поливе 1 л.
-        // Для упрощения: делим на 100, чтобы получить прирост.
-        // Но лучше ограничимся небольшим приростом, чтобы не перекормить сразу.
         const nIncrease = Math.min(20, nReceived / 10);
         const pIncrease = Math.min(20, pReceived / 10);
         const kIncrease = Math.min(20, kReceived / 10);
 
-        // Обновляем состояние растения (влажность, NPK)
         const newWater = Math.min(100, plant.waterLevel + 20);
         const newHumidity = Math.min(100, plant.humidity + 5);
         const newN = Math.min(100, (plant.nitrogen || 0) + nIncrease);

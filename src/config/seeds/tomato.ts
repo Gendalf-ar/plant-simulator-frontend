@@ -1,5 +1,3 @@
-// src/config/seeds/tomato.ts
-
 import { PlantVariety } from '../../types/plant';
 import type { SeedStrain } from './types';
 
@@ -23,6 +21,10 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-bychie-serdtse',
@@ -41,6 +43,10 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 45,
+    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-cherny-prince',
@@ -59,6 +65,10 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-khurma',
@@ -77,6 +87,10 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 25,
   },
   {
     id: 'tomato-chio-chio-san',
@@ -95,6 +109,10 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-cherry',
@@ -113,5 +131,9 @@ export const tomatoSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 25,
+    floweringDurationDays: 35,
+    fruitingDurationDays: 15,
   },
 ];

@@ -1,41 +1,27 @@
-// src/utils/growthCalculator.ts
-
+// src/utils/growthCalculator.ts - ПОЛНАЯ ВЕРСИЯ
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
 import { PlantVariety } from '../types/plant';
-import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier } from '../types/equipment';
+import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
 import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
 
-// ========== НАСТРАИВАЕМЫЕ КОНСТАНТЫ ==========
-const WATER_DRAIN_PER_SECOND = 0.002;
-const NUTRITION_DRAIN_PER_SECOND = 0.02;
-const NPK_DRAIN_PER_SECOND = 0.02;
-const HUMIDITY_DRAIN_PER_SECOND = 0.02;
-const TEMP_DRIFT_TO_ROOM = 0.01;
-const ROOM_DRIFT_TO_OUTSIDE = 0.005;
+// ========== ДНЕВНЫЕ НОРМЫ РАСХОДА ==========
+const DAILY_WATER_DRAIN = 20;      // % влажности за день при коэффициенте 1.0
+const DAILY_NPK_DRAIN = 15;        // % NPK за день
+const DAILY_NUTRITION_DRAIN = 15;  // % общего питания за день
 
+// ========== ОСТАЛЬНЫЕ КОНСТАНТЫ ==========
 const EVAPORATION_RATE = 0.03;
 const evaporationFactorByStage: Record<PlantStage, number> = {
-  [PlantStageEnum.SEED]: 0.1,
-  [PlantStageEnum.SPROUT]: 0.4,
-  [PlantStageEnum.YOUNG]: 0.7,
-  [PlantStageEnum.MATURE]: 1.0,
+  [PlantStageEnum.SEED]: 0.05,
+  [PlantStageEnum.SPROUT]: 0.3,
+  [PlantStageEnum.VEGETATIVE]: 0.7,
   [PlantStageEnum.FLOWERING]: 1.0,
   [PlantStageEnum.FRUITING]: 1.0,
-};
-
-// 🔥 НОВОЕ: коэффициенты потребления воды, питания и NPK по стадиям
-const STAGE_DRAIN_MULTIPLIERS: Record<PlantStage, { water: number; nutrition: number; npk: number }> = {
-  [PlantStageEnum.SEED]: { water: 0.05, nutrition: 0, npk: 0 },
-  [PlantStageEnum.SPROUT]: { water: 0.3, nutrition: 0.3, npk: 0.3 },
-  [PlantStageEnum.YOUNG]: { water: 0.7, nutrition: 0.7, npk: 0.7 },
-  [PlantStageEnum.MATURE]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
-  [PlantStageEnum.FLOWERING]: { water: 1.2, nutrition: 1.2, npk: 1.2 },
-  [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
 };
 
 const EXHAUST_HUMIDITY_IMPACT = 0.003;
@@ -61,6 +47,10 @@ const CO2_BASE_CONSUMPTION = 0.05;
 const CO2_NIGHT_CONSUMPTION_FACTOR = 0.15;
 const CO2_NIGHT_RELEASE = 0.01;
 
+const TEMP_DRIFT_TO_ROOM = 0.01;
+const ROOM_DRIFT_TO_OUTSIDE = 0.005;
+const HUMIDITY_DRAIN_PER_SECOND = 0.02;
+
 const calculateScore = (value: number, min: number, max: number): number => {
   if (value < min) return Math.max(0, (value - (min - 10)) / 10);
   else if (value > max) return Math.max(0, ((max + 10) - value) / 10);
@@ -74,16 +64,13 @@ const getExternalTemperature = (season: Season, day: number, hour: number): numb
     summer: 28.5,
     autumn: 25,
   };
-
   const baseTemp = baseTempMap[season] || 20;
   const hourOffset = (hour - 6) / 24 * 2 * Math.PI;
   const dailyVariation = 5 * Math.sin(hourOffset);
   const seed = day * 1000 + hour;
   const rand = ((Math.sin(seed) * 10000) % 1 + 1) % 1;
   const randomOffset = (rand - 0.5) * 4;
-
   let temp = baseTemp + dailyVariation + randomOffset;
-
   const seasonLimits: Record<Season, { min: number; max: number }> = {
     winter: { min: 18, max: 23 },
     spring: { min: 18, max: 26 },
@@ -92,7 +79,6 @@ const getExternalTemperature = (season: Season, day: number, hour: number): numb
   };
   const limits = seasonLimits[season] || { min: 15, max: 35 };
   temp = Math.max(limits.min, Math.min(limits.max, temp));
-
   return Math.round(temp * 10) / 10;
 };
 
@@ -146,6 +132,18 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       substrateMoisture: 80,
       uvBonus: 1,
       irBonus: 1,
+      seedDurationDays: 2,
+      sproutDurationDays: 3,
+      vegDurationDays: 30,
+      floweringDurationDays: 40,
+      fruitingDurationDays: 15,
+      seedElapsedDays: 0,
+      sproutElapsedDays: 0,
+      daysInVeg: 0,
+      floweringTriggerDay: null,
+      daysInFlowering: 0,
+      daysInFruiting: 0,
+      isPhotoperiod: false,
     };
     workingPlants = [virtualPlant];
     isVirtual = true;
@@ -418,7 +416,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHumidifierWater = firstHumidifierWater;
   }
 
-  // ---- 6.5 CO₂ генератор ----
+  // ---- 6.6 CO₂ генератор ----
   let co2Boost = 0;
   let newCo2Remaining = co2Remaining;
   if (co2GeneratorId && co2Mode !== 'off') {
@@ -443,7 +441,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.6 Суммарное испарение и потребление CO₂ ----
+  // ---- 6.7 Суммарное испарение и потребление CO₂ ----
   let totalEvaporation = 0;
   let totalCO2Consumption = 0;
   let totalCO2Release = 0;
@@ -461,7 +459,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.7 Расчёт климата бокса ----
+  // ---- 6.8 Расчёт климата бокса ----
   let newCommonTemp = commonTemp
     + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
@@ -590,15 +588,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         } else {
           console.warn(`[Дозатор pH] Нет подходящего pH-регулятора (${adjusterType}) в инвентаре`);
         }
-      } else {
-        console.log(`[Дозатор pH] pH в норме (${currentPH.toFixed(1)}), цель ${targetPH}`);
       }
     } else {
       console.log('[Дозатор pH] Бак пуст, автодозатор pH не активен');
     }
   }
 
-  // ---- 7. Обновление растений ----
+  // ---- 7. ОБНОВЛЕНИЕ РАСТЕНИЙ (с фиксированными длительностями, учётом субстрата/горшка и фотопериодов) ----
   const updatedPlants = workingPlants.map((plant) => {
     if (isVirtual && plant.plantId === 'virtual') {
       return {
@@ -609,106 +605,170 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       };
     }
 
-    // ---- 7.1 Прогресс ----
-    const now = Date.now();
-    const elapsedSeconds = (now - plant.plantedAt) / 1000;
-    const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
-    let progress = plant.totalDays > 0 ? Math.min(elapsedDays / plant.totalDays, 1) : 0;
-
-    // ---- 7.2 Стадия (с новыми границами) ----
     const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
-    const ideal = strain?.idealConditions || IDEAL_CONDITIONS[plant.variety];
-    let newStage: PlantStage;
-    let phaseProgress: number;
+    if (!strain) return plant;
 
-    // 🔥 НОВЫЕ ГРАНИЦЫ ДЛЯ ОБЫЧНЫХ РАСТЕНИЙ (НЕ АВТОЦВЕТОВ)
-    if (plant.isAutoflower && strain) {
-      // для автоцветов пока оставим как было (можно тоже подкорректировать, но пока пропустим)
-      if (progress < 0.1) { newStage = PlantStageEnum.SEED; phaseProgress = progress / 0.1; }
-      else if (progress < 0.25) { newStage = PlantStageEnum.SPROUT; phaseProgress = (progress - 0.1) / 0.15; }
-      else if (progress < 0.5) { newStage = PlantStageEnum.YOUNG; phaseProgress = (progress - 0.25) / 0.25; }
-      else if (progress < 0.65) { newStage = PlantStageEnum.MATURE; phaseProgress = (progress - 0.5) / 0.15; }
-      else if (progress < 0.85) { newStage = PlantStageEnum.FLOWERING; phaseProgress = (progress - 0.65) / 0.2; }
-      else { newStage = PlantStageEnum.FRUITING; phaseProgress = (progress - 0.85) / 0.15; }
-    } else {
-      // 🔥 НОВЫЕ ПРОЦЕНТЫ ДЛЯ ОБЫЧНЫХ РАСТЕНИЙ
-      if (progress < 0.03) {
-        newStage = PlantStageEnum.SEED;
-        phaseProgress = progress / 0.03; // 0-3% - семя
-      } else if (progress < 0.15) {
-        newStage = PlantStageEnum.SPROUT;
-        phaseProgress = (progress - 0.03) / 0.12; // 3-15% - росток
-      } else if (progress < 0.40) {
-        newStage = PlantStageEnum.YOUNG;
-        phaseProgress = (progress - 0.15) / 0.25; // 15-40% - молодая
-      } else if (progress < 0.70) {
-        newStage = PlantStageEnum.MATURE;
-        phaseProgress = (progress - 0.40) / 0.30; // 40-70% - зрелая
-      } else if (progress < 0.88) {
-        newStage = PlantStageEnum.FLOWERING;
-        phaseProgress = (progress - 0.70) / 0.18; // 70-88% - цветение
+    const elapsedSeconds = (Date.now() - plant.plantedAt) / 1000;
+    const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
+
+    // Используем длительности из состояния растения (зафиксированы при посадке)
+    const seedDuration = plant.seedDurationDays ?? 2;
+    const sproutDuration = plant.sproutDurationDays ?? 3;
+    const vegDuration = plant.vegDurationDays; // может быть null
+    const floweringDuration = plant.floweringDurationDays ?? 40;
+    const fruitingDuration = plant.fruitingDurationDays ?? 15;
+
+    let currentStage = plant.stage;
+    let seedElapsed = plant.seedElapsedDays;
+    let sproutElapsed = plant.sproutElapsedDays;
+    let daysInVeg = plant.daysInVeg;
+    let daysInFlowering = plant.daysInFlowering;
+    let daysInFruiting = plant.daysInFruiting;
+    let floweringTriggerDay = plant.floweringTriggerDay;
+    let progress = 0;
+
+    // ---- Фотопериодная логика с minVegDaysForFlowering ----
+    const isPhotoperiod = plant.isPhotoperiod;
+    const currentPhotoperiod = selectedEquipment.timerOnHour && selectedEquipment.timerOffHour 
+      ? (selectedEquipment.timerOffHour - selectedEquipment.timerOnHour + 24) % 24
+      : 18;
+    const isFloweringLight = currentPhotoperiod <= 12;
+
+    const minVegDays = strain.minVegDaysForFlowering ?? 14; // по умолчанию 14 дней
+
+    if (isPhotoperiod && isFloweringLight && floweringTriggerDay === null) {
+      if (elapsedDays >= minVegDays) {
+        floweringTriggerDay = elapsedDays;
       } else {
-        newStage = PlantStageEnum.FRUITING;
-        phaseProgress = (progress - 0.88) / 0.12; // 88-100% - плодоношение
-      }
-      // Дополнительная проверка для фотопериодных растений (WEED)
-      if (plant.variety === PlantVariety.WEED && !plant.isAutoflower && strain) {
-        const onHour = selectedEquipment.timerOnHour ?? 8;
-        const offHour = selectedEquipment.timerOffHour ?? 20;
-        let dayLength = offHour - onHour;
-        if (dayLength <= 0) dayLength += 24;
-        // Если растение ещё не в цветении и день короткий, переключаем в цветение
-        if ((newStage === PlantStageEnum.MATURE || newStage === PlantStageEnum.YOUNG) && dayLength <= 12) {
-          newStage = PlantStageEnum.FLOWERING;
-          phaseProgress = 0;
-        }
+        floweringTriggerDay = null;
       }
     }
+    if (isPhotoperiod && !isFloweringLight) {
+      floweringTriggerDay = null;
+    }
 
-    // ---- 7.3 Спектр лампы ----
-    let lightSpectrumBonus = 0;
-    if (lightId && ideal && ideal.lightPreference) {
-      const light = EQUIPMENT_SHOP.lights.find((l) => l.id === lightId);
-      if (light) {
-        const spectrumMode = selectedEquipment.lightSpectrumMode ?? light.spectrumType;
-        const isVegStage = newStage === PlantStageEnum.SEED || newStage === PlantStageEnum.SPROUT || newStage === PlantStageEnum.YOUNG;
-        const isFlowerStage = newStage === PlantStageEnum.FLOWERING || newStage === PlantStageEnum.FRUITING;
-        if (spectrumMode === 'veg' && isVegStage) {
-          lightSpectrumBonus = ideal.lightPreference.veg || 0.5;
-        } else if (spectrumMode === 'flower' && isFlowerStage) {
-          lightSpectrumBonus = ideal.lightPreference.flower || 0.5;
-        } else if (spectrumMode === 'full') {
-          lightSpectrumBonus = (ideal.lightPreference.veg + ideal.lightPreference.flower) / 2;
+    let daysSincePlanting = elapsedDays;
+
+    if (daysSincePlanting < seedDuration) {
+      currentStage = PlantStageEnum.SEED;
+      seedElapsed = daysSincePlanting;
+      progress = (seedElapsed / seedDuration) * 100;
+    }
+    else if (daysSincePlanting < seedDuration + sproutDuration) {
+      currentStage = PlantStageEnum.SPROUT;
+      sproutElapsed = daysSincePlanting - seedDuration;
+      progress = (sproutElapsed / sproutDuration) * 100;
+    }
+    else {
+      const vegStart = seedDuration + sproutDuration;
+      const vegElapsed = daysSincePlanting - vegStart;
+      daysInVeg = vegElapsed;
+
+      if (plant.isAutoflower) {
+        const maxVeg = vegDuration ?? 30;
+        if (vegElapsed < maxVeg) {
+          currentStage = PlantStageEnum.VEGETATIVE;
+          progress = (vegElapsed / maxVeg) * 100;
         } else {
-          if (light.spectrumType === 'veg' && isVegStage) {
-            lightSpectrumBonus = ideal.lightPreference.veg || 0.5;
-          } else if (light.spectrumType === 'flower' && isFlowerStage) {
-            lightSpectrumBonus = ideal.lightPreference.flower || 0.5;
-          } else if (light.spectrumType === 'full') {
-            lightSpectrumBonus = (ideal.lightPreference.veg + ideal.lightPreference.flower) / 2;
+          const flowerStart = vegStart + maxVeg;
+          const flowerElapsed = daysSincePlanting - flowerStart;
+          if (flowerElapsed < floweringDuration) {
+            currentStage = PlantStageEnum.FLOWERING;
+            daysInFlowering = flowerElapsed;
+            progress = (flowerElapsed / floweringDuration) * 100;
+          } else {
+            const fruitStart = flowerStart + floweringDuration;
+            const fruitElapsed = daysSincePlanting - fruitStart;
+            if (fruitElapsed < fruitingDuration) {
+              currentStage = PlantStageEnum.FRUITING;
+              daysInFruiting = fruitElapsed;
+              progress = (fruitElapsed / fruitingDuration) * 100;
+            } else {
+              currentStage = PlantStageEnum.FRUITING;
+              daysInFruiting = fruitingDuration;
+              progress = 100;
+            }
           }
         }
+      } else {
+        if (isPhotoperiod && floweringTriggerDay !== null) {
+          const delayDays = 2;
+          if (elapsedDays - floweringTriggerDay >= delayDays) {
+            const flowerStart = floweringTriggerDay + delayDays;
+            const flowerElapsed = daysSincePlanting - flowerStart;
+            if (flowerElapsed < floweringDuration) {
+              currentStage = PlantStageEnum.FLOWERING;
+              daysInFlowering = flowerElapsed;
+              progress = (flowerElapsed / floweringDuration) * 100;
+            } else {
+              const fruitStart = flowerStart + floweringDuration;
+              const fruitElapsed = daysSincePlanting - fruitStart;
+              if (fruitElapsed < fruitingDuration) {
+                currentStage = PlantStageEnum.FRUITING;
+                daysInFruiting = fruitElapsed;
+                progress = (fruitElapsed / fruitingDuration) * 100;
+              } else {
+                currentStage = PlantStageEnum.FRUITING;
+                daysInFruiting = fruitingDuration;
+                progress = 100;
+              }
+            }
+          } else {
+            currentStage = PlantStageEnum.VEGETATIVE;
+            progress = Math.min(100, (vegElapsed / 30) * 100);
+          }
+        } else {
+          currentStage = PlantStageEnum.VEGETATIVE;
+          progress = Math.min(100, (vegElapsed / 30) * 100);
+        }
       }
     }
 
-    // ---- 7.4 Индивидуальные параметры с учётом коэффициентов стадии ----
-    const stageDrain = STAGE_DRAIN_MULTIPLIERS[newStage] || STAGE_DRAIN_MULTIPLIERS[PlantStageEnum.MATURE];
-    
-    // Вода
-    const effectiveWaterDrain = WATER_DRAIN_PER_SECOND / bonus.waterEfficiency * stageDrain.water;
+    // ---- Коэффициенты расхода по стадии ----
+    const stageMultiplier = {
+      [PlantStageEnum.SEED]: { water: 0.05, nutrition: 0, npk: 0 },
+      [PlantStageEnum.SPROUT]: { water: 0.3, nutrition: 0.3, npk: 0.3 },
+      [PlantStageEnum.VEGETATIVE]: { water: 0.7, nutrition: 0.7, npk: 0.7 },
+      [PlantStageEnum.FLOWERING]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
+      [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 0.8, npk: 0.8 },
+    }[currentStage] || { water: 0.5, nutrition: 0.5, npk: 0.5 };
+
+    // ---- Получение субстрата и горшка ----
+    const substrateId = plant.substrateId;
+    const substrateItem = substrateId ? inventory.find(i => i.id === substrateId && i.type === 'equipment') : null;
+    const substrate = substrateItem?.equipment as Substrate | null;
+
+    const potId = plant.potId;
+    const potItem = potId ? inventory.find(i => i.id === potId) : null;
+    const pot = potItem?.equipment as Pot | null;
+
+    // ---- Множители для воды ----
+    const waterRetentionFactor = substrate ? 1 / substrate.waterRetention : 1;
+    const volumeFactor = pot ? 1 / (pot.volumeMultiplier || 1) : 1;
+    const combinedWaterFactor = waterRetentionFactor * volumeFactor;
+
+    // ---- Множитель для NPK (CEC) ----
+    const cec = substrate?.cec ?? 20;
+    const cecNormalized = cec / 20; // базовое значение 20
+    const npkRetentionFactor = 1 / cecNormalized;
+
+    // ---- Расчёт секундных расходов с учётом множителей ----
+    const daySeconds = DAY_DURATION_SECONDS;
+    const baseWaterDrain = (DAILY_WATER_DRAIN / daySeconds) * stageMultiplier.water;
+    const baseNPKDrain = (DAILY_NPK_DRAIN / daySeconds) * stageMultiplier.npk;
+    const baseNutritionDrain = (DAILY_NUTRITION_DRAIN / daySeconds) * stageMultiplier.nutrition;
+
+    const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor / bonus.waterEfficiency;
+    const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;
+    const effectiveNutritionDrain = baseNutritionDrain;
+
     let newWater = Math.max(0, plant.waterLevel - effectiveWaterDrain);
-    
-    // Питание (общее)
-    const effectiveNutritionDrain = NUTRITION_DRAIN_PER_SECOND * stageDrain.nutrition;
     let newNutrition = Math.max(0, plant.nutrition - effectiveNutritionDrain);
-    
-    // NPK
-    const effectiveNPKDrain = NPK_DRAIN_PER_SECOND * stageDrain.npk;
     let newNitrogen = Math.max(0, plant.nitrogen - effectiveNPKDrain);
     let newPhosphorus = Math.max(0, plant.phosphorus - effectiveNPKDrain);
     let newPotassium = Math.max(0, plant.potassium - effectiveNPKDrain);
 
-    // ---- Автополив (с использованием бака и учётом горшка) ----
+    // ---- Автополив ----
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
     if (autoWaterId && autoWaterEnabled) {
       const nowSec = Date.now() / 1000;
@@ -744,15 +804,15 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     const substrateMoisture = newWater;
 
-    // ---- 7.5 Болезни ----
+    // ---- Болезни ----
     let diseases = [...plant.diseases];
-    const isFloweringOrFruiting = newStage === PlantStageEnum.FLOWERING || newStage === PlantStageEnum.FRUITING;
+    const isFloweringOrFruiting = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
     if (newCommonHumidity > DISEASE_TRIGGER_HUMIDITY && newCommonTemp < DISEASE_TRIGGER_TEMP_MAX && isFloweringOrFruiting) {
       if (!diseases.includes('phytophthora')) diseases.push('phytophthora');
     } else {
       diseases = diseases.filter(d => d !== 'phytophthora');
     }
-    if (plant.health < DISEASE_TRIGGER_HEALTH && newCommonHumidity < DISEASE_TRIGGER_HUMIDITY_LOW && newStage !== PlantStageEnum.SEED) {
+    if (plant.health < DISEASE_TRIGGER_HEALTH && newCommonHumidity < DISEASE_TRIGGER_HUMIDITY_LOW && currentStage !== PlantStageEnum.SEED) {
       if (!diseases.includes('aphids')) diseases.push('aphids');
     } else {
       diseases = diseases.filter(d => d !== 'aphids');
@@ -761,7 +821,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     if (diseases.includes('phytophthora')) diseaseHealthDrain += DISEASE_DRAIN_PHYTOPHTHORA;
     if (diseases.includes('aphids')) diseaseHealthDrain += DISEASE_DRAIN_APHIDS;
 
-    // ---- 7.6 Фотопериод ----
+    // ---- Фотопериод ----
     let effectivePhotoperiod = plant.photoperiod;
     if (selectedEquipment.lightManualOverride === 'on') {
       effectivePhotoperiod = 24;
@@ -775,19 +835,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       effectivePhotoperiod = dayLength;
     }
 
-    let photoperiodFactor = 1;
-    if (ideal && !plant.isAutoflower) {
-      const required = isFloweringOrFruiting ? ideal.photoperiodFlower : ideal.photoperiodVeg;
-      const actual = effectivePhotoperiod ?? required;
-      photoperiodFactor = Math.min(1, actual / required);
-      phaseProgress *= photoperiodFactor;
-    }
-
-    // ---- 7.7 UV/IR бонусы ----
+    // ---- UV/IR ----
     let uvBonus = 1;
     let irBonus = 1;
     let healthPenalty = 0;
-
     let lightHours = 0;
     if (selectedEquipment.lightManualOverride === 'on') {
       lightHours = 24;
@@ -818,26 +869,39 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       }
     }
 
-    // ---- 7.8 Здоровье (с учётом того, что на SEED NPK не влияет) ----
+    // ---- Здоровье ----
     let newHealth = plant.health;
+    const ideal = strain.idealConditions || IDEAL_CONDITIONS[plant.variety];
     if (ideal) {
       const tempScore = calculateScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
       const humidityScore = calculateScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
       const co2Score = calculateScore(newCommonCo2, ideal.co2Min, ideal.co2Max);
-      
-      let nScore = 0, pScore = 0, kScore = 0;
-      // На стадии семени NPK не влияет на здоровье
-      if (newStage === PlantStageEnum.SEED) {
-        nScore = 1; pScore = 1; kScore = 1;
-      } else {
-        nScore = Math.min(1, Math.max(0, (newNitrogen - 10) / 50));
-        pScore = Math.min(1, Math.max(0, (newPhosphorus - 10) / 50));
-        kScore = Math.min(1, Math.max(0, (newPotassium - 10) / 50));
-      }
+      const nScore = Math.min(1, Math.max(0, (newNitrogen - 10) / 50));
+      const pScore = Math.min(1, Math.max(0, (newPhosphorus - 10) / 50));
+      const kScore = Math.min(1, Math.max(0, (newPotassium - 10) / 50));
       const npkScore = (nScore + pScore + kScore) / 3;
 
       let healthFactor = tempScore * 0.25 + humidityScore * 0.2 + co2Score * 0.2 + npkScore * 0.25;
+
+      let lightSpectrumBonus = 0;
+      if (lightId && ideal.lightPreference) {
+        const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
+        if (light) {
+          const isVeg = currentStage === PlantStageEnum.SEED || currentStage === PlantStageEnum.SPROUT || currentStage === PlantStageEnum.VEGETATIVE;
+          const isFlower = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
+          const mode = selectedEquipment.lightSpectrumMode ?? light.spectrumType;
+          if (mode === 'veg' && isVeg) lightSpectrumBonus = ideal.lightPreference.veg || 0.5;
+          else if (mode === 'flower' && isFlower) lightSpectrumBonus = ideal.lightPreference.flower || 0.5;
+          else if (mode === 'full') lightSpectrumBonus = (ideal.lightPreference.veg + ideal.lightPreference.flower) / 2;
+          else {
+            if (light.spectrumType === 'veg' && isVeg) lightSpectrumBonus = ideal.lightPreference.veg || 0.5;
+            else if (light.spectrumType === 'flower' && isFlower) lightSpectrumBonus = ideal.lightPreference.flower || 0.5;
+            else if (light.spectrumType === 'full') lightSpectrumBonus = (ideal.lightPreference.veg + ideal.lightPreference.flower) / 2;
+          }
+        }
+      }
       if (lightSpectrumBonus > 0) healthFactor = Math.min(1, healthFactor + lightSpectrumBonus * 0.1);
+
       const diseasePenalty = diseaseHealthDrain * 0.1;
       healthFactor = Math.max(0, healthFactor - diseasePenalty);
 
@@ -850,26 +914,28 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     } else {
       newHealth = Math.min(100, Math.max(0, newHealth - diseaseHealthDrain * 0.1));
     }
-    // Если нет воды или питания – штраф, но только не на SEED
-    if (newStage !== PlantStageEnum.SEED) {
-      if (newWater === 0 || newNutrition === 0) {
-        newHealth = Math.max(0, newHealth - 0.2);
-      }
+    if (newWater === 0 || newNutrition === 0) {
+      newHealth = Math.max(0, newHealth - 0.2);
     }
 
-    // ---- 7.9 Возврат ----
     return {
       ...plant,
-      stage: newStage,
-      progress: Math.min(phaseProgress * 100, 100),
+      stage: currentStage,
+      progress: Math.min(100, Math.max(0, progress)),
+      seedElapsedDays: seedElapsed,
+      sproutElapsedDays: sproutElapsed,
+      daysInVeg: daysInVeg,
+      floweringTriggerDay: floweringTriggerDay,
+      daysInFlowering: daysInFlowering,
+      daysInFruiting: daysInFruiting,
       waterLevel: newWater,
       nutrition: newNutrition,
-      temperature: newCommonTemp,
-      humidity: newCommonHumidity,
-      co2: newCommonCo2,
       nitrogen: newNitrogen,
       phosphorus: newPhosphorus,
       potassium: newPotassium,
+      temperature: newCommonTemp,
+      humidity: newCommonHumidity,
+      co2: newCommonCo2,
       health: newHealth,
       diseases: diseases,
       photoperiod: effectivePhotoperiod,

@@ -6,6 +6,7 @@ import { Icon, ProgressBar, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
+import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импорт
 
 interface PlantCardProps {
   plant: PlantState;
@@ -17,6 +18,7 @@ const stageLabels: Record<string, string> = {
   sprout: 'Росток',
   young: 'Молодое',
   mature: 'Взрослое',
+  vegetative: 'Вегетация', // 🔥 добавлено
   flowering: 'Цветение',
   fruiting: 'Плодоношение',
 };
@@ -34,7 +36,8 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
     comfortScoreValue = comfortScore(plant, ideal);
   }
 
-  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (24 * 3600 * 1000));
+  // 🔥 ИСПРАВЛЕННЫЙ РАСЧЁТ ВОЗРАСТА (в игровых днях)
+  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   // Расчёт объёма воды на основе горшка
   const getWaterVolume = () => {
@@ -124,7 +127,7 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             </div>
           </div>
 
-          {/* Дней с посадки */}
+          {/* Дней с посадки (исправлено) */}
           <div className="mt-1 text-xs text-gray-400 flex justify-end">
             <span>🌱 {daysSincePlanted} дн.</span>
           </div>

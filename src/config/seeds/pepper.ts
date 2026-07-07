@@ -1,5 +1,3 @@
-// src/config/seeds/pepper.ts
-
 import { PlantVariety } from '../../types/plant';
 import type { SeedStrain } from './types';
 
@@ -23,6 +21,10 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-california-wonder',
@@ -41,6 +43,10 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 45,
+    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-sibirskiy-knyaz',
@@ -59,6 +65,10 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-abrikosovaya-favoritka',
@@ -77,6 +87,10 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-korol-sibiri',
@@ -95,6 +109,10 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 45,
+    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-jalapeno',
@@ -113,5 +131,9 @@ export const pepperSeeds: SeedStrain[] = [
       photoperiodFlower: 12,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 28,
+    floweringDurationDays: 40,
+    fruitingDurationDays: 20,
   },
 ];

@@ -1,5 +1,3 @@
-// src/config/seeds/types.ts
-
 import { PlantVariety } from '../../types/plant';
 
 export interface SeedStrain {
@@ -11,7 +9,7 @@ export interface SeedStrain {
   baseGrowthDays: number;
   isAutoflower?: boolean;
   thcContent?: string;
-  requiredLevel: number; // ✅ добавлено
+  requiredLevel: number;
   idealConditions: {
     tempMin: number; tempMax: number;
     humidityMin: number; humidityMax: number;
@@ -21,4 +19,12 @@ export interface SeedStrain {
     photoperiodFlower: number;
     lightPreference: { veg: number; flower: number };
   };
+  floweringType?: 'auto' | 'photoperiod';
+  autoflowerTransitionDays?: number;
+  floweringDurationDays?: number;
+  fruitingDurationDays?: number;
+  seedDurationDays?: number;
+  sproutDurationDays?: number;
+  // 🔥 НОВОЕ ПОЛЕ
+  minVegDaysForFlowering?: number; // минимальный возраст (в днях) для начала цветения у фотопериодов
 }

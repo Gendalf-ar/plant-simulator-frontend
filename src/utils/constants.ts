@@ -2,9 +2,7 @@
 
 import { PlantVariety } from '../types/plant';
 
-export const TOTAL_GROWTH_TIME = 86400; // устареет, но пока оставим
-
-export const DAY_DURATION_SECONDS = 86400; // 24 часа в секундах
+export const DAY_DURATION_SECONDS = 300; // Длительность игрового дня в секундах
 
 export const BASE_GROWTH_DAYS: Record<PlantVariety, number> = {
   [PlantVariety.TOMATO]: 7,

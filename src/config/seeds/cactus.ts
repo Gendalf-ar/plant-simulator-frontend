@@ -1,5 +1,3 @@
-// src/config/seeds/cactus.ts
-
 import { PlantVariety } from '../../types/plant';
 import type { SeedStrain } from './types';
 
@@ -23,6 +21,10 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-echinopsis',
@@ -41,6 +43,10 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-schlumbergera',
@@ -59,6 +65,10 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-ferocactus',
@@ -77,6 +87,10 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-astrophytum',
@@ -95,6 +109,10 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-echinopsis-pink',
@@ -113,5 +131,9 @@ export const cactusSeeds: SeedStrain[] = [
       photoperiodFlower: 10,
       lightPreference: getLightPreference(),
     },
+    floweringType: 'auto',
+    autoflowerTransitionDays: 30,
+    floweringDurationDays: 50,
+    fruitingDurationDays: 20,
   },
 ];
