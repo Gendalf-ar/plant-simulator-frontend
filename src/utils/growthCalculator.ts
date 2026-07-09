@@ -1,20 +1,23 @@
-// src/utils/growthCalculator.ts - ПОЛНАЯ ВЕРСИЯ (климат независим от растений)
+// src/utils/growthCalculator.ts
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
 import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
 import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
+import { SIMULATION } from '../config/simulation';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
 
-// ========== ДНЕВНЫЕ НОРМЫ РАСХОДА ==========
-const DAILY_WATER_DRAIN = 20;
-const DAILY_NPK_DRAIN = 15;
-const DAILY_NUTRITION_DRAIN = 15;
+// ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
+const dailyDrain = SIMULATION.dailyDrain;
+const climate = SIMULATION.climate;
+const equipment = SIMULATION.equipment;
+const diseases = SIMULATION.diseases;
+const stages = SIMULATION.stages;
+const baseBoxVolume = SIMULATION.baseBoxVolume;
 
-// ========== ОСТАЛЬНЫЕ КОНСТАНТЫ ==========
-const EVAPORATION_RATE = 0.03;
+// ========== КОЭФФИЦИЕНТЫ ИСПАРЕНИЯ ПО СТАДИЯМ ==========
 const evaporationFactorByStage: Record<PlantStage, number> = {
   [PlantStageEnum.SEED]: 0.05,
   [PlantStageEnum.SPROUT]: 0.3,
@@ -23,33 +26,7 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
   [PlantStageEnum.FRUITING]: 1.0,
 };
 
-const EXHAUST_HUMIDITY_IMPACT = 0.003;
-const FAN_HUMIDITY_IMPACT = 0.001;
-const EXHAUST_TEMP_IMPACT = 0.003;
-const FAN_TEMP_IMPACT = 0.0015;
-const EXHAUST_CO2_IMPACT = 0.002;
-
-const VAR_EXHAUST_HUMIDITY_IMPACT_PER_100 = 0.004;
-const VAR_EXHAUST_TEMP_IMPACT_PER_100 = 0.004;
-const VAR_EXHAUST_CO2_IMPACT_PER_100 = 0.015;
-
-const DISEASE_TRIGGER_HUMIDITY = 80;
-const DISEASE_TRIGGER_TEMP_MAX = 28;
-const DISEASE_TRIGGER_HEALTH = 30;
-const DISEASE_TRIGGER_HUMIDITY_LOW = 30;
-const DISEASE_DRAIN_PHYTOPHTHORA = 0.15;
-const DISEASE_DRAIN_APHIDS = 0.10;
-
-const BASE_VOLUME = 200;
-
-const CO2_BASE_CONSUMPTION = 0.05;
-const CO2_NIGHT_CONSUMPTION_FACTOR = 0.15;
-const CO2_NIGHT_RELEASE = 0.01;
-
-const TEMP_DRIFT_TO_ROOM = 0.01;
-const ROOM_DRIFT_TO_OUTSIDE = 0.005;
-const HUMIDITY_DRAIN_PER_SECOND = 0.02;
-
+// ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
 const calculateScore = (value: number, min: number, max: number): number => {
   if (value < min) return Math.max(0, (value - (min - 10)) / 10);
   else if (value > max) return Math.max(0, ((max + 10) - value) / 10);
@@ -100,28 +77,28 @@ const isLightCurrentlyOn = (selectedEquipment: any): boolean => {
 
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- Получаем состояние игры ----
-  const { selectedEquipment, inventory, season, day, climate } = useGameStore.getState();
+  const { selectedEquipment, inventory, season, day, climate: climateState } = useGameStore.getState();
   const bonus = useGameStore.getState().getEquipmentBonus();
 
   // ---- 1. Базовый климат (из хранилища или начальные значения) ----
-  let commonTemp = climate?.temperature ?? 25;
-  let commonHumidity = climate?.humidity ?? 60;
-  let commonCo2 = climate?.co2 ?? 400;
+  let commonTemp = climateState?.temperature ?? 25;
+  let commonHumidity = climateState?.humidity ?? 60;
+  let commonCo2 = climateState?.co2 ?? 400;
 
   // ---- 2. Параметры бокса ----
   const boxId = selectedEquipment.boxId;
-  let boxVolume = BASE_VOLUME;
+  let boxVolume = baseBoxVolume;
   let boxInsulation = 0.5;
   let boxProtection = 0;
   if (boxId) {
     const box = EQUIPMENT_SHOP.boxes.find(b => b.id === boxId);
     if (box) {
-      boxVolume = box.volume || BASE_VOLUME;
+      boxVolume = box.volume || baseBoxVolume;
       boxInsulation = box.insulation || 0.5;
       boxProtection = box.protection || 0;
     }
   }
-  const volumeFactor = BASE_VOLUME / boxVolume;
+  const volumeFactor = baseBoxVolume / boxVolume;
   const protectionFactor = 1 - (boxProtection / 100) * 0.5;
   const driftFactor = (1 - boxInsulation) * protectionFactor;
 
@@ -152,7 +129,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  const roomDrift = (baseExternalTemp - roomTemp) * ROOM_DRIFT_TO_OUTSIDE * driftFactor * volumeFactor;
+  const roomDrift = (baseExternalTemp - roomTemp) * climate.roomDriftToOutside * driftFactor * volumeFactor;
   roomTemp = roomTemp + roomDrift;
   roomTemp = Math.max(-5, Math.min(45, roomTemp));
   useGameStore.getState().setExternalTemperature(roomTemp);
@@ -230,9 +207,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const vent = invItem.equipment as Ventilation;
       const powerFactor = vent.power / 100;
       if (vent.type === 'exhaust') {
-        exhaustEffectHumidity = EXHAUST_HUMIDITY_IMPACT * powerFactor;
-        exhaustEffectTemp = EXHAUST_TEMP_IMPACT * powerFactor;
-        exhaustEffectCO2 = EXHAUST_CO2_IMPACT * powerFactor;
+        exhaustEffectHumidity = equipment.exhaustHumidityImpact * powerFactor;
+        exhaustEffectTemp = equipment.exhaustTempImpact * powerFactor;
+        exhaustEffectCO2 = equipment.exhaustCo2Impact * powerFactor;
       }
     }
   }
@@ -242,8 +219,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const vent = invItem.equipment as Ventilation;
       const powerFactor = vent.power / 100;
       if (vent.type === 'fan') {
-        fanEffectHumidity = FAN_HUMIDITY_IMPACT * powerFactor;
-        fanEffectTemp = FAN_TEMP_IMPACT * powerFactor;
+        fanEffectHumidity = equipment.fanHumidityImpact * powerFactor;
+        fanEffectTemp = equipment.fanTempImpact * powerFactor;
       }
     }
   }
@@ -294,9 +271,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const powerPercent = Math.round(((varExhaustPower - vent.minPower) / (vent.maxPower - vent.minPower)) * 100);
       exhaustPowerPercent = Math.max(0, Math.min(100, powerPercent));
       const powerFactor = varExhaustPower / 100;
-      varExhaustEffectHumidity = VAR_EXHAUST_HUMIDITY_IMPACT_PER_100 * powerFactor;
-      varExhaustEffectTemp = VAR_EXHAUST_TEMP_IMPACT_PER_100 * powerFactor;
-      varExhaustEffectCO2 = VAR_EXHAUST_CO2_IMPACT_PER_100 * powerFactor;
+      varExhaustEffectHumidity = equipment.varExhaustHumidityImpactPer100 * powerFactor;
+      varExhaustEffectTemp = equipment.varExhaustTempImpactPer100 * powerFactor;
+      varExhaustEffectCO2 = equipment.varExhaustCo2ImpactPer100 * powerFactor;
     }
   }
 
@@ -355,7 +332,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const waterUsedPerSec = evaporationPerSecond;
       if (waterUsedPerSec <= newHumidifierWater) {
         newHumidifierWater = newHumidifierWater - waterUsedPerSec;
-        const actualBoxVolume = boxVolume > 0 ? boxVolume : BASE_VOLUME;
+        const actualBoxVolume = boxVolume > 0 ? boxVolume : baseBoxVolume;
         const humidityIncreasePerLiter = 100 / actualBoxVolume;
         const scaleFactor = 1000;
         const rawEffect = waterUsedPerSec * humidityIncreasePerLiter * scaleFactor;
@@ -408,26 +385,26 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const realPlants = plants.filter(p => p.plantId !== 'virtual');
   for (const p of realPlants) {
     const stageEvapFactor = evaporationFactorByStage[p.stage] || 1;
-    const evap = EVAPORATION_RATE * (p.waterLevel / 100) * stageEvapFactor;
+    const evap = climate.evaporationRate * (p.waterLevel / 100) * stageEvapFactor;
     totalEvaporation += evap;
 
-    const baseConsumption = CO2_BASE_CONSUMPTION * (p.stage === PlantStageEnum.FLOWERING || p.stage === PlantStageEnum.FRUITING ? 1.2 : 1.0);
+    const baseConsumption = climate.co2BaseConsumption * (p.stage === PlantStageEnum.FLOWERING || p.stage === PlantStageEnum.FRUITING ? 1.2 : 1.0);
     if (lightOn) {
       totalCO2Consumption += baseConsumption;
     } else {
-      totalCO2Consumption += baseConsumption * CO2_NIGHT_CONSUMPTION_FACTOR;
-      totalCO2Release += CO2_NIGHT_RELEASE;
+      totalCO2Consumption += baseConsumption * climate.co2NightConsumptionFactor;
+      totalCO2Release += climate.co2NightRelease;
     }
   }
 
   // ---- 13. Расчёт климата ----
   let newCommonTemp = commonTemp
-    + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
+    + (roomTemp - commonTemp) * climate.tempDriftToRoom * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
     - totalTempEffect * volumeFactor;
 
   let newCommonHumidity = commonHumidity
-    - HUMIDITY_DRAIN_PER_SECOND * volumeFactor
+    - climate.humidityDrainPerSecond * volumeFactor
     - totalHumidityEffect * volumeFactor
     + totalEvaporation * volumeFactor
     + humidifierEffect * volumeFactor;
@@ -595,11 +572,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const elapsedSeconds = (Date.now() - plant.plantedAt) / 1000;
     const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
 
-    const seedDuration = plant.seedDurationDays ?? 2;
-    const sproutDuration = plant.sproutDurationDays ?? 3;
+    const seedDuration = plant.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
+    const sproutDuration = plant.sproutDurationDays ?? stages.defaultSproutDuration;
     const vegDuration = plant.vegDurationDays;
-    const floweringDuration = plant.floweringDurationDays ?? 40;
-    const fruitingDuration = plant.fruitingDurationDays ?? 15;
+    const floweringDuration = plant.floweringDurationDays ?? stages.defaultFloweringDuration;
+    const fruitingDuration = plant.fruitingDurationDays ?? stages.defaultFruitingDuration;
 
     let currentStage = plant.stage;
     let seedElapsed = plant.seedElapsedDays;
@@ -616,7 +593,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       : 18;
     const isFloweringLight = currentPhotoperiod <= 12;
 
-    const minVegDays = strain.minVegDaysForFlowering ?? 14;
+    const minVegDays = strain.minVegDaysForFlowering ?? stages.defaultMinVegDaysForFlowering;
 
     if (isPhotoperiod && isFloweringLight && floweringTriggerDay === null) {
       if (elapsedDays >= minVegDays) {
@@ -647,7 +624,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       daysInVeg = vegElapsed;
 
       if (plant.isAutoflower) {
-        const maxVeg = vegDuration ?? 30;
+        const maxVeg = vegDuration ?? stages.defaultVegDurationAuto;
         if (vegElapsed < maxVeg) {
           currentStage = PlantStageEnum.VEGETATIVE;
           progress = (vegElapsed / maxVeg) * 100;
@@ -731,9 +708,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const npkRetentionFactor = 1 / cecNormalized;
 
     const daySeconds = DAY_DURATION_SECONDS;
-    const baseWaterDrain = (DAILY_WATER_DRAIN / daySeconds) * stageMultiplier.water;
-    const baseNPKDrain = (DAILY_NPK_DRAIN / daySeconds) * stageMultiplier.npk;
-    const baseNutritionDrain = (DAILY_NUTRITION_DRAIN / daySeconds) * stageMultiplier.nutrition;
+    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water;
+    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk;
+    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition;
 
     const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor / bonus.waterEfficiency;
     const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;
@@ -782,21 +759,21 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const substrateMoisture = newWater;
 
     // ---- Болезни ----
-    let diseases = [...plant.diseases];
+    let diseasesList = [...plant.diseases];
     const isFloweringOrFruiting = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
-    if (newCommonHumidity > DISEASE_TRIGGER_HUMIDITY && newCommonTemp < DISEASE_TRIGGER_TEMP_MAX && isFloweringOrFruiting) {
-      if (!diseases.includes('phytophthora')) diseases.push('phytophthora');
+    if (newCommonHumidity > diseases.triggerHumidity && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting) {
+      if (!diseasesList.includes('phytophthora')) diseasesList.push('phytophthora');
     } else {
-      diseases = diseases.filter(d => d !== 'phytophthora');
+      diseasesList = diseasesList.filter(d => d !== 'phytophthora');
     }
-    if (plant.health < DISEASE_TRIGGER_HEALTH && newCommonHumidity < DISEASE_TRIGGER_HUMIDITY_LOW && currentStage !== PlantStageEnum.SEED) {
-      if (!diseases.includes('aphids')) diseases.push('aphids');
+    if (plant.health < diseases.triggerHealth && newCommonHumidity < diseases.triggerHumidityLow && currentStage !== PlantStageEnum.SEED) {
+      if (!diseasesList.includes('aphids')) diseasesList.push('aphids');
     } else {
-      diseases = diseases.filter(d => d !== 'aphids');
+      diseasesList = diseasesList.filter(d => d !== 'aphids');
     }
     let diseaseHealthDrain = 0;
-    if (diseases.includes('phytophthora')) diseaseHealthDrain += DISEASE_DRAIN_PHYTOPHTHORA;
-    if (diseases.includes('aphids')) diseaseHealthDrain += DISEASE_DRAIN_APHIDS;
+    if (diseasesList.includes('phytophthora')) diseaseHealthDrain += diseases.drainPhytophthora;
+    if (diseasesList.includes('aphids')) diseaseHealthDrain += diseases.drainAphids;
 
     // ---- Фотопериод ----
     let effectivePhotoperiod = plant.photoperiod;
@@ -914,9 +891,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       humidity: newCommonHumidity,
       co2: newCommonCo2,
       health: newHealth,
-      diseases: diseases,
+      diseases: diseasesList,
       photoperiod: effectivePhotoperiod,
-      // humidifierWater теперь не обновляем через растение
       lastAutoWaterTime: newLastAutoWaterTime,
       substrateMoisture: substrateMoisture,
       uvBonus: uvBonus,
