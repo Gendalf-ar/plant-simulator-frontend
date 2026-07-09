@@ -1,7 +1,6 @@
-// src/utils/growthCalculator.ts - ПОЛНАЯ ВЕРСИЯ
+// src/utils/growthCalculator.ts - ПОЛНАЯ ВЕРСИЯ (климат независим от растений)
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
-import { PlantVariety } from '../types/plant';
 import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
 import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
@@ -10,9 +9,9 @@ import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
 
 // ========== ДНЕВНЫЕ НОРМЫ РАСХОДА ==========
-const DAILY_WATER_DRAIN = 20;      // % влажности за день при коэффициенте 1.0
-const DAILY_NPK_DRAIN = 15;        // % NPK за день
-const DAILY_NUTRITION_DRAIN = 15;  // % общего питания за день
+const DAILY_WATER_DRAIN = 20;
+const DAILY_NPK_DRAIN = 15;
+const DAILY_NUTRITION_DRAIN = 15;
 
 // ========== ОСТАЛЬНЫЕ КОНСТАНТЫ ==========
 const EVAPORATION_RATE = 0.03;
@@ -100,59 +99,16 @@ const isLightCurrentlyOn = (selectedEquipment: any): boolean => {
 };
 
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
-  let workingPlants = plants;
-  let isVirtual = false;
-  if (plants.length === 0) {
-    const virtualPlant: PlantState = {
-      plantId: 'virtual',
-      strainId: 'virtual',
-      variety: PlantVariety.TOMATO,
-      isAutoflower: false,
-      stage: PlantStageEnum.SEED,
-      progress: 0,
-      plantedAt: Date.now(),
-      plantedAtDay: 1,
-      totalGrowthTime: 7,
-      totalDays: 7,
-      health: 100,
-      waterLevel: 80,
-      lightLevel: 0,
-      nutrition: 50,
-      temperature: 25,
-      humidity: 60,
-      co2: 400,
-      nitrogen: 50,
-      phosphorus: 50,
-      potassium: 50,
-      diseases: [],
-      quality: null,
-      photoperiod: 16,
-      humidifierWater: 0,
-      lastAutoWaterTime: 0,
-      substrateMoisture: 80,
-      uvBonus: 1,
-      irBonus: 1,
-      seedDurationDays: 2,
-      sproutDurationDays: 3,
-      vegDurationDays: 30,
-      floweringDurationDays: 40,
-      fruitingDurationDays: 15,
-      seedElapsedDays: 0,
-      sproutElapsedDays: 0,
-      daysInVeg: 0,
-      floweringTriggerDay: null,
-      daysInFlowering: 0,
-      daysInFruiting: 0,
-      isPhotoperiod: false,
-    };
-    workingPlants = [virtualPlant];
-    isVirtual = true;
-  }
-
-  const { selectedEquipment, inventory, season, day } = useGameStore.getState();
+  // ---- Получаем состояние игры ----
+  const { selectedEquipment, inventory, season, day, climate } = useGameStore.getState();
   const bonus = useGameStore.getState().getEquipmentBonus();
 
-  // ---- 1. Параметры бокса ----
+  // ---- 1. Базовый климат (из хранилища или начальные значения) ----
+  let commonTemp = climate?.temperature ?? 25;
+  let commonHumidity = climate?.humidity ?? 60;
+  let commonCo2 = climate?.co2 ?? 400;
+
+  // ---- 2. Параметры бокса ----
   const boxId = selectedEquipment.boxId;
   let boxVolume = BASE_VOLUME;
   let boxInsulation = 0.5;
@@ -169,7 +125,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const protectionFactor = 1 - (boxProtection / 100) * 0.5;
   const driftFactor = (1 - boxInsulation) * protectionFactor;
 
-  // ---- 2. Внешняя температура и кондиционер ----
+  // ---- 3. Внешняя температура и кондиционер ----
   const now = new Date();
   const hour = now.getHours();
   const baseExternalTemp = getExternalTemperature(season, day, hour);
@@ -201,11 +157,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   roomTemp = Math.max(-5, Math.min(45, roomTemp));
   useGameStore.getState().setExternalTemperature(roomTemp);
 
-  // ---- 3. Состояние света ----
+  // ---- 4. Состояние света ----
   const lightOn = isLightCurrentlyOn(selectedEquipment);
   const lightId = selectedEquipment.lightId;
 
-  // ---- 4. Получение настроек оборудования ----
+  // ---- 5. Получение настроек оборудования ----
   const exhaustId = selectedEquipment.exhaustId;
   const fanId = selectedEquipment.fanId;
   const co2GeneratorId = selectedEquipment.co2GeneratorId;
@@ -239,19 +195,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const hasCo2Sensor = !!selectedEquipment.sensorCo2Id;
   const hasSubstrateSensor = !!sensorSubstrateId;
 
-  // ---- 5. UV/IR параметры ----
+  // ---- 6. UV/IR параметры ----
   const uvEnabled = selectedEquipment.uvEnabled ?? false;
   const irEnabled = selectedEquipment.irEnabled ?? false;
   const uvIntensity = selectedEquipment.uvIntensity ?? 0;
   const irIntensity = selectedEquipment.irIntensity ?? 0;
 
-  // ---- 6. Вычисление общих климатических параметров ----
-  const firstPlant = workingPlants[0];
-  let commonTemp = firstPlant.temperature;
-  let commonHumidity = firstPlant.humidity;
-  let commonCo2 = firstPlant.co2;
-
-  // ---- 6.1 Влияние лампы ----
+  // ---- 7. Влияние лампы на температуру ----
   let lightHeat = 0;
   if (lightId) {
     const light = EQUIPMENT_SHOP.lights.find((l) => l.id === lightId);
@@ -271,7 +221,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.2 Вентиляция ----
+  // ---- 8. Влияние вентиляции ----
   let exhaustEffectHumidity = 0, exhaustEffectTemp = 0, exhaustEffectCO2 = 0;
   let fanEffectHumidity = 0, fanEffectTemp = 0;
   if (exhaustId) {
@@ -298,7 +248,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.3 Регулируемая вытяжка ----
+  // ---- 9. Регулируемая вытяжка ----
   let varExhaustEffectHumidity = 0, varExhaustEffectTemp = 0, varExhaustEffectCO2 = 0;
   let varExhaustPower = 0;
   let exhaustPowerPercent: number | null = null;
@@ -377,21 +327,20 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const totalTempEffect = exhaustEffectTemp + fanEffectTemp + varExhaustEffectTemp;
   const totalCO2Effect = exhaustEffectCO2 + varExhaustEffectCO2;
 
-  // ---- 6.4 Увлажнитель ----
+  // ---- 10. Увлажнитель (используем selectedEquipment.humidifierWater) ----
   let humidifierEffect = 0;
-  let newHumidifierWater = 0;
-  const firstHumidifierWater = firstPlant.humidifierWater || 0;
+  let newHumidifierWater = selectedEquipment.humidifierWater ?? 0;
   let shouldHumidifierRun = false;
   if (humidifierId && humidifierMode !== 'off') {
     if (humidifierMode === 'on') {
-      if (firstHumidifierWater > 0) shouldHumidifierRun = true;
+      if (newHumidifierWater > 0) shouldHumidifierRun = true;
     } else {
       if (climateControllerId && hasHumiditySensor && targetHumidity !== null) {
-        if (commonHumidity < targetHumidity && firstHumidifierWater > 0) shouldHumidifierRun = true;
+        if (commonHumidity < targetHumidity && newHumidifierWater > 0) shouldHumidifierRun = true;
       }
     }
   }
-  if (shouldHumidifierRun && firstHumidifierWater > 0) {
+  if (shouldHumidifierRun && newHumidifierWater > 0) {
     const invItem = inventory.find((item) => item.id === humidifierId && item.type === 'equipment');
     if (invItem && invItem.equipment && 'evaporationRate' in invItem.equipment) {
       const humid = invItem.equipment as Humidifier;
@@ -402,21 +351,32 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         ratio = Math.min(1, diff / maxDiff);
         if (ratio < 0.01) ratio = 0;
       }
-      const evaporationPerSecond = humid.evaporationRate / 3600;
-      const waterUsedPerSec = evaporationPerSecond * ratio;
-      if (waterUsedPerSec <= firstHumidifierWater) {
-        humidifierEffect = ratio * 0.5;
-        newHumidifierWater = firstHumidifierWater - waterUsedPerSec;
+      const evaporationPerSecond = (humid.evaporationRate / 3600) * ratio;
+      const waterUsedPerSec = evaporationPerSecond;
+      if (waterUsedPerSec <= newHumidifierWater) {
+        newHumidifierWater = newHumidifierWater - waterUsedPerSec;
+        const actualBoxVolume = boxVolume > 0 ? boxVolume : BASE_VOLUME;
+        const humidityIncreasePerLiter = 100 / actualBoxVolume;
+        const scaleFactor = 1000;
+        const rawEffect = waterUsedPerSec * humidityIncreasePerLiter * scaleFactor;
+        const maxEffectPerSecond = 2;
+        humidifierEffect = Math.min(maxEffectPerSecond, rawEffect);
       } else {
         humidifierEffect = 0;
         newHumidifierWater = 0;
       }
     }
-  } else {
-    newHumidifierWater = firstHumidifierWater;
   }
 
-  // ---- 6.6 CO₂ генератор ----
+  // Обновляем selectedEquipment.humidifierWater
+  useGameStore.setState((state) => ({
+    selectedEquipment: {
+      ...state.selectedEquipment,
+      humidifierWater: newHumidifierWater,
+    }
+  }));
+
+  // ---- 11. CO₂ генератор ----
   let co2Boost = 0;
   let newCo2Remaining = co2Remaining;
   if (co2GeneratorId && co2Mode !== 'off') {
@@ -441,11 +401,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.7 Суммарное испарение и потребление CO₂ ----
+  // ---- 12. Влияние растений (если есть) ----
   let totalEvaporation = 0;
   let totalCO2Consumption = 0;
   let totalCO2Release = 0;
-  for (const p of workingPlants) {
+  const realPlants = plants.filter(p => p.plantId !== 'virtual');
+  for (const p of realPlants) {
     const stageEvapFactor = evaporationFactorByStage[p.stage] || 1;
     const evap = EVAPORATION_RATE * (p.waterLevel / 100) * stageEvapFactor;
     totalEvaporation += evap;
@@ -459,7 +420,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 6.8 Расчёт климата бокса ----
+  // ---- 13. Расчёт климата ----
   let newCommonTemp = commonTemp
     + (roomTemp - commonTemp) * TEMP_DRIFT_TO_ROOM * driftFactor * volumeFactor
     + lightHeat * 0.02 * volumeFactor
@@ -479,14 +440,38 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     + co2Boost * volumeFactor;
   newCommonCo2 = Math.max(300, Math.min(1500, newCommonCo2));
 
-  // ========== АВТОДОЗАТОР УДОБРЕНИЙ ==========
+  // ---- 14. Сохраняем климат в gameStore ----
+  useGameStore.setState({
+    climate: {
+      temperature: newCommonTemp,
+      humidity: newCommonHumidity,
+      co2: newCommonCo2,
+    }
+  });
+
+  // ---- 15. Обновляем co2Remaining ----
+  if (newCo2Remaining !== co2Remaining) {
+    useGameStore.setState((state) => ({
+      selectedEquipment: {
+        ...state.selectedEquipment,
+        co2Remaining: newCo2Remaining,
+      }
+    }));
+  }
+
+  // ---- 16. Если растений нет, дальше не идём ----
+  if (realPlants.length === 0) {
+    return plants;
+  }
+
+  // ---- 17. Автодозатор удобрений и pH (только если есть растения) ----
   if (autoFertilizerId && autoFertilizerEnabled) {
     const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
     const tankNPK = useGameStore.getState().selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
     
     if (tankWater > 0) {
       let hasFlowering = false;
-      for (const p of workingPlants) {
+      for (const p of realPlants) {
         if (p.stage === PlantStageEnum.FLOWERING || p.stage === PlantStageEnum.FRUITING) {
           hasFlowering = true;
           break;
@@ -544,7 +529,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ========== АВТОДОЗАТОР pH ==========
   if (autoFertilizerId && autoFertilizerEnabled && targetPH !== null && targetPH !== undefined) {
     const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
     const currentPH = useGameStore.getState().selectedEquipment.tankPH ?? 7.0;
@@ -594,9 +578,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 7. ОБНОВЛЕНИЕ РАСТЕНИЙ (с фиксированными длительностями, учётом субстрата/горшка и фотопериодов) ----
-  const updatedPlants = workingPlants.map((plant) => {
-    if (isVirtual && plant.plantId === 'virtual') {
+  // ---- 18. Обновление растений (если есть) ----
+  const updatedPlants = plants.map((plant) => {
+    if (plant.plantId === 'virtual') {
       return {
         ...plant,
         temperature: newCommonTemp,
@@ -611,10 +595,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const elapsedSeconds = (Date.now() - plant.plantedAt) / 1000;
     const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
 
-    // Используем длительности из состояния растения (зафиксированы при посадке)
     const seedDuration = plant.seedDurationDays ?? 2;
     const sproutDuration = plant.sproutDurationDays ?? 3;
-    const vegDuration = plant.vegDurationDays; // может быть null
+    const vegDuration = plant.vegDurationDays;
     const floweringDuration = plant.floweringDurationDays ?? 40;
     const fruitingDuration = plant.fruitingDurationDays ?? 15;
 
@@ -627,14 +610,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let floweringTriggerDay = plant.floweringTriggerDay;
     let progress = 0;
 
-    // ---- Фотопериодная логика с minVegDaysForFlowering ----
     const isPhotoperiod = plant.isPhotoperiod;
     const currentPhotoperiod = selectedEquipment.timerOnHour && selectedEquipment.timerOffHour 
       ? (selectedEquipment.timerOffHour - selectedEquipment.timerOnHour + 24) % 24
       : 18;
     const isFloweringLight = currentPhotoperiod <= 12;
 
-    const minVegDays = strain.minVegDaysForFlowering ?? 14; // по умолчанию 14 дней
+    const minVegDays = strain.minVegDaysForFlowering ?? 14;
 
     if (isPhotoperiod && isFloweringLight && floweringTriggerDay === null) {
       if (elapsedDays >= minVegDays) {
@@ -724,7 +706,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       }
     }
 
-    // ---- Коэффициенты расхода по стадии ----
     const stageMultiplier = {
       [PlantStageEnum.SEED]: { water: 0.05, nutrition: 0, npk: 0 },
       [PlantStageEnum.SPROUT]: { water: 0.3, nutrition: 0.3, npk: 0.3 },
@@ -733,7 +714,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 0.8, npk: 0.8 },
     }[currentStage] || { water: 0.5, nutrition: 0.5, npk: 0.5 };
 
-    // ---- Получение субстрата и горшка ----
     const substrateId = plant.substrateId;
     const substrateItem = substrateId ? inventory.find(i => i.id === substrateId && i.type === 'equipment') : null;
     const substrate = substrateItem?.equipment as Substrate | null;
@@ -742,17 +722,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const potItem = potId ? inventory.find(i => i.id === potId) : null;
     const pot = potItem?.equipment as Pot | null;
 
-    // ---- Множители для воды ----
     const waterRetentionFactor = substrate ? 1 / substrate.waterRetention : 1;
-    const volumeFactor = pot ? 1 / (pot.volumeMultiplier || 1) : 1;
-    const combinedWaterFactor = waterRetentionFactor * volumeFactor;
+    const volumeFactorForPot = pot ? 1 / (pot.volumeMultiplier || 1) : 1;
+    const combinedWaterFactor = waterRetentionFactor * volumeFactorForPot;
 
-    // ---- Множитель для NPK (CEC) ----
     const cec = substrate?.cec ?? 20;
-    const cecNormalized = cec / 20; // базовое значение 20
+    const cecNormalized = cec / 20;
     const npkRetentionFactor = 1 / cecNormalized;
 
-    // ---- Расчёт секундных расходов с учётом множителей ----
     const daySeconds = DAY_DURATION_SECONDS;
     const baseWaterDrain = (DAILY_WATER_DRAIN / daySeconds) * stageMultiplier.water;
     const baseNPKDrain = (DAILY_NPK_DRAIN / daySeconds) * stageMultiplier.npk;
@@ -939,27 +916,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       health: newHealth,
       diseases: diseases,
       photoperiod: effectivePhotoperiod,
-      humidifierWater: newHumidifierWater,
+      // humidifierWater теперь не обновляем через растение
       lastAutoWaterTime: newLastAutoWaterTime,
       substrateMoisture: substrateMoisture,
       uvBonus: uvBonus,
       irBonus: irBonus,
     };
   });
-
-  // ---- 8. Обновляем co2Remaining ----
-  if (newCo2Remaining !== co2Remaining) {
-    useGameStore.setState((state) => ({
-      selectedEquipment: {
-        ...state.selectedEquipment,
-        co2Remaining: newCo2Remaining,
-      }
-    }));
-  }
-
-  if (isVirtual) {
-    return plants;
-  }
 
   return updatedPlants;
 };

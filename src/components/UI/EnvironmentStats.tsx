@@ -1,8 +1,7 @@
-// src/components/UI/EnvironmentStats.tsx
-
-import { Card } from './Card';
-import { useRef, useEffect } from 'react';
-import { Icon } from './Icon';
+import { useState, useRef, useEffect } from 'react';
+import { useGameStore } from '../../store/gameStore';
+import { usePlantStore } from '../../store/plantStore';
+import { GraphModal } from '../Modals/GraphModal';
 
 export type ParamKey =
   | 'temperature'
@@ -16,89 +15,73 @@ export type ParamKey =
   | 'exhaustSpeed'
   | 'externalTemp';
 
-interface EnvironmentStatsProps {
-  temperature?: number;
-  humidity?: number;
-  co2?: number;
-  nitrogen?: number;
-  phosphorus?: number;
-  potassium?: number;
-  photoperiod?: number;
-  substrateMoisture?: number;
-  exhaustSpeed?: number;
-  season?: string;
-  seasonTemperature?: number; // ✅ добавлено
-  externalTemperature?: number;
-  onParamClick?: (key: ParamKey, label: string, unit: string, color: string) => void;
-}
-
-const PARAM_CONFIG: Record<ParamKey, { label: string; icon: string; unit: string; color: string; thresholds: { min: number; max: number } }> = {
+const PARAM_CONFIG: Record<ParamKey, { label: string; emoji: string; unit: string; color: string; thresholds: { min: number; max: number } }> = {
   temperature: {
     label: 'Температура',
-    icon: 'status.health',
+    emoji: '🌡️',
     unit: '°C',
     color: '#ef4444',
     thresholds: { min: 18, max: 30 },
   },
   humidity: {
     label: 'Влажность воздуха',
-    icon: 'status.water',
+    emoji: '💧',
     unit: '%',
     color: '#3b82f6',
     thresholds: { min: 40, max: 80 },
   },
   co2: {
     label: 'CO₂',
-    icon: 'equipment.co2',
+    emoji: '🧪',
     unit: 'ppm',
     color: '#8b5cf6',
     thresholds: { min: 300, max: 1500 },
   },
   nitrogen: {
     label: 'N (Азот)',
-    icon: 'status.nutrition',
+    emoji: '🧪',
     unit: '',
     color: '#22c55e',
     thresholds: { min: 20, max: 80 },
   },
   phosphorus: {
     label: 'P (Фосфор)',
-    icon: 'status.nutrition',
+    emoji: '🧪',
     unit: '',
     color: '#eab308',
     thresholds: { min: 20, max: 80 },
   },
   potassium: {
     label: 'K (Калий)',
-    icon: 'status.nutrition',
+    emoji: '🧪',
     unit: '',
     color: '#f97316',
     thresholds: { min: 20, max: 80 },
   },
   photoperiod: {
     label: 'Фотопериод',
-    icon: 'equipment.timer',
+    emoji: '⏱️',
     unit: 'ч',
     color: '#6366f1',
     thresholds: { min: 0, max: 24 },
   },
   substrateMoisture: {
     label: 'Влажность субстрата',
-    icon: 'status.water',
+    emoji: '💧',
     unit: '%',
     color: '#0ea5e9',
     thresholds: { min: 40, max: 80 },
   },
   exhaustSpeed: {
     label: 'Вытяжка',
-    icon: 'equipment.ventilation',
+    emoji: '🌀',
     unit: '%',
     color: '#64748b',
     thresholds: { min: 0, max: 100 },
   },
   externalTemp: {
     label: 'Температура снаружи',
-    icon: 'status.health',
+    emoji: '🌡️',
     unit: '°C',
     color: '#f43f5e',
     thresholds: { min: -10, max: 40 },
@@ -112,25 +95,134 @@ const seasonIcons: Record<string, string> = {
   winter: '❄️',
 };
 
-export const EnvironmentStats = (props: EnvironmentStatsProps) => {
+export const EnvironmentStats = () => {
+  const [graphOpen, setGraphOpen] = useState(false);
+  const [graphParam, setGraphParam] = useState<ParamKey>('temperature');
+  const [graphLabel, setGraphLabel] = useState<string>('');
+  const [graphUnit, setGraphUnit] = useState<string>('');
+  const [graphColor, setGraphColor] = useState<string>('');
+
+  const selectedEquipment = useGameStore((state) => state.selectedEquipment);
+  const externalTemperature = useGameStore((state) => state.externalTemperature);
+  const season = useGameStore((state) => state.season);
+  const tankNPK = selectedEquipment.tankNPK;
+  const climate = useGameStore((state) => state.climate); // 🔥 климат из gameStore
+
+  const plants = usePlantStore((state) => state.plants);
+  const plant = plants.length > 0 ? plants[0] : null;
+
+  // Определяем наличие датчиков
+  const hasTempSensor = !!selectedEquipment.sensorTempId;
+  const hasHumiditySensor = !!selectedEquipment.sensorHumidityId;
+  const hasCo2Sensor = !!selectedEquipment.sensorCo2Id;
+  const hasSubstrateSensor = !!selectedEquipment.sensorSubstrateId;
+  const hasTDSMeter = !!selectedEquipment.tdsMeterId || !!selectedEquipment.autoTDSMeterId;
+  const hasVariableExhaust = !!selectedEquipment.variableExhaustId;
+
+  // Данные для отображения
+  const temp = climate.temperature ?? 0;
+  const humidity = climate.humidity ?? 0;
+  const co2 = climate.co2 ?? 0;
+  const substrateMoisture = plant?.waterLevel ?? 0;
+  const photoperiod = plant?.photoperiod ?? 0;
+  const exhaustPower = selectedEquipment.exhaustCurrentPower ?? 0;
+
+  // Формируем список параметров для отображения
+  const params: { key: ParamKey; value: number; label: string; emoji: string; unit: string; color: string; thresholds: { min: number; max: number } }[] = [];
+
+  // Температура в боксе – если есть датчик
+  if (hasTempSensor) {
+    params.push({
+      key: 'temperature',
+      value: temp,
+      ...PARAM_CONFIG.temperature,
+    });
+  }
+
+  // Влажность воздуха – если есть датчик
+  if (hasHumiditySensor) {
+    params.push({
+      key: 'humidity',
+      value: humidity,
+      ...PARAM_CONFIG.humidity,
+    });
+  }
+
+  // CO₂ – если есть датчик
+  if (hasCo2Sensor) {
+    params.push({
+      key: 'co2',
+      value: co2,
+      ...PARAM_CONFIG.co2,
+    });
+  }
+
+  // NPK – если есть TDS-метр или pH-метр (и есть растение)
+  if (hasTDSMeter && tankNPK && plant) {
+    params.push({
+      key: 'nitrogen',
+      value: tankNPK.n,
+      ...PARAM_CONFIG.nitrogen,
+    });
+    params.push({
+      key: 'phosphorus',
+      value: tankNPK.p,
+      ...PARAM_CONFIG.phosphorus,
+    });
+    params.push({
+      key: 'potassium',
+      value: tankNPK.k,
+      ...PARAM_CONFIG.potassium,
+    });
+  }
+
+  // Фотопериод – если есть таймер или ручной режим и есть растение
+  if ((selectedEquipment.timerId || selectedEquipment.lightManualOverride !== null) && plant) {
+    params.push({
+      key: 'photoperiod',
+      value: photoperiod,
+      ...PARAM_CONFIG.photoperiod,
+    });
+  }
+
+  // Влажность субстрата – если есть датчик и есть растение
+  if (hasSubstrateSensor && plant) {
+    params.push({
+      key: 'substrateMoisture',
+      value: substrateMoisture,
+      ...PARAM_CONFIG.substrateMoisture,
+    });
+  }
+
+  // Вытяжка – если экипирована регулируемая вытяжка
+  if (hasVariableExhaust) {
+    params.push({
+      key: 'exhaustSpeed',
+      value: exhaustPower,
+      ...PARAM_CONFIG.exhaustSpeed,
+    });
+  }
+
+  const handleParamClick = (key: ParamKey) => {
+    const config = PARAM_CONFIG[key];
+    setGraphParam(key);
+    setGraphLabel(config.label);
+    setGraphUnit(config.unit);
+    setGraphColor(config.color);
+    setGraphOpen(true);
+  };
+
+  // Функции для тренда и цвета
   const prevValues = useRef<Partial<Record<ParamKey, number>>>({});
 
   useEffect(() => {
     const prev = prevValues.current;
-    if (props.temperature !== undefined) prev.temperature = props.temperature;
-    if (props.humidity !== undefined) prev.humidity = props.humidity;
-    if (props.co2 !== undefined) prev.co2 = props.co2;
-    if (props.nitrogen !== undefined) prev.nitrogen = props.nitrogen;
-    if (props.phosphorus !== undefined) prev.phosphorus = props.phosphorus;
-    if (props.potassium !== undefined) prev.potassium = props.potassium;
-    if (props.photoperiod !== undefined) prev.photoperiod = props.photoperiod;
-    if (props.substrateMoisture !== undefined) prev.substrateMoisture = props.substrateMoisture;
-    if (props.exhaustSpeed !== undefined) prev.exhaustSpeed = props.exhaustSpeed;
-    if (props.externalTemperature !== undefined) prev.externalTemp = props.externalTemperature;
-  }, [props]);
+    params.forEach(p => {
+      prev[p.key] = p.value;
+    });
+  }, [params]);
 
-  const formatValue = (key: ParamKey, val: number | undefined): string => {
-    if (val === undefined) return '—';
+  const formatValue = (key: ParamKey, val: number): string => {
     if (key === 'temperature' || key === 'humidity' || key === 'co2' || key === 'substrateMoisture' || key === 'externalTemp') {
       return val.toFixed(1);
     }
@@ -143,105 +235,92 @@ export const EnvironmentStats = (props: EnvironmentStatsProps) => {
     return val.toFixed(1);
   };
 
-  const renderTrend = (key: ParamKey, currentValue: number | undefined) => {
-    if (currentValue === undefined) return null;
+  const renderTrend = (key: ParamKey, currentValue: number) => {
     const prev = prevValues.current[key];
     if (prev === undefined) return <span className="text-gray-400 ml-1">•</span>;
     const diff = currentValue - prev;
     if (Math.abs(diff) < 0.001) return <span className="text-gray-400 ml-1">•</span>;
-    if (diff > 0) {
-      return <span className="text-green-500 ml-1">↑</span>;
-    } else {
-      return <span className="text-red-500 ml-1">↓</span>;
-    }
+    if (diff > 0) return <span className="text-green-500 ml-1">↑</span>;
+    return <span className="text-red-500 ml-1">↓</span>;
   };
 
-  const getValueColor = (key: ParamKey, val: number | undefined): string => {
-    if (val === undefined) return 'text-gray-400';
-    const thresholds = PARAM_CONFIG[key].thresholds;
+  const getValueColor = (key: ParamKey, val: number): string => {
+    const thresholds = PARAM_CONFIG[key]?.thresholds;
     if (!thresholds) return 'text-gray-800';
     const { min, max } = thresholds;
-    if (val < min || val > max) return 'text-red-600';
-    if (val < min + 5 || val > max - 5) return 'text-yellow-600';
-    return 'text-green-700';
+    if (val < min || val > max) return 'text-red-600 dark:text-red-400';
+    if (val < min + 5 || val > max - 5) return 'text-yellow-600 dark:text-yellow-400';
+    return 'text-green-700 dark:text-green-400';
   };
 
-  const params: { key: ParamKey; value: number | undefined }[] = [
-    { key: 'temperature', value: props.temperature },
-    { key: 'humidity', value: props.humidity },
-    { key: 'co2', value: props.co2 },
-    { key: 'nitrogen', value: props.nitrogen },
-    { key: 'phosphorus', value: props.phosphorus },
-    { key: 'potassium', value: props.potassium },
-    { key: 'photoperiod', value: props.photoperiod },
-    { key: 'substrateMoisture', value: props.substrateMoisture },
-    { key: 'exhaustSpeed', value: props.exhaustSpeed },
-    { key: 'externalTemp', value: props.externalTemperature },
-  ];
+  const seasonEmoji = seasonIcons[season] || '🌍';
 
-  const visibleParams = params.filter(p => p.value !== undefined && p.value !== null);
+  // Сезон и внешняя температура всегда видны
+  const alwaysVisible = (
+    <>
+      <div className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition">
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{seasonEmoji} Сезон</span>
+        <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+          {season} ({externalTemperature?.toFixed(1) ?? '--'}°C)
+        </span>
+      </div>
+      <div
+        className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition cursor-pointer"
+        onClick={() => handleParamClick('externalTemp')}
+      >
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">🌡️ Температура снаружи</span>
+        <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+          {externalTemperature?.toFixed(1) ?? '--'}°C
+        </span>
+      </div>
+    </>
+  );
 
-  if (visibleParams.length === 0) {
+  // Если нет ни одного параметра, показываем только сезон и внешнюю температуру
+  if (params.length === 0) {
     return (
-      <Card className="mt-4">
-        <p className="text-sm text-gray-500 text-center py-4">Нет данных. Установите датчики.</p>
-      </Card>
+      <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-4 space-y-2">
+        {alwaysVisible}
+        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+          Нет данных от датчиков. Установите датчики.
+        </p>
+      </div>
     );
   }
 
-  const handleParamClick = (key: ParamKey) => {
-    if (props.onParamClick) {
-      const config = PARAM_CONFIG[key];
-      props.onParamClick(key, config.label, config.unit, config.color);
-    }
-  };
-
   return (
-    <Card className="mt-4 p-4">
-      <h3 className="text-sm font-semibold text-gray-600 mb-3 flex items-center gap-2">
-        <Icon name="status.health" size="sm" /> Параметры среды
-      </h3>
-
-      {/* Сезон + температура сезона */}
-      {props.season && (
-        <div className="flex items-center justify-between text-sm border-b border-gray-100 pb-2 mb-2">
-          <span className="text-gray-600 flex items-center gap-1">
-            <span>{seasonIcons[props.season] || '🌍'}</span> Сезон
-          </span>
-          <span className="font-medium text-gray-800 capitalize">
-            {props.season} {props.seasonTemperature !== undefined ? `(${props.seasonTemperature.toFixed(1)}°C)` : ''}
-          </span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {visibleParams.map((p) => {
-          const config = PARAM_CONFIG[p.key];
-          const valueStr = formatValue(p.key, p.value);
-          const trend = renderTrend(p.key, p.value);
-          const color = getValueColor(p.key, p.value);
-
-          return (
-            <div
-              key={p.key}
-              className="flex items-center justify-between py-1 border-b border-gray-50 last:border-b-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-surface-700 transition rounded px-1"
-              onClick={() => handleParamClick(p.key)}
-            >
-              <div className="flex items-center gap-1 min-w-0 flex-shrink-0">
-                <Icon name={config.icon as any} size="sm" className="text-gray-500" />
-                <span className="text-xs text-gray-600 whitespace-nowrap">{config.label}</span>
-              </div>
-              <div className="flex items-center gap-1 flex-shrink-0 ml-2">
-                <span className={`text-sm font-medium ${color}`}>
-                  {valueStr}
-                  {config.unit && ` ${config.unit}`}
-                </span>
-                <span className="w-4 text-center text-xs font-bold">{trend}</span>
-              </div>
+    <>
+      <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-4 space-y-2">
+        {alwaysVisible}
+        {params.map((p) => (
+          <div
+            key={p.key}
+            className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition cursor-pointer"
+            onClick={() => handleParamClick(p.key)}
+          >
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {p.emoji} {p.label}
+            </span>
+            <div className="flex items-center gap-1">
+              <span className={`text-sm font-medium ${getValueColor(p.key, p.value)}`}>
+                {formatValue(p.key, p.value)}{p.unit && ` ${p.unit}`}
+              </span>
+              {renderTrend(p.key, p.value)}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
-    </Card>
+
+      {/* Модалка графика */}
+      {graphOpen && (
+        <GraphModal
+          paramKey={graphParam}
+          label={graphLabel}
+          unit={graphUnit}
+          color={graphColor}
+          onClose={() => setGraphOpen(false)}
+        />
+      )}
+    </>
   );
 };

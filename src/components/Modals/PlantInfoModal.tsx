@@ -9,7 +9,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { useNotification } from '../../hooks/useNotification';
 import PlantDisplay from '../Plant/PlantDisplay';
-import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импорт
+import { DAY_DURATION_SECONDS } from '../../utils/constants';
 
 interface PlantInfoModalProps {
   plants: PlantState[];
@@ -25,14 +25,13 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const total = plants.length;
   const plant = plants[currentIndex];
-  const { waterPlant, removePlant } = usePlantStore();
-  const { selectedEquipment, refillTank, inventory } = useGameStore();
-  const { success } = useNotification(); // 🔥 убрали error
+  const { waterPlant, removePlant, cureDisease, harvest } = usePlantStore();
+  const { selectedEquipment, refillTank, inventory, useTreatment } = useGameStore();
+  const { success, error } = useNotification(); // 🔥 убрали info
 
   if (!plant) return null;
 
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
-  // 🔥 Исправлено: возраст в игровых днях
   const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
@@ -72,6 +71,54 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   const handleWater = () => {
     waterPlant(plant.plantId, waterVolume);
   };
+
+  // ----- СБОР УРОЖАЯ -----
+  const canHarvest = plant.stage === 'fruiting' && plant.health > 0 && plant.progress >= 100;
+
+  const handleHarvest = () => {
+    if (!canHarvest) return;
+    if (window.confirm(`Собрать урожай с ${strain?.name || 'растения'}?`)) {
+      harvest(plant.plantId);
+      onClose();
+    }
+  };
+  // ----- КОНЕЦ СБОРА -----
+
+  // ----- ЛЕЧЕНИЕ БОЛЕЗНЕЙ -----
+  const diseaseTreatmentMap: Record<string, { treatmentType: 'fungicide' | 'insecticide'; label: string }> = {
+    phytophthora: { treatmentType: 'fungicide', label: 'фунгицид' },
+    aphids: { treatmentType: 'insecticide', label: 'инсектицид' },
+  };
+
+  const getAvailableTreatment = (disease: string) => {
+    const map = diseaseTreatmentMap[disease];
+    if (!map) return null;
+    return inventory.find(item =>
+      item.type === 'treatment' &&
+      item.quantity > 0 &&
+      item.equipment &&
+      'type' in item.equipment &&
+      (item.equipment as any).type === map.treatmentType
+    );
+  };
+
+  const handleTreatDisease = (disease: string) => {
+    const treatmentItem = getAvailableTreatment(disease);
+    if (!treatmentItem) {
+      error(`❌ Нет ${diseaseTreatmentMap[disease]?.label} для лечения`);
+      return;
+    }
+
+    const successTreat = useTreatment(treatmentItem.id);
+    if (!successTreat) {
+      error('❌ Не удалось использовать лечение');
+      return;
+    }
+
+    cureDisease(plant.plantId, disease);
+    success(`✅ ${disease} вылечено!`);
+  };
+  // ----- КОНЕЦ ЛЕЧЕНИЯ -----
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -192,12 +239,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
               <span className="text-gray-500 dark:text-gray-400">Посажено:</span>
               <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{formatDate(plant.plantedAt)}</span>
             </div>
-            {plant.diseases.length > 0 && (
-              <div className="col-span-2">
-                <span className="text-gray-500 dark:text-gray-400">Болезни:</span>
-                <span className="font-medium ml-1 text-red-500">{plant.diseases.join(', ')}</span>
-              </div>
-            )}
             {plant.quality !== null && (
               <div className="col-span-2">
                 <span className="text-gray-500 dark:text-gray-400">Качество урожая:</span>
@@ -205,6 +246,51 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
               </div>
             )}
           </div>
+
+          {/* 🔥 БЛОК ЛЕЧЕНИЯ БОЛЕЗНЕЙ */}
+          {plant.diseases.length > 0 && (
+            <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">🩺 Болезни:</p>
+              <div className="space-y-2">
+                {plant.diseases.map((disease) => {
+                  const treatment = getAvailableTreatment(disease);
+                  const displayName = disease === 'phytophthora' ? 'Фитофтора' : disease === 'aphids' ? 'Тля' : disease;
+                  return (
+                    <div key={disease} className="flex items-center justify-between bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">
+                      <span className="text-sm text-red-700 dark:text-red-300 capitalize">{displayName}</span>
+                      <Button
+                        size="sm"
+                        variant={treatment ? 'primary' : 'outline'}
+                        disabled={!treatment}
+                        onClick={() => handleTreatDisease(disease)}
+                      >
+                        {treatment ? `Лечить (${treatment.name})` : 'Нет лечения'}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Для лечения фитофторы нужен фунгицид, для тли – инсектицид.
+              </p>
+            </div>
+          )}
+
+          {/* 🔥 БЛОК СБОРА УРОЖАЯ */}
+          {canHarvest && (
+            <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={handleHarvest}
+              >
+                🌾 Собрать урожай
+              </Button>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
+                Растение готово к сбору! Вы получите монеты и опыт.
+              </p>
+            </div>
+          )}
 
           {/* Блок полива и бака */}
           <div className="border-t border-gray-200 dark:border-surface-700 pt-4 mt-2">

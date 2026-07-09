@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { usePlantStore } from '../store/plantStore';
 import { Card, TabBar, Button, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { useUIStore } from '../store/uiStore';
@@ -59,8 +58,6 @@ export const Settings = () => {
   const autoPHMeterId = useGameStore((state) => state.selectedEquipment.autoPHMeterId);
   const autoTDSMeterId = useGameStore((state) => state.selectedEquipment.autoTDSMeterId);
 
-  const { plants, updateHumidifierWater } = usePlantStore();
-  const plant = plants.length > 0 ? plants[0] : null;
   const { success, info } = useNotification();
 
   const { toggleSection, isOpen } = useUIStore();
@@ -106,7 +103,6 @@ export const Settings = () => {
 
   const humidifierItem = getEquippedItem(selectedEquipment.humidifierId);
   const humidifierData = humidifierItem?.equipment && 'capacity' in humidifierItem.equipment ? humidifierItem.equipment : null;
-  const currentWater = plant?.humidifierWater ?? 0;
   const maxWater = humidifierData?.capacity || 0;
 
   const varExhaustItem = getEquippedItem(selectedEquipment.variableExhaustId);
@@ -520,16 +516,17 @@ export const Settings = () => {
                 <SectionHeader section="humidifier" icon="equipment.humidifier" label={humidifierItem.name} />
                 <SectionContent section="humidifier">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm text-surface-600 dark:text-surface-300">Вода: {currentWater.toFixed(1)} / {maxWater} л</span>
+                    <span className="text-sm text-surface-600 dark:text-surface-300">
+                      Вода: {(selectedEquipment.humidifierWater ?? 0).toFixed(1)} / {maxWater} л
+                    </span>
                     <Button
                       size="sm"
                       variant="secondary"
                       onClick={() => {
                         refillHumidifier();
-                        updateHumidifierWater(maxWater);
                         success('💧 Увлажнитель заправлен');
                       }}
-                      disabled={currentWater >= maxWater}
+                      disabled={(selectedEquipment.humidifierWater ?? 0) >= maxWater}
                     >
                       Долить
                     </Button>
@@ -537,7 +534,7 @@ export const Settings = () => {
                   <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-3">
                     <div
                       className="bg-primary-500 h-2 rounded-full transition-all"
-                      style={{ width: `${(currentWater / maxWater) * 100}%` }}
+                      style={{ width: `${Math.min(100, ((selectedEquipment.humidifierWater ?? 0) / maxWater) * 100)}%` }}
                     />
                   </div>
                   <div className="flex gap-2">
@@ -1137,3 +1134,4 @@ export const Settings = () => {
     </div>
   );
 };
+//версия без ошибок

@@ -1,3 +1,4 @@
+// src/pages/Shop.tsx - исправленная версия
 import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
@@ -8,7 +9,6 @@ import { seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
 
-// Маппинг категорий для покупки оборудования
 const categoryToEquipmentType: Record<string, string> = {
   'Горшки': 'pot',
   'Освещение': 'light',
@@ -28,7 +28,6 @@ const categoryToEquipmentType: Record<string, string> = {
   'PH-регуляторы': 'phAdjuster',
   'PH-метры': 'phMeter',
   'TDS-метры': 'tdsMeter',
-  // 🔥 НОВЫЕ КАТЕГОРИИ
   'PH-датчики авто': 'autoPHMeter',
   'TDS-датчики авто': 'autoTDSMeter',
 };
@@ -47,7 +46,6 @@ export const Shop = () => {
   const playerLevel = profile.level;
 
   const handleBuy = (item: ShopItem) => {
-    // Проверка на разблокировку
     const requiredLevel = item.meta?.requiredLevel || 1;
     if (playerLevel < requiredLevel) {
       error(`❌ Доступно с ${requiredLevel} уровня`);
@@ -127,17 +125,17 @@ export const Shop = () => {
                 <Icon name="common.back" size="lg" />
               </button>
             )}
-            <h1 className="text-2xl font-bold text-primary-700">
+            <h1 key={page} className="text-2xl font-bold text-primary-700">
               {page === 'root' ? <Icon name="ui.shop" size="lg" className="mr-2" /> : null}
               {title}
             </h1>
           </div>
-          <span className="text-sm font-semibold text-surface-600 flex items-center gap-1">
+          <span key="balance" className="text-sm font-semibold text-surface-600 flex items-center gap-1">
             <Icon name="common.coins" size="sm" /> {profile.coins}
           </span>
         </div>
 
-        {/* Основной контент */}
+        {/* Основной контент (без изменений) */}
         <div className="space-y-3">
           {page === 'root' && (
             <div className="grid grid-cols-3 gap-3">
