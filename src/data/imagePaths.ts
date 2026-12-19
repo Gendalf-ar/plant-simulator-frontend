@@ -12,17 +12,17 @@ export const plantStageImages: Record<string, string> = {
 // Изображения стадий для каждого сорта
 export const plantStageImagesByVariety: Record<string, Record<string, string>> = {
   tomato: {
-    seed: '/images/plants/tomato/seed.png',
-    sprout: '/images/plants/tomato/sprout.png',
+    seed: '/images/plants/tomato/seed.jpg',
+    sprout: '/images/plants/tomato/sprout.jpg',
     vegetative: '/images/plants/tomato/mature.jpg',
     flowering: '/images/plants/tomato/flowering.png',
-    fruiting: '/images/plants/tomato/fruiting.png',
+    fruiting: '/images/plants/tomato/fruiting.jpg',
   },
   pepper: {
     seed: '/images/plants/pepper/seed.png',
-    sprout: '/images/plants/pepper/sprout.png',
+    sprout: '/images/plants/pepper/sprout.jpg',
     vegetative: '/images/plants/pepper/young.png',
-    flowering: '/images/plants/pepper/flowering.png',
+    flowering: '/images/plants/pepper/flowering.jpg',
     fruiting: '/images/plants/pepper/fruiting.png',
   },
   cucumber: {
