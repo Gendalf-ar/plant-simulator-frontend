@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import telegramSdk from '@twa-dev/sdk'
 import './index.css'
 import './styles/theme.css'; // ✅ добавить эту строку
+import './styles/art.css'
 import App from './App.tsx'
 
 // SDK собран в CommonJS, и Vite отдаёт его как { default: WebApp }, хотя типы описывают сам WebApp.

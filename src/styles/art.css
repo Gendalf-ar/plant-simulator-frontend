@@ -1,0 +1,66 @@
+/* Анимации векторной графики. Точка 0,0 каждой фигуры совпадает с местом крепления */
+
+.art-sway,
+.art-sway-slow,
+.art-spin {
+  transform-origin: 0 0;
+}
+
+.art-sway { animation: art-sway 4.5s ease-in-out infinite; }
+.art-sway-slow { animation: art-sway-slow 7s ease-in-out infinite; }
+.art-spin { animation: art-spin 1s linear infinite; }
+.art-crawl { animation: art-crawl 5s ease-in-out infinite; }
+.art-glow { animation: art-glow 5s ease-in-out infinite; }
+.art-mist { animation: art-mist 2.7s ease-out infinite; }
+.art-breeze { animation: art-breeze 1.5s ease-in-out infinite; }
+.art-drop { opacity: 0; animation: art-drop 0.75s ease-in both; }
+
+.art-plant { cursor: pointer; outline: none; }
+.art-plant:hover { filter: brightness(1.07); }
+.art-plant:focus-visible { filter: drop-shadow(0 0 3px #22c55e); }
+
+@keyframes art-sway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.2deg); }
+}
+
+@keyframes art-sway-slow {
+  0%, 100% { transform: rotate(-0.8deg); }
+  50% { transform: rotate(0.8deg); }
+}
+
+@keyframes art-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes art-crawl {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(4px, -2px); }
+  65% { transform: translate(-2px, 3px); }
+}
+
+@keyframes art-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.06); }
+}
+
+@keyframes art-mist {
+  from { transform: translate(0, 0); opacity: 0.8; }
+  to { transform: translate(7px, -30px); opacity: 0; }
+}
+
+@keyframes art-breeze {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+
+@keyframes art-drop {
+  0% { transform: translate(var(--x), -118px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(var(--x), -4px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='art-'] { animation: none; }
+}

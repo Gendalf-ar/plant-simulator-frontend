@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { equipmentImages, seedImages } from '../data/imagePaths';
+import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
@@ -130,9 +130,11 @@ export const Inventory = () => {
   const nonEquippedItems = filteredItems.filter(item => !isEquipped(item.id));
 
   const getImageSrc = (item: any) => {
-    if (item.type === 'seed') return seedImages[item.id];
-    if (item.type === 'equipment' || item.type === 'treatment') return equipmentImages[item.id];
-    return undefined;
+    if (item.type === 'seed') {
+      const category = SEED_STRAINS.find(s => s.id === item.id)?.category;
+      return category && seedImages[category];
+    }
+    return getEquipmentImage(item.id);
   };
 
   const getFallbackEmoji = (item: any) => {

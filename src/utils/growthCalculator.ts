@@ -5,6 +5,7 @@ import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Su
 import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
+import { isLightCurrentlyOn } from './lighting';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
@@ -56,23 +57,6 @@ const getExternalTemperature = (season: Season, day: number, hour: number): numb
   const limits = seasonLimits[season] || { min: 15, max: 35 };
   temp = Math.max(limits.min, Math.min(limits.max, temp));
   return Math.round(temp * 10) / 10;
-};
-
-const isLightCurrentlyOn = (selectedEquipment: any): boolean => {
-  const override = selectedEquipment.lightManualOverride;
-  if (override === 'on') return true;
-  if (override === 'off') return false;
-  const timerId = selectedEquipment.timerId;
-  if (!timerId) return false;
-  const onHour = selectedEquipment.timerOnHour ?? 8;
-  const offHour = selectedEquipment.timerOffHour ?? 20;
-  const now = new Date();
-  const currentHour = now.getHours();
-  if (onHour < offHour) {
-    return currentHour >= onHour && currentHour < offHour;
-  } else {
-    return currentHour >= onHour || currentHour < offHour;
-  }
 };
 
 export const updatePlants = (plants: PlantState[]): PlantState[] => {

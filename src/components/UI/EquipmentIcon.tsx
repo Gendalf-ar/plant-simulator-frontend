@@ -1,7 +1,7 @@
 // src/components/UI/EquipmentIcon.tsx
 
 import { ImageWithFallback } from './ImageWithFallback';
-import { equipmentImages } from '../../data/imagePaths';
+import { getEquipmentImage } from '../../data/imagePaths';
 import { Icon } from './Icon';
 
 interface EquipmentIconProps {
@@ -18,7 +18,7 @@ export const EquipmentIcon = ({ id, label, image, active = false, pulseSpeed = 0
   return (
     <div className="flex items-center gap-2 relative">
       <ImageWithFallback
-        src={image || equipmentImages[id]}
+        src={image || getEquipmentImage(id) || ''}
         fallback={<Icon name="equipment.pot" size="sm" />}
         className="w-6 h-6 object-contain"
         alt={label}

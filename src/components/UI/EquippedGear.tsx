@@ -1,7 +1,7 @@
 // src/components/UI/EquippedGear.tsx
 
 import { useGameStore } from '../../store/gameStore';
-import { equipmentImages } from '../../data/imagePaths';
+import { getEquipmentImage } from '../../data/imagePaths';
 import { ImageWithFallback } from './ImageWithFallback';
 
 export const EquippedGear = () => {
@@ -36,7 +36,7 @@ export const EquippedGear = () => {
       {equipped.map(({ id, label }) => {
         const item = getItem(id);
         if (!item) return null;
-        const imageSrc = equipmentImages[id!];
+        const imageSrc = getEquipmentImage(id!) ?? '';
         return (
           <div key={id} title={label} className="flex items-center bg-white/80 rounded-full px-2 py-1 shadow-sm text-xs">
             <ImageWithFallback

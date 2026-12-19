@@ -65,6 +65,12 @@ export const PlantDetailModal = ({ plants, initialIndex, onClose }: PlantDetailM
               stage={currentPlant.stage}
               progress={currentPlant.progress}
               variety={currentPlant.variety}
+              diseases={currentPlant.diseases}
+              health={currentPlant.health}
+              waterLevel={currentPlant.waterLevel}
+              potId={currentPlant.potId}
+              substrateId={currentPlant.substrateId}
+              showLabels={false}
               className="w-full h-full"
             />
           </div>

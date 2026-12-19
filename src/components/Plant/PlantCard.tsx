@@ -3,6 +3,7 @@
 import type { PlantState } from '../../types/plant';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, ProgressBar, Button } from '../UI';
+import { PlantArt } from '../Art/PlantArt';
 import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
@@ -84,7 +85,18 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
     >
       <div className="flex items-start gap-3">
         <div className="flex-shrink-0">
-          <Icon name="plant.seed" size="lg" />
+          <PlantArt
+            variety={plant.variety}
+            stage={plant.stage}
+            progress={Math.round(plant.progress)}
+            health={Math.round(plant.health)}
+            water={Math.round(plant.waterLevel)}
+            diseases={plant.diseases}
+            potId={plant.potId}
+            substrateId={plant.substrateId}
+            label={stageLabel}
+            className="h-24 w-auto"
+          />
         </div>
 
         <div className="flex-1 min-w-0">

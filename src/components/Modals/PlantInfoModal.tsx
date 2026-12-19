@@ -151,7 +151,9 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
             variety={plant.variety}
             diseases={plant.diseases}
             health={plant.health}
-            className="w-40 h-40"
+            waterLevel={plant.waterLevel}
+            potId={plant.potId}
+            substrateId={plant.substrateId}
             interactive={true}
           />
         </div>

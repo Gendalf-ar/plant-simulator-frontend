@@ -5,7 +5,7 @@ import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
 import { PlantVariety } from '../types/plant';
 import { Button, Card, TabBar, Icon } from '../components/UI';
-import { seedImages } from '../data/imagePaths';
+import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
 
@@ -143,7 +143,12 @@ export const Shop = () => {
                 onClick={() => setPage('seeds-varieties')}
                 className="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition"
               >
-                <Icon name="plant.seed" size="xl" />
+                <ImageWithFallback
+                  src={seedImages.tomato}
+                  fallback={<Icon name="plant.seed" size="xl" />}
+                  className="w-14 h-14 object-contain"
+                  alt="Семена"
+                />
                 <span className="text-xs font-medium text-surface-700 mt-1 text-center">Семена</span>
               </div>
 
@@ -156,7 +161,12 @@ export const Shop = () => {
                   }}
                   className={`${cat.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
                 >
-                  <Icon name={cat.iconKey} size="xl" />
+                  <ImageWithFallback
+                    src={getEquipmentImage(shopService.getByCategory(cat.label)[0]?.id ?? '') ?? ''}
+                    fallback={<Icon name={cat.iconKey} size="xl" />}
+                    className="w-14 h-14 object-contain"
+                    alt={cat.label}
+                  />
                   <span className="text-xs font-medium text-surface-700 mt-1 text-center">{cat.label}</span>
                 </div>
               ))}
@@ -174,7 +184,12 @@ export const Shop = () => {
                   }}
                   className={`${variety.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
                 >
-                  <Icon name={variety.iconKey} size="xl" />
+                  <ImageWithFallback
+                    src={seedImages[variety.key]}
+                    fallback={<Icon name={variety.iconKey} size="xl" />}
+                    className="w-14 h-14 object-contain"
+                    alt={variety.label}
+                  />
                   <span className="text-xs font-medium text-surface-700 mt-1 text-center">{variety.label}</span>
                 </div>
               ))}
@@ -189,7 +204,7 @@ export const Shop = () => {
                 const isExpanded = expandedItemId === item.id;
                 const imageSrc = item.type === 'seed'
                   ? (seedImages[item.id] || seedImages[(item.strainData as any)?.category] || undefined)
-                  : undefined;
+                  : getEquipmentImage(item.id);
                 const fallbackIcon = item.type === 'seed' ? 'plant.seed' : 'equipment.pot';
                 const isAutoflower = item.meta?.isAutoflower;
                 const thcContent = item.meta?.thcContent;

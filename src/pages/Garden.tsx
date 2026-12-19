@@ -29,10 +29,8 @@ export const Garden = () => {
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
-  const [activePlantIndex] = useState(0);
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
-  const totalPlants = displayPlants.length;
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   const userInitial = tgUser?.first_name?.[0] || tgUser?.username?.[0] || '?';
@@ -50,9 +48,8 @@ export const Garden = () => {
     setShowSeedModal(true);
   };
 
-  const handlePlantClick = () => {
-    if (totalPlants === 0) return;
-    const activePlant = displayPlants[activePlantIndex];
+  const handlePlantClick = (index: number) => {
+    const activePlant = displayPlants[index];
     if (activePlant) setSelectedPlantId(activePlant.plantId);
   };
 
@@ -123,7 +120,6 @@ export const Garden = () => {
         {/* Бокс с растением */}
         <div className="relative">
           <GardenScene
-            activeIndex={activePlantIndex}
             onPlantClick={handlePlantClick}
           />
         </div>

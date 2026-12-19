@@ -1,59 +1,11 @@
 // src/data/imagePaths.ts
 
-// ========== Изображения растений (по сортам) ==========
-export const plantStageImages: Record<string, string> = {
-  seed: '/images/plants/seed.png',
-  sprout: '/images/plants/sprout.png',
-  vegetative: '/images/plants/young.png',
-  flowering: '/images/plants/flowering.png',
-  fruiting: '/images/plants/fruiting.png',
-};
-
-// Изображения стадий для каждого сорта
-export const plantStageImagesByVariety: Record<string, Record<string, string>> = {
-  tomato: {
-    seed: '/images/plants/tomato/seed.jpg',
-    sprout: '/images/plants/tomato/sprout.jpg',
-    vegetative: '/images/plants/tomato/mature.jpg',
-    flowering: '/images/plants/tomato/flowering.png',
-    fruiting: '/images/plants/tomato/fruiting.jpg',
-  },
-  pepper: {
-    seed: '/images/plants/pepper/seed.png',
-    sprout: '/images/plants/pepper/sprout.jpg',
-    vegetative: '/images/plants/pepper/young.png',
-    flowering: '/images/plants/pepper/flowering.jpg',
-    fruiting: '/images/plants/pepper/fruiting.png',
-  },
-  cucumber: {
-    seed: '/images/plants/cucumber/seed.png',
-    sprout: '/images/plants/cucumber/sprout.png',
-    vegetative: '/images/plants/cucumber/young.png',
-    flowering: '/images/plants/cucumber/flowering.png',
-    fruiting: '/images/plants/cucumber/fruiting.png',
-  },
-  weed: {
-    seed: '/images/plants/weed/seed.png',
-    sprout: '/images/plants/weed/sprout.png',
-    vegetative: '/images/plants/weed/mature.jpg',
-    flowering: '/images/plants/weed/flowering.png',
-    fruiting: '/images/plants/weed/fruiting.png',
-  },
-  cactus: {
-    seed: '/images/plants/cactus/seed.png',
-    sprout: '/images/plants/cactus/sprout.png',
-    vegetative: '/images/plants/cactus/mature.png',
-    flowering: '/images/plants/cactus/flowering.png',
-    fruiting: '/images/plants/cactus/fruiting.png',
-  },
-};
-
 // ========== Изображения оборудования ==========
 export const equipmentImages: Record<string, string> = {
   // Горшки
-  'pot-small': '/images/equipment/pots/pot-small.png',
-  'pot-medium': '/images/equipment/pots/pot-medium.png',
-  'pot-large': '/images/equipment/pots/pot-large.png',
+  'pot-small': '/images/equipment/pots/pot-small.svg',
+  'pot-medium': '/images/equipment/pots/pot-medium.svg',
+  'pot-large': '/images/equipment/pots/pot-large.svg',
   // Лампы
   'light-led': '/images/equipment/lights/led.png',
   'light-hps': '/images/equipment/lights/hps.png',
@@ -83,3 +35,41 @@ export const seedImages: Record<string, string> = {
   weed: '/images/seeds/weed.png',
   cactus: '/images/seeds/cactus.png',
 };
+
+// Семейства товаров: первое подходящее начало id определяет картинку
+const equipmentFamilies: [prefix: string, image: string][] = [
+  ['box-growbox', '/images/equipment/boxes/growbox.png'],
+  ['box-greenhouse', '/images/equipment/boxes/greenhouse.png'],
+  ['led-', '/images/equipment/lights/led.png'],
+  ['hps-', '/images/equipment/lights/hps.png'],
+  ['fluo-', '/images/equipment/lights/fluorescent.png'],
+  ['substrate-soil', '/images/equipment/substrates/soil.png'],
+  ['substrate-peat', '/images/equipment/substrates/soil.png'],
+  ['substrate-clay', '/images/equipment/substrates/hydro.png'],
+  ['substrate-perlite', '/images/equipment/items/substrate-perlite.svg'],
+  ['substrate-vermiculite', '/images/equipment/items/substrate-vermiculite.svg'],
+  ['vexhaust-', '/images/equipment/items/variable-exhaust.svg'],
+  ['humidifier-', '/images/equipment/items/humidifier.svg'],
+  ['cooler-', '/images/equipment/items/cooler.svg'],
+  ['co2-bag', '/images/equipment/items/co2-bag.svg'],
+  ['co2-', '/images/equipment/items/co2-cylinder.svg'],
+  ['climate-', '/images/equipment/items/climate.svg'],
+  ['timer-', '/images/equipment/items/timer.svg'],
+  ['treatment-fungicide', '/images/equipment/items/treatment-fungicide.svg'],
+  ['treatment-insecticide', '/images/equipment/items/treatment-insecticide.svg'],
+  ['fertilizer-veg', '/images/equipment/items/fertilizer-veg.svg'],
+  ['fertilizer-bloom', '/images/equipment/items/fertilizer-bloom.svg'],
+  ['auto-water', '/images/equipment/items/automation.svg'],
+  ['auto-fertilizer', '/images/equipment/items/automation-feed.svg'],
+  ['auto-ph', '/images/equipment/items/meter-ph.svg'],
+  ['auto-tds', '/images/equipment/items/meter-tds.svg'],
+  ['sensor-co2', '/images/equipment/items/sensor-co2.svg'],
+  ['sensor-', '/images/equipment/items/sensor.svg'],
+  ['tds-meter', '/images/equipment/items/meter-tds.svg'],
+  ['ph-meter', '/images/equipment/items/meter-ph.svg'],
+  ['ph-up', '/images/equipment/items/ph-up.svg'],
+  ['ph-down', '/images/equipment/items/ph-down.svg'],
+];
+
+export const getEquipmentImage = (id: string): string | undefined =>
+  equipmentImages[id] ?? equipmentFamilies.find(([prefix]) => id.startsWith(prefix))?.[1];
