@@ -6,19 +6,10 @@ import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
-import { EQUIPMENT_SHOP } from '../config/equipment';
+import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
+import { usePlantStore } from '../store/plantStore';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
-
-// 🔥 Список типов, которые можно экипировать (добавлены auto-ph-meter и auto-tds-meter)
-const EQUIPPABLE_TYPES = new Set([
-  'pot', 'light', 'substrate', 'box', 'exhaust', 'fan',
-  'auto-water', 'auto-fertilizer', 'cooler', 'co2', 'timer',
-  'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
-  'climate', 'humidifier', 'variable-exhaust',
-  'ph-meter', 'tds-meter',
-  'auto-ph-meter', 'auto-tds-meter', // 🔥 добавлено
-]);
 
 export const Inventory = () => {
   const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, profile } = useGameStore();
@@ -33,56 +24,14 @@ export const Inventory = () => {
     return Object.values(selectedEquipment).some(value => value === id);
   };
 
-  // 🔥 Определяем тип для экипировки (добавлены проверки для auto-ph-meter и auto-tds-meter)
-  const getEquipmentType = (item: any): string | null => {
-    // Сначала проверяем по id (новые типы)
-    if (item.id.startsWith('ph-meter')) return 'ph-meter';
-    if (item.id.startsWith('tds-meter')) return 'tds-meter';
-    if (item.id.startsWith('auto-ph-meter')) return 'auto-ph-meter';
-    if (item.id.startsWith('auto-tds-meter')) return 'auto-tds-meter';
-
-    // Существующая логика
-    if (EQUIPPABLE_TYPES.has(item.type)) {
-      return item.type;
-    }
-    const map: Record<string, string> = {
-      'pot': 'pot',
-      'light': 'light',
-      'substrate': 'substrate',
-      'box': 'box',
-      'exhaust': 'exhaust',
-      'fan': 'fan',
-      'auto-water': 'auto-water',
-      'auto-fertilizer': 'auto-fertilizer',
-      'cooler': 'cooler',
-      'co2': 'co2',
-      'timer': 'timer',
-      'sensor-co2': 'sensor-co2',
-      'sensor-temp': 'sensor-temp',
-      'sensor-humidity': 'sensor-humidity',
-      'sensor-substrate': 'sensor-substrate',
-      'climate': 'climate',
-      'humidifier': 'humidifier',
-      'variable-exhaust': 'variable-exhaust',
-    };
-    if (map[item.id]) return map[item.id];
-    for (const [key, value] of Object.entries(map)) {
-      if (item.id.startsWith(key)) return value;
-    }
-    return null;
-  };
-
   const getRequiredLevel = (id: string): number => {
     const seed = SEED_STRAINS.find(s => s.id === id);
     if (seed) return seed.requiredLevel || 1;
-    const allEquip = Object.values(EQUIPMENT_SHOP).flatMap((arr: any[]) => arr);
-    const equip = allEquip.find(e => e.id === id);
-    if (equip) return equip.requiredLevel || 1;
-    return 1;
+    return getRequiredEquipmentLevel(id);
   };
 
   const handleEquipToggle = (item: any) => {
-    const type = getEquipmentType(item);
+    const type = getEquipSlot(item.id);
     if (!type) {
       error('❌ Этот предмет нельзя экипировать');
       return;
@@ -104,6 +53,10 @@ export const Inventory = () => {
   const handleSell = (item: any) => {
     if (isEquipped(item.id)) {
       error(`❌ ${item.name} экипирован. Снимите его перед продажей.`);
+      return;
+    }
+    if (usePlantStore.getState().plants.some(p => p.potId === item.id || p.substrateId === item.id)) {
+      error(`❌ ${item.name} занят растением. Дождитесь урожая.`);
       return;
     }
     const isSuccess = sellItem(item.id);
@@ -146,7 +99,7 @@ export const Inventory = () => {
   const renderItemCard = (item: any, isEquippedItem: boolean) => {
     const imageSrc = getImageSrc(item);
     const fallback = getFallbackEmoji(item);
-    const canEquip = getEquipmentType(item) !== null;
+    const canEquip = getEquipSlot(item.id) !== null;
     const requiredLevel = getRequiredLevel(item.id);
     const isLocked = playerLevel < requiredLevel;
 
@@ -187,7 +140,9 @@ export const Inventory = () => {
           <p className="font-medium text-xs text-center mt-1 text-surface-800 dark:text-surface-100 line-clamp-2">
             {item.name}
           </p>
-          <p className="text-xs text-surface-500 dark:text-surface-400">x{item.quantity}</p>
+          <p className="text-xs text-surface-500 dark:text-surface-400">
+            {item.type === 'fertilizer' || item.type === 'phAdjuster' ? `${Math.round(item.quantity)} мл` : `x${item.quantity}`}
+          </p>
           <div className="flex flex-wrap gap-1 mt-2 w-full">
             {canEquip && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">

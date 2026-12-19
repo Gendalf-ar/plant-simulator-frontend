@@ -36,6 +36,8 @@ export interface PlantState {
   exhaustId?: string;
   fanId?: string;
   diseases: string[];
+  // До какого возраста (growthDays) действует защита после лечения
+  diseaseProtection?: Record<string, number>;
   quality: number | null;
   photoperiod: number;
   humidifierWater: number;

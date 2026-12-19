@@ -6,6 +6,8 @@ import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { isLightCurrentlyOn } from './lighting';
+import { applyWatering } from './watering';
+import { npkLevelScore, rangeScore } from './conditions';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
@@ -28,12 +30,6 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
 };
 
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
-const calculateScore = (value: number, min: number, max: number): number => {
-  if (value < min) return Math.max(0, (value - (min - 10)) / 10);
-  else if (value > max) return Math.max(0, ((max + 10) - value) / 10);
-  return 1;
-};
-
 const getExternalTemperature = (season: Season, day: number, hour: number): number => {
   const baseTempMap: Record<Season, number> = {
     winter: 21,
@@ -164,7 +160,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
   // ---- 7. Влияние лампы на температуру ----
   let lightHeat = 0;
-  if (lightId) {
+  if (lightId && lightOn) {
     const light = EQUIPMENT_SHOP.lights.find((l) => l.id === lightId);
     if (light) {
       const dimLevel = selectedEquipment.lightDimLevel ?? 100;
@@ -173,7 +169,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  if (lightId && irEnabled) {
+  if (lightId && lightOn && irEnabled) {
     const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
     if (light && light.hasIR && light.irIntensity && light.irIntensity > 0) {
       const factor = Math.min(1, irIntensity / light.irIntensity);
@@ -578,9 +574,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let progress = 0;
 
     const isPhotoperiod = plant.isPhotoperiod;
-    const currentPhotoperiod = selectedEquipment.timerOnHour && selectedEquipment.timerOffHour 
-      ? (selectedEquipment.timerOffHour - selectedEquipment.timerOnHour + 24) % 24
-      : 18;
+    // Полночь – это час 0, поэтому проверяем только на отсутствие значения
+    const currentPhotoperiod =
+      ((selectedEquipment.timerOffHour ?? 20) - (selectedEquipment.timerOnHour ?? 8) + 24) % 24 || 24;
     const isFloweringLight = currentPhotoperiod <= 12;
 
     const minVegDays = strain.minVegDaysForFlowering ?? stages.defaultMinVegDaysForFlowering;
@@ -702,7 +698,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk;
     const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition;
 
-    const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor / bonus.waterEfficiency;
+    const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
     const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;
     const effectiveNutritionDrain = baseNutritionDrain;
 
@@ -718,7 +714,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const nowSec = Date.now() / 1000;
       let shouldWater = false;
       if (autoWaterMode === 'timer') {
-        if (nowSec - newLastAutoWaterTime >= autoWaterInterval) {
+        // Влажную почву не заливаем, чтобы не тратить бак впустую
+        if (nowSec - newLastAutoWaterTime >= autoWaterInterval && plant.waterLevel < 80) {
           shouldWater = true;
         }
       } else if (autoWaterMode === 'sensor') {
@@ -735,9 +732,21 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         const volumeMultiplier = pot?.volumeMultiplier ?? 1;
         const waterVolume = baseVolume * volumeMultiplier;
 
+        const tankNPK = useGameStore.getState().selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
         const tankHasWater = useGameStore.getState().useWaterFromTank(waterVolume);
         if (tankHasWater) {
-          newWater = Math.min(100, newWater + 20);
+          const fed = applyWatering({
+            waterLevel: newWater,
+            nutrition: newNutrition,
+            nitrogen: newNitrogen,
+            phosphorus: newPhosphorus,
+            potassium: newPotassium,
+          }, waterVolume, tankNPK);
+          newWater = fed.waterLevel;
+          newNutrition = fed.nutrition;
+          newNitrogen = fed.nitrogen;
+          newPhosphorus = fed.phosphorus;
+          newPotassium = fed.potassium;
           newLastAutoWaterTime = nowSec;
           console.log(`[Автополив] ✅ Растение ${plant.plantId} (${plant.strainId}) полито из бака. Объём: ${waterVolume.toFixed(1)} л`);
         } else {
@@ -750,13 +759,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     // ---- Болезни ----
     let diseasesList = [...plant.diseases];
+    const isProtected = (disease: string) => elapsedDays < (plant.diseaseProtection?.[disease] ?? 0);
     const isFloweringOrFruiting = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
-    if (newCommonHumidity > diseases.triggerHumidity && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting) {
+    if (newCommonHumidity > diseases.triggerHumidity && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting && !isProtected('phytophthora')) {
       if (!diseasesList.includes('phytophthora')) diseasesList.push('phytophthora');
     } else {
       diseasesList = diseasesList.filter(d => d !== 'phytophthora');
     }
-    if (plant.health < diseases.triggerHealth && newCommonHumidity < diseases.triggerHumidityLow && currentStage !== PlantStageEnum.SEED) {
+    if (plant.health < diseases.triggerHealth && newCommonHumidity < diseases.triggerHumidityLow && currentStage !== PlantStageEnum.SEED && !isProtected('aphids')) {
       if (!diseasesList.includes('aphids')) diseasesList.push('aphids');
     } else {
       diseasesList = diseasesList.filter(d => d !== 'aphids');
@@ -817,12 +827,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let newHealth = plant.health;
     const ideal = strain.idealConditions || IDEAL_CONDITIONS[plant.variety];
     if (ideal) {
-      const tempScore = calculateScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
-      const humidityScore = calculateScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
-      const co2Score = calculateScore(newCommonCo2, ideal.co2Min, ideal.co2Max);
-      const nScore = Math.min(1, Math.max(0, (newNitrogen - 10) / 50));
-      const pScore = Math.min(1, Math.max(0, (newPhosphorus - 10) / 50));
-      const kScore = Math.min(1, Math.max(0, (newPotassium - 10) / 50));
+      const tempScore = rangeScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
+      const humidityScore = rangeScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
+      const co2Score = rangeScore(newCommonCo2, ideal.co2Min, ideal.co2Max);
+      const nScore = npkLevelScore(newNitrogen);
+      const pScore = npkLevelScore(newPhosphorus);
+      const kScore = npkLevelScore(newPotassium);
       const npkScore = (nScore + pScore + kScore) / 3;
 
       let healthFactor = tempScore * 0.25 + humidityScore * 0.2 + co2Score * 0.2 + npkScore * 0.25;

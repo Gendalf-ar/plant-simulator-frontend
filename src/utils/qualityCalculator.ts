@@ -2,6 +2,7 @@
 
 import type { PlantState } from '../types/plant';
 import { IDEAL_CONDITIONS } from './constants';
+import { npkLevelScore } from './conditions';
 
 /**
  * Рассчитывает качество урожая (0–100) на основе средних отклонений
@@ -18,9 +19,9 @@ export const calculateQuality = (plant: PlantState): number => {
   const humidityScore = 1 - Math.min(1, Math.abs(plant.humidity - (ideal.humidityMin + ideal.humidityMax) / 2) / 30);
   const co2Score = 1 - Math.min(1, Math.abs(plant.co2 - (ideal.co2Min + ideal.co2Max) / 2) / 500);
 
-  const nScore = 1 - Math.min(1, Math.abs(plant.nitrogen - ideal.npk.n) / 50);
-  const pScore = 1 - Math.min(1, Math.abs(plant.phosphorus - ideal.npk.p) / 50);
-  const kScore = 1 - Math.min(1, Math.abs(plant.potassium - ideal.npk.k) / 50);
+  const nScore = npkLevelScore(plant.nitrogen);
+  const pScore = npkLevelScore(plant.phosphorus);
+  const kScore = npkLevelScore(plant.potassium);
 
   const healthScore = plant.health / 100;
 

@@ -1,6 +1,6 @@
 // src/pages/DailyRewards.tsx
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
@@ -15,7 +15,6 @@ export const DailyRewards = () => {
     checkAndClaimDailyReward,
     claimDailyReward,
     claimQuestReward,
-    generateDailyQuests,
     achievements,
     claimAchievement,
   } = useGameStore();
@@ -25,12 +24,6 @@ export const DailyRewards = () => {
 
   const { canClaim, reward } = checkAndClaimDailyReward();
   const dailyStreak = getCurrentStreak();
-
-  useEffect(() => {
-    if (dailyQuests.length === 0) {
-      generateDailyQuests();
-    }
-  }, [dailyQuests.length, generateDailyQuests]);
 
   const handleClaimDaily = () => {
     if (canClaim && reward) {
@@ -217,7 +210,7 @@ export const DailyRewards = () => {
                   </h2>
                   {dailyQuests.length === 0 ? (
                     <p className="text-sm text-surface-400 text-center py-4">
-                      Задания скоро появятся. Зайдите позже.
+                      Все задания на сегодня выполнены. Новые появятся завтра.
                     </p>
                   ) : (
                     <div className="space-y-3">

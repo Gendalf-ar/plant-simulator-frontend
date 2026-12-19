@@ -6,6 +6,7 @@ import { Icon, ProgressBar, Button } from '../UI';
 import { PlantArt } from '../Art/PlantArt';
 import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
+import { useNotification } from '../../hooks/useNotification';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
 import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импорт
 
@@ -27,6 +28,7 @@ const stageLabels: Record<string, string> = {
 export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
   const { waterPlant, fertilizePlant, removePlant } = usePlantStore();
   const { inventory } = useGameStore();
+  const { error } = useNotification();
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
@@ -53,7 +55,9 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
   const handleWater = (e: React.MouseEvent) => {
     e.stopPropagation();
     const volume = getWaterVolume();
-    waterPlant(plant.plantId, volume);
+    if (!waterPlant(plant.plantId, volume)) {
+      error('💧 В баке мало воды. Нажмите на растение и наполните бак');
+    }
   };
 
   const handleFertilize = (e: React.MouseEvent) => {

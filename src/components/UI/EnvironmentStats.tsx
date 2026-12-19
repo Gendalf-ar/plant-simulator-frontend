@@ -88,6 +88,8 @@ const PARAM_CONFIG: Record<ParamKey, { label: string; emoji: string; unit: strin
   },
 };
 
+const seasonNames: Record<string, string> = { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' };
+
 const seasonIcons: Record<string, string> = {
   spring: '🌱',
   summer: '☀️',
@@ -261,7 +263,7 @@ export const EnvironmentStats = () => {
       <div className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition">
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{seasonEmoji} Сезон</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-          {season} ({externalTemperature?.toFixed(1) ?? '--'}°C)
+          {seasonNames[season]} ({externalTemperature?.toFixed(1) ?? '--'}°C)
         </span>
       </div>
       <div

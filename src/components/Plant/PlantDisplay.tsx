@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
 import { PlantArt } from '../Art/PlantArt';
 import { useGameStore } from '../../store/gameStore';
+import { stageLabels } from '../../data/stageLabels';
 
 interface PlantDisplayProps {
   stage: PlantStage;
@@ -19,14 +20,6 @@ interface PlantDisplayProps {
   interactive?: boolean;
   showLabels?: boolean;
 }
-
-const stageLabels: Record<PlantStage, string> = {
-  seed: 'Семя',
-  sprout: 'Росток',
-  vegetative: 'Вегетация',
-  flowering: 'Цветение',
-  fruiting: 'Плодоношение',
-};
 
 // Компонент подсказки
 const SymptomTooltip = ({ 

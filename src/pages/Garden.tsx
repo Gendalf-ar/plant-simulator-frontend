@@ -1,7 +1,7 @@
 // src/pages/Garden.tsx
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
 import { useGameStore } from '../store/gameStore';
@@ -17,13 +17,14 @@ import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import GardenScene from '../components/Garden/GardenScene';
+import { PlantingSetup } from '../components/Garden/PlantingSetup';
 import type { PlantState } from '../types/plant';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
   const { plants, plantSeed } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment } = useGameStore();
+  const { day, selectedEquipment, inventory } = useGameStore();
   const { error, success } = useNotification();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
@@ -41,12 +42,8 @@ export const Garden = () => {
   const hasSubstrate = !!selectedEquipment.substrateId;
   const hasBox = !!selectedEquipment.boxId;
 
-  const handlePlantSeed = () => {
-    if (!hasBox) { error('📦 Экипируйте бокс!'); return; }
-    if (!hasPot) { error('🪴 Экипируйте горшок!'); return; }
-    if (!hasSubstrate) { error('🌍 Экипируйте субстрат!'); return; }
-    setShowSeedModal(true);
-  };
+  const canPlant = hasBox && hasPot && hasSubstrate
+    && inventory.some((i) => i.type === 'seed' && i.quantity > 0);
 
   const handlePlantClick = (index: number) => {
     const activePlant = displayPlants[index];
@@ -125,75 +122,43 @@ export const Garden = () => {
         </div>
 
         {/* Список растений */}
-        <AnimatePresence mode="wait">
-          {hasPlants ? (
-            <motion.div
-              className="mt-4 space-y-3"
-              initial="hidden"
-              animate="visible"
-              variants={{
-                hidden: { opacity: 0 },
-                visible: {
-                  opacity: 1,
-                  transition: { staggerChildren: 0.1 },
-                },
-              }}
-            >
-              {displayPlants.map((plant) => (
-                <motion.div
-                  key={plant.plantId}
-                  variants={{
-                    hidden: { y: 20, opacity: 0 },
-                    visible: { y: 0, opacity: 1 },
-                  }}
-                  exit={{ y: -20, opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <PlantCard
-                    plant={plant}
-                    onInfoClick={handleCardClick}
-                  />
-                </motion.div>
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center mt-8"
-            >
-              <p className="text-surface-500 text-lg">🌱 Пока нет растений</p>
-              <p className="text-sm text-surface-400 mt-1">Нажмите «Посадить»</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {hasPlants ? (
+          <div className="my-4 space-y-3">
+            {displayPlants.map((plant) => (
+              <motion.div
+                key={plant.plantId}
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.3 }}
+              >
+                <PlantCard plant={plant} onInfoClick={handleCardClick} />
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center my-8">
+            <p className="text-surface-500 text-lg">🌱 Пока нет растений</p>
+            <p className="text-sm text-surface-400 mt-1">{canPlant ? 'Нажмите «Посадить семя»' : 'Подготовьте всё для посадки'}</p>
+          </div>
+        )}
 
         {/* Информация о боксе */}
         {renderBoxInfo()}
 
         {/* Кнопка посадки */}
-        {remainingSlots > 0 && hasBox && hasPot && hasSubstrate ? (
-          <motion.div
-            className="mt-6"
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <Button
-              onClick={handlePlantSeed}
-              className="w-full"
-              variant="primary"
-            >
-              <Icon name="plant.seed" size="md" /> Посадить семя
-            </Button>
-          </motion.div>
+        {remainingSlots === 0 ? (
+          <p className="mt-6 text-center text-sm text-surface-400">🌱 Свободных мест нет</p>
         ) : (
-          <div className="mt-6 text-center text-sm text-surface-400">
-            {remainingSlots === 0 && '🌱 Свободных мест нет'}
-            {!hasBox && '📦 Экипируйте бокс'}
-            {!hasPot && '🪴 Экипируйте горшок'}
-            {!hasSubstrate && '🌍 Экипируйте субстрат'}
-          </div>
+          <>
+            {canPlant && (
+              <div className="mt-6">
+                <Button onClick={() => setShowSeedModal(true)} className="w-full" variant="primary">
+                  <Icon name="plant.seed" size="md" /> Посадить семя
+                </Button>
+              </div>
+            )}
+            <PlantingSetup />
+          </>
         )}
 
         {/* Климат и рекомендации */}

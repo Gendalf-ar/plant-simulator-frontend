@@ -9,6 +9,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { useNotification } from '../../hooks/useNotification';
 import PlantDisplay from '../Plant/PlantDisplay';
+import { stageLabels } from '../../data/stageLabels';
 import { DAY_DURATION_SECONDS } from '../../utils/constants';
 
 interface PlantInfoModalProps {
@@ -78,7 +79,9 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
   const handleHarvest = () => {
     if (!canHarvest) return;
     if (window.confirm(`Собрать урожай с ${strain?.name || 'растения'}?`)) {
+      const before = useGameStore.getState().profile.coins;
       harvest(plant.plantId);
+      success(`🌾 Урожай собран! +${useGameStore.getState().profile.coins - before} монет`);
       onClose();
     }
   };
@@ -191,7 +194,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
             </div>
             <div>
               <span className="text-gray-500 dark:text-gray-400">Стадия:</span>
-              <span className="font-medium ml-1 capitalize text-gray-800 dark:text-gray-200">{plant.stage}</span>
+              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{stageLabels[plant.stage]}</span>
             </div>
             <div>
               <span className="text-gray-500 dark:text-gray-400">Прогресс:</span>

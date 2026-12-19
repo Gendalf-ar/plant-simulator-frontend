@@ -7,8 +7,9 @@ export const useGameClock = () => {
     let activeSeconds = 0;
 
     const tick = () => {
-      const { syncDay, updateQuestProgress } = useGameStore.getState();
+      const { syncDay, updateQuestProgress, generateDailyQuests } = useGameStore.getState();
       syncDay();
+      generateDailyQuests();
 
       // Свёрнутая игра не считается проведённым временем
       if (document.hidden) return;
@@ -20,6 +21,7 @@ export const useGameClock = () => {
     };
 
     useGameStore.getState().syncDay();
+    useGameStore.getState().generateDailyQuests();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, []);

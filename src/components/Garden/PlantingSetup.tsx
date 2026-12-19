@@ -1,0 +1,56 @@
+import { useNavigate } from 'react-router-dom';
+import { useGameStore } from '../../store/gameStore';
+import { useNotification } from '../../hooks/useNotification';
+import { getEquipSlot, getRequiredEquipmentLevel } from '../../utils/equipSlot';
+import { getEquipmentImage, seedImages } from '../../data/imagePaths';
+import { Button } from '../UI';
+
+const REQUIRED = [
+  { slot: 'box', key: 'boxId', label: 'Бокс', image: 'box-open' },
+  { slot: 'pot', key: 'potId', label: 'Горшок', image: 'pot-small' },
+  { slot: 'substrate', key: 'substrateId', label: 'Субстрат', image: 'substrate-soil-universal' },
+] as const;
+
+/** Чего не хватает для посадки и как это получить в одно нажатие */
+export const PlantingSetup = () => {
+  const { inventory, selectedEquipment, profile, equipItem } = useGameStore();
+  const { success } = useNotification();
+  const navigate = useNavigate();
+
+  const missing = REQUIRED.filter(({ key }) => !selectedEquipment[key]);
+  const hasSeeds = inventory.some((i) => i.type === 'seed' && i.quantity > 0);
+  if (missing.length === 0 && hasSeeds) return null;
+
+  return (
+    <div className="mt-6 bg-white dark:bg-surface-800 rounded-xl shadow-card p-4">
+      <h3 className="font-semibold text-surface-800 dark:text-surface-100 mb-3">Что нужно для посадки</h3>
+      <div className="space-y-3">
+        {missing.map(({ slot, label, image }) => {
+          const owned = inventory.find(
+            (i) => getEquipSlot(i.id) === slot && i.quantity > 0 && getRequiredEquipmentLevel(i.id) <= profile.level
+          );
+          return (
+            <div key={slot} className="flex items-center gap-3">
+              <img src={getEquipmentImage(owned?.id ?? image)} alt="" className="w-10 h-10 object-contain" />
+              <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">{owned?.name ?? label}</span>
+              {owned ? (
+                <Button size="sm" onClick={() => { equipItem(slot, owned.id); success(`✅ ${owned.name} экипирован`); }}>
+                  Экипировать
+                </Button>
+              ) : (
+                <Button size="sm" variant="secondary" onClick={() => navigate('/shop')}>В магазин</Button>
+              )}
+            </div>
+          );
+        })}
+        {!hasSeeds && (
+          <div className="flex items-center gap-3">
+            <img src={seedImages.tomato} alt="" className="w-10 h-10 object-contain" />
+            <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">Семена</span>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/shop')}>В магазин</Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

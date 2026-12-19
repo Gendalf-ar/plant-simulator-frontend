@@ -1,25 +1,14 @@
 // src/utils/comfortScore.ts
 
 import { PlantStage } from '../types/plant';
+import { npkLevelScore, rangeScore } from './conditions';
 
 interface IdealConditions {
   tempMin: number;
   tempMax: number;
   humidityMin: number;
   humidityMax: number;
-  npk: { n: number; p: number; k: number };
 }
-
-// Сигмоид для плавной нормализации
-const sigmoid = (value: number, center: number, width: number): number => {
-  return 1 / (1 + Math.exp(-(value - center) / width));
-};
-
-// Нормализация от 0 до 1 с учётом допустимого диапазона
-const normalizeParam = (value: number, ideal: number, tolerance: number = 0.3): number => {
-  const width = ideal * tolerance;
-  return sigmoid(value, ideal, width);
-};
 
 export const calculateComfortScore = (
   plant: {
@@ -38,11 +27,8 @@ export const calculateComfortScore = (
   const isFlower = plant.stage === PlantStage.FLOWERING || plant.stage === PlantStage.FRUITING;
 
   // ---- 1. Климат и питание (базовый балл) ----
-  const tempCenter = (ideal.tempMin + ideal.tempMax) / 2;
-  const tempScore = normalizeParam(plant.temperature, tempCenter, 0.4);
-
-  const humCenter = (ideal.humidityMin + ideal.humidityMax) / 2;
-  const humScore = normalizeParam(plant.humidity, humCenter, 0.35);
+  const tempScore = rangeScore(plant.temperature, ideal.tempMin, ideal.tempMax);
+  const humScore = rangeScore(plant.humidity, ideal.humidityMin, ideal.humidityMax);
 
   // Веса NPK в зависимости от стадии
   let nWeight = 1, pWeight = 1, kWeight = 1;
@@ -56,9 +42,9 @@ export const calculateComfortScore = (
     kWeight = 1.4;
   }
 
-  const nScore = normalizeParam(plant.nitrogen, ideal.npk.n, 0.3) * nWeight;
-  const pScore = normalizeParam(plant.phosphorus, ideal.npk.p, 0.3) * pWeight;
-  const kScore = normalizeParam(plant.potassium, ideal.npk.k, 0.3) * kWeight;
+  const nScore = npkLevelScore(plant.nitrogen) * nWeight;
+  const pScore = npkLevelScore(plant.phosphorus) * pWeight;
+  const kScore = npkLevelScore(plant.potassium) * kWeight;
 
   // Суммарный базовый балл (0–1)
   const totalWeight = 1 + 1 + nWeight + pWeight + kWeight;

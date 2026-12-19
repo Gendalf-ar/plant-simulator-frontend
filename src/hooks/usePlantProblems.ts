@@ -3,6 +3,7 @@ import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
 import { PlantStage } from '../types/plant';
+import { NPK_ENOUGH } from '../utils/conditions';
 
 export interface PlantProblem {
   plantId: string;
@@ -104,50 +105,22 @@ export const usePlantProblems = () => {
       }
 
       // ---- 4. NPK (уровень 5) ----
-      if (ideal && level >= 5) {
-        const nDiff = plant.nitrogen - ideal.npk.n;
-        const pDiff = plant.phosphorus - ideal.npk.p;
-        const kDiff = plant.potassium - ideal.npk.k;
-
-        if (Math.abs(nDiff) > 20) {
-          const isDeficiency = nDiff < 0;
+      // Предупреждаем, когда до нормы далеко: каждая подкормка даёт 5–8 единиц
+      if (level >= 5) {
+        const elements = [
+          { name: 'азота (N)', feed: 'Внесите азотное удобрение', value: plant.nitrogen },
+          { name: 'фосфора (P)', feed: 'Внесите фосфорное удобрение', value: plant.phosphorus },
+          { name: 'калия (K)', feed: 'Внесите калийное удобрение', value: plant.potassium },
+        ];
+        for (const { name, feed, value } of elements) {
+          if (value >= 35) continue;
           problems.push({
             plantId: plant.plantId,
             plantName,
             type: 'deficiency',
-            severity: Math.abs(nDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} азота (N): ${fmt(plant.nitrogen)} (нужно ${ideal.npk.n})`,
-            recommendation: isDeficiency
-              ? 'Внесите азотное удобрение'
-              : 'Уменьшите дозу азотного удобрения',
-            requiredLevel: 5,
-          });
-        }
-        if (Math.abs(pDiff) > 20) {
-          const isDeficiency = pDiff < 0;
-          problems.push({
-            plantId: plant.plantId,
-            plantName,
-            type: 'deficiency',
-            severity: Math.abs(pDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} фосфора (P): ${fmt(plant.phosphorus)} (нужно ${ideal.npk.p})`,
-            recommendation: isDeficiency
-              ? 'Внесите фосфорное удобрение'
-              : 'Уменьшите дозу фосфорного удобрения',
-            requiredLevel: 5,
-          });
-        }
-        if (Math.abs(kDiff) > 20) {
-          const isDeficiency = kDiff < 0;
-          problems.push({
-            plantId: plant.plantId,
-            plantName,
-            type: 'deficiency',
-            severity: Math.abs(kDiff) > 40 ? 'high' : 'medium',
-            message: `${isDeficiency ? 'Нехватка' : 'Избыток'} калия (K): ${fmt(plant.potassium)} (нужно ${ideal.npk.k})`,
-            recommendation: isDeficiency
-              ? 'Внесите калийное удобрение'
-              : 'Уменьшите дозу калийного удобрения',
+            severity: value < 15 ? 'high' : 'medium',
+            message: `Нехватка ${name}: ${fmt(value)} (норма от ${NPK_ENOUGH})`,
+            recommendation: feed,
             requiredLevel: 5,
           });
         }
@@ -155,17 +128,6 @@ export const usePlantProblems = () => {
 
       // ---- 5. Причины (уровень 8) ----
       if (ideal && level >= 8) {
-        if (plant.nitrogen > ideal.npk.n + 30) {
-          problems.push({
-            plantId: plant.plantId,
-            plantName,
-            type: 'deficiency',
-            severity: 'medium',
-            message: `Избыток азота: задерживает цветение у ${plantName}`,
-            recommendation: 'Снизьте дозу азотных удобрений, увеличьте фосфор',
-            requiredLevel: 8,
-          });
-        }
         if (plant.humidity > 80 && plant.stage === PlantStage.FLOWERING) {
           problems.push({
             plantId: plant.plantId,
@@ -192,18 +154,6 @@ export const usePlantProblems = () => {
             requiredLevel: 12,
           });
         }
-        // Исправлено: сравниваем с половиной идеала
-        if (plant.nitrogen < ideal.npk.n * 0.5) {
-          problems.push({
-            plantId: plant.plantId,
-            plantName,
-            type: 'deficiency',
-            severity: 'medium',
-            message: `Дефицит азота (${fmt(plant.nitrogen)} вместо ${ideal.npk.n}) может остановить рост через 3 дня`,
-            recommendation: 'Срочно внесите азотное удобрение',
-            requiredLevel: 12,
-          });
-        }
       }
 
       // ---- 7. Рекомендации по оборудованию (уровень 15) ----
@@ -221,21 +171,16 @@ export const usePlantProblems = () => {
       }
 
       // ---- 8. Детальный анализ (уровень 20) ----
-      if (ideal && level >= 20) {
-        const diffN = Math.abs(plant.nitrogen - ideal.npk.n);
-        const diffP = Math.abs(plant.phosphorus - ideal.npk.p);
-        const diffK = Math.abs(plant.potassium - ideal.npk.k);
-        if (diffN > 0.5 || diffP > 0.5 || diffK > 0.5) {
-          problems.push({
-            plantId: plant.plantId,
-            plantName,
-            type: 'deficiency',
-            severity: 'low',
-            message: `Оптимальный NPK для ${plantName}: ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k}, у вас ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
-            recommendation: `Доведите NPK до ${ideal.npk.n}-${ideal.npk.p}-${ideal.npk.k} для максимального урожая`,
-            requiredLevel: 20,
-          });
-        }
+      if (level >= 20 && Math.min(plant.nitrogen, plant.phosphorus, plant.potassium) < NPK_ENOUGH) {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'deficiency',
+          severity: 'low',
+          message: `NPK у ${plantName}: ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
+          recommendation: `Держите N, P и K не ниже ${NPK_ENOUGH} для максимального урожая`,
+          requiredLevel: 20,
+        });
       }
     }
 

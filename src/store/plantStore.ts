@@ -6,6 +6,8 @@ import { useGameStore } from './gameStore';
 import { calculateQuality } from '../utils/qualityCalculator';
 import { BASE_REWARDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
+import { applyWatering } from '../utils/watering';
+import { SIMULATION } from '../config/simulation';
 
 interface PlantStore {
   plants: PlantState[];
@@ -14,7 +16,7 @@ interface PlantStore {
   plantSeed: (plantedAtDay: number, strainId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   harvest: (plantId: string) => void;
-  waterPlant: (plantId: string, volume?: number) => void;
+  waterPlant: (plantId: string, volume?: number) => boolean;
   fertilizePlant: (plantId: string) => void;
   removePlant: (plantId: string) => void;
   updateHumidifierWater: (newWater: number) => void;
@@ -179,7 +181,7 @@ export const usePlantStore = create<PlantStore>()(
           plantedAtDay,
           totalGrowthTime,
           totalDays,
-          health: 100 + bonus.healthBonus,
+          health: Math.min(100, 100 + bonus.healthBonus),
           waterLevel: 100,
           lightLevel: 100,
           nutrition: 100,
@@ -226,7 +228,6 @@ export const usePlantStore = create<PlantStore>()(
 
         const game = useGameStore.getState();
         game.addAchievementProgress('planting', 1);
-        game.addAchievementProgress('strain', 1, finalStrainId);
 
         console.log(`[plantStore] Посажено растение ${newPlant.plantId} (${strain.name})`);
         return true;
@@ -283,6 +284,7 @@ export const usePlantStore = create<PlantStore>()(
             });
 
             useGameStore.getState().addAchievementProgress('harvest', 1);
+            useGameStore.getState().addAchievementProgress('strain', 1, plant.strainId);
             useGameStore.getState().updateQuestProgress('harvest');
 
             console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp} (UV x${uvBonus}, IR x${irBonus})`);
@@ -299,7 +301,7 @@ export const usePlantStore = create<PlantStore>()(
       waterPlant: (plantId, volume) => {
         const state = get();
         const plantIndex = state.plants.findIndex((p) => p.plantId === plantId);
-        if (plantIndex === -1) return;
+        if (plantIndex === -1) return false;
 
         const plant = state.plants[plantIndex];
         const gameStore = useGameStore.getState();
@@ -308,14 +310,12 @@ export const usePlantStore = create<PlantStore>()(
         const potId = plant.potId;
         const potItem = potId ? inventory.find(i => i.id === potId) : null;
         const pot = potItem?.equipment as any;
-        const baseVolume = volume ?? 0.5;
-        const volumeMultiplier = pot?.volumeMultiplier ?? 1;
-        const actualVolume = baseVolume * volumeMultiplier;
+        const actualVolume = volume ?? 0.5 * (pot?.volumeMultiplier ?? 1);
 
         const tankWater = gameStore.selectedEquipment.tankWater ?? 0;
         if (tankWater < actualVolume) {
           console.warn(`[waterPlant] Недостаточно воды в баке! Нужно ${actualVolume.toFixed(1)} л`);
-          return;
+          return false;
         }
 
         const tankNPK = gameStore.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
@@ -323,40 +323,19 @@ export const usePlantStore = create<PlantStore>()(
         const successWater = gameStore.useWaterFromTank(actualVolume);
         if (!successWater) {
           console.warn(`[waterPlant] Не удалось израсходовать воду`);
-          return;
+          return false;
         }
-
-        const nReceived = tankNPK.n * actualVolume;
-        const pReceived = tankNPK.p * actualVolume;
-        const kReceived = tankNPK.k * actualVolume;
-
-        const nIncrease = Math.min(20, nReceived / 10);
-        const pIncrease = Math.min(20, pReceived / 10);
-        const kIncrease = Math.min(20, kReceived / 10);
-
-        const newWater = Math.min(100, plant.waterLevel + 20);
-        const newHumidity = Math.min(100, plant.humidity + 5);
-        const newN = Math.min(100, (plant.nitrogen || 0) + nIncrease);
-        const newP = Math.min(100, (plant.phosphorus || 0) + pIncrease);
-        const newK = Math.min(100, (plant.potassium || 0) + kIncrease);
 
         set((state) => ({
           plants: state.plants.map((p) =>
             p.plantId === plantId
-              ? {
-                  ...p,
-                  waterLevel: newWater,
-                  humidity: newHumidity,
-                  nitrogen: newN,
-                  phosphorus: newP,
-                  potassium: newK,
-                }
+              ? { ...p, ...applyWatering(p, actualVolume, tankNPK), humidity: Math.min(100, p.humidity + 5) }
               : p
           ),
         }));
 
         gameStore.updateQuestProgress('water');
-        console.log(`[waterPlant] Полив выполнен, израсходовано ${actualVolume.toFixed(1)} л воды, получено N=${nReceived.toFixed(1)} мг, P=${pReceived.toFixed(1)} мг, K=${kReceived.toFixed(1)} мг`);
+        return true;
       },
 
       fertilizePlant: (plantId) => {
@@ -398,7 +377,14 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({
           plants: state.plants.map(p =>
             p.plantId === plantId
-              ? { ...p, diseases: p.diseases.filter(d => d !== disease) }
+              ? {
+                  ...p,
+                  diseases: p.diseases.filter(d => d !== disease),
+                  diseaseProtection: {
+                    ...p.diseaseProtection,
+                    [disease]: (p.growthDays ?? 0) + SIMULATION.diseases.protectionDays,
+                  },
+                }
               : p
           )
         }));

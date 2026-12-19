@@ -14,12 +14,14 @@ interface SeedSelectionModalProps {
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
   const { inventory } = useGameStore();
   const { selectedStrainId, setSelectedStrainId } = usePlantStore();
-  const [tempSelectedId, setTempSelectedId] = useState<string | null>(selectedStrainId);
-
   const availableStrains = SEED_STRAINS.filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
     return item && item.quantity > 0;
   });
+  // Прошлый выбор годится, только если такие семена ещё есть
+  const [tempSelectedId, setTempSelectedId] = useState<string | null>(
+    () => (availableStrains.find((s) => s.id === selectedStrainId) ?? availableStrains[0])?.id ?? null
+  );
 
   const handleSelect = (strainId: string) => {
     console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);

@@ -8,6 +8,7 @@ import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { getEquipSlot } from '../utils/equipSlot';
 
 const allShopItems = Object.values(EQUIPMENT_SHOP).flatMap((category: any) =>
   Array.isArray(category) ? category : []
@@ -112,6 +113,7 @@ interface GameState {
   dailyStreak: number;
   lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
+  questsDate: string;
   externalTemperature: number;
   baseExternalTemperature: number;
   achievements: Achievement[];
@@ -148,7 +150,7 @@ interface GameState {
   setAutoWaterEnabled: (enabled: boolean) => void;
   setHumidifierMode: (mode: 'auto' | 'on' | 'off') => void;
   sellItem: (id: string) => boolean;
-  getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number; waterEfficiency: number };
+  getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number };
   useTreatment: (id: string) => boolean;
   advanceDay: () => void;
   syncDay: () => void;
@@ -183,9 +185,41 @@ interface GameState {
   setAutoTDSMeter: (id: string | null) => void;
 }
 
+// Набор новичка: без бокса, горшка и субстрата посадить семя нельзя,
+// а стартовых монет может не хватить и на семя, и на горшок
+const STARTER_KIT = [
+  { slot: 'box', key: 'boxId', item: EQUIPMENT_SHOP.boxes[0] },
+  { slot: 'pot', key: 'potId', item: EQUIPMENT_SHOP.pots[0] },
+  { slot: 'substrate', key: 'substrateId', item: EQUIPMENT_SHOP.substrates[0] },
+] as const;
+
+const DEFAULT_AUTO_WATER_INTERVAL = 120;
+
+/** Добавляет в инвентарь и экипирует то, чего из набора новичка не хватает */
+const withStarterKit = <T extends Pick<GameState, 'inventory' | 'selectedEquipment'>>(state: T): T => {
+  const inventory = [...state.inventory];
+  const selectedEquipment = { ...state.selectedEquipment };
+  for (const { slot, key, item } of STARTER_KIT) {
+    let owned = inventory.find((i) => getEquipSlot(i.id) === slot);
+    if (!owned) {
+      owned = { id: item.id, type: 'equipment', name: item.name, quantity: 1, equipment: item };
+      inventory.push(owned);
+    }
+    if (!selectedEquipment[key]) selectedEquipment[key] = owned.id;
+  }
+  return { ...state, inventory, selectedEquipment };
+};
+
+// Слоты для достижения «Полный комплект»
+const ACHIEVEMENT_SLOTS = [
+  'potId', 'lightId', 'substrateId', 'boxId', 'exhaustId', 'fanId', 'autoWaterId', 'autoFertilizerId',
+  'coolerId', 'co2GeneratorId', 'timerId', 'sensorCo2Id', 'sensorTempId', 'sensorHumidityId',
+  'sensorSubstrateId', 'climateControllerId', 'humidifierId', 'variableExhaustId',
+] as const;
+
 export const useGameStore = create<GameState>()(
   persist(
-    (set, get) => ({
+    (set, get) => withStarterKit<GameState>({
       profile: INITIAL_PROFILE,
       inventory: [],
       selectedEquipment: {
@@ -221,7 +255,7 @@ export const useGameStore = create<GameState>()(
         humidifierManual: false,
         exhaustManualSpeed: null,
         autoWaterMode: 'timer',
-        autoWaterInterval: 3600,
+        autoWaterInterval: DEFAULT_AUTO_WATER_INTERVAL,
         autoWaterThreshold: 40,
         autoFertilizerEnabled: false,
         autoFertilizerTargetN: 50,
@@ -260,6 +294,7 @@ export const useGameStore = create<GameState>()(
       dailyStreak: 0,
       lastDailyRewardDate: '',
       dailyQuests: [],
+      questsDate: '',
       externalTemperature: 20,
       baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
@@ -281,7 +316,12 @@ export const useGameStore = create<GameState>()(
               ...state.profile,
               experience: newExp,
               level: newLevel,
-            }
+            },
+            achievements: state.achievements.map((ach) =>
+              ach.category === 'level' && !ach.completed
+                ? { ...ach, current: Math.min(newLevel, ach.condition), completed: newLevel >= ach.condition }
+                : ach
+            ),
           };
         }),
 
@@ -483,6 +523,10 @@ export const useGameStore = create<GameState>()(
           };
         });
         get().updateQuestProgress('equip');
+        const equipped = get().selectedEquipment;
+        if (ACHIEVEMENT_SLOTS.every((slot) => equipped[slot])) {
+          get().addAchievementProgress('equipment', 1);
+        }
       },
 
       unequipItem: (type) => {
@@ -520,7 +564,9 @@ export const useGameStore = create<GameState>()(
           let newTankCapacity = state.selectedEquipment.tankCapacity;
           let newTankWater = state.selectedEquipment.tankWater;
           if (type === 'auto-water' || type === 'auto-fertilizer') {
-            newTankCapacity = 5;
+            // Большой бак остаётся, пока экипировано второе устройство автоматики
+            const other = type === 'auto-water' ? state.selectedEquipment.autoFertilizerId : state.selectedEquipment.autoWaterId;
+            newTankCapacity = other ? 10 : 5;
             if (newTankWater > newTankCapacity) {
               newTankWater = newTankCapacity;
             }
@@ -807,25 +853,30 @@ export const useGameStore = create<GameState>()(
           }
         }
 
+        // Горшок и субстрат, в которых растёт растение, продать нельзя
+        if (usePlantStore.getState().plants.some((p) => p.potId === id || p.substrateId === id)) {
+          console.warn(`[sellItem] ${item.name} занят растением, продажа невозможна`);
+          return false;
+        }
+
         if (price === 0) {
           console.warn(`[sellItem] Цена для ${item.name} равна 0 или не найдена. Продажа невозможна.`);
           return false;
         }
 
-        if (item.quantity > 1) {
-          set((state) => ({
-            inventory: state.inventory.map((inv) =>
-              inv.id === id ? { ...inv, quantity: inv.quantity - 1 } : inv
-            )
-          }));
-        } else {
-          set((state) => ({
-            inventory: state.inventory.filter((inv) => inv.id !== id)
-          }));
-        }
+        // Удобрения и pH-регуляторы хранятся в миллилитрах и продаются флаконами
+        const unit =
+          EQUIPMENT_SHOP.fertilizers.find(f => f.id === id)?.volumePerUnit ??
+          EQUIPMENT_SHOP.phAdjusters.find(p => p.id === id)?.volumePerUnit ??
+          1;
+        const amount = Math.min(item.quantity, unit);
+        const sellPrice = Math.floor((price / 2) * (amount / unit));
+        if (sellPrice <= 0) return false;
 
-        const sellPrice = Math.floor(price / 2);
         set((state) => ({
+          inventory: state.inventory
+            .map((inv) => (inv.id === id ? { ...inv, quantity: inv.quantity - amount } : inv))
+            .filter((inv) => inv.id !== id || inv.quantity > 0),
           profile: { ...state.profile, coins: state.profile.coins + sellPrice }
         }));
 
@@ -835,7 +886,7 @@ export const useGameStore = create<GameState>()(
 
       getEquipmentBonus: () => {
         const { selectedEquipment, inventory } = get();
-        const bonus = { growthMultiplier: 1, healthBonus: 0, waterEfficiency: 1 };
+        const bonus = { growthMultiplier: 1, healthBonus: 0 };
 
         const findEquip = (id: string | null) => {
           if (!id) return null;
@@ -853,7 +904,6 @@ export const useGameStore = create<GameState>()(
         if (pot) {
           bonus.growthMultiplier *= (pot.bonusGrowth || 1);
           bonus.healthBonus += (pot.bonusHealth || 0);
-          bonus.waterEfficiency *= (pot.volumeMultiplier || 1);
         }
         if (light) {
           const dimLevel = selectedEquipment.lightDimLevel ?? 100;
@@ -862,7 +912,6 @@ export const useGameStore = create<GameState>()(
         }
         if (substrate) {
           bonus.healthBonus += substrate.nutritionBonus;
-          bonus.waterEfficiency *= substrate.waterRetention;
         }
         if (box) {
           if (box.climateControl) bonus.growthMultiplier *= 1.1;
@@ -889,7 +938,7 @@ export const useGameStore = create<GameState>()(
             inv.id === id && inv.type === 'treatment'
               ? { ...inv, quantity: inv.quantity - 1 }
               : inv
-          )
+          ).filter((inv) => inv.type !== 'treatment' || inv.quantity > 0)
         }));
         get().addAchievementProgress('treatment', 1);
         return true;
@@ -942,17 +991,14 @@ export const useGameStore = create<GameState>()(
       },
 
       claimAchievement: (id) => {
-        let success = false;
-        set((state) => {
-          const ach = state.achievements.find(a => a.id === id);
-          if (!ach || !ach.completed || ach.claimed) return state;
-          state.profile.coins += ach.reward.coins;
-          state.profile.experience += ach.reward.exp;
-          ach.claimed = true;
-          success = true;
-          return state;
-        });
-        return success;
+        const ach = get().achievements.find(a => a.id === id);
+        if (!ach || !ach.completed || ach.claimed) return false;
+        set((state) => ({
+          achievements: state.achievements.map(a => (a.id === id ? { ...a, claimed: true } : a)),
+        }));
+        get().addCoins(ach.reward.coins);
+        get().addExperience(ach.reward.exp);
+        return true;
       },
 
       setUVEnabled: (enabled) =>
@@ -1090,7 +1136,9 @@ export const useGameStore = create<GameState>()(
         console.log(`🎁 Ежедневная награда получена! День ${streak}, +${coins} монет, +${exp} опыта. ${extra || ''}`);
       },
 
+      // Новые задания появляются раз в день
       generateDailyQuests: () => {
+        if (get().questsDate === get().getTodayDate()) return;
         const questTemplates: Omit<DailyQuest, 'current' | 'completed'>[] = [
           { id: 'water1', type: 'water', description: 'Полей растение 3 раза', target: 3, reward: { coins: 40, exp: 10 } },
           { id: 'water2', type: 'water', description: 'Полей растение 5 раз', target: 5, reward: { coins: 60, exp: 15 } },
@@ -1108,7 +1156,11 @@ export const useGameStore = create<GameState>()(
           current: 0,
           completed: false,
         }));
-        set({ dailyQuests: selected });
+        // Выполненные, но не полученные задания остаются
+        set((state) => ({
+          dailyQuests: [...state.dailyQuests.filter((q) => q.completed), ...selected],
+          questsDate: get().getTodayDate(),
+        }));
         console.log('📋 Сгенерированы новые задания:', selected);
       },
 
@@ -1186,11 +1238,10 @@ export const useGameStore = create<GameState>()(
         }
 
         const newWater = currentWater - volume;
-        const totalWater = state.selectedEquipment.tankCapacity ?? 5;
         const currentFertilizer = state.selectedEquipment.tankFertilizerAmount ?? 0;
         let newFertilizer = currentFertilizer;
-        if (totalWater > 0 && currentFertilizer > 0) {
-          const consumed = (currentFertilizer / totalWater) * volume;
+        if (currentWater > 0 && currentFertilizer > 0) {
+          const consumed = (currentFertilizer / currentWater) * volume;
           newFertilizer = Math.max(0, currentFertilizer - consumed);
         }
 
@@ -1371,6 +1422,22 @@ export const useGameStore = create<GameState>()(
           }
         })),
     }),
-    { name: 'game-storage' }
+    {
+      name: 'game-storage',
+      version: 1,
+      // Старые сохранения: выдаём недостающий набор новичка и рабочий интервал автополива
+      migrate: (saved) => {
+        const state = withStarterKit(saved as GameState);
+        const eq = state.selectedEquipment;
+        return {
+          ...state,
+          inventory: state.inventory.filter((i) => i.quantity > 0),
+          selectedEquipment: {
+            ...eq,
+            autoWaterInterval: !eq.autoWaterInterval || eq.autoWaterInterval === 3600 ? DEFAULT_AUTO_WATER_INTERVAL : eq.autoWaterInterval,
+          },
+        };
+      },
+    }
   )
 );

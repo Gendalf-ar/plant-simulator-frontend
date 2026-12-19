@@ -1,24 +1,21 @@
 // src/hooks/usePlantGrowth.ts
 
 import { useEffect, useRef } from 'react';
+import { useNotificationStore } from '../store/notificationStore';
+import { SEED_STRAINS } from '../data/seedData';
 import { usePlantStore } from '../store/plantStore';
 import { updatePlants } from '../utils/growthCalculator';
 import { useHistoryStore } from '../store/historyStore';
 import { useGameStore } from '../store/gameStore';
 
 export const usePlantGrowth = () => {
-  const { plants, removePlant } = usePlantStore();
-  const plantsRef = useRef(plants);
+  const { plants } = usePlantStore();
   const { addRecord } = useHistoryStore();
   const lastRecordTimeRef = useRef<number>(0);
 
   useEffect(() => {
-    plantsRef.current = plants;
-  }, [plants]);
-
-  useEffect(() => {
     const update = () => {
-      const currentPlants = plantsRef.current;
+      const currentPlants = usePlantStore.getState().plants;
       if (!currentPlants || currentPlants.length === 0) return;
 
       const updated = updatePlants(currentPlants);
@@ -36,8 +33,8 @@ export const usePlantGrowth = () => {
       usePlantStore.setState({ plants: alive });
 
       for (const p of dead) {
-        removePlant(p.plantId);
-        console.log(`🌱 Растение ${p.plantId} погибло и удалено.`);
+        const name = SEED_STRAINS.find((s) => s.id === p.strainId)?.name ?? 'Растение';
+        useNotificationStore.getState().show(`🥀 ${name}: растение погибло. Следите за водой и питанием`, 'warning');
       }
 
       const now = Date.now();
@@ -81,7 +78,7 @@ export const usePlantGrowth = () => {
     update();
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
-  }, [removePlant, addRecord]);
+  }, [addRecord]);
 
   return plants;
 };
