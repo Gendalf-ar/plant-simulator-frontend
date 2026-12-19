@@ -17,7 +17,8 @@ export const EquippedGear = () => {
     { id: selectedEquipment.lightId, label: 'Лампа' },
     { id: selectedEquipment.substrateId, label: 'Субстрат' },
     { id: selectedEquipment.boxId, label: 'Бокс' },
-    { id: selectedEquipment.ventilationId, label: 'Вентиляция' },
+    { id: selectedEquipment.exhaustId, label: 'Вытяжка' },
+    { id: selectedEquipment.fanId, label: 'Вентилятор' },
   ];
 
   const equipped = items.filter((item) => item.id);
@@ -37,7 +38,7 @@ export const EquippedGear = () => {
         if (!item) return null;
         const imageSrc = equipmentImages[id!];
         return (
-          <div key={id} className="flex items-center bg-white/80 rounded-full px-2 py-1 shadow-sm text-xs">
+          <div key={id} title={label} className="flex items-center bg-white/80 rounded-full px-2 py-1 shadow-sm text-xs">
             <ImageWithFallback
               src={imageSrc}
               fallback={<span className="text-sm">🔧</span>}

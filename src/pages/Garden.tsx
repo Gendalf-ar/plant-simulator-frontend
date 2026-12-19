@@ -15,28 +15,23 @@ import { PlantCard } from '../components/Plant/PlantCard';
 import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
-import { GraphModal } from '../components/Modals/GraphModal';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import GardenScene from '../components/Garden/GardenScene';
 import type { PlantState } from '../types/plant';
-import type { ParamKey } from '../components/UI/EnvironmentStats';
 import { useNotification } from '../hooks/useNotification';
-import { EQUIPMENT_SHOP } from '../config/equipment';
 
 export const Garden = () => {
   const { plants, plantSeed } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, season, externalTemperature, baseExternalTemperature } = useGameStore();
+  const { day, selectedEquipment } = useGameStore();
   const { error, success } = useNotification();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
   const [activePlantIndex] = useState(0);
-  const [graphParam, setGraphParam] = useState<{ key: ParamKey; label: string; unit: string; color: string } | null>(null);
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
-  const firstPlant = displayPlants.length > 0 ? displayPlants[0] : null;
   const totalPlants = displayPlants.length;
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
@@ -47,117 +42,6 @@ export const Garden = () => {
   const hasPot = !!selectedEquipment.potId;
   const hasSubstrate = !!selectedEquipment.substrateId;
   const hasBox = !!selectedEquipment.boxId;
-
-  // 🔥 Используем реальную мощность вытяжки из стора
-  const exhaustSpeed = selectedEquipment.exhaustCurrentPower ?? 0;
-
-  // === ВЫЧИСЛЕНИЕ КЛИМАТА БЕЗ РАСТЕНИЙ ===
-  const getAmbientClimate = () => {
-    let ambientTemp = externalTemperature ?? 20;
-    let ambientHumidity = 50;
-    let ambientCo2 = 400;
-
-    const lightId = selectedEquipment.lightId;
-    if (lightId) {
-      const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
-      if (light) {
-        const dimLevel = selectedEquipment.lightDimLevel ?? 100;
-        const dimFactor = dimLevel / 100;
-        const heat = light.heatOutput * dimFactor * 0.02;
-        ambientTemp += heat;
-      }
-    }
-
-    const varExhaustId = selectedEquipment.variableExhaustId;
-    if (varExhaustId) {
-      const ventItem = useGameStore.getState().inventory.find(i => i.id === varExhaustId);
-      if (ventItem?.equipment && 'minPower' in ventItem.equipment) {
-        const vent = ventItem.equipment as any;
-        const exhaustMode = selectedEquipment.exhaustMode || 'auto';
-        let powerRatio = 0;
-        if (exhaustMode === 'on') {
-          const manualSpeed = selectedEquipment.exhaustManualSpeed ?? 0;
-          powerRatio = manualSpeed / 100;
-        } else if (exhaustMode === 'auto') {
-          powerRatio = 0.5;
-        }
-        const power = vent.minPower + (vent.maxPower - vent.minPower) * powerRatio;
-        const coolingEffect = (power / vent.maxPower) * 2;
-        ambientTemp -= coolingEffect;
-        ambientHumidity -= coolingEffect * 5;
-        ambientCo2 -= coolingEffect * 20;
-      }
-    }
-
-    const humidifierId = selectedEquipment.humidifierId;
-    if (humidifierId) {
-      const humidItem = useGameStore.getState().inventory.find(i => i.id === humidifierId);
-      if (humidItem?.equipment && 'evaporationRate' in humidItem.equipment) {
-        const mode = selectedEquipment.humidifierMode || 'auto';
-        let ratio = 0;
-        if (mode === 'on') ratio = 1;
-        else if (mode === 'auto') ratio = 0.5;
-        ambientHumidity += ratio * 10;
-      }
-    }
-
-    const coolerId = selectedEquipment.coolerId;
-    if (coolerId && selectedEquipment.coolerMode === 'on') {
-      const coolerItem = useGameStore.getState().inventory.find(i => i.id === coolerId);
-      if (coolerItem?.equipment && 'coolingPower' in coolerItem.equipment) {
-        const cooler = coolerItem.equipment as any;
-        const target = selectedEquipment.coolerTargetTemp ?? 25;
-        const diff = ambientTemp - target;
-        if (diff > 0) {
-          const coolingRate = cooler.coolingPower * 0.015;
-          ambientTemp -= Math.min(diff, coolingRate);
-        }
-      }
-    }
-
-    const co2GenId = selectedEquipment.co2GeneratorId;
-    if (co2GenId && selectedEquipment.co2Mode !== 'off') {
-      const genItem = useGameStore.getState().inventory.find(i => i.id === co2GenId);
-      if (genItem?.equipment && 'co2Boost' in genItem.equipment) {
-        const gen = genItem.equipment as any;
-        const boost = gen.co2Boost;
-        ambientCo2 += boost * 0.1;
-      }
-    }
-
-    ambientTemp = Math.max(-5, Math.min(45, ambientTemp));
-    ambientHumidity = Math.max(0, Math.min(100, ambientHumidity));
-    ambientCo2 = Math.max(300, Math.min(1500, ambientCo2));
-
-    return { temperature: ambientTemp, humidity: ambientHumidity, co2: ambientCo2 };
-  };
-
-  const climateData = firstPlant
-    ? {
-        temperature: firstPlant.temperature,
-        humidity: firstPlant.humidity,
-        co2: firstPlant.co2,
-        nitrogen: firstPlant.nitrogen,
-        phosphorus: firstPlant.phosphorus,
-        potassium: firstPlant.potassium,
-        photoperiod: firstPlant.photoperiod,
-        substrateMoisture: firstPlant.substrateMoisture,
-      }
-    : (() => {
-        const ambient = getAmbientClimate();
-        return {
-          temperature: ambient.temperature,
-          humidity: ambient.humidity,
-          co2: ambient.co2,
-          nitrogen: undefined,
-          phosphorus: undefined,
-          potassium: undefined,
-          photoperiod: selectedEquipment.timerOnHour && selectedEquipment.timerOffHour
-            ? (selectedEquipment.timerOffHour - selectedEquipment.timerOnHour + 24) % 24
-            : 16,
-          substrateMoisture: undefined,
-        };
-      })();
 
   const handlePlantSeed = () => {
     if (!hasBox) { error('📦 Экипируйте бокс!'); return; }
@@ -174,10 +58,6 @@ export const Garden = () => {
 
   const handleCardClick = (plant: PlantState) => {
     setSelectedPlantId(plant.plantId);
-  };
-
-  const handleParamClick = (key: ParamKey, label: string, unit: string, color: string) => {
-    setGraphParam({ key, label, unit, color });
   };
 
   const handleCloseModal = () => {
@@ -322,21 +202,7 @@ export const Garden = () => {
 
         {/* Климат и рекомендации */}
         <div className="mt-4">
-          <EnvironmentStats
-            temperature={climateData.temperature}
-            humidity={climateData.humidity}
-            co2={climateData.co2}
-            nitrogen={climateData.nitrogen}
-            phosphorus={climateData.phosphorus}
-            potassium={climateData.potassium}
-            photoperiod={climateData.photoperiod}
-            substrateMoisture={climateData.substrateMoisture}
-            exhaustSpeed={selectedEquipment.variableExhaustId ? exhaustSpeed : undefined}
-            season={season}
-            seasonTemperature={baseExternalTemperature}
-            externalTemperature={externalTemperature}
-            onParamClick={handleParamClick}
-          />
+          <EnvironmentStats />
           <PlantRecommendations />
         </div>
 
@@ -361,15 +227,6 @@ export const Garden = () => {
               else success('🌱 Семя посажено!');
             }}
             onClose={() => setShowSeedModal(false)}
-          />
-        )}
-        {graphParam && (
-          <GraphModal
-            paramKey={graphParam.key}
-            label={graphParam.label}
-            unit={graphParam.unit}
-            color={graphParam.color}
-            onClose={() => setGraphParam(null)}
           />
         )}
       </div>

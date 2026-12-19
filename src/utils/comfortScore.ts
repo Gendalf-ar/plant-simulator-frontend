@@ -34,7 +34,7 @@ export const calculateComfortScore = (
   },
   ideal: IdealConditions
 ): number => {
-  const isVeg = plant.stage === PlantStage.SEED || plant.stage === PlantStage.SPROUT || plant.stage === PlantStage.YOUNG;
+  const isVeg = plant.stage === PlantStage.SEED || plant.stage === PlantStage.SPROUT || plant.stage === PlantStage.VEGETATIVE;
   const isFlower = plant.stage === PlantStage.FLOWERING || plant.stage === PlantStage.FRUITING;
 
   // ---- 1. Климат и питание (базовый балл) ----

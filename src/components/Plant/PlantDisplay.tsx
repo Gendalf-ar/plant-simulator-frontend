@@ -21,8 +21,7 @@ interface PlantDisplayProps {
 const stageEmojis: Record<PlantStage, string> = {
   seed: '🌰',
   sprout: '🌱',
-  young: '🌿',
-  mature: '🌳',
+  vegetative: '🌿',
   flowering: '🌸',
   fruiting: '🍎',
 };
@@ -30,8 +29,7 @@ const stageEmojis: Record<PlantStage, string> = {
 const stageLabels: Record<PlantStage, string> = {
   seed: 'Семя',
   sprout: 'Росток',
-  young: 'Молодое',
-  mature: 'Взрослое',
+  vegetative: 'Вегетация',
   flowering: 'Цветение',
   fruiting: 'Плодоношение',
 };

@@ -1,12 +1,30 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTelegram } from './useTelegram';
-import plantService from '../services/plantService';
+import plantService, { type PlantResponse } from '../services/plantService';
 import type { PlantState } from '../types/plant';
-import { PlantStage } from '../types/plant';
+import type { PlantStage, PlantVariety } from '../types/plant';
+
+// Сервер возвращает только часть полей PlantState
+type ServerPlant = Pick<
+  PlantState,
+  'stage' | 'progress' | 'plantedAt' | 'totalGrowthTime' | 'health' | 'waterLevel' | 'lightLevel' | 'nutrition' | 'variety'
+>;
+
+const toServerPlant = (data: PlantResponse): ServerPlant => ({
+  stage: data.stage as PlantStage,
+  progress: data.progress,
+  plantedAt: new Date(data.plantedAt).getTime(),
+  totalGrowthTime: data.totalGrowthTime,
+  health: data.health,
+  waterLevel: data.waterLevel,
+  lightLevel: data.lightLevel,
+  nutrition: data.nutrition,
+  variety: data.variety as PlantVariety,
+});
 
 export const useServerPlant = () => {
   const { user } = useTelegram();
-  const [plant, setPlant] = useState<PlantState | null>(null);
+  const [plant, setPlant] = useState<ServerPlant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -16,19 +34,7 @@ export const useServerPlant = () => {
       setLoading(true);
       const data = await plantService.getPlant(String(user.id));
       if (data) {
-        // Преобразуем ответ сервера в PlantState
-        const state: PlantState = {
-          stage: data.stage as PlantStage,
-          progress: data.progress,
-          plantedAt: new Date(data.plantedAt).getTime(),
-          totalGrowthTime: data.totalGrowthTime,
-          health: data.health,
-          waterLevel: data.waterLevel,
-          lightLevel: data.lightLevel,
-          nutrition: data.nutrition,
-          variety: data.variety as any, // позже типизируем
-        };
-        setPlant(state);
+        setPlant(toServerPlant(data));
       } else {
         setPlant(null);
       }
@@ -45,18 +51,7 @@ export const useServerPlant = () => {
     if (!user?.id) return;
     try {
       const data = await plantService.plantSeed(String(user.id), variety);
-      const state: PlantState = {
-        stage: data.stage as PlantStage,
-        progress: data.progress,
-        plantedAt: new Date(data.plantedAt).getTime(),
-        totalGrowthTime: data.totalGrowthTime,
-        health: data.health,
-        waterLevel: data.waterLevel,
-        lightLevel: data.lightLevel,
-        nutrition: data.nutrition,
-        variety: data.variety as any,
-      };
-      setPlant(state);
+      setPlant(toServerPlant(data));
     } catch (err) {
       console.error(err);
       throw err;

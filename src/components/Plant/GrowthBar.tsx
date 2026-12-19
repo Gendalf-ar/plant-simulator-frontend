@@ -8,8 +8,7 @@ interface GrowthBarProps {
 const stageColors: Record<PlantStage, string> = {
   [PlantStage.SEED]: 'bg-yellow-500',
   [PlantStage.SPROUT]: 'bg-green-300',
-  [PlantStage.YOUNG]: 'bg-green-500',
-  [PlantStage.MATURE]: 'bg-green-700',
+  [PlantStage.VEGETATIVE]: 'bg-green-500',
   [PlantStage.FLOWERING]: 'bg-pink-400',
   [PlantStage.FRUITING]: 'bg-red-500',
 };
