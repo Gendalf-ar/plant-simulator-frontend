@@ -158,7 +158,9 @@ export const usePlantStore = create<PlantStore>()(
         const seedDuration = strain.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
         const sproutDuration = strain.sproutDurationDays ?? 3;
         let vegDuration: number | null = null;
-        if (strain.isAutoflower) {
+        // Всё, что не фотопериодное, зацветает само (овощи, кактусы, автоцветы)
+        const isPhotoperiod = strain.floweringType === 'photoperiod';
+        if (!isPhotoperiod) {
           vegDuration = strain.autoflowerTransitionDays ?? 30;
         } else {
           vegDuration = null; // для фотопериодов вегетация не ограничена
@@ -170,7 +172,7 @@ export const usePlantStore = create<PlantStore>()(
           plantId: generatePlantId(),
           variety: strain.category,
           strainId: strain.id,
-          isAutoflower: strain.isAutoflower || false,
+          isAutoflower: !isPhotoperiod,
           stage: 'seed' as any,
           progress: 0,
           plantedAt: Date.now(),
@@ -213,7 +215,9 @@ export const usePlantStore = create<PlantStore>()(
           floweringTriggerDay: null,
           daysInFlowering: 0,
           daysInFruiting: 0,
-          isPhotoperiod: strain.floweringType === 'photoperiod',
+          isPhotoperiod,
+          growthDays: 0,
+          lastGrowthUpdate: Date.now(),
         };
 
         set((state) => ({
@@ -266,7 +270,7 @@ export const usePlantStore = create<PlantStore>()(
 
             if (quality > 90 && Math.random() < 0.2) {
               const rareSeedId = 'weed-blue-dream';
-              useGameStore.getState().buySeed(rareSeedId);
+              useGameStore.getState().addSeed(rareSeedId);
               console.log(`🎁 Вы получили редкое семя конопли!`);
             }
 
@@ -279,6 +283,7 @@ export const usePlantStore = create<PlantStore>()(
             });
 
             useGameStore.getState().addAchievementProgress('harvest', 1);
+            useGameStore.getState().updateQuestProgress('harvest');
 
             console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp} (UV x${uvBonus}, IR x${irBonus})`);
           } else if (plant.health <= 0) {

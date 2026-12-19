@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useTelegram } from './hooks/useTelegram';
+import { useGameClock } from './hooks/useGameClock';
 import { Toast } from './components/UI/Toast';
 import { Garden } from './pages/Garden';
 import { Shop } from './pages/Shop';
@@ -14,6 +15,7 @@ import { MainLayout } from './components/Layout/MainLayout';
 
 function App() {
   const { isDark } = useTelegram();
+  useGameClock();
 
   useEffect(() => {
     if (isDark) {

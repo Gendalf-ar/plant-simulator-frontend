@@ -119,6 +119,7 @@ interface GameState {
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
   buySeed: (strainId: string) => boolean;
+  addSeed: (strainId: string) => boolean;
   buyEquipment: (type: string, id: string) => boolean;
   equipItem: (type: string, id: string) => void;
   unequipItem: (type: string) => void;
@@ -157,6 +158,7 @@ interface GameState {
   updateQuestProgress: (type: QuestType, amount?: number) => void;
   claimQuestReward: (questId: string) => boolean;
   getTodayDate: () => string;
+  getCurrentStreak: () => number;
   getSeedCount: (strainId: string) => number;
   useSeed: (strainId: string) => boolean;
   setExternalTemperature: (temp: number) => void;
@@ -291,6 +293,14 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           profile: { ...state.profile, coins: state.profile.coins - strain.price }
         }));
+        get().addSeed(strainId);
+        return true;
+      },
+
+      // Добавляет семя в инвентарь бесплатно (подарки и награды)
+      addSeed: (strainId) => {
+        const strain = SEED_STRAINS.find(s => s.id === strainId);
+        if (!strain) return false;
         set((state) => {
           const existing = state.inventory.find(
             (item) => item.type === 'seed' && item.id === strainId
@@ -1013,28 +1023,20 @@ export const useGameStore = create<GameState>()(
       },
 
       syncDay: () => {
-        set((state) => {
-          const now = Date.now() / 1000;
-          const elapsed = now - state.lastSyncTime;
-          const daysPassed = Math.floor(elapsed / DAY_DURATION_SECONDS);
-          if (daysPassed > 0) {
-            let newDay = state.day + daysPassed;
-            let newSeason = state.season;
-            for (let i = 0; i < daysPassed; i++) {
-              const dayCheck = state.day + i;
-              if (dayCheck % 7 === 0) {
-                const seasons: Season[] = ['spring', 'summer', 'autumn', 'winter'];
-                const currentIdx = seasons.indexOf(state.season);
-                newSeason = seasons[(currentIdx + 1) % 4];
-              }
-            }
-            return {
-              day: newDay,
-              season: newSeason,
-              lastSyncTime: now,
-            };
-          }
-          return { lastSyncTime: now };
+        const { day, season, lastSyncTime } = get();
+        const now = Date.now() / 1000;
+        const daysPassed = Math.floor((now - lastSyncTime) / DAY_DURATION_SECONDS);
+        if (daysPassed <= 0) return;
+
+        // Сезон меняется каждый 7-й день, как и в advanceDay
+        const newDay = day + daysPassed;
+        const seasonChanges = Math.floor(newDay / 7) - Math.floor(day / 7);
+        const seasons: Season[] = ['spring', 'summer', 'autumn', 'winter'];
+        set({
+          day: newDay,
+          season: seasons[(seasons.indexOf(season) + seasonChanges) % 4],
+          // Остаток неполного дня сохраняем, иначе при частых вызовах день не наступит
+          lastSyncTime: lastSyncTime + daysPassed * DAY_DURATION_SECONDS,
         });
       },
 
@@ -1043,10 +1045,18 @@ export const useGameStore = create<GameState>()(
         return now.toISOString().split('T')[0];
       },
 
+      // Серия живёт, только если награду забрали сегодня или вчера
+      getCurrentStreak: () => {
+        const { dailyStreak, lastDailyRewardDate } = get();
+        const today = get().getTodayDate();
+        const yesterday = new Date(Date.parse(today) - 24 * 3600 * 1000).toISOString().split('T')[0];
+        return lastDailyRewardDate === today || lastDailyRewardDate === yesterday ? dailyStreak : 0;
+      },
+
       checkAndClaimDailyReward: () => {
         const today = get().getTodayDate();
         const lastDate = get().lastDailyRewardDate;
-        const streak = get().dailyStreak;
+        const streak = get().getCurrentStreak();
         const canClaim = lastDate !== today;
         if (!canClaim) return { canClaim: false, reward: null };
         const day = streak + 1;
@@ -1074,7 +1084,7 @@ export const useGameStore = create<GameState>()(
         });
         if (streak === 5) {
           const rareStrainId = 'weed-blue-dream';
-          get().buySeed(rareStrainId);
+          get().addSeed(rareStrainId);
         }
         get().generateDailyQuests();
         console.log(`🎁 Ежедневная награда получена! День ${streak}, +${coins} монет, +${exp} опыта. ${extra || ''}`);

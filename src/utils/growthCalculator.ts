@@ -569,12 +569,18 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
     if (!strain) return plant;
 
-    const elapsedSeconds = (Date.now() - plant.plantedAt) / 1000;
-    const elapsedDays = elapsedSeconds / DAY_DURATION_SECONDS;
+    // Возраст накапливается по тикам, чтобы смена оборудования влияла только на будущий рост.
+    // Для старых сохранений начинаем с фактического времени после посадки.
+    const nowMs = Date.now();
+    const msPerDay = DAY_DURATION_SECONDS * 1000;
+    const growthSpeed = Math.max(1, bonus.growthMultiplier);
+    const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
+    const elapsedDays = (plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay)
+      + (sinceLastUpdate / msPerDay) * growthSpeed;
 
     const seedDuration = plant.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
     const sproutDuration = plant.sproutDurationDays ?? stages.defaultSproutDuration;
-    const vegDuration = plant.vegDurationDays;
+    const vegDuration = plant.vegDurationDays ?? strain.autoflowerTransitionDays;
     const floweringDuration = plant.floweringDurationDays ?? stages.defaultFloweringDuration;
     const fruitingDuration = plant.fruitingDurationDays ?? stages.defaultFruitingDuration;
 
@@ -623,7 +629,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const vegElapsed = daysSincePlanting - vegStart;
       daysInVeg = vegElapsed;
 
-      if (plant.isAutoflower) {
+      if (!isPhotoperiod) {
         const maxVeg = vegDuration ?? stages.defaultVegDurationAuto;
         if (vegElapsed < maxVeg) {
           currentStage = PlantStageEnum.VEGETATIVE;
@@ -882,6 +888,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       floweringTriggerDay: floweringTriggerDay,
       daysInFlowering: daysInFlowering,
       daysInFruiting: daysInFruiting,
+      growthDays: elapsedDays,
+      lastGrowthUpdate: nowMs,
       waterLevel: newWater,
       nutrition: newNutrition,
       nitrogen: newNitrogen,

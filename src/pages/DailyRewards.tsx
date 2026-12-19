@@ -10,7 +10,7 @@ type Tab = 'rewards' | 'achievements';
 
 export const DailyRewards = () => {
   const {
-    dailyStreak,
+    getCurrentStreak,
     dailyQuests,
     checkAndClaimDailyReward,
     claimDailyReward,
@@ -24,6 +24,7 @@ export const DailyRewards = () => {
   const [activeTab, setActiveTab] = useState<Tab>('rewards');
 
   const { canClaim, reward } = checkAndClaimDailyReward();
+  const dailyStreak = getCurrentStreak();
 
   useEffect(() => {
     if (dailyQuests.length === 0) {

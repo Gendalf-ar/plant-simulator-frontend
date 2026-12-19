@@ -57,6 +57,10 @@ export interface PlantState {
   daysInFlowering: number;
   daysInFruiting: number;
   isPhotoperiod: boolean;
+  // Накопленный возраст в игровых днях с учётом ускорения от оборудования.
+  // Нет у растений из старых сохранений
+  growthDays?: number;
+  lastGrowthUpdate?: number;
 }
 
 export const PlantStage = {
