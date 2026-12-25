@@ -8,6 +8,7 @@ import { SIMULATION } from '../config/simulation';
 import { isLightCurrentlyOn } from './lighting';
 import { applyWatering } from './watering';
 import { npkLevelScore, rangeScore } from './conditions';
+import { getGrowthSpeed } from './growthTime';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
@@ -58,7 +59,6 @@ const getExternalTemperature = (season: Season, day: number, hour: number): numb
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- Получаем состояние игры ----
   const { selectedEquipment, inventory, season, day, climate: climateState } = useGameStore.getState();
-  const bonus = useGameStore.getState().getEquipmentBonus();
 
   // ---- 1. Базовый климат (из хранилища или начальные значения) ----
   let commonTemp = climateState?.temperature ?? 25;
@@ -536,8 +536,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 18. Обновление растений (если есть) ----
-  const potGrowth = (id?: string | null): number =>
-    (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
   const updatedPlants = plants.map((plant) => {
     if (plant.plantId === 'virtual') {
       return {
@@ -555,8 +553,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Для старых сохранений начинаем с фактического времени после посадки.
     const nowMs = Date.now();
     const msPerDay = DAY_DURATION_SECONDS * 1000;
-    // Общий бонус считается с экипированным горшком, а растение растёт в своём
-    const growthSpeed = Math.max(1, (bonus.growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId));
+    const growthSpeed = getGrowthSpeed(plant);
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
     const elapsedDays = (plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay)
       + (sinceLastUpdate / msPerDay) * growthSpeed;
@@ -697,9 +694,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const npkRetentionFactor = 1 / cecNormalized;
 
     const daySeconds = DAY_DURATION_SECONDS;
-    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water;
-    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk;
-    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition;
+    const appetite = strain.appetite ?? 1;
+    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite;
+    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * appetite;
+    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * appetite;
 
     const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
     const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;

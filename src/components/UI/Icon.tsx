@@ -30,9 +30,8 @@ export const Icon: React.FC<IconProps> = ({
     return (
       <img
         src={imagePath}
-        alt={name}
-        className={`${sizeMap[size]} ${className} object-contain`}
-        loading="lazy"
+        alt=""
+        className={`inline-block shrink-0 align-middle ${sizeMap[size]} ${className} object-contain`}
         onError={(e) => {
           // Если картинка не загрузилась – заменяем на эмодзи
           e.currentTarget.style.display = 'none';

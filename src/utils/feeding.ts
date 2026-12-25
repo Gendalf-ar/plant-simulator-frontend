@@ -3,7 +3,7 @@ import type { PlantState } from '../types/plant';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 
 /** Сколько миллилитров уходит на одну подкормку */
-export const FEED_ML = 25;
+export const FEED_ML = 100;
 
 type Stock = { id: string; type: string; quantity: number };
 
@@ -30,9 +30,9 @@ export const applyFeeding = (plant: PlantState, fertilizer: Fertilizer, ml: numb
   const add = (value: number, gain: number) => Math.min(100, value + gain * power);
   return {
     ...plant,
-    nutrition: add(plant.nutrition, 15),
-    nitrogen: add(plant.nitrogen, veg ? 12 : 7),
-    phosphorus: add(plant.phosphorus, veg ? 7 : 12),
-    potassium: add(plant.potassium, 10),
+    nutrition: add(plant.nutrition, 35),
+    nitrogen: add(plant.nitrogen, veg ? 30 : 20),
+    phosphorus: add(plant.phosphorus, veg ? 20 : 30),
+    potassium: add(plant.potassium, 25),
   };
 };

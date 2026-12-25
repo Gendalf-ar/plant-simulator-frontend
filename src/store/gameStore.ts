@@ -9,6 +9,8 @@ import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { getEquipSlot } from '../utils/equipSlot';
+import { TUTORIAL_STEPS } from '../data/tutorial';
+import type { TutorialStep } from '../data/tutorial';
 
 const allShopItems = Object.values(EQUIPMENT_SHOP).flatMap((category: any) =>
   Array.isArray(category) ? category : []
@@ -34,6 +36,10 @@ interface InventoryItem {
 }
 
 interface GameState {
+  /** Пройденные шаги обучения */
+  tutorialDone: TutorialStep[];
+  completeTutorialStep: (step: TutorialStep) => void;
+  skipTutorial: () => void;
   profile: {
     coins: number;
     experience: number;
@@ -228,6 +234,15 @@ const ACHIEVEMENT_SLOTS = [
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => withStarterKit<GameState>({
+      tutorialDone: [],
+      completeTutorialStep: (step) => {
+        const done = get().tutorialDone;
+        if (done.includes(step)) return;
+        // Собранный урожай значит, что основы уже понятны
+        set({ tutorialDone: step === 'harvest' ? [...TUTORIAL_STEPS] : [...done, step] });
+      },
+      skipTutorial: () => set({ tutorialDone: [...TUTORIAL_STEPS] }),
+
       profile: INITIAL_PROFILE,
       inventory: WELCOME_GIFT.map((item) => ({ ...item })),
       selectedEquipment: {
@@ -1113,9 +1128,9 @@ export const useGameStore = create<GameState>()(
         else if (day === 2) { coins = 75; exp = 15; }
         else if (day === 3) { coins = 100; exp = 20; }
         else if (day === 4) { coins = 150; exp = 25; }
-        else if (day === 5) { coins = 200; exp = 30; extra = '🎁 Редкое семя'; }
+        else if (day === 5) { coins = 200; exp = 30; extra = 'Редкое семя'; }
         else if (day === 6) { coins = 250; exp = 35; }
-        else if (day >= 7) { coins = 500; exp = 50; extra = '🏆 Достижение "Неделя в игре"'; }
+        else if (day >= 7) { coins = 500; exp = 50; extra = 'Достижение "Неделя в игре"'; }
         else { coins = 50; exp = 10; }
         return { canClaim: true, reward: { coins, exp, streak: day, extra } };
       },
@@ -1426,16 +1441,18 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 2,
+      version: 3,
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
-      migrate: (saved) => {
+      migrate: (saved, version) => {
         const state = withStarterKit(saved as GameState);
         const eq = state.selectedEquipment;
         return {
           ...state,
+          // Кто уже собирал урожай, тому обучение не нужно
+          tutorialDone: state.profile.totalHarvests > 0 ? [...TUTORIAL_STEPS] : state.tutorialDone ?? [],
           inventory: [
             ...state.inventory.filter((i) => i.quantity > 0),
-            ...WELCOME_GIFT.filter((gift) => !state.inventory.some((i) => i.id === gift.id && i.quantity > 0)),
+            ...WELCOME_GIFT.filter((gift) => version < 2 && !state.inventory.some((i) => i.id === gift.id && i.quantity > 0)),
           ],
           selectedEquipment: {
             ...eq,

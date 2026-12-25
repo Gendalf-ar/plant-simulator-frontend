@@ -201,7 +201,7 @@ export const Settings = () => {
       return;
     }
     addFertilizerToTank(selectedFertilizerId, fertilizerMl);
-    success(`✅ Добавлено ${fertilizerMl} мл удобрений`);
+    success(`Добавлено ${fertilizerMl} мл удобрений`);
     setShowFertilizerModal(false);
     setSelectedFertilizerId('');
     setFertilizerMl(10);
@@ -222,7 +222,7 @@ export const Settings = () => {
       return;
     }
     addPHAdjuster(selectedPHAdjusterId, phAmount);
-    success(`✅ Добавлено ${phAmount} мл ${adjuster.name}`);
+    success(`Добавлено ${phAmount} мл ${adjuster.name}`);
     setShowPHModal(false);
     setSelectedPHAdjusterId('');
     setPhAmount(1);
@@ -299,7 +299,7 @@ export const Settings = () => {
                               variant={currentSpectrum === mode ? 'primary' : 'outline'}
                               onClick={() => setLightSpectrumMode(mode as any)}
                             >
-                              {mode === 'veg' ? '🌱 Вегетация' : mode === 'flower' ? '🌸 Цветение' : '🌞 Полный'}
+                              {mode === 'veg' ? 'Вегетация' : mode === 'flower' ? 'Цветение' : 'Полный'}
                             </Button>
                           ))}
                         </div>
@@ -311,7 +311,7 @@ export const Settings = () => {
                         variant={selectedEquipment.lightManualOverride === 'on' ? 'primary' : 'outline'}
                         onClick={() => setLightManualOverride('on')}
                       >
-                        💡 Вкл
+                        Вкл
                       </Button>
                       <Button
                         size="sm"
@@ -325,20 +325,20 @@ export const Settings = () => {
                         variant={selectedEquipment.lightManualOverride === null ? 'primary' : 'outline'}
                         onClick={() => setLightManualOverride(null)}
                       >
-                        ⏳ Авто
+                        Авто
                       </Button>
                     </div>
                     <div className="mt-3 border-t border-surface-200 pt-3">
                       {lightData.hasUV && (
                         <div className="mb-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">☀️ УФ-спектр</span>
+                            <span className="text-sm font-medium">УФ-спектр</span>
                             <Button
                               size="sm"
                               variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
                               onClick={() => setUVEnabled(!selectedEquipment.uvEnabled)}
                             >
-                              {selectedEquipment.uvEnabled ? '✅ Вкл' : '❌ Выкл'}
+                              {selectedEquipment.uvEnabled ? 'Вкл' : 'Выкл'}
                             </Button>
                           </div>
                           {selectedEquipment.uvEnabled && (
@@ -364,13 +364,13 @@ export const Settings = () => {
                       {lightData.hasIR && (
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">🔥 ИК-спектр</span>
+                            <span className="text-sm font-medium">ИК-спектр</span>
                             <Button
                               size="sm"
                               variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
                               onClick={() => setIREnabled(!selectedEquipment.irEnabled)}
                             >
-                              {selectedEquipment.irEnabled ? '✅ Вкл' : '❌ Выкл'}
+                              {selectedEquipment.irEnabled ? 'Вкл' : 'Выкл'}
                             </Button>
                           </div>
                           {selectedEquipment.irEnabled && (
@@ -482,27 +482,27 @@ export const Settings = () => {
                   </div>
                   <div className="text-xs space-y-1 border-t border-surface-200 dark:border-surface-700 pt-2">
                     <div className="flex items-center gap-2">
-                      <span>🌡️ Датчик температуры:</span>
+                      <span>Датчик температуры:</span>
                       {selectedEquipment.sensorTempId ? (
-                        <span className="text-success font-medium">✅ установлен</span>
+                        <span className="text-success font-medium">установлен</span>
                       ) : (
-                        <span className="text-danger font-medium">❌ не установлен</span>
+                        <span className="text-danger font-medium">не установлен</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span>💧 Датчик влажности:</span>
+                      <span>Датчик влажности:</span>
                       {selectedEquipment.sensorHumidityId ? (
-                        <span className="text-success font-medium">✅ установлен</span>
+                        <span className="text-success font-medium">установлен</span>
                       ) : (
-                        <span className="text-danger font-medium">❌ не установлен</span>
+                        <span className="text-danger font-medium">не установлен</span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span>🌬️ Датчик CO₂:</span>
+                      <span>Датчик CO₂:</span>
                       {selectedEquipment.sensorCo2Id ? (
-                        <span className="text-success font-medium">✅ установлен</span>
+                        <span className="text-success font-medium">установлен</span>
                       ) : (
-                        <span className="text-surface-400 font-medium">⏳ не требуется</span>
+                        <span className="text-surface-400 font-medium">не требуется</span>
                       )}
                     </div>
                   </div>
@@ -524,7 +524,7 @@ export const Settings = () => {
                       variant="secondary"
                       onClick={() => {
                         refillHumidifier();
-                        success('💧 Увлажнитель заправлен');
+                        success('Увлажнитель заправлен');
                       }}
                       disabled={(selectedEquipment.humidifierWater ?? 0) >= maxWater}
                     >
@@ -543,7 +543,7 @@ export const Settings = () => {
                       variant={selectedEquipment.humidifierMode === 'on' ? 'primary' : 'outline'}
                       onClick={() => setHumidifierMode('on')}
                     >
-                      💨 Вкл
+                      Вкл
                     </Button>
                     <Button
                       size="sm"
@@ -557,7 +557,7 @@ export const Settings = () => {
                       variant={selectedEquipment.humidifierMode === 'auto' ? 'primary' : 'outline'}
                       onClick={() => setHumidifierMode('auto')}
                     >
-                      ⏳ Авто
+                      Авто
                     </Button>
                   </div>
                 </SectionContent>
@@ -599,7 +599,7 @@ export const Settings = () => {
                       variant={selectedEquipment.exhaustMode === 'on' ? 'primary' : 'outline'}
                       onClick={() => setExhaustMode('on')}
                     >
-                      💨 Вкл
+                      Вкл
                     </Button>
                     <Button
                       size="sm"
@@ -613,7 +613,7 @@ export const Settings = () => {
                       variant={selectedEquipment.exhaustMode === 'auto' ? 'primary' : 'outline'}
                       onClick={() => setExhaustMode('auto')}
                     >
-                      ⏳ Авто
+                      Авто
                     </Button>
                   </div>
                   <p className="text-xs text-surface-400">
@@ -633,14 +633,14 @@ export const Settings = () => {
                   {autoWaterItem && (
                     <div className="mb-3 border-b border-surface-200 dark:border-surface-700 pb-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium">💧 {autoWaterItem.name}</span>
+                        <span className="text-sm font-medium">{autoWaterItem.name}</span>
                         <Button
                           size="sm"
                           variant={selectedEquipment.autoWaterEnabled ? 'primary' : 'outline'}
                           onClick={() => setAutoWaterEnabled(!selectedEquipment.autoWaterEnabled)}
                           className="text-xs"
                         >
-                          {selectedEquipment.autoWaterEnabled ? '✅ Вкл' : '❌ Выкл'}
+                          {selectedEquipment.autoWaterEnabled ? 'Вкл' : 'Выкл'}
                         </Button>
                       </div>
                       <div className="flex gap-2">
@@ -649,7 +649,7 @@ export const Settings = () => {
                           variant={selectedEquipment.autoWaterMode === 'timer' ? 'primary' : 'outline'}
                           onClick={() => setAutoWaterMode('timer')}
                         >
-                          ⏱️ Таймер
+                          Таймер
                         </Button>
                         <Button
                           size="sm"
@@ -657,7 +657,7 @@ export const Settings = () => {
                           onClick={() => setAutoWaterMode('sensor')}
                           disabled={!selectedEquipment.sensorSubstrateId}
                         >
-                          📊 Датчик
+                          Датчик
                         </Button>
                       </div>
                       {!selectedEquipment.sensorSubstrateId && selectedEquipment.autoWaterMode === 'sensor' && (
@@ -695,14 +695,14 @@ export const Settings = () => {
                   {autoFertilizerItem && (
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium">🧪 {autoFertilizerItem.name}</span>
+                        <span className="text-sm font-medium">{autoFertilizerItem.name}</span>
                         <Button
                           size="sm"
                           variant={selectedEquipment.autoFertilizerEnabled ? 'primary' : 'outline'}
                           onClick={() => setAutoFertilizerEnabled(!selectedEquipment.autoFertilizerEnabled)}
                           className="text-xs"
                         >
-                          {selectedEquipment.autoFertilizerEnabled ? '✅ Вкл' : '❌ Выкл'}
+                          {selectedEquipment.autoFertilizerEnabled ? 'Вкл' : 'Выкл'}
                         </Button>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
@@ -739,7 +739,7 @@ export const Settings = () => {
                 <SectionContent section="cooler">
                   <div className="mb-3">
                     <label className="text-sm text-surface-600 dark:text-surface-300">
-                      🌡️ Целевая температура в комнате (°C)
+                      Целевая температура в комнате (°C)
                     </label>
                     <div className="flex items-center gap-2 mt-1">
                       <input
@@ -764,7 +764,7 @@ export const Settings = () => {
                     </p>
                   </div>
                   <p className="text-sm text-surface-600 dark:text-surface-300">
-                    ❄️ Охлаждение: {coolerData.coolingPower} ед.
+                    Охлаждение: {coolerData.coolingPower} ед.
                   </p>
                   <div className="flex gap-2 mt-2">
                     <Button
@@ -772,7 +772,7 @@ export const Settings = () => {
                       variant={selectedEquipment.coolerMode === 'on' ? 'primary' : 'outline'}
                       onClick={() => setCoolerMode('on')}
                     >
-                      ❄️ Вкл
+                      Вкл
                     </Button>
                     <Button
                       size="sm"
@@ -802,11 +802,11 @@ export const Settings = () => {
                     className="mt-2"
                     onClick={() => {
                       refillCo2();
-                      success('🌬️ CO₂ заправлен');
+                      success('CO₂ заправлен');
                     }}
                     disabled={co2Remaining > 0}
                   >
-                    Заправить (50💰)
+                    Заправить (50 <Icon name="common.coins" size="sm" />)
                   </Button>
                   <div className="mt-3">
                     <label className="text-sm text-surface-600 dark:text-surface-300">Целевой CO₂ (ppm)</label>
@@ -830,7 +830,7 @@ export const Settings = () => {
                       variant={selectedEquipment.co2Mode === 'on' ? 'primary' : 'outline'}
                       onClick={() => setCo2Mode('on')}
                     >
-                      🌬️ Вкл
+                      Вкл
                     </Button>
                     <Button
                       size="sm"
@@ -844,7 +844,7 @@ export const Settings = () => {
                       variant={selectedEquipment.co2Mode === 'auto' ? 'primary' : 'outline'}
                       onClick={() => setCo2Mode('auto')}
                     >
-                      ⏳ Авто
+                      Авто
                     </Button>
                   </div>
                 </SectionContent>
@@ -853,7 +853,7 @@ export const Settings = () => {
 
             {/* БАК И ПОЛИВ (с отображением NPK) */}
             <Card className="p-0 overflow-hidden">
-              <SectionHeader section="tank" icon="equipment.water" label="Бак и полив" />
+              <SectionHeader section="tank" icon="status.water" label="Бак и полив" />
               <SectionContent section="tank">
                 <div className="space-y-3">
                   {/* Вода */}
@@ -876,7 +876,7 @@ export const Settings = () => {
                     size="sm"
                     onClick={() => {
                       refillTank();
-                      success('💧 Бак наполнен водой');
+                      success('Бак наполнен водой');
                     }}
                     disabled={(tankWater ?? 0) >= (tankCapacity ?? 5)}
                   >

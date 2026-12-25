@@ -9,7 +9,7 @@ export const applyWatering = (plant: Fed, volume: number, npk: { n: number; p: n
   const p = gain(npk.p);
   const k = gain(npk.k);
   return {
-    waterLevel: Math.min(100, plant.waterLevel + 20),
+    waterLevel: Math.min(100, plant.waterLevel + 40),
     nutrition: Math.min(100, plant.nutrition + n + p + k),
     nitrogen: Math.min(100, (plant.nitrogen || 0) + n),
     phosphorus: Math.min(100, (plant.phosphorus || 0) + p),

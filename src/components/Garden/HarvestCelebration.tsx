@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import type { HarvestResult } from '../../store/plantStore';
 import { HarvestFruit } from '../Art/PlantFigure';
 import { OUTLINE, rnd } from '../Art/artUtils';
-import { Button } from '../UI';
+import { Button, Icon } from '../UI';
 
 /** Число, которое плавно досчитывает до нового значения */
 export const CountUp = ({ value, from = value, delay = 0 }: { value: number; from?: number; delay?: number }) => {
@@ -156,11 +156,11 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
             transition={{ type: 'spring', stiffness: 260, damping: 13, delay: 1.7 }}
             className="mt-3 text-lg font-bold text-amber-700 dark:text-amber-300"
           >
-            ⭐ Новый уровень: {result.newLevel}
+            <Icon name="status.quality" size="md" /> Новый уровень: {result.newLevel}
           </motion.p>
         )}
         {result.rareSeed && (
-          <p className="mt-3 text-sm font-medium text-surface-700 dark:text-surface-200">🎁 В корзине нашлось редкое семя</p>
+          <p className="mt-3 text-sm font-medium text-surface-700 dark:text-surface-200"><Icon name="ui.rewards" size="sm" /> В корзине нашлось редкое семя</p>
         )}
 
         <Button variant="primary" className="w-full mt-4" onClick={close}>Забрать</Button>

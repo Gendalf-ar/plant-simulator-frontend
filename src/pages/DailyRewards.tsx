@@ -28,27 +28,27 @@ export const DailyRewards = () => {
   const handleClaimDaily = () => {
     if (canClaim && reward) {
       claimDailyReward();
-      success(`🎁 Получено ${reward.coins} монет и ${reward.exp} опыта!`);
+      success(`Получено ${reward.coins} монет и ${reward.exp} опыта!`);
     } else {
-      error('❌ Награда уже получена сегодня');
+      error('Награда уже получена сегодня');
     }
   };
 
   const handleClaimQuest = (questId: string) => {
     const successClaim = claimQuestReward(questId);
     if (successClaim) {
-      success('✅ Награда за задание получена!');
+      success('Награда за задание получена!');
     } else {
-      error('❌ Не удалось получить награду');
+      error('Не удалось получить награду');
     }
   };
 
   const handleClaimAchievement = (id: string) => {
     const successClaim = claimAchievement(id);
     if (successClaim) {
-      success('🏆 Награда за достижение получена!');
+      success('Награда за достижение получена!');
     } else {
-      error('❌ Не удалось получить награду');
+      error('Не удалось получить награду');
     }
   };
 
@@ -57,9 +57,9 @@ export const DailyRewards = () => {
     { day: 2, coins: 75, exp: 15 },
     { day: 3, coins: 100, exp: 20 },
     { day: 4, coins: 150, exp: 25 },
-    { day: 5, coins: 200, exp: 30, extra: '🌱 Редкое семя' },
+    { day: 5, coins: 200, exp: 30, extra: 'Редкое семя' },
     { day: 6, coins: 250, exp: 35 },
-    { day: 7, coins: 500, exp: 50, extra: '🏆 Достижение' },
+    { day: 7, coins: 500, exp: 50, extra: 'Достижение' },
   ];
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
@@ -187,7 +187,8 @@ export const DailyRewards = () => {
                         >
                           <div className="text-[10px] font-bold">День {day.day}</div>
                           <div className="text-[8px]">
-                            {day.coins}💰 {day.exp}⭐
+                            <div>{day.coins} мон.</div>
+                            <div>{day.exp} оп.</div>
                           </div>
                           {day.extra && (
                             <div className="text-[7px] text-primary-500">{day.extra}</div>
@@ -309,7 +310,7 @@ export const DailyRewards = () => {
                           <div className="flex-1">
                             <p className="font-medium text-surface-800 dark:text-surface-100">
                               {ach.name}
-                              {ach.secret && !isCompleted && ' 🔒'}
+                              {ach.secret && !isCompleted && <Icon name="status.lock" size="sm" className="ml-1" />}
                             </p>
                             <p className="text-xs text-surface-500 dark:text-surface-400">{ach.description}</p>
                             <div className="flex items-center gap-2 mt-1">
@@ -325,7 +326,7 @@ export const DailyRewards = () => {
                             </div>
                             <div className="flex items-center justify-between mt-1">
                               <span className="text-xs text-surface-400">
-                                Награда: {ach.reward.coins}💰 {ach.reward.exp}⭐
+                                Награда: {ach.reward.coins} <Icon name="common.coins" size="sm" /> {ach.reward.exp} <Icon name="status.quality" size="sm" />
                               </span>
                               {isCompleted && !isClaimed && (
                                 <Button
@@ -343,7 +344,7 @@ export const DailyRewards = () => {
                                   disabled={true}
                                   className="opacity-50 cursor-not-allowed"
                                 >
-                                  Получено ✅
+                                  Получено
                                 </Button>
                               )}
                             </div>

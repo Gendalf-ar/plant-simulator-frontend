@@ -55,6 +55,12 @@ export type IconName =
   | 'status.pest'
   | 'status.healthy'
   | 'status.critical'
+  | 'status.lock'
+  // Времена года
+  | 'season.spring'
+  | 'season.summer'
+  | 'season.autumn'
+  | 'season.winter'
   // Действия
   | 'action.water'
   | 'action.fertilize'
@@ -68,14 +74,14 @@ export type IconName =
   | 'ui.inventory'
   | 'ui.settings';
 
-// Реестр иконок: ключ → путь к файлу (пока заглушки-эмодзи, позже заменятся на SVG)
+// Реестр иконок: ключ → путь к файлу
 export const ICONS: Record<IconName, string> = {
-  'nav.garden': '/icons/nav/garden.svg',
-  'nav.shop': '/icons/nav/shop.svg',
-  'nav.inventory': '/icons/nav/inventory.svg',
-  'nav.settings': '/icons/nav/settings.svg',
-  'nav.rewards': '/icons/nav/rewards.svg',
-  'nav.profile': '/icons/nav/profile.svg',
+  'nav.garden': '/icons/ui/garden.svg',
+  'nav.shop': '/icons/ui/shop.svg',
+  'nav.inventory': '/icons/ui/inventory.svg',
+  'nav.settings': '/icons/ui/settings.svg',
+  'nav.rewards': '/icons/ui/rewards.svg',
+  'nav.profile': '/icons/ui/profile.svg',
 
   'common.back': '/icons/common/back.svg',
   'common.coins': '/icons/common/coins.svg',
@@ -123,6 +129,12 @@ export const ICONS: Record<IconName, string> = {
   'status.pest': '/icons/status/pest.svg',
   'status.healthy': '/icons/status/healthy.svg',
   'status.critical': '/icons/status/critical.svg',
+  'status.lock': '/icons/status/lock.svg',
+
+  'season.spring': '/icons/season/spring.svg',
+  'season.summer': '/icons/season/summer.svg',
+  'season.autumn': '/icons/season/autumn.svg',
+  'season.winter': '/icons/season/winter.svg',
 
   'action.water': '/icons/action/water.svg',
   'action.fertilize': '/icons/action/fertilize.svg',
@@ -137,7 +149,7 @@ export const ICONS: Record<IconName, string> = {
   'ui.settings': '/icons/ui/settings.svg',
 };
 
-// Эмодзи-заглушки для каждого ключа (пока не загружены картинки)
+// Эмодзи на случай, если картинка не загрузилась
 export const EMOJI_FALLBACK: Record<IconName, string> = {
   'nav.garden': '🌱',
   'nav.shop': '🛒',
@@ -192,6 +204,12 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'status.pest': '🐛',
   'status.healthy': '🌿',
   'status.critical': '⚠️',
+  'status.lock': '🔒',
+
+  'season.spring': '🌸',
+  'season.summer': '☀️',
+  'season.autumn': '🍂',
+  'season.winter': '❄️',
 
   'action.water': '💧',
   'action.fertilize': '🧪',

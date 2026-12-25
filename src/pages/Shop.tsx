@@ -1,5 +1,5 @@
 // src/pages/Shop.tsx - исправленная версия
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
@@ -40,6 +40,8 @@ type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';
 export const Shop = () => {
   const { buySeed, buyEquipment, profile } = useGameStore();
   const { success, error } = useNotification();
+  const completeTutorialStep = useGameStore((s) => s.completeTutorialStep);
+  useEffect(() => completeTutorialStep('shop'), [completeTutorialStep]);
 
   const [page, setPage] = useState<Page>('root');
   const [selectedVariety, setSelectedVariety] = useState<PlantVariety | null>(null);
@@ -51,7 +53,7 @@ export const Shop = () => {
   const handleBuy = (item: ShopItem) => {
     const requiredLevel = item.meta?.requiredLevel || 1;
     if (playerLevel < requiredLevel) {
-      error(`❌ Доступно с ${requiredLevel} уровня`);
+      error(`Доступно с ${requiredLevel} уровня`);
       return;
     }
 
@@ -63,17 +65,17 @@ export const Shop = () => {
       if (type) {
         isSuccess = buyEquipment(type, item.id);
       } else {
-        error('❌ Ошибка покупки');
+        error('Ошибка покупки');
         return;
       }
     } else {
-      error('❌ Неподдерживаемый тип товара');
+      error('Неподдерживаемый тип товара');
       return;
     }
     if (isSuccess) {
-      success('✅ Куплено!');
+      success('Куплено!');
     } else {
-      error('❌ Недостаточно монет!');
+      error('Недостаточно монет!');
     }
   };
 
@@ -235,7 +237,7 @@ export const Shop = () => {
                               {item.name}
                               {isLocked && (
                                 <span className="text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
-                                  🔒 {requiredLevel}
+                                  <Icon name="status.lock" size="sm" /> {requiredLevel}
                                 </span>
                               )}
                             </p>
@@ -266,7 +268,7 @@ export const Shop = () => {
                               onClick={() => handleBuy(item)}
                               disabled={isLocked}
                             >
-                              {isLocked ? '🔒' : 'Купить'}
+                              {isLocked ? <Icon name="status.lock" size="sm" /> : 'Купить'}
                             </Button>
                           </div>
                         </div>
@@ -285,14 +287,14 @@ export const Shop = () => {
 
                     {isExpanded && (
                       <div className="mt-2 p-2 bg-surface-50 dark:bg-surface-700 rounded text-xs space-y-1">
-                        <p className="font-medium text-surface-700">📋 Описание</p>
+                        <p className="font-medium text-surface-700">Описание</p>
                         <p className="text-surface-600">{item.description}</p>
                         {isLocked && (
-                          <p className="text-red-500">🔒 Доступно с {requiredLevel} уровня</p>
+                          <p className="text-red-500">Доступно с {requiredLevel} уровня</p>
                         )}
                         {item.type === 'seed' && idealConditions && (
                           <>
-                            <p className="font-medium text-surface-700 mt-1">🌡️ Идеальные условия</p>
+                            <p className="font-medium text-surface-700 mt-1">Идеальные условия</p>
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-surface-600">
                               <span>Температура: {idealConditions.tempMin}–{idealConditions.tempMax}°C</span>
                               <span>Влажность: {idealConditions.humidityMin}–{idealConditions.humidityMax}%</span>
@@ -302,18 +304,18 @@ export const Shop = () => {
                               <span>Фотопериод FLOWER: {idealConditions.photoperiodFlower} ч</span>
                               {isAutoflower !== undefined && (
                                 <span className="col-span-2">
-                                  {isAutoflower ? '🌱 Автоцвет: цветёт автоматически' : '🌱 Фотопериодный: требует 12/12 для цветения'}
+                                  {isAutoflower ? 'Автоцвет: цветёт автоматически' : 'Фотопериодный: требует 12/12 для цветения'}
                                 </span>
                               )}
                               {thcContent && (
-                                <span className="col-span-2">🧪 THC: {thcContent}</span>
+                                <span className="col-span-2">THC: {thcContent}</span>
                               )}
                             </div>
                           </>
                         )}
                         {item.type === 'equipment' && item.equipmentData && (
                           <div className="text-surface-600">
-                            <p className="font-medium text-surface-700">⚙️ Характеристики</p>
+                            <p className="font-medium text-surface-700">Характеристики</p>
                             <pre className="text-xs whitespace-pre-wrap bg-surface-100 dark:bg-surface-800 p-1 rounded">
                               {JSON.stringify(item.equipmentData, null, 2)}
                             </pre>

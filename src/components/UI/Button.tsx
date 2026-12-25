@@ -10,6 +10,8 @@ interface ButtonProps {
   disabled?: boolean;
   className?: string;
   type?: 'button' | 'submit' | 'reset';
+  /** Подпись для кнопок, на которых только значок */
+  ariaLabel?: string;
 }
 
 export const Button = ({
@@ -20,6 +22,7 @@ export const Button = ({
   disabled = false,
   className = '',
   type = 'button',
+  ariaLabel,
 }: ButtonProps) => {
   const base = 'rounded-full font-medium transition-all duration-200 inline-flex items-center justify-center';
   const variants = {
@@ -38,6 +41,7 @@ export const Button = ({
   return (
     <button
       type={type}
+      aria-label={ariaLabel}
       onClick={onClick}
       disabled={disabled}
       className={`${base} ${variants[variant]} ${sizes[size]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}

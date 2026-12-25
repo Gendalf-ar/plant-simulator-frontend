@@ -7,6 +7,7 @@ import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
+import { usePlantCare } from '../../hooks/usePlantCare';
 import { useNotification } from '../../hooks/useNotification';
 import PlantDisplay from '../Plant/PlantDisplay';
 import { stageLabels } from '../../data/stageLabels';
@@ -27,9 +28,10 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const total = plants.length;
   const plant = plants[currentIndex];
-  const { waterPlant, removePlant, cureDisease } = usePlantStore();
+  const { removePlant, cureDisease } = usePlantStore();
+  const { water, feed } = usePlantCare();
   const { selectedEquipment, refillTank, inventory, useTreatment } = useGameStore();
-  const { success, error } = useNotification(); // 🔥 убрали info
+  const { success, error } = useNotification(); // убрали info
 
   if (!plant) return null;
 
@@ -71,7 +73,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   };
 
   const handleWater = () => {
-    waterPlant(plant.plantId, waterVolume);
+    water(plant);
   };
 
   // ----- СБОР УРОЖАЯ -----
@@ -104,18 +106,18 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   const handleTreatDisease = (disease: string) => {
     const treatmentItem = getAvailableTreatment(disease);
     if (!treatmentItem) {
-      error(`❌ Нет ${diseaseTreatmentMap[disease]?.label} для лечения`);
+      error(`Нет ${diseaseTreatmentMap[disease]?.label} для лечения`);
       return;
     }
 
     const successTreat = useTreatment(treatmentItem.id);
     if (!successTreat) {
-      error('❌ Не удалось использовать лечение');
+      error('Не удалось использовать лечение');
       return;
     }
 
     cureDisease(plant.plantId, disease);
-    success(`✅ ${disease} вылечено!`);
+    success(disease === 'aphids' ? 'Тля уничтожена' : 'Фитофтора вылечена');
   };
   // ----- КОНЕЦ ЛЕЧЕНИЯ -----
 
@@ -251,7 +253,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           {/* 🔥 БЛОК ЛЕЧЕНИЯ БОЛЕЗНЕЙ */}
           {plant.diseases.length > 0 && (
             <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">🩺 Болезни:</p>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Болезни:</p>
               <div className="space-y-2">
                 {plant.diseases.map((disease) => {
                   const treatment = getAvailableTreatment(disease);
@@ -285,7 +287,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
                 className="w-full"
                 onClick={handleHarvest}
               >
-                🌾 Собрать урожай
+                <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
                 Растение готово к сбору! Вы получите монеты и опыт.
@@ -326,15 +328,18 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
                 className="flex-1"
                 onClick={() => {
                   refillTank();
-                  success('💧 Бак наполнен');
+                  success('Бак наполнен');
                 }}
                 disabled={tankWater >= tankCapacity}
               >
                 <Icon name="action.water" size="sm" /> Наполнить
               </Button>
             </div>
+            <Button variant="primary" size="sm" className="w-full mt-2 gap-1" onClick={() => feed(plant)} disabled={plant.health <= 0}>
+              <Icon name="action.fertilize" size="sm" /> Удобрить
+            </Button>
             {tankWater < waterVolume && (
-              <p className="text-xs text-red-500 mt-1">⚠️ Недостаточно воды в баке</p>
+              <p className="text-xs text-red-500 mt-1">Недостаточно воды в баке</p>
             )}
           </div>
 

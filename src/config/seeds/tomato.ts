@@ -8,7 +8,7 @@ export const tomatoSeeds: SeedStrain[] = [
     id: 'tomato-skorospelka',
     name: 'Скороспелка',
     category: PlantVariety.TOMATO,
-    description: 'Созревает примерно за 17 минут. Урожай небольшой, зато первые монеты можно получить сразу.',
+    description: 'Созревает примерно за 17 минут, но часто просит воды и питания. Урожай небольшой, зато первые монеты можно получить сразу.',
     price: 40,
     baseGrowthDays: 4,
     requiredLevel: 1,
@@ -28,6 +28,7 @@ export const tomatoSeeds: SeedStrain[] = [
     floweringDurationDays: 0.9,
     fruitingDurationDays: 0.8,
     harvestFactor: { coins: 0.8, exp: 0.3 },
+    appetite: 4,
   },
   {
     id: 'tomato-de-barao',

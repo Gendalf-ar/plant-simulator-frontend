@@ -1,5 +1,6 @@
 // src/components/Plant/PlantDisplay.tsx
 
+import { Icon } from '../UI/Icon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
@@ -50,7 +51,7 @@ const SymptomTooltip = ({
     <div className="absolute z-20 bg-black/80 text-white text-xs rounded-lg p-2 w-48 pointer-events-none shadow-lg" style={{ bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)' }}>
       <p className="font-bold">{title}</p>
       <p className="text-gray-300 mt-1">{description}</p>
-      <p className="text-yellow-300 mt-1">💡 {recommendationText}</p>
+      <p className="text-yellow-300 mt-1">{recommendationText}</p>
     </div>
   );
 };
@@ -150,10 +151,10 @@ export const PlantDisplay = ({
       {showLabels && (
         <>
           <h2 className="text-xl font-semibold text-green-700 mt-2">{label}</h2>
-          <p className="text-sm text-gray-600">❤️ {Math.round(health)}%</p>
+          <p className="text-sm text-gray-600"><Icon name="status.health" size="sm" /> {Math.round(health)}%</p>
           {diseases.length > 0 && (
             <p className="text-xs text-red-500 mt-1">
-              ⚠️ {diseases.map((d) => symptomDescriptions[d]?.title ?? d).join(', ')}
+              {diseases.map((d) => symptomDescriptions[d]?.title ?? d).join(', ')}
             </p>
           )}
         </>

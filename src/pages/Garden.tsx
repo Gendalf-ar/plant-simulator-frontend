@@ -21,6 +21,10 @@ import GardenScene from '../components/Garden/GardenScene';
 import { PlantingSetup } from '../components/Garden/PlantingSetup';
 import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/HarvestCelebration';
 import type { PlantState } from '../types/plant';
+import { usePlantCare } from '../hooks/usePlantCare';
+import { useTutorialStep } from '../hooks/useTutorial';
+import { TutorialCard } from '../components/Garden/TutorialCard';
+import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
@@ -28,6 +32,8 @@ export const Garden = () => {
   const currentPlants = usePlantGrowth();
   const { day, selectedEquipment, inventory, profile } = useGameStore();
   const { error, success } = useNotification();
+  const { water, feed } = usePlantCare();
+  const tutorialStep = useTutorialStep();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
@@ -43,6 +49,13 @@ export const Garden = () => {
     if (!result) return;
     setSelectedPlantId(null);
     setHarvested(result);
+  };
+
+  const handleNeed = (plant: PlantState, need: PlantNeed) => {
+    if (need.kind === 'harvest') handleHarvest(plant.plantId);
+    else if (need.kind === 'water') water(plant);
+    else if (need.kind === 'feed') feed(plant);
+    else setSelectedPlantId(plant.plantId);
   };
 
   // Монеты уже начислены, но счётчик растёт, только когда они до него долетят
@@ -93,7 +106,7 @@ export const Garden = () => {
               {box.name}
             </span>
           ) : (
-            <span className="text-sm text-red-500">⚠️ Не найден</span>
+            <span className="text-sm text-red-500">Не найден</span>
           )}
         </div>
         <span className="text-xs text-surface-400">
@@ -147,26 +160,29 @@ export const Garden = () => {
         <div className="relative">
           <GardenScene
             onPlantClick={handlePlantClick}
+            onNeed={handleNeed}
           />
         </div>
+
+        {tutorialStep && <TutorialCard step={tutorialStep} />}
 
         {/* Список растений */}
         {hasPlants ? (
           <div className="my-4 space-y-3">
-            {displayPlants.map((plant) => (
+            {displayPlants.map((plant, i) => (
               <motion.div
                 key={plant.plantId}
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.3 }}
               >
-                <PlantCard plant={plant} onInfoClick={handleCardClick} onHarvest={handleHarvest} />
+                <PlantCard plant={plant} onInfoClick={handleCardClick} onHarvest={handleHarvest} hint={i === 0 ? tutorialStep : null} />
               </motion.div>
             ))}
           </div>
         ) : (
           <div className="text-center my-8">
-            <p className="text-surface-500 text-lg">🌱 Пока нет растений</p>
+            <p className="text-surface-500 text-lg">Пока нет растений</p>
             <p className="text-sm text-surface-400 mt-1">{canPlant ? 'Нажмите «Посадить семя»' : 'Подготовьте всё для посадки'}</p>
           </div>
         )}
@@ -176,12 +192,12 @@ export const Garden = () => {
 
         {/* Кнопка посадки */}
         {remainingSlots === 0 ? (
-          <p className="mt-6 text-center text-sm text-surface-400">🌱 Свободных мест нет. Соберите урожай или купите бокс побольше</p>
+          <p className="mt-6 text-center text-sm text-surface-400">Свободных мест нет. Соберите урожай или купите бокс побольше</p>
         ) : (
           <>
             {canPlant && (
               <div className="mt-6">
-                <Button onClick={() => setShowSeedModal(true)} className="w-full" variant="primary">
+                <Button onClick={() => setShowSeedModal(true)} className={`w-full ${tutorialStep === 'plant' ? 'tutorial-target' : ''}`} variant="primary">
                   <Icon name="plant.seed" size="md" /> Посадить семя
                 </Button>
               </div>
@@ -214,8 +230,8 @@ export const Garden = () => {
               console.log('[Garden] Выбран сорт с id:', strainId);
               setShowSeedModal(false);
               const res = plantSeed(day, strainId);
-              if (!res) error('❌ Не удалось посадить. Проверьте наличие семян.');
-              else success('🌱 Семя посажено!');
+              if (!res) error('Не удалось посадить. Проверьте наличие семян.');
+              else success('Семя посажено!');
             }}
             onClose={() => setShowSeedModal(false)}
           />

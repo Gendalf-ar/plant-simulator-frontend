@@ -19,7 +19,7 @@ export const PlantRecommendations = () => {
     return (
       <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-xl flex items-center gap-2 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800">
         <Icon name="status.healthy" size="md" />
-        <span className="text-sm font-medium">Все растения здоровы! 🌿</span>
+        <span className="text-sm font-medium">Все растения здоровы!</span>
       </div>
     );
   }

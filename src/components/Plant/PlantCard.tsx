@@ -5,15 +5,18 @@ import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, ProgressBar, Button } from '../UI';
 import { PlantArt } from '../Art/PlantArt';
 import { usePlantStore } from '../../store/plantStore';
-import { useGameStore } from '../../store/gameStore';
-import { useNotification } from '../../hooks/useNotification';
+import { usePlantCare } from '../../hooks/usePlantCare';
+import type { TutorialStep } from '../../data/tutorial';
+import { getPlantNeed, isRipe as isPlantRipe } from '../../utils/plantNeeds';
+import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
-import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импорт
 
 interface PlantCardProps {
   plant: PlantState;
   onInfoClick: (plant: PlantState) => void;
   onHarvest: (plantId: string) => void;
+  /** Шаг обучения: подсвечивает нужную кнопку */
+  hint?: TutorialStep | null;
 }
 
 const stageLabels: Record<string, string> = {
@@ -26,10 +29,9 @@ const stageLabels: Record<string, string> = {
   fruiting: 'Плодоношение',
 };
 
-export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => {
-  const { waterPlant, fertilizePlant, removePlant } = usePlantStore();
-  const { inventory } = useGameStore();
-  const { error, success } = useNotification();
+export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantCardProps) => {
+  const removePlant = usePlantStore((s) => s.removePlant);
+  const { water, feed } = usePlantCare();
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
@@ -40,32 +42,14 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
     comfortScoreValue = comfortScore(plant, ideal);
   }
 
-  // 🔥 ИСПРАВЛЕННЫЙ РАСЧЁТ ВОЗРАСТА (в игровых днях)
-  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
-
-  // Расчёт объёма воды на основе горшка
-  const getWaterVolume = () => {
-    const potId = plant.potId;
-    const potItem = potId ? inventory.find(i => i.id === potId) : null;
-    const pot = potItem?.equipment as any;
-    const baseVolume = 0.5;
-    const volumeMultiplier = pot?.volumeMultiplier ?? 1;
-    return baseVolume * volumeMultiplier;
-  };
-
   const handleWater = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const volume = getWaterVolume();
-    if (!waterPlant(plant.plantId, volume)) {
-      error('💧 В баке мало воды. Нажмите на растение и наполните бак');
-    }
+    water(plant);
   };
 
   const handleFertilize = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const result = fertilizePlant(plant.plantId);
-    if (result === 'empty') error('🧪 Нет удобрения. Купите его в магазине');
-    else if (result === 'full') success('🌿 Растение сыто, удобрение не нужно');
+    feed(plant);
   };
 
   const handleRemove = (e: React.MouseEvent) => {
@@ -76,7 +60,9 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
   };
 
   const isDead = plant.health <= 0;
-  const isRipe = !isDead && plant.stage === 'fruiting' && plant.progress >= 100;
+  const isRipe = isPlantRipe(plant);
+  const need = getPlantNeed(plant);
+  const minutesLeft = getMinutesToHarvest(plant);
 
   const comfortColor = comfortScoreValue > 70 ? 'bg-green-500' : comfortScoreValue > 40 ? 'bg-yellow-500' : 'bg-red-500';
 
@@ -119,7 +105,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
             </div>
             <div className="flex items-center gap-1">
               <span className="text-xs font-medium text-gray-600">
-                ❤️ {Math.round(plant.health)}%
+                <Icon name="status.health" size="sm" /> {Math.round(plant.health)}%
               </span>
             </div>
           </div>
@@ -147,9 +133,16 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
             </div>
           </div>
 
-          {/* Дней с посадки (исправлено) */}
-          <div className="mt-1 text-xs text-gray-400 flex justify-end">
-            <span>🌱 {daysSincePlanted} дн.</span>
+          {/* Что нужно растению и сколько ждать урожая */}
+          <div className="mt-1.5 text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-h-5">
+            {need && !isRipe ? (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 font-medium">
+                <Icon name={need.icon} size="sm" /> {need.label}
+              </span>
+            ) : <span />}
+            {!isRipe && !isDead && minutesLeft !== null && (
+              <span className="text-gray-600 whitespace-nowrap">Урожай через {formatMinutes(minutesLeft)}</span>
+            )}
           </div>
 
           <div className="flex gap-2 mt-2">
@@ -157,10 +150,10 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
               <Button
                 size="sm"
                 variant="primary"
-                className="flex-1 text-xs px-2 py-1"
+                className={`flex-1 text-xs px-2 py-1 ${hint === 'harvest' ? 'tutorial-target' : ''}`}
                 onClick={(e) => { e.stopPropagation(); onHarvest(plant.plantId); }}
               >
-                🧺 Собрать урожай
+                <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
               </Button>
             )}
             {!isRipe && (
@@ -168,7 +161,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
             <Button
               size="sm"
               variant="secondary"
-              className="text-xs px-2 py-1"
+              className={`text-xs px-2 py-1 gap-1 ${hint === 'water' ? 'tutorial-target' : ''}`}
               onClick={handleWater}
               disabled={isDead}
             >
@@ -177,7 +170,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
             <Button
               size="sm"
               variant="primary"
-              className="text-xs px-2 py-1"
+              className={`text-xs px-2 py-1 gap-1 ${hint === 'fertilize' ? 'tutorial-target' : ''}`}
               onClick={handleFertilize}
               disabled={isDead}
             >
@@ -190,6 +183,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => 
               variant="danger"
               className="text-xs px-2 py-1"
               onClick={handleRemove}
+              ariaLabel="Удалить растение"
             >
               <Icon name="action.remove" size="sm" />
             </Button>

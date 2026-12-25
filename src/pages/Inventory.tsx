@@ -32,35 +32,35 @@ export const Inventory = () => {
   const handleEquipToggle = (item: any) => {
     const type = getEquipSlot(item.id);
     if (!type) {
-      error('❌ Этот предмет нельзя экипировать');
+      error('Этот предмет нельзя экипировать');
       return;
     }
     if (isEquipped(item.id)) {
       unequipItem(type);
-      success(`✅ ${item.name} снят`);
+      success(`${item.name} снят`);
     } else {
       const requiredLevel = getRequiredLevel(item.id);
       if (playerLevel < requiredLevel) {
-        error(`❌ Требуется уровень ${requiredLevel}`);
+        error(`Требуется уровень ${requiredLevel}`);
         return;
       }
       equipItem(type, item.id);
-      success(`✅ ${item.name} экипирован`);
+      success(`${item.name} экипирован`);
     }
   };
 
   const handleSell = (item: any) => {
     if (getSpareQuantity(item.id) <= 0) {
       error(isEquipped(item.id)
-        ? `❌ ${item.name} экипирован. Снимите его перед продажей.`
-        : `❌ ${item.name} занят растением. Дождитесь урожая.`);
+        ? `${item.name} экипирован. Снимите его перед продажей.`
+        : `${item.name} занят растением. Дождитесь урожая.`);
       return;
     }
     const isSuccess = sellItem(item.id);
     if (isSuccess) {
-      success(`✅ ${item.name} продан!`);
+      success(`${item.name} продан!`);
     } else {
-      error(`❌ Не удалось продать ${item.name}`);
+      error(`Не удалось продать ${item.name}`);
     }
   };
 
@@ -130,7 +130,7 @@ export const Inventory = () => {
             )}
             {isLocked && (
               <span className="absolute -top-1 -left-1 text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
-                🔒
+                <Icon name="status.lock" size="sm" />
               </span>
             )}
           </div>
@@ -150,7 +150,7 @@ export const Inventory = () => {
                   onClick={() => handleEquipToggle(item)}
                   disabled={isLocked}
                 >
-                  {isEquippedItem ? 'Снять' : (isLocked ? '🔒' : 'Экип.')}
+                  {isEquippedItem ? 'Снять' : (isLocked ? <Icon name="status.lock" size="sm" /> : 'Экип.')}
                 </Button>
               </motion.div>
             )}
@@ -208,7 +208,7 @@ export const Inventory = () => {
             <div className="mb-4">
               <input
                 type="text"
-                placeholder="🔍 Поиск..."
+                placeholder="Поиск..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-100 placeholder-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
@@ -255,7 +255,7 @@ export const Inventory = () => {
                   {equippedItems.length > 0 && (
                     <div className="mb-4">
                       <h2 className="text-sm font-semibold text-surface-600 dark:text-surface-300 mb-2 flex items-center gap-2">
-                        <span>✅ Экипированное</span>
+                        <span>Экипированное</span>
                         <span className="text-xs text-surface-400">({equippedItems.length})</span>
                       </h2>
                       <div className="grid grid-cols-3 gap-2">
@@ -267,7 +267,7 @@ export const Inventory = () => {
                   {nonEquippedItems.length > 0 && (
                     <div>
                       <h2 className="text-sm font-semibold text-surface-600 dark:text-surface-300 mb-2 flex items-center gap-2">
-                        <span>📦 В наличии</span>
+                        <span>В наличии</span>
                         <span className="text-xs text-surface-400">({nonEquippedItems.length})</span>
                       </h2>
                       <div className="grid grid-cols-3 gap-2">
@@ -294,10 +294,10 @@ export const Inventory = () => {
                           'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
                           'climate', 'humidifier', 'variable-exhaust',
                           'ph-meter', 'tds-meter',
-                          'auto-ph-meter', 'auto-tds-meter', // 🔥 добавлено
+                          'auto-ph-meter', 'auto-tds-meter', // добавлено
                         ];
                         types.forEach(t => unequipItem(t));
-                        success('✅ Вся экипировка сброшена');
+                        success('Вся экипировка сброшена');
                       }
                     }}
                   >

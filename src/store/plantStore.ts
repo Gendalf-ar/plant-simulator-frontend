@@ -256,6 +256,7 @@ export const usePlantStore = create<PlantStore>()(
 
         const game = useGameStore.getState();
         game.addAchievementProgress('planting', 1);
+        game.completeTutorialStep('plant');
 
         console.log(`[plantStore] Посажено растение ${newPlant.plantId} (${strain.name})`);
         return true;
@@ -290,6 +291,7 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
+        game.completeTutorialStep('harvest');
 
         const level = useGameStore.getState().profile.level;
         return {
@@ -339,13 +341,17 @@ export const usePlantStore = create<PlantStore>()(
         }));
 
         gameStore.updateQuestProgress('water');
+        gameStore.completeTutorialStep('water');
         return true;
       },
 
       fertilizePlant: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         if (!plant) return 'empty';
-        if (isWellFed(plant)) return 'full';
+        if (isWellFed(plant)) {
+          useGameStore.getState().completeTutorialStep('fertilize');
+          return 'full';
+        }
         const best = pickFertilizer(useGameStore.getState().inventory, plant.stage);
         if (!best) return 'empty';
 
@@ -359,6 +365,7 @@ export const usePlantStore = create<PlantStore>()(
           plants: state.plants.map((p) => (p.plantId === plantId ? applyFeeding(p, best.config, ml) : p)),
         }));
         useGameStore.getState().updateQuestProgress('fertilize');
+        useGameStore.getState().completeTutorialStep('fertilize');
         return 'fed';
       },
 

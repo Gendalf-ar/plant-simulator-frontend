@@ -1,6 +1,7 @@
 import type { SeedStrain } from '../config/seeds/types';
 import { SIMULATION } from '../config/simulation';
 import { DAY_DURATION_SECONDS, HARVEST_EXP } from './constants';
+import { formatMinutes } from './growthTime';
 
 export interface HarvestReward {
   coins: number;
@@ -34,9 +35,4 @@ export const getGrowthMinutes = (strain: SeedStrain): number => {
   return (days * DAY_DURATION_SECONDS) / 60;
 };
 
-export const formatGrowthTime = (strain: SeedStrain): string => {
-  const minutes = getGrowthMinutes(strain);
-  return minutes < 60
-    ? `~${Math.round(minutes)} мин`
-    : `~${(Math.round(minutes / 30) / 2).toLocaleString('ru-RU')} ч`;
-};
+export const formatGrowthTime = (strain: SeedStrain): string => `~${formatMinutes(getGrowthMinutes(strain))}`;

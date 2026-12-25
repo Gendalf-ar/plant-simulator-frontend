@@ -17,12 +17,12 @@ export const Profile = () => {
   const progressToNext = Math.min(100, (currentExp % 100) / 100 * 100);
 
   const stats = useMemo(() => [
-    { label: '🏅 Уровень', value: profile.level, icon: 'status.quality' },
-    { label: '⭐ Опыт', value: profile.experience, icon: 'status.quality' },
-    { label: '💰 Монет', value: profile.coins, icon: 'common.coins' },
-    { label: '🌾 Урожаев', value: profile.totalHarvests, icon: 'action.harvest' },
-    { label: '🌤️ Сезон', value: season.charAt(0).toUpperCase() + season.slice(1), icon: 'status.health' },
-    { label: '📅 День', value: day, icon: 'status.calendar' },
+    { label: 'Уровень', value: profile.level, icon: 'status.quality' },
+    { label: 'Опыт', value: profile.experience, icon: 'status.quality' },
+    { label: 'Монет', value: profile.coins, icon: 'common.coins' },
+    { label: 'Урожаев', value: profile.totalHarvests, icon: 'action.harvest' },
+    { label: 'Сезон', value: { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' }[season], icon: `season.${season}` },
+    { label: 'День', value: day, icon: 'status.calendar' },
   ], [profile, season, day]);
 
   return (

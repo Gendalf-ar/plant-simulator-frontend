@@ -19,10 +19,13 @@ import {
   TankFigure,
   TimerFigure,
 } from '../Art/EquipmentFigures';
+import type { PlantState } from '../../types/plant';
+import type { PlantNeed } from '../../utils/plantNeeds';
 import { ScenePlant } from './ScenePlant';
 
 interface GardenSceneProps {
   onPlantClick: (index: number) => void;
+  onNeed: (plant: PlantState, need: PlantNeed) => void;
 }
 
 const MAX_VISIBLE = 5;
@@ -43,7 +46,7 @@ const getLampColor = (type: string, mode: string) => {
   return '#e3b3ff';
 };
 
-const GardenScene = ({ onPlantClick }: GardenSceneProps) => {
+const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
   const { selectedEquipment: eq, climate, inventory } = useGameStore();
   const { plants } = usePlantStore();
   const uid = useId().replace(/\W/g, '');
@@ -194,6 +197,7 @@ const GardenScene = ({ onPlantClick }: GardenSceneProps) => {
             floor={FLOOR - (visible.length > 3 && i % 2 ? 12 : 0)}
             scale={scale}
             onClick={() => onPlantClick(i)}
+            onNeed={(need) => onNeed(plant, need)}
           />
         ))}
         {plants.length === 0 && eq.potId && (

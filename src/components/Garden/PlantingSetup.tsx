@@ -37,7 +37,7 @@ export const PlantingSetup = () => {
               <img src={getEquipmentImage(owned?.id ?? image)} alt="" className="w-10 h-10 object-contain" />
               <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">{owned?.name ?? label}</span>
               {owned ? (
-                <Button size="sm" onClick={() => { equipItem(slot, owned.id); success(`✅ ${owned.name} экипирован`); }}>
+                <Button size="sm" onClick={() => { equipItem(slot, owned.id); success(`${owned.name} экипирован`); }}>
                   Экипировать
                 </Button>
               ) : (

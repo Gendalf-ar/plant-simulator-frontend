@@ -34,7 +34,7 @@ export const usePlantGrowth = () => {
 
       for (const p of dead) {
         const name = SEED_STRAINS.find((s) => s.id === p.strainId)?.name ?? 'Растение';
-        useNotificationStore.getState().show(`🥀 ${name}: растение погибло. Следите за водой и питанием`, 'warning');
+        useNotificationStore.getState().show(`${name}: растение погибло. Следите за водой и питанием`, 'warning');
       }
 
       const now = Date.now();

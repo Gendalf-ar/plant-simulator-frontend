@@ -19,6 +19,20 @@
 .art-plant:hover { filter: brightness(1.07); }
 .art-plant:focus-visible { filter: drop-shadow(0 0 3px #22c55e); }
 
+/* Кнопка, на которую сейчас указывает обучение */
+.tutorial-target { animation: tutorial-pulse 1.4s ease-out infinite; }
+.art-need { animation: art-need 1.8s ease-in-out infinite; cursor: pointer; outline: none; }
+
+@keyframes tutorial-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.75); }
+  100% { box-shadow: 0 0 0 12px rgb(245 158 11 / 0); }
+}
+
+@keyframes art-need {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
 @keyframes art-sway {
   0%, 100% { transform: rotate(-2.2deg); }
   50% { transform: rotate(2.2deg); }
@@ -63,4 +77,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   [class*='art-'] { animation: none; }
+  .tutorial-target { animation: none; box-shadow: 0 0 0 4px rgb(245 158 11 / 0.7); }
 }

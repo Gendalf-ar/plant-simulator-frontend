@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { GraphModal } from '../Modals/GraphModal';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
 
 export type ParamKey =
   | 'temperature'
@@ -15,73 +17,73 @@ export type ParamKey =
   | 'exhaustSpeed'
   | 'externalTemp';
 
-const PARAM_CONFIG: Record<ParamKey, { label: string; emoji: string; unit: string; color: string; thresholds: { min: number; max: number } }> = {
+const PARAM_CONFIG: Record<ParamKey, { label: string; icon: IconName; unit: string; color: string; thresholds: { min: number; max: number } }> = {
   temperature: {
     label: 'Температура',
-    emoji: '🌡️',
+    icon: 'equipment.climate',
     unit: '°C',
     color: '#ef4444',
     thresholds: { min: 18, max: 30 },
   },
   humidity: {
     label: 'Влажность воздуха',
-    emoji: '💧',
+    icon: 'status.water',
     unit: '%',
     color: '#3b82f6',
     thresholds: { min: 40, max: 80 },
   },
   co2: {
     label: 'CO₂',
-    emoji: '🧪',
+    icon: 'equipment.co2',
     unit: 'ppm',
     color: '#8b5cf6',
     thresholds: { min: 300, max: 1500 },
   },
   nitrogen: {
     label: 'N (Азот)',
-    emoji: '🧪',
+    icon: 'status.nutrition',
     unit: '',
     color: '#22c55e',
     thresholds: { min: 20, max: 80 },
   },
   phosphorus: {
     label: 'P (Фосфор)',
-    emoji: '🧪',
+    icon: 'status.nutrition',
     unit: '',
     color: '#eab308',
     thresholds: { min: 20, max: 80 },
   },
   potassium: {
     label: 'K (Калий)',
-    emoji: '🧪',
+    icon: 'status.nutrition',
     unit: '',
     color: '#f97316',
     thresholds: { min: 20, max: 80 },
   },
   photoperiod: {
     label: 'Фотопериод',
-    emoji: '⏱️',
+    icon: 'equipment.timer',
     unit: 'ч',
     color: '#6366f1',
     thresholds: { min: 0, max: 24 },
   },
   substrateMoisture: {
     label: 'Влажность субстрата',
-    emoji: '💧',
+    icon: 'status.water',
     unit: '%',
     color: '#0ea5e9',
     thresholds: { min: 40, max: 80 },
   },
   exhaustSpeed: {
     label: 'Вытяжка',
-    emoji: '🌀',
+    icon: 'equipment.fan',
     unit: '%',
     color: '#64748b',
     thresholds: { min: 0, max: 100 },
   },
   externalTemp: {
     label: 'Температура снаружи',
-    emoji: '🌡️',
+    icon: 'season.summer',
     unit: '°C',
     color: '#f43f5e',
     thresholds: { min: -10, max: 40 },
@@ -90,11 +92,11 @@ const PARAM_CONFIG: Record<ParamKey, { label: string; emoji: string; unit: strin
 
 const seasonNames: Record<string, string> = { spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима' };
 
-const seasonIcons: Record<string, string> = {
-  spring: '🌱',
-  summer: '☀️',
-  autumn: '🍂',
-  winter: '❄️',
+const seasonIcons: Record<string, IconName> = {
+  spring: 'season.spring',
+  summer: 'season.summer',
+  autumn: 'season.autumn',
+  winter: 'season.winter',
 };
 
 export const EnvironmentStats = () => {
@@ -130,7 +132,7 @@ export const EnvironmentStats = () => {
   const exhaustPower = selectedEquipment.exhaustCurrentPower ?? 0;
 
   // Формируем список параметров для отображения
-  const params: { key: ParamKey; value: number; label: string; emoji: string; unit: string; color: string; thresholds: { min: number; max: number } }[] = [];
+  const params: { key: ParamKey; value: number; label: string; icon: IconName; unit: string; color: string; thresholds: { min: number; max: number } }[] = [];
 
   // Температура в боксе – если есть датчик
   if (hasTempSensor) {
@@ -255,13 +257,12 @@ export const EnvironmentStats = () => {
     return 'text-green-700 dark:text-green-400';
   };
 
-  const seasonEmoji = seasonIcons[season] || '🌍';
 
   // Сезон и внешняя температура всегда видны
   const alwaysVisible = (
     <>
       <div className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition">
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{seasonEmoji} Сезон</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name={seasonIcons[season] ?? 'season.spring'} size="sm" /> Сезон</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
           {seasonNames[season]} ({externalTemperature?.toFixed(1) ?? '--'}°C)
         </span>
@@ -270,7 +271,7 @@ export const EnvironmentStats = () => {
         className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition cursor-pointer"
         onClick={() => handleParamClick('externalTemp')}
       >
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">🌡️ Температура снаружи</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name="equipment.climate" size="sm" /> Температура снаружи</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
           {externalTemperature?.toFixed(1) ?? '--'}°C
         </span>
@@ -301,7 +302,7 @@ export const EnvironmentStats = () => {
             onClick={() => handleParamClick(p.key)}
           >
             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {p.emoji} {p.label}
+              <Icon name={p.icon} size="sm" /> {p.label}
             </span>
             <div className="flex items-center gap-1">
               <span className={`text-sm font-medium ${getValueColor(p.key, p.value)}`}>

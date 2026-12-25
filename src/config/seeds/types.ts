@@ -26,6 +26,8 @@ export interface SeedStrain {
   seedDurationDays?: number;
   sproutDurationDays?: number;
   // 🔥 НОВОЕ ПОЛЕ
+  /** Во сколько раз быстрее расходуются вода и питание: скороспелые сорта прожорливы */
+  appetite?: number;
   /** Доля обычной награды: у скороспелых сортов урожай меньше */
   harvestFactor?: { coins: number; exp: number };
   minVegDaysForFlowering?: number; // минимальный возраст (в днях) для начала цветения у фотопериодов

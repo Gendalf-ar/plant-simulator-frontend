@@ -2,7 +2,10 @@ import { useState } from 'react';
 import type { PlantState } from '../../types/plant';
 import { PlantFigure } from '../Art/PlantFigure';
 import { PotFigure } from '../Art/PotFigure';
-import { getPot } from '../Art/artUtils';
+import { getPot, OUTLINE } from '../Art/artUtils';
+import { ICONS } from '../../config/icons';
+import { getPlantNeed } from '../../utils/plantNeeds';
+import type { PlantNeed } from '../../utils/plantNeeds';
 
 interface ScenePlantProps {
   plant: PlantState;
@@ -11,10 +14,20 @@ interface ScenePlantProps {
   floor: number;
   scale: number;
   onClick: () => void;
+  onNeed: (need: PlantNeed) => void;
 }
 
+/** Высота растения над землёй: над ней висит значок */
+const getTop = ({ stage, progress, variety }: PlantState): number => {
+  if (stage === 'seed') return 24;
+  if (stage === 'sprout') return 46;
+  const full = variety === 'cactus' ? 92 : 126;
+  return stage === 'vegetative' ? full * (0.5 + (progress / 100) * 0.5) : full;
+};
+
 /** Растение в саду: горшок, само растение и капли в момент полива */
-export const ScenePlant = ({ plant, name, x, floor, scale, onClick }: ScenePlantProps) => {
+export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: ScenePlantProps) => {
+  const need = getPlantNeed(plant);
   // Вода сама только убывает, поэтому любой заметный рост уровня – это полив
   const [lastWater, setLastWater] = useState(plant.waterLevel);
   const [pours, setPours] = useState(0);
@@ -23,9 +36,13 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick }: ScenePlant
     if (plant.waterLevel - lastWater > 1) setPours(pours + 1);
   }
 
+  const ground = floor - getPot(plant.potId).height * scale;
+  const top = ground - getTop(plant) * scale;
+
   return (
+    <>
     <g
-      transform={`translate(${x} ${floor - getPot(plant.potId).height * scale}) scale(${scale})`}
+      transform={`translate(${x} ${ground}) scale(${scale})`}
       onClick={onClick}
       onKeyDown={(e) => { if (e.key === 'Enter') onClick(); }}
       role="button"
@@ -61,5 +78,24 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick }: ScenePlant
         </g>
       )}
     </g>
+    {need && (
+      <g transform={`translate(${x} ${Math.max(24, top - 24)})`}>
+        <g
+          className="art-need"
+          role="button"
+          tabIndex={0}
+          aria-label={`${name}: ${need.label}`}
+          onClick={() => onNeed(need)}
+          onKeyDown={(e) => { if (e.key === 'Enter') onNeed(need); }}
+        >
+          {/* Прозрачный круг увеличивает область нажатия */}
+          <circle r={24} fill="transparent" />
+          <path d="M -5 11 L 0 19 L 5 11 Z" fill="#fff" stroke={OUTLINE} strokeWidth={2} strokeLinejoin="round" />
+          <circle r={15} fill="#fff" stroke={need.kind === 'harvest' ? '#d18f0c' : OUTLINE} strokeWidth={need.kind === 'harvest' ? 3 : 2} />
+          <image href={ICONS[need.icon]} x={-10} y={-10} width={20} height={20} />
+        </g>
+      </g>
+    )}
+    </>
   );
 };
