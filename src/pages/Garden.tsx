@@ -1,8 +1,9 @@
 // src/pages/Garden.tsx
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
+import type { HarvestResult } from '../store/plantStore';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
 import { useGameStore } from '../store/gameStore';
 import {
@@ -18,18 +19,39 @@ import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import GardenScene from '../components/Garden/GardenScene';
 import { PlantingSetup } from '../components/Garden/PlantingSetup';
+import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/HarvestCelebration';
 import type { PlantState } from '../types/plant';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
-  const { plants, plantSeed } = usePlantStore();
+  const { plants, plantSeed, harvest, getFreePotId } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, inventory } = useGameStore();
+  const { day, selectedEquipment, inventory, profile } = useGameStore();
   const { error, success } = useNotification();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
+
+  const [harvested, setHarvested] = useState<HarvestResult | null>(null);
+  const [coinTarget, setCoinTarget] = useState<DOMRect | null>(null);
+  const coinsRef = useRef<HTMLSpanElement>(null);
+  const reducedMotion = useReducedMotion();
+
+  const handleHarvest = (plantId: string) => {
+    const result = harvest(plantId);
+    if (!result) return;
+    setSelectedPlantId(null);
+    setHarvested(result);
+  };
+
+  // Монеты уже начислены, но счётчик растёт, только когда они до него долетят
+  const pendingCoins = harvested?.coins ?? 0;
+  const collectCoins = () => {
+    const rect = coinsRef.current?.getBoundingClientRect();
+    if (rect && !reducedMotion) setCoinTarget(rect);
+    else setHarvested(null);
+  };
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
 
@@ -38,7 +60,7 @@ export const Garden = () => {
 
   const hasPlants = displayPlants.length > 0;
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
-  const hasPot = !!selectedEquipment.potId;
+  const hasPot = !!getFreePotId();
   const hasSubstrate = !!selectedEquipment.substrateId;
   const hasBox = !!selectedEquipment.boxId;
 
@@ -68,7 +90,7 @@ export const Garden = () => {
           <span className="text-sm font-medium text-surface-700 dark:text-surface-300">Бокс:</span>
           {box ? (
             <span className="text-sm font-semibold text-surface-800 dark:text-surface-200">
-              {box.name} ({box.equipment && 'volume' in box.equipment ? `${box.equipment.volume}л` : '?'})
+              {box.name}
             </span>
           ) : (
             <span className="text-sm text-red-500">⚠️ Не найден</span>
@@ -98,7 +120,14 @@ export const Garden = () => {
               <Icon name="ui.settings" size="md" />
             </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <span
+              ref={coinsRef}
+              className="text-xs font-semibold tabular-nums text-surface-700 dark:text-surface-200 bg-white dark:bg-surface-800 px-2 py-1 rounded-full shadow-card flex items-center gap-1"
+            >
+              <Icon name="common.coins" size="sm" />
+              <CountUp value={profile.coins - pendingCoins} />
+            </span>
             <motion.span
               key={remainingSlots}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -131,7 +160,7 @@ export const Garden = () => {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.3 }}
               >
-                <PlantCard plant={plant} onInfoClick={handleCardClick} />
+                <PlantCard plant={plant} onInfoClick={handleCardClick} onHarvest={handleHarvest} />
               </motion.div>
             ))}
           </div>
@@ -147,7 +176,7 @@ export const Garden = () => {
 
         {/* Кнопка посадки */}
         {remainingSlots === 0 ? (
-          <p className="mt-6 text-center text-sm text-surface-400">🌱 Свободных мест нет</p>
+          <p className="mt-6 text-center text-sm text-surface-400">🌱 Свободных мест нет. Соберите урожай или купите бокс побольше</p>
         ) : (
           <>
             {canPlant && (
@@ -173,6 +202,7 @@ export const Garden = () => {
             plants={displayPlants}
             initialIndex={displayPlants.findIndex(p => p.plantId === selectedPlantId)}
             onClose={handleCloseModal}
+            onHarvest={handleHarvest}
           />
         )}
         {showEquipmentModal && (
@@ -191,6 +221,10 @@ export const Garden = () => {
           />
         )}
       </div>
+      {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}
+      {coinTarget && (
+        <CoinFlight target={coinTarget} onDone={() => { setCoinTarget(null); setHarvested(null); }} />
+      )}
       <TabBar />
     </div>
   );

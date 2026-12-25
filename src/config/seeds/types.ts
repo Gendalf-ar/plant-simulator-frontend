@@ -26,5 +26,7 @@ export interface SeedStrain {
   seedDurationDays?: number;
   sproutDurationDays?: number;
   // 🔥 НОВОЕ ПОЛЕ
+  /** Доля обычной награды: у скороспелых сортов урожай меньше */
+  harvestFactor?: { coins: number; exp: number };
   minVegDaysForFlowering?: number; // минимальный возраст (в днях) для начала цветения у фотопериодов
 }

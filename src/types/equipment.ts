@@ -47,6 +47,8 @@ export interface Box {
   climateControl: boolean;
   protection: number;
   volume: number;
+  /** Сколько растений помещается */
+  plantSlots: number;
   insulation: number;
   price: number;
   requiredLevel: number;

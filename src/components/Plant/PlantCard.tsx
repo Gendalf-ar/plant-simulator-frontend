@@ -13,6 +13,7 @@ import { DAY_DURATION_SECONDS } from '../../utils/constants'; // 🔥 импор
 interface PlantCardProps {
   plant: PlantState;
   onInfoClick: (plant: PlantState) => void;
+  onHarvest: (plantId: string) => void;
 }
 
 const stageLabels: Record<string, string> = {
@@ -25,10 +26,10 @@ const stageLabels: Record<string, string> = {
   fruiting: 'Плодоношение',
 };
 
-export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
+export const PlantCard = ({ plant, onInfoClick, onHarvest }: PlantCardProps) => {
   const { waterPlant, fertilizePlant, removePlant } = usePlantStore();
   const { inventory } = useGameStore();
-  const { error } = useNotification();
+  const { error, success } = useNotification();
   const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
@@ -62,7 +63,9 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
 
   const handleFertilize = (e: React.MouseEvent) => {
     e.stopPropagation();
-    fertilizePlant(plant.plantId);
+    const result = fertilizePlant(plant.plantId);
+    if (result === 'empty') error('🧪 Нет удобрения. Купите его в магазине');
+    else if (result === 'full') success('🌿 Растение сыто, удобрение не нужно');
   };
 
   const handleRemove = (e: React.MouseEvent) => {
@@ -73,6 +76,7 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
   };
 
   const isDead = plant.health <= 0;
+  const isRipe = !isDead && plant.stage === 'fruiting' && plant.progress >= 100;
 
   const comfortColor = comfortScoreValue > 70 ? 'bg-green-500' : comfortScoreValue > 40 ? 'bg-yellow-500' : 'bg-red-500';
 
@@ -149,6 +153,18 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
           </div>
 
           <div className="flex gap-2 mt-2">
+            {isRipe && (
+              <Button
+                size="sm"
+                variant="primary"
+                className="flex-1 text-xs px-2 py-1"
+                onClick={(e) => { e.stopPropagation(); onHarvest(plant.plantId); }}
+              >
+                🧺 Собрать урожай
+              </Button>
+            )}
+            {!isRipe && (
+            <>
             <Button
               size="sm"
               variant="secondary"
@@ -167,6 +183,8 @@ export const PlantCard = ({ plant, onInfoClick }: PlantCardProps) => {
             >
               <Icon name="action.fertilize" size="sm" /> Удобрить
             </Button>
+            </>
+            )}
             <Button
               size="sm"
               variant="danger"

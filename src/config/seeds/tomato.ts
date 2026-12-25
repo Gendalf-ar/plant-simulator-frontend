@@ -5,6 +5,31 @@ const getLightPreference = () => ({ veg: 0.8, flower: 0.9 });
 
 export const tomatoSeeds: SeedStrain[] = [
   {
+    id: 'tomato-skorospelka',
+    name: 'Скороспелка',
+    category: PlantVariety.TOMATO,
+    description: 'Созревает примерно за 17 минут. Урожай небольшой, зато первые монеты можно получить сразу.',
+    price: 40,
+    baseGrowthDays: 4,
+    requiredLevel: 1,
+    idealConditions: {
+      tempMin: 20, tempMax: 28,
+      humidityMin: 60, humidityMax: 80,
+      co2Min: 400, co2Max: 1200,
+      npk: { n: 2, p: 1, k: 3 },
+      photoperiodVeg: 16,
+      photoperiodFlower: 12,
+      lightPreference: getLightPreference(),
+    },
+    floweringType: 'auto',
+    seedDurationDays: 0.3,
+    sproutDurationDays: 0.5,
+    autoflowerTransitionDays: 1.1,
+    floweringDurationDays: 0.9,
+    fruitingDurationDays: 0.8,
+    harvestFactor: { coins: 0.8, exp: 0.3 },
+  },
+  {
     id: 'tomato-de-barao',
     name: 'Де Барао',
     category: PlantVariety.TOMATO,

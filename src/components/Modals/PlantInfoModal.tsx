@@ -16,17 +16,18 @@ interface PlantInfoModalProps {
   plants: PlantState[];
   initialIndex: number;
   onClose: () => void;
+  onHarvest: (plantId: string) => void;
 }
 
 const formatDate = (timestamp: number) => {
   return new Date(timestamp).toLocaleString();
 };
 
-export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModalProps) => {
+export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: PlantInfoModalProps) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const total = plants.length;
   const plant = plants[currentIndex];
-  const { waterPlant, removePlant, cureDisease, harvest } = usePlantStore();
+  const { waterPlant, removePlant, cureDisease } = usePlantStore();
   const { selectedEquipment, refillTank, inventory, useTreatment } = useGameStore();
   const { success, error } = useNotification(); // 🔥 убрали info
 
@@ -78,12 +79,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose }: PlantInfoModal
 
   const handleHarvest = () => {
     if (!canHarvest) return;
-    if (window.confirm(`Собрать урожай с ${strain?.name || 'растения'}?`)) {
-      const before = useGameStore.getState().profile.coins;
-      harvest(plant.plantId);
-      success(`🌾 Урожай собран! +${useGameStore.getState().profile.coins - before} монет`);
-      onClose();
-    }
+    onHarvest(plant.plantId);
   };
   // ----- КОНЕЦ СБОРА -----
 

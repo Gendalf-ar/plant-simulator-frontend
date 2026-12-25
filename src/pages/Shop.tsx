@@ -8,6 +8,9 @@ import { Button, Card, TabBar, Icon } from '../components/UI';
 import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
+import { SEED_STRAINS } from '../data/seedData';
+import { EQUIPMENT_SHOP } from '../config/equipment';
+import { formatGrowthTime, getHarvestReward } from '../utils/harvestReward';
 
 const categoryToEquipmentType: Record<string, string> = {
   'Горшки': 'pot',
@@ -209,6 +212,8 @@ export const Shop = () => {
                 const isAutoflower = item.meta?.isAutoflower;
                 const thcContent = item.meta?.thcContent;
                 const idealConditions = item.meta?.idealConditions;
+                const strain = item.type === 'seed' ? SEED_STRAINS.find((s) => s.id === item.id) : undefined;
+                const plantSlots = EQUIPMENT_SHOP.boxes.find((b) => b.id === item.id)?.plantSlots;
 
                 return (
                   <Card key={item.id} className={`p-3 ${isLocked ? 'opacity-60' : ''}`}>
@@ -244,6 +249,12 @@ export const Shop = () => {
                                     : ''}
                               {item.subcategory && ` • ${item.subcategory}`}
                             </p>
+                            {strain && (
+                              <p className="text-xs text-primary-700">
+                                Растёт {formatGrowthTime(strain)}, урожай до {getHarvestReward(strain, 100, playerLevel).coins} монет
+                              </p>
+                            )}
+                            {plantSlots && <p className="text-xs text-primary-700">Мест для растений: {plantSlots}</p>}
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-bold text-primary-600">

@@ -149,6 +149,8 @@ interface GameState {
   setExhaustMode: (mode: 'off' | 'on' | 'auto') => void;
   setAutoWaterEnabled: (enabled: boolean) => void;
   setHumidifierMode: (mode: 'auto' | 'on' | 'off') => void;
+  /** Сколько штук можно продать: без экипированных и занятых растениями */
+  getSpareQuantity: (id: string) => number;
   sellItem: (id: string) => boolean;
   getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number };
   useTreatment: (id: string) => boolean;
@@ -193,6 +195,12 @@ const STARTER_KIT = [
   { slot: 'substrate', key: 'substrateId', item: EQUIPMENT_SHOP.substrates[0] },
 ] as const;
 
+// Подарок новичку: быстрый сорт и флакон удобрения, чтобы первый урожай был в первый же вечер
+const WELCOME_GIFT: InventoryItem[] = [
+  { id: 'tomato-skorospelka', type: 'seed', name: 'Скороспелка', quantity: 1 },
+  { id: 'fertilizer-veg-basic', type: 'fertilizer', name: 'Вегетационное (базовое)', quantity: 1000 },
+];
+
 const DEFAULT_AUTO_WATER_INTERVAL = 120;
 
 /** Добавляет в инвентарь и экипирует то, чего из набора новичка не хватает */
@@ -221,7 +229,7 @@ export const useGameStore = create<GameState>()(
   persist(
     (set, get) => withStarterKit<GameState>({
       profile: INITIAL_PROFILE,
-      inventory: [],
+      inventory: WELCOME_GIFT.map((item) => ({ ...item })),
       selectedEquipment: {
         potId: null,
         lightId: null,
@@ -812,6 +820,17 @@ export const useGameStore = create<GameState>()(
           }
         })),
 
+      getSpareQuantity: (id): number => {
+        const { inventory, selectedEquipment } = get();
+        const owned = inventory.find((i) => i.id === id)?.quantity ?? 0;
+        const equipped = Object.entries(selectedEquipment).some(([key, value]) => key.endsWith('Id') && value === id) ? 1 : 0;
+        const plants = usePlantStore.getState().plants;
+        // Горшок нужен каждому растению свой, субстрат один на всех
+        const pots = plants.filter((p) => p.potId === id).length;
+        const substrate = plants.some((p) => p.substrateId === id) ? 1 : 0;
+        return Math.max(0, owned - Math.max(equipped, pots, substrate));
+      },
+
       sellItem: (id) => {
         const { inventory } = get();
         const itemIndex = inventory.findIndex((i) => i.id === id);
@@ -821,19 +840,8 @@ export const useGameStore = create<GameState>()(
         }
         const item = inventory[itemIndex];
 
-        const isEquipped = (() => {
-          const eq = get().selectedEquipment;
-          const keys = Object.keys(eq);
-          for (const key of keys) {
-            if (key.endsWith('Id') && eq[key as keyof typeof eq] === id) {
-              return true;
-            }
-          }
-          return false;
-        })();
-
-        if (isEquipped) {
-          console.warn(`[sellItem] ${item.name} экипирован, продажа невозможна`);
+        if (get().getSpareQuantity(id) <= 0) {
+          console.warn(`[sellItem] ${item.name} экипирован или занят растением, продажа невозможна`);
           return false;
         }
 
@@ -851,12 +859,6 @@ export const useGameStore = create<GameState>()(
           } else {
             console.warn(`[sellItem] Предмет ${item.name} (${item.id}) не найден в магазине`);
           }
-        }
-
-        // Горшок и субстрат, в которых растёт растение, продать нельзя
-        if (usePlantStore.getState().plants.some((p) => p.potId === id || p.substrateId === id)) {
-          console.warn(`[sellItem] ${item.name} занят растением, продажа невозможна`);
-          return false;
         }
 
         if (price === 0) {
@@ -1424,14 +1426,17 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 1,
-      // Старые сохранения: выдаём недостающий набор новичка и рабочий интервал автополива
+      version: 2,
+      // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
       migrate: (saved) => {
         const state = withStarterKit(saved as GameState);
         const eq = state.selectedEquipment;
         return {
           ...state,
-          inventory: state.inventory.filter((i) => i.quantity > 0),
+          inventory: [
+            ...state.inventory.filter((i) => i.quantity > 0),
+            ...WELCOME_GIFT.filter((gift) => !state.inventory.some((i) => i.id === gift.id && i.quantity > 0)),
+          ],
           selectedEquipment: {
             ...eq,
             autoWaterInterval: !eq.autoWaterInterval || eq.autoWaterInterval === 3600 ? DEFAULT_AUTO_WATER_INTERVAL : eq.autoWaterInterval,

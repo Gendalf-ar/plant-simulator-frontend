@@ -4,13 +4,13 @@ import { SIMULATION } from '../config/simulation';
 // Основные константы вынесены в simulation.ts
 export const DAY_DURATION_SECONDS = SIMULATION.time.dayDurationSeconds;
 
-// Награды за сбор урожая
-export const BASE_REWARDS = {
-  tomato: { coins: 20, exp: 15, varietyMultiplier: 1.0 },
-  pepper: { coins: 25, exp: 18, varietyMultiplier: 1.1 },
-  cucumber: { coins: 22, exp: 16, varietyMultiplier: 1.0 },
-  weed: { coins: 50, exp: 30, varietyMultiplier: 1.5 },
-  cactus: { coins: 15, exp: 10, varietyMultiplier: 0.8 },
+// Базовый опыт за урожай. Монеты зависят от цены семени, см. harvestReward.ts
+export const HARVEST_EXP: Record<string, number> = {
+  tomato: 15,
+  pepper: 20,
+  cucumber: 16,
+  weed: 45,
+  cactus: 8,
 };
 
 // Идеальные условия для сортов (по умолчанию, если не заданы в конфиге)

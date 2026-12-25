@@ -181,6 +181,15 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
   );
 };
 
+/** Плод кактуса, растёт вверх из 0,0 */
+const CactusFruit = ({ ripe }: { ripe: number }) => (
+  <>
+    <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', '#cf2f63', ripe * 1.2)} stroke={OUTLINE} strokeWidth={1.4} />
+    <ellipse cy={-15.5} rx={3.6} ry={1.6} fill="#8d2348" stroke={OUTLINE} strokeWidth={0.9} />
+    <ellipse cx={-2.2} cy={-9} rx={1.3} ry={3} fill="#fff" opacity={0.5} />
+  </>
+);
+
 /** Соцветие конопли, растёт вверх из 0,0 */
 const Bud = ({ height, width, ripe, leaf, seed }: { height: number; width: number; ripe: number; leaf: string; seed: number }) => {
   const rows = Math.max(3, Math.round(height / 7));
@@ -329,9 +338,7 @@ const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; 
           key={`${i}${s}`}
           transform={`translate(${x + s * (i === 0 ? 8 : 4)} ${y + 2}) rotate(${s * 20}) scale(${(i === 0 ? 1 : 0.75) * (0.6 + p * 0.4)})`}
         >
-          <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', '#cf2f63', p * 1.2)} stroke={OUTLINE} strokeWidth={1.4} />
-          <ellipse cy={-15.5} rx={3.6} ry={1.6} fill="#8d2348" stroke={OUTLINE} strokeWidth={0.9} />
-          <ellipse cx={-2.2} cy={-9} rx={1.3} ry={3} fill="#fff" opacity={0.5} />
+          <CactusFruit ripe={p} />
         </g>
       )))}
     </g>
@@ -468,3 +475,11 @@ export const PlantFigure = memo(({
 });
 
 PlantFigure.displayName = 'PlantFigure';
+
+/** Один спелый плод сорта, центр примерно в 0,0 */
+export const HarvestFruit = ({ variety }: { variety: string }) => {
+  if (variety === 'weed') return <g transform="translate(0 14)"><Bud height={26} width={11} ripe={0.8} leaf="#4c9a48" seed={3} /></g>;
+  if (variety === 'cactus') return <g transform="translate(0 13) scale(1.5)"><CactusFruit ripe={1} /></g>;
+  const kind: LeafKind = variety in SPECS ? (variety as LeafKind) : 'tomato';
+  return <g transform={`translate(0 ${kind === 'tomato' ? -11 : -18})`}><Fruit kind={kind} ripe={1} /></g>;
+};

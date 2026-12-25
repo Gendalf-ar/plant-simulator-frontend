@@ -4,10 +4,23 @@ import type { PlantState } from '../types/plant';
 import type { Substrate } from '../types/equipment';
 import { useGameStore } from './gameStore';
 import { calculateQuality } from '../utils/qualityCalculator';
-import { BASE_REWARDS } from '../utils/constants';
+import { EQUIPMENT_SHOP } from '../config/equipment';
+import { getHarvestReward } from '../utils/harvestReward';
+import type { HarvestReward } from '../utils/harvestReward';
+import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
+import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feeding';
 import { SEED_STRAINS } from '../data/seedData';
 import { applyWatering } from '../utils/watering';
 import { SIMULATION } from '../config/simulation';
+
+export interface HarvestResult extends HarvestReward {
+  name: string;
+  variety: string;
+  quality: number;
+  rareSeed: boolean;
+  /** Новый уровень, если урожай его поднял */
+  newLevel: number | null;
+}
 
 interface PlantStore {
   plants: PlantState[];
@@ -15,9 +28,13 @@ interface PlantStore {
   setSelectedStrainId: (strainId: string) => void;
   plantSeed: (plantedAtDay: number, strainId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
-  harvest: (plantId: string) => void;
+  /** Собирает спелый урожай. null, если собирать рано */
+  harvest: (plantId: string) => HarvestResult | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
-  fertilizePlant: (plantId: string) => void;
+  /** fed – подкормлено, full – растение сыто, empty – нет удобрений */
+  fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
+  /** Свободный горшок для посадки: сначала экипированный, потом любой другой */
+  getFreePotId: () => string | null;
   removePlant: (plantId: string) => void;
   updateHumidifierWater: (newWater: number) => void;
   getMaxPlants: () => number;
@@ -37,17 +54,27 @@ export const usePlantStore = create<PlantStore>()(
 
       getMaxPlants: () => {
         const boxId = useGameStore.getState().selectedEquipment.boxId;
-        if (!boxId) return 1;
-        const inv = useGameStore.getState().inventory.find(i => i.id === boxId && i.type === 'equipment');
-        if (!inv || !inv.equipment || !('volume' in inv.equipment)) return 1;
-        const volume = (inv.equipment as any).volume || 200;
-        return Math.max(1, Math.floor(volume / 50));
+        return EQUIPMENT_SHOP.boxes.find((b) => b.id === boxId)?.plantSlots ?? 1;
       },
 
       getRemainingSlots: () => {
         const max = get().getMaxPlants();
         const current = get().plants.length;
         return Math.max(0, max - current);
+      },
+
+      getFreePotId: (): string | null => {
+        const { inventory, selectedEquipment, profile } = useGameStore.getState();
+        const equipped = selectedEquipment.potId;
+        if (!equipped) return null;
+        const isFree = (id: string) => {
+          const owned = inventory.find((i) => i.id === id)?.quantity ?? 0;
+          return owned > get().plants.filter((p) => p.potId === id).length;
+        };
+        if (isFree(equipped)) return equipped;
+        return inventory.find((i) =>
+          getEquipSlot(i.id) === 'pot' && getRequiredEquipmentLevel(i.id) <= profile.level && isFree(i.id)
+        )?.id ?? null;
       },
 
       plantSeed: (plantedAtDay, strainId) => {
@@ -94,8 +121,9 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const selectedEquipment = useGameStore.getState().selectedEquipment;
-        if (!selectedEquipment.potId) {
-          console.warn('[plantSeed] Нет экипированного горшка');
+        const potId = get().getFreePotId();
+        if (!potId) {
+          console.warn('[plantSeed] Нет свободного горшка');
           return false;
         }
 
@@ -191,7 +219,7 @@ export const usePlantStore = create<PlantStore>()(
           nitrogen: initialNPK.n,
           phosphorus: initialNPK.p,
           potassium: initialNPK.k,
-          potId: selectedEquipment.potId ?? undefined,
+          potId,
           lightId: selectedEquipment.lightId ?? undefined,
           substrateId: selectedEquipment.substrateId ?? undefined,
           boxId: selectedEquipment.boxId ?? undefined,
@@ -240,62 +268,38 @@ export const usePlantStore = create<PlantStore>()(
       },
 
       harvest: (plantId) => {
-        set((state) => {
-          const plant = state.plants.find(p => p.plantId === plantId);
-          if (!plant) return state;
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        const strain = SEED_STRAINS.find((s) => s.id === plant?.strainId);
+        if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
 
-          if (plant.stage === 'fruiting' && plant.health > 0) {
-            const quality = calculateQuality(plant);
-            const rewards = BASE_REWARDS[plant.variety];
-            if (!rewards) {
-              console.warn('[harvest] Награды не найдены для сорта', plant.variety);
-              return { plants: state.plants.filter(p => p.plantId !== plantId) };
-            }
+        const game = useGameStore.getState();
+        const levelBefore = game.profile.level;
+        const quality = calculateQuality(plant);
+        const reward = getHarvestReward(strain, quality, levelBefore, (plant.uvBonus || 1) * (plant.irBonus || 1));
 
-            const qualityFactor = 1 + (quality / 100) * 2;
-            const profile = useGameStore.getState().profile;
-            const levelBonus = 1 + profile.level * 0.05;
+        // Редкое семя дают только за полноценный урожай, иначе скороспелки приносили бы его каждые 17 минут
+        const rareSeed = quality > 90 && !strain.harvestFactor && Math.random() < 0.2;
+        if (rareSeed) game.addSeed('weed-blue-dream');
 
-            const uvBonus = plant.uvBonus || 1;
-            const irBonus = plant.irBonus || 1;
+        set((state) => ({ plants: state.plants.filter((p) => p.plantId !== plantId) }));
+        game.addCoins(reward.coins);
+        game.addExperience(reward.exp);
+        useGameStore.setState((state) => ({
+          profile: { ...state.profile, totalHarvests: state.profile.totalHarvests + 1 },
+        }));
+        game.addAchievementProgress('harvest', 1);
+        game.addAchievementProgress('strain', 1, plant.strainId);
+        game.updateQuestProgress('harvest');
 
-            let coins = Math.round(rewards.coins * qualityFactor * levelBonus * rewards.varietyMultiplier * uvBonus * irBonus);
-            let exp = Math.round(rewards.exp * qualityFactor * levelBonus * rewards.varietyMultiplier * uvBonus * irBonus);
-
-            if (quality > 90) {
-              const bonusCoins = Math.round(coins * 0.2);
-              coins += bonusCoins;
-              exp += Math.round(exp * 0.2);
-              console.log(`🌟 Качество ${quality}%! Бонус +${bonusCoins} монет`);
-            }
-
-            if (quality > 90 && Math.random() < 0.2) {
-              const rareSeedId = 'weed-blue-dream';
-              useGameStore.getState().addSeed(rareSeedId);
-              console.log(`🎁 Вы получили редкое семя конопли!`);
-            }
-
-            useGameStore.getState().addCoins(coins);
-            useGameStore.getState().addExperience(exp);
-
-            const profileUpdate = useGameStore.getState().profile;
-            useGameStore.setState({
-              profile: { ...profileUpdate, totalHarvests: profileUpdate.totalHarvests + 1 }
-            });
-
-            useGameStore.getState().addAchievementProgress('harvest', 1);
-            useGameStore.getState().addAchievementProgress('strain', 1, plant.strainId);
-            useGameStore.getState().updateQuestProgress('harvest');
-
-            console.log(`🌾 Урожай собран! Качество: ${quality}% | Монет: ${coins} | Опыта: ${exp} (UV x${uvBonus}, IR x${irBonus})`);
-          } else if (plant.health <= 0) {
-            console.log(`🌱 Растение ${plant.plantId} погибло`);
-          }
-
-          return {
-            plants: state.plants.filter(p => p.plantId !== plantId)
-          };
-        });
+        const level = useGameStore.getState().profile.level;
+        return {
+          ...reward,
+          name: strain.name,
+          variety: plant.variety,
+          quality,
+          rareSeed,
+          newLevel: level > levelBefore ? level : null,
+        };
       },
 
       waterPlant: (plantId, volume) => {
@@ -339,23 +343,23 @@ export const usePlantStore = create<PlantStore>()(
       },
 
       fertilizePlant: (plantId) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        if (!plant) return 'empty';
+        if (isWellFed(plant)) return 'full';
+        const best = pickFertilizer(useGameStore.getState().inventory, plant.stage);
+        if (!best) return 'empty';
+
+        const ml = Math.min(FEED_ML, best.quantity);
+        useGameStore.setState((state) => ({
+          inventory: state.inventory
+            .map((i) => (i.id === best.config.id ? { ...i, quantity: i.quantity - ml } : i))
+            .filter((i) => i.id !== best.config.id || i.quantity > 0),
+        }));
         set((state) => ({
-          plants: state.plants.map(p => {
-            if (p.plantId !== plantId) return p;
-            const newNutrition = Math.min(100, p.nutrition + 10);
-            const newNitrogen = Math.min(100, p.nitrogen + 8);
-            const newPhosphorus = Math.min(100, p.phosphorus + 5);
-            const newPotassium = Math.min(100, p.potassium + 7);
-            return {
-              ...p,
-              nutrition: newNutrition,
-              nitrogen: newNitrogen,
-              phosphorus: newPhosphorus,
-              potassium: newPotassium,
-            };
-          })
+          plants: state.plants.map((p) => (p.plantId === plantId ? applyFeeding(p, best.config, ml) : p)),
         }));
         useGameStore.getState().updateQuestProgress('fertilize');
+        return 'fed';
       },
 
       removePlant: (plantId) => {

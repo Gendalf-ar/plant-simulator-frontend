@@ -536,6 +536,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 18. Обновление растений (если есть) ----
+  const potGrowth = (id?: string | null): number =>
+    (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
   const updatedPlants = plants.map((plant) => {
     if (plant.plantId === 'virtual') {
       return {
@@ -553,7 +555,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Для старых сохранений начинаем с фактического времени после посадки.
     const nowMs = Date.now();
     const msPerDay = DAY_DURATION_SECONDS * 1000;
-    const growthSpeed = Math.max(1, bonus.growthMultiplier);
+    // Общий бонус считается с экипированным горшком, а растение растёт в своём
+    const growthSpeed = Math.max(1, (bonus.growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId));
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
     const elapsedDays = (plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay)
       + (sinceLastUpdate / msPerDay) * growthSpeed;

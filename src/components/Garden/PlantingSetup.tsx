@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../store/gameStore';
+import { usePlantStore } from '../../store/plantStore';
 import { useNotification } from '../../hooks/useNotification';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../../utils/equipSlot';
 import { getEquipmentImage, seedImages } from '../../data/imagePaths';
@@ -16,10 +17,12 @@ export const PlantingSetup = () => {
   const { inventory, selectedEquipment, profile, equipItem } = useGameStore();
   const { success } = useNotification();
   const navigate = useNavigate();
+  const freePotId = usePlantStore((s) => s.getFreePotId());
+  const potsBusy = !!selectedEquipment.potId && !freePotId;
 
   const missing = REQUIRED.filter(({ key }) => !selectedEquipment[key]);
   const hasSeeds = inventory.some((i) => i.type === 'seed' && i.quantity > 0);
-  if (missing.length === 0 && hasSeeds) return null;
+  if (missing.length === 0 && hasSeeds && !potsBusy) return null;
 
   return (
     <div className="mt-6 bg-white dark:bg-surface-800 rounded-xl shadow-card p-4">
@@ -43,6 +46,13 @@ export const PlantingSetup = () => {
             </div>
           );
         })}
+        {potsBusy && (
+          <div className="flex items-center gap-3">
+            <img src={getEquipmentImage('pot-small')} alt="" className="w-10 h-10 object-contain" />
+            <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">Ещё один горшок: все заняты растениями</span>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/shop')}>В магазин</Button>
+          </div>
+        )}
         {!hasSeeds && (
           <div className="flex items-center gap-3">
             <img src={seedImages.tomato} alt="" className="w-10 h-10 object-contain" />

@@ -7,12 +7,11 @@ import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
-import { usePlantStore } from '../store/plantStore';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, profile } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSpareQuantity, profile } = useGameStore();
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
@@ -51,12 +50,10 @@ export const Inventory = () => {
   };
 
   const handleSell = (item: any) => {
-    if (isEquipped(item.id)) {
-      error(`❌ ${item.name} экипирован. Снимите его перед продажей.`);
-      return;
-    }
-    if (usePlantStore.getState().plants.some(p => p.potId === item.id || p.substrateId === item.id)) {
-      error(`❌ ${item.name} занят растением. Дождитесь урожая.`);
+    if (getSpareQuantity(item.id) <= 0) {
+      error(isEquipped(item.id)
+        ? `❌ ${item.name} экипирован. Снимите его перед продажей.`
+        : `❌ ${item.name} занят растением. Дождитесь урожая.`);
       return;
     }
     const isSuccess = sellItem(item.id);
@@ -157,7 +154,7 @@ export const Inventory = () => {
                 </Button>
               </motion.div>
             )}
-            {!isEquippedItem && (
+            {(!isEquippedItem || getSpareQuantity(item.id) > 0) && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"

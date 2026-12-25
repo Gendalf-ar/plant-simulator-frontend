@@ -5,6 +5,7 @@ import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Button, Icon } from '../UI';
+import { formatGrowthTime } from '../../utils/harvestReward';
 
 interface SeedSelectionModalProps {
   onSelect: (strainId: string) => void;
@@ -82,7 +83,7 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
                 <div className="flex justify-between items-center">
                   <div>
                     <p className="font-medium">{strain.name}</p>
-                    <p className="text-xs text-gray-500">{count} шт. в инвентаре</p>
+                    <p className="text-xs text-gray-500">{count} шт. в инвентаре, растёт {formatGrowthTime(strain)}</p>
                   </div>
                   <Icon
                     name={isSelected ? 'common.success' : 'plant.seed'}
