@@ -2,6 +2,7 @@ import type { Pot } from '../types/equipment';
 import type { PlantState } from '../types/plant';
 import { useGameStore } from '../store/gameStore';
 import { DAY_DURATION_SECONDS } from './constants';
+import { isAsleep } from './plantNeeds';
 
 /** Скорость роста растения с учётом оборудования: 1 – обычная */
 export const getGrowthSpeed = (plant: PlantState): number => {
@@ -12,8 +13,9 @@ export const getGrowthSpeed = (plant: PlantState): number => {
   return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId));
 };
 
-/** Сколько минут осталось до урожая. null, если растение ждёт смены светового дня */
+/** Сколько минут осталось до урожая. null, если растение спит или ждёт смены светового дня */
 export const getMinutesToHarvest = (plant: PlantState): number | null => {
+  if (isAsleep(plant)) return null;
   if (plant.isPhotoperiod && plant.stage !== 'flowering' && plant.stage !== 'fruiting') return null;
   const progress = plant.progress / 100;
   const flowering = plant.floweringDurationDays ?? 0;

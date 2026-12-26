@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
 import { CloudStatusCard } from '../components/UI/CloudStatusCard';
+import { getLevelStart } from '../utils/levels';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
@@ -16,7 +17,9 @@ export const Profile = () => {
 
   const currentLevel = profile.level;
   const currentExp = profile.experience;
-  const progressToNext = Math.min(100, (currentExp % 100) / 100 * 100);
+  const levelStart = getLevelStart(currentLevel);
+  const levelSize = getLevelStart(currentLevel + 1) - levelStart;
+  const progressToNext = Math.min(100, ((currentExp - levelStart) / levelSize) * 100);
 
   const stats = useMemo(() => [
     { label: 'Уровень', value: profile.level, icon: 'status.quality' },
@@ -100,7 +103,7 @@ export const Profile = () => {
               />
             </div>
             <p className="text-xs text-surface-400 dark:text-surface-500 mt-1">
-              {currentExp % 100} / 100 опыта до следующего уровня
+              {currentExp - levelStart} / {levelSize} опыта до следующего уровня
             </p>
           </Card>
         </motion.div>

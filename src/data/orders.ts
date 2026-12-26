@@ -33,7 +33,7 @@ const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list
 const ORDER_STRAINS = SEED_STRAINS.filter((s) => s.category !== PlantVariety.WEED);
 
 /** Скороспелые сорта дешёвые, поэтому на них приходят отдельные заказы */
-const isQuick = (strain: SeedStrain) => !!strain.harvestFactor;
+const isQuick = (strain: SeedStrain) => strain.growth === 20;
 
 export const isOrderDone = (order: CustomerOrder): boolean => order.delivered >= order.count;
 

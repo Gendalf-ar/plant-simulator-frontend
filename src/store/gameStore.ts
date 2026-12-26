@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import type { Equipment, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
 import type { Season, Achievement, AchievementCategory } from '../types/game';
 import { INITIAL_PROFILE } from '../data/initialData';
+import { convertOldExperience, getLevel } from '../utils/levels';
+import { keepSyncedAfterUpdate } from '../utils/saveSync';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
@@ -174,7 +176,7 @@ interface GameState {
   /** Сколько штук можно продать: без экипированных и занятых растениями */
   getSpareQuantity: (id: string) => number;
   sellItem: (id: string) => boolean;
-  getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number };
+  getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number; nutritionBonus: number };
   useTreatment: (id: string) => boolean;
   advanceDay: () => void;
   syncDay: () => void;
@@ -390,7 +392,7 @@ export const useGameStore = create<GameState>()(
       addExperience: (amount) =>
         set((state) => {
           const newExp = state.profile.experience + amount;
-          const newLevel = Math.floor(newExp / 100) + 1;
+          const newLevel = getLevel(newExp);
           return {
             profile: {
               ...state.profile,
@@ -960,7 +962,7 @@ export const useGameStore = create<GameState>()(
 
       getEquipmentBonus: () => {
         const { selectedEquipment, inventory } = get();
-        const bonus = { growthMultiplier: 1, healthBonus: 0 };
+        const bonus = { growthMultiplier: 1, healthBonus: 0, nutritionBonus: 1 };
 
         const findEquip = (id: string | null) => {
           if (!id) return null;
@@ -985,7 +987,7 @@ export const useGameStore = create<GameState>()(
           bonus.growthMultiplier *= light.lightEfficiency * dimFactor;
         }
         if (substrate) {
-          bonus.healthBonus += substrate.nutritionBonus;
+          bonus.nutritionBonus = substrate.nutritionBonus;
         }
         if (box) {
           if (box.climateControl) bonus.growthMultiplier *= 1.1;
@@ -1485,13 +1487,17 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 3,
+      version: 4,
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
       migrate: (saved, version) => {
         const state = withStarterKit(saved as GameState);
         const eq = state.selectedEquipment;
-        return {
+        const profile = version < 4
+          ? { ...state.profile, experience: convertOldExperience(state.profile.experience) }
+          : state.profile;
+        const updated = {
           ...state,
+          profile,
           // Кто уже собирал урожай, тому обучение не нужно
           tutorialDone: state.profile.totalHarvests > 0 ? [...TUTORIAL_STEPS] : state.tutorialDone ?? [],
           inventory: [
@@ -1503,6 +1509,8 @@ export const useGameStore = create<GameState>()(
             autoWaterInterval: !eq.autoWaterInterval || eq.autoWaterInterval === 3600 ? DEFAULT_AUTO_WATER_INTERVAL : eq.autoWaterInterval,
           },
         };
+        keepSyncedAfterUpdate(state, updated);
+        return updated;
       },
     }
   )

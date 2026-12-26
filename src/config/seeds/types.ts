@@ -1,12 +1,15 @@
 import { PlantVariety } from '../../types/plant';
+import type { Genes } from './genetics';
 
-export interface SeedStrain {
+/** То, что задано для сорта вручную. Остальное считается в build.ts */
+export interface SeedConfig {
   id: string;
   name: string;
   category: PlantVariety;
   description: string;
-  price: number;
-  baseGrowthDays: number;
+  /** Обычное время роста в минутах. Точное зависит ещё и от гена скорости */
+  growth: 20 | 60 | 180 | 480 | 1440;
+  genes: Genes;
   isAutoflower?: boolean;
   thcContent?: string;
   requiredLevel: number;
@@ -20,15 +23,22 @@ export interface SeedStrain {
     lightPreference: { veg: number; flower: number };
   };
   floweringType?: 'auto' | 'photoperiod';
-  autoflowerTransitionDays?: number;
-  floweringDurationDays?: number;
-  fruitingDurationDays?: number;
-  seedDurationDays?: number;
-  sproutDurationDays?: number;
-  // 🔥 НОВОЕ ПОЛЕ
-  /** Во сколько раз быстрее расходуются вода и питание: скороспелые сорта прожорливы */
-  appetite?: number;
-  /** Доля обычной награды: у скороспелых сортов урожай меньше */
-  harvestFactor?: { coins: number; exp: number };
-  minVegDaysForFlowering?: number; // минимальный возраст (в днях) для начала цветения у фотопериодов
+}
+
+export interface SeedStrain extends SeedConfig {
+  price: number;
+  growthMinutes: number;
+  /** Награда за урожай обычного качества без надбавок */
+  harvest: { coins: number; exp: number };
+  /** Во сколько раз быстрее обычного расходуются вода и питание */
+  appetite: number;
+  /** Во сколько раз сильнее обычного вредят плохие условия */
+  stress: number;
+  seedDurationDays: number;
+  sproutDurationDays: number;
+  autoflowerTransitionDays: number;
+  /** Минимальный возраст в днях для начала цветения у фотопериодных сортов */
+  minVegDaysForFlowering: number;
+  floweringDurationDays: number;
+  fruitingDurationDays: number;
 }

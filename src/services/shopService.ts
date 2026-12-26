@@ -133,11 +133,14 @@ export const shopService = {
 
   getSeedsByVariety: (variety: PlantVariety): ShopItem[] => {
     const categoryLabel = categoryNames[variety];
-    return getAllShopItems().filter(item => item.type === 'seed' && item.category === categoryLabel);
+    const growth = (item: ShopItem) => SEED_STRAINS.find((s) => s.id === item.id)?.growthMinutes ?? 0;
+    return getAllShopItems()
+      .filter(item => item.type === 'seed' && item.category === categoryLabel)
+      .sort((a, b) => (a.meta?.requiredLevel ?? 1) - (b.meta?.requiredLevel ?? 1) || growth(a) - growth(b));
   },
 
   getByCategory: (category: string): ShopItem[] => {
-    return getAllShopItems().filter(item => item.category === category);
+    return getAllShopItems().filter(item => item.category === category && !(item.equipmentData && 'retired' in item.equipmentData));
   },
 
   getByType: (type: ShopItemType): ShopItem[] => {

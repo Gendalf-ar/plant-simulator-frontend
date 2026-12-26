@@ -1,16 +1,17 @@
 import { PlantVariety } from '../../types/plant';
-import type { SeedStrain } from './types';
+import { genes } from './genetics';
+import type { SeedConfig } from './types';
 
 const getLightPreference = () => ({ veg: 0.6, flower: 0.7 });
 
-export const cactusSeeds: SeedStrain[] = [
+export const cactusSeeds: SeedConfig[] = [
   {
     id: 'cactus-mammillaria',
     name: 'Маммилярия',
     category: PlantVariety.CACTUS,
     description: 'До 20 см, самый популярный комнатный, неприхотлив.',
-    price: 150,
-    baseGrowthDays: 14,
+    growth: 1440,
+    genes: genes(2, 2, 3, 5, 5, 'pink'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -22,17 +23,14 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-echinopsis',
     name: 'Эхинопсис',
     category: PlantVariety.CACTUS,
     description: 'Шаровидный, крупные цветы, требует много света.',
-    price: 300,
-    baseGrowthDays: 14,
+    growth: 480,
+    genes: genes(3, 2, 4, 4, 5, 'white'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -44,17 +42,14 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-schlumbergera',
     name: 'Шлюмбергера (Декабрист)',
     category: PlantVariety.CACTUS,
     description: 'Цветёт зимой, требует более влажного воздуха.',
-    price: 300,
-    baseGrowthDays: 14,
+    growth: 480,
+    genes: genes(3, 3, 4, 3, 4, 'pink'),
     requiredLevel: 4,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -66,17 +61,14 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-ferocactus',
     name: 'Ферокактус',
     category: PlantVariety.CACTUS,
     description: 'Золотые колючки, декоративный, медленный рост.',
-    price: 300,
-    baseGrowthDays: 14,
+    growth: 1440,
+    genes: genes(1, 3, 5, 5, 5, 'yellow'),
     requiredLevel: 6,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -88,17 +80,14 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-astrophytum',
     name: 'Астрофитум',
     category: PlantVariety.CACTUS,
     description: '«Морской еж», медленный рост, требует хорошего дренажа.',
-    price: 450,
-    baseGrowthDays: 14,
+    growth: 1440,
+    genes: genes(1, 4, 5, 3, 5, 'yellow'),
     requiredLevel: 10,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -110,17 +99,14 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cactus-echinopsis-pink',
     name: 'Эхинопсис розовый',
     category: PlantVariety.CACTUS,
     description: 'Крупные розовые цветы, длительное цветение. Требует хорошего освещения.',
-    price: 400,
-    baseGrowthDays: 15,
+    growth: 1440,
+    genes: genes(2, 3, 5, 4, 5, 'pink'),
     requiredLevel: 14,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -132,8 +118,5 @@ export const cactusSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
 ];

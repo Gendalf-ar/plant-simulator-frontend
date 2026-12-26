@@ -68,7 +68,7 @@ export const OrderList = () => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
-  const quick = SEED_STRAINS.find((s) => s.harvestFactor);
+  const quick = SEED_STRAINS.find((s) => s.growth === 20);
 
   return (
     <div className="space-y-3">

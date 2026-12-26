@@ -7,6 +7,7 @@ import type { Section } from '../store/uiStore';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { readMeter } from '../utils/sensors';
 
 export const Settings = () => {
   const {
@@ -936,7 +937,7 @@ export const Settings = () => {
                     <div className="flex justify-between text-sm">
                       <span className="text-surface-600">pH раствора:</span>
                       <span className="font-medium">
-                        {activePHMeterId ? (tankPH ?? 7.0).toFixed(1) : 'не измерено'}
+                        {activePHMeterId ? readMeter(tankPH ?? 7.0, activePHMeterId).toFixed(2) : 'не измерено'}
                         {activePHMeterId && targetPH != null && ` (цель: ${targetPH.toFixed(1)})`}
                       </span>
                     </div>
@@ -948,7 +949,7 @@ export const Settings = () => {
                     <div className="flex justify-between text-sm mt-1">
                       <span className="text-surface-600">TDS раствора:</span>
                       <span className="font-medium">
-                        {activeTDSMeterId ? `${Math.round(tankTDS ?? 0)} ppm` : 'не измерено'}
+                        {activeTDSMeterId ? `${Math.round(readMeter(tankTDS ?? 0, activeTDSMeterId))} ppm` : 'не измерено'}
                       </span>
                     </div>
                     {activeTDSMeterItem && (

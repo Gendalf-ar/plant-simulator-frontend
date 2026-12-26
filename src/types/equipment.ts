@@ -24,6 +24,8 @@ export interface Light {
   hasIR?: boolean;
   uvIntensity?: number;
   irIntensity?: number;
+  /** Больше не продаётся, но работает у тех, кто успел купить */
+  retired?: boolean;
   price: number;
   requiredLevel: number;
 }

@@ -1,16 +1,17 @@
 import { PlantVariety } from '../../types/plant';
-import type { SeedStrain } from './types';
+import { genes } from './genetics';
+import type { SeedConfig } from './types';
 
 const getLightPreference = () => ({ veg: 0.7, flower: 0.9 });
 
-export const pepperSeeds: SeedStrain[] = [
+export const pepperSeeds: SeedConfig[] = [
   {
     id: 'pepper-vinni-pukh',
     name: 'Винни Пух',
     category: PlantVariety.PEPPER,
     description: 'Устойчив к заболеваниям, компактный куст, идеален для теплиц.',
-    price: 250,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 2, 3, 5, 4, 'red'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -22,17 +23,14 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-california-wonder',
     name: 'Калифорнийское чудо',
     category: PlantVariety.PEPPER,
     description: 'Классический сорт, плоды до 250 г, стенка 8 мм.',
-    price: 400,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(2, 4, 4, 2, 3, 'red'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -44,17 +42,14 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 45,
-    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-sibirskiy-knyaz',
     name: 'Сибирский Князь',
     category: PlantVariety.PEPPER,
     description: 'Устойчив к стрессовым условиям, 4–6 кг/м², плоды до 160 г.',
-    price: 400,
-    baseGrowthDays: 7,
+    growth: 1440,
+    genes: genes(2, 3, 3, 5, 4, 'red'),
     requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -66,17 +61,14 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-abrikosovaya-favoritka',
     name: 'Абрикосовая фаворитка',
     category: PlantVariety.PEPPER,
     description: 'Ранний сорт, плоды 100–120 г, стенка 7 мм.',
-    price: 400,
-    baseGrowthDays: 7,
+    growth: 60,
+    genes: genes(4, 3, 3, 3, 2, 'orange'),
     requiredLevel: 3,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -88,17 +80,14 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-korol-sibiri',
     name: 'Король Сибири',
     category: PlantVariety.PEPPER,
     description: 'Устойчив к холоду, плоды до 200 г, длина до 13 см, высокая урожайность.',
-    price: 550,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(2, 4, 3, 5, 3, 'yellow'),
     requiredLevel: 7,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -110,17 +99,14 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 45,
-    fruitingDurationDays: 20,
   },
   {
     id: 'pepper-jalapeno',
     name: 'Халапеньо',
     category: PlantVariety.PEPPER,
     description: 'Острый перец, устойчив к болезням. Плоды 5–8 см, хорошо растёт в теплицах.',
-    price: 300,
-    baseGrowthDays: 6,
+    growth: 180,
+    genes: genes(3, 2, 5, 4, 4, 'green'),
     requiredLevel: 5,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -132,8 +118,5 @@ export const pepperSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 28,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
 ];

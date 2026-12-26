@@ -167,6 +167,7 @@ export const lights: Light[] = [
   // Старые лампы для совместимости
   {
     id: 'light-led',
+    retired: true,
     name: 'LED лампа (старая)',
     type: 'led',
     power: 100,
@@ -185,6 +186,7 @@ export const lights: Light[] = [
   },
   {
     id: 'light-hps',
+    retired: true,
     name: 'HPS лампа (старая)',
     type: 'hps',
     power: 250,
@@ -201,6 +203,7 @@ export const lights: Light[] = [
   },
   {
     id: 'light-fluorescent',
+    retired: true,
     name: 'Люминесцентная лампа (старая)',
     type: 'fluorescent',
     power: 60,

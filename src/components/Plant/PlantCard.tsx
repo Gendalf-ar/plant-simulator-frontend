@@ -7,7 +7,7 @@ import { PlantArt } from '../Art/PlantArt';
 import { usePlantStore } from '../../store/plantStore';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
-import { getPlantNeed, isRipe as isPlantRipe } from '../../utils/plantNeeds';
+import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
 
@@ -59,7 +59,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
     }
   };
 
-  const isDead = plant.health <= 0;
+  const isAsleep = isPlantAsleep(plant);
   const isRipe = isPlantRipe(plant);
   const need = getPlantNeed(plant);
   const minutesLeft = getMinutesToHarvest(plant);
@@ -69,8 +69,8 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
   return (
     <div
       className={`bg-white rounded-xl shadow-card p-3 border-2 ${
-        isDead
-          ? 'border-red-300 opacity-60'
+        isAsleep
+          ? 'border-blue-300'
           : isRipe
           ? 'border-amber-400'
           : 'border-transparent'
@@ -114,7 +114,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             <ProgressBar
               value={plant.progress}
               max={100}
-              color={isDead ? 'bg-red-400' : 'bg-primary-500'}
+              color={isAsleep ? 'bg-surface-400' : 'bg-primary-500'}
               className="mt-1.5"
             />
           </div>
@@ -140,7 +140,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
                 <Icon name={need.icon} size="sm" /> {need.label}
               </span>
             ) : <span />}
-            {!isRipe && !isDead && minutesLeft !== null && (
+            {!isRipe && minutesLeft !== null && (
               <span className="text-gray-600 whitespace-nowrap">Урожай через {formatMinutes(minutesLeft)}</span>
             )}
           </div>
@@ -163,7 +163,6 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               variant="secondary"
               className={`flex-1 !px-1.5 ${hint === 'water' ? 'tutorial-target' : ''}`}
               onClick={handleWater}
-              disabled={isDead}
             >
               <Icon name="action.water" size="sm" className="hidden min-[400px]:inline-block" /> Полив
             </Button>
@@ -172,7 +171,6 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               variant="primary"
               className={`flex-1 !px-1.5 ${hint === 'fertilize' ? 'tutorial-target' : ''}`}
               onClick={handleFertilize}
-              disabled={isDead}
             >
               <Icon name="action.fertilize" size="sm" className="hidden min-[400px]:inline-block" /> Удобрить
             </Button>

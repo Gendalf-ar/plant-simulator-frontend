@@ -19,9 +19,14 @@ const NEEDS: Record<NeedKind, PlantNeed> = {
 
 export const isRipe = (p: PlantState): boolean => p.health > 0 && p.stage === 'fruiting' && p.progress >= 100;
 
+/** Без воды или питания растение засыпает: не растёт, пока его не польют и не подкормят */
+export const isAsleep = (p: PlantState): boolean =>
+  !isRipe(p) && (p.waterLevel <= 0 || (p.stage !== 'seed' && p.nutrition <= 0));
+
 /** Самое важное, что сейчас нужно растению, или null, если всё хорошо */
 export const getPlantNeed = (p: PlantState): PlantNeed | null => {
   if (isRipe(p)) return NEEDS.harvest;
+  if (isAsleep(p)) return p.waterLevel <= 0 ? { ...NEEDS.water, label: 'Спит, полейте' } : { ...NEEDS.feed, label: 'Спит, подкормите' };
   if (p.diseases.includes('phytophthora')) return NEEDS.disease;
   if (p.diseases.includes('aphids')) return NEEDS.pest;
   if (p.waterLevel < 40) return NEEDS.water;

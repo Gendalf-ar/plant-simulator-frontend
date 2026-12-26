@@ -3,6 +3,7 @@ import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
 import { PlantStage } from '../types/plant';
+import { isAsleep } from '../utils/plantNeeds';
 import { NPK_ENOUGH } from '../utils/conditions';
 
 export interface PlantProblem {
@@ -37,6 +38,19 @@ export const usePlantProblems = () => {
       const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
       const plantName = strain?.name || 'Неизвестное растение';
       const ideal = strain?.idealConditions;
+
+      if (isAsleep(plant)) {
+        const thirsty = plant.waterLevel <= 0;
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: 'high',
+          message: `${plantName}: растение спит и не растёт`,
+          recommendation: thirsty ? 'Полейте его, и рост продолжится' : 'Подкормите его, и рост продолжится',
+          requiredLevel: 1,
+        });
+      }
 
       // ---- 1. Болезни (уровень 1) ----
       if (plant.diseases.includes('phytophthora')) {

@@ -4,6 +4,7 @@ import { pepperSeeds } from './pepper';
 import { cucumberSeeds } from './cucumber';
 import { cactusSeeds } from './cactus';
 import { weedSeeds } from './weed';
+import { buildStrain } from './build';
 
 export const SEED_STRAINS: SeedStrain[] = [
   ...tomatoSeeds,
@@ -11,6 +12,6 @@ export const SEED_STRAINS: SeedStrain[] = [
   ...cucumberSeeds,
   ...cactusSeeds,
   ...weedSeeds,
-];
+].map(buildStrain);
 
 export type { SeedStrain } from './types';

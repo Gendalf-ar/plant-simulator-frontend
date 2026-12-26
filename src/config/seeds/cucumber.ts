@@ -1,16 +1,17 @@
 import { PlantVariety } from '../../types/plant';
-import type { SeedStrain } from './types';
+import { genes } from './genetics';
+import type { SeedConfig } from './types';
 
 const getLightPreference = () => ({ veg: 0.8, flower: 0.8 });
 
-export const cucumberSeeds: SeedStrain[] = [
+export const cucumberSeeds: SeedConfig[] = [
   {
     id: 'cucumber-german-f1',
     name: 'Герман F1',
     category: PlantVariety.CUCUMBER,
     description: 'Ультраранний, корнишоны 8–10 см, урожайность до 12 кг/м², без горечи.',
-    price: 200,
-    baseGrowthDays: 7,
+    growth: 60,
+    genes: genes([4, 5], 3, 2, 3, [3, 4], 'green'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -22,17 +23,14 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-masha-f1',
     name: 'Маша F1',
     category: PlantVariety.CUCUMBER,
     description: 'Суперранний, до 12 кг/м², подходит для открытого грунта и теплиц.',
-    price: 350,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(4, [3, 5], 2, 2, 2, 'green'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -44,17 +42,14 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-zozulya-f1',
     name: 'Зозуля F1',
     category: PlantVariety.CUCUMBER,
     description: 'Салатный, длинные плоды, срок 40–45 дней.',
-    price: 350,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(3, [4, 5], 2, 2, 3, 'green'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -66,17 +61,14 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-murashka-f1',
     name: 'Мурашка F1',
     category: PlantVariety.CUCUMBER,
     description: 'Плотная мякоть, хрустящий, ранний сорт.',
-    price: 350,
-    baseGrowthDays: 7,
+    growth: 60,
+    genes: genes(3, 3, [4, 5], 3, 2, ['green', 'yellow']),
     requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -88,17 +80,14 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-tryukach',
     name: 'Трюкач',
     category: PlantVariety.CUCUMBER,
     description: 'Самоопыляемый, плоды до 60 г, длина до 10 см, устойчив к мучнистой росе.',
-    price: 500,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 3, 3, 5, 4, 'green'),
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -110,17 +99,14 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 20,
   },
   {
     id: 'cucumber-greenhouse',
     name: 'Тепличный огурец',
     category: PlantVariety.CUCUMBER,
     description: 'Высокая урожайность, требует высокой влажности. Плоды 12–15 см.',
-    price: 250,
-    baseGrowthDays: 6,
+    growth: 1440,
+    genes: genes(2, 5, 4, 1, 2, 'green'),
     requiredLevel: 7,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -132,8 +118,5 @@ export const cucumberSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 28,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
 ];

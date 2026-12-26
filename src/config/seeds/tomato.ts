@@ -1,16 +1,17 @@
 import { PlantVariety } from '../../types/plant';
-import type { SeedStrain } from './types';
+import { genes } from './genetics';
+import type { SeedConfig } from './types';
 
 const getLightPreference = () => ({ veg: 0.8, flower: 0.9 });
 
-export const tomatoSeeds: SeedStrain[] = [
+export const tomatoSeeds: SeedConfig[] = [
   {
     id: 'tomato-skorospelka',
     name: 'Скороспелка',
     category: PlantVariety.TOMATO,
     description: 'Созревает примерно за 17 минут, но часто просит воды и питания. Урожай небольшой, зато первые монеты можно получить сразу.',
-    price: 40,
-    baseGrowthDays: 4,
+    growth: 20,
+    genes: genes(5, 2, 2, 3, 2, 'red'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -22,21 +23,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    seedDurationDays: 0.3,
-    sproutDurationDays: 0.5,
-    autoflowerTransitionDays: 1.1,
-    floweringDurationDays: 0.9,
-    fruitingDurationDays: 0.8,
-    harvestFactor: { coins: 0.8, exp: 0.3 },
-    appetite: 4,
   },
   {
     id: 'tomato-de-barao',
     name: 'Де Барао',
     category: PlantVariety.TOMATO,
     description: 'Неприхотливый, стрессоустойчивый сорт. Даёт 2.7–3.4 кг с растения. Идеален для начинающих.',
-    price: 200,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(2, 4, 2, 5, 3, 'red'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -48,17 +42,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-bychie-serdtse',
     name: 'Бычье сердце',
     category: PlantVariety.TOMATO,
     description: 'Крупные плоды до 500 г, салатный сорт. Требует подвязки и хорошего освещения.',
-    price: 350,
-    baseGrowthDays: 8,
+    growth: 1440,
+    genes: genes(1, 5, 4, 1, 2, 'red'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -70,17 +61,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 45,
-    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-cherny-prince',
     name: 'Чёрный принц',
     category: PlantVariety.TOMATO,
     description: 'Плоды тёмного цвета, мясистые, 200–300 г. Один из самых популярных сортов.',
-    price: 350,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 2, 4, 3, 3, 'purple'),
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -92,17 +80,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-khurma',
     name: 'Хурма',
     category: PlantVariety.TOMATO,
     description: 'Оранжевые сладкие плоды, устойчив к перепадам температур.',
-    price: 350,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(3, 3, 4, 4, 2, 'orange'),
     requiredLevel: 3,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -114,17 +99,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 25,
   },
   {
     id: 'tomato-chio-chio-san',
     name: 'Чио-Чио-Сан',
     category: PlantVariety.TOMATO,
     description: 'Идеален для консервации, урожайный, среднерослый.',
-    price: 500,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 5, 3, 2, 2, 'pink'),
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -136,17 +118,14 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 20,
   },
   {
     id: 'tomato-cherry',
     name: 'Черри-томат',
     category: PlantVariety.TOMATO,
     description: 'Быстрый рост, мелкие сладкие плоды. Идеален для салатов и закусок.',
-    price: 150,
-    baseGrowthDays: 4,
+    growth: 60,
+    genes: genes(4, 2, 5, 3, 3, 'red'),
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -158,8 +137,5 @@ export const tomatoSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 25,
-    floweringDurationDays: 35,
-    fruitingDurationDays: 15,
   },
 ];

@@ -9,10 +9,9 @@ import { useNotificationStore } from '../store/notificationStore';
 import { useHistoryStore } from '../store/historyStore';
 import { usePlantStore } from '../store/plantStore';
 import { getHarvestReminders } from '../utils/reminders';
-import { decideSync, getFingerprint } from '../utils/saveSync';
+import { decideSync, getFingerprint, META_KEY } from '../utils/saveSync';
 import type { SyncMeta } from '../utils/saveSync';
 
-const META_KEY = 'cloud-sync';
 const parkedKey = (userId: number) => `cloud-parked-${userId}`;
 
 /** Дольше этого вход в игру сервер не ждёт */

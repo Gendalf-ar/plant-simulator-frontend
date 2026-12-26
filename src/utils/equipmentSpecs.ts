@@ -24,7 +24,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   capacity: ['Бак', (v) => `${v} л`],
   minPower: ['Мощность от', plain],
   maxPower: ['Мощность до', plain],
-  noiseLevel: ['Шум', plain],
+  // У датчиков точность – доля, у приборов для воды – погрешность в единицах измерения
   accuracy: ['Точность', (v) => `±${v}`],
 };
 
@@ -40,6 +40,7 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   const data = equipment as Record<string, unknown>;
   const specs = Object.entries(NUMBERS).flatMap(([key, [label, format]]) => {
     const value = data[key];
+    if (key === 'accuracy' && 'type' in data) return [{ label, value: share(value as number) }];
     return typeof value === 'number' && value !== 0 ? [{ label, value: format(value) }] : [];
   });
   if (typeof data.spectrumType === 'string' && SPECTRUM[data.spectrumType]) {

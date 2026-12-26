@@ -1,9 +1,10 @@
 import { PlantVariety } from '../../types/plant';
-import type { SeedStrain } from './types';
+import { genes } from './genetics';
+import type { SeedConfig } from './types';
 
 const getLightPreference = () => ({ veg: 0.9, flower: 1.0 });
 
-export const weedSeeds: SeedStrain[] = [
+export const weedSeeds: SeedConfig[] = [
   // ===== ФОТОПЕРИОДЫ =====
   {
     id: 'weed-blue-dream',
@@ -12,8 +13,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: false,
     thcContent: '20–27%',
     description: '50/50 гибрид, быстрый рост, высокий урожай.',
-    price: 800,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(4, [3, 5], 3, [2, 4], 3, ['green', 'purple']),
     requiredLevel: 2,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -25,9 +26,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'photoperiod',
-    minVegDaysForFlowering: 21,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 20,
   },
   {
     id: 'weed-og-kush',
@@ -36,8 +34,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: false,
     thcContent: '18–22%',
     description: 'Классический индика-доминант, компактный, мощный аромат.',
-    price: 1200,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(3, 3, 4, 3, 2, 'green'),
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -49,9 +47,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'photoperiod',
-    minVegDaysForFlowering: 21,
-    floweringDurationDays: 55,
-    fruitingDurationDays: 20,
   },
   {
     id: 'weed-gorilla-glue',
@@ -60,8 +55,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: false,
     thcContent: '20–28%',
     description: 'Индика-доминант, мощный эффект, смолистый.',
-    price: 1200,
-    baseGrowthDays: 7,
+    growth: 1440,
+    genes: genes(2, 5, 4, 3, 2, 'green'),
     requiredLevel: 12,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -73,9 +68,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'photoperiod',
-    minVegDaysForFlowering: 21,
-    floweringDurationDays: 60,
-    fruitingDurationDays: 20,
   },
   {
     id: 'weed-amnesia-haze',
@@ -84,8 +76,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: false,
     thcContent: '20–25%',
     description: 'Сатива-доминант, быстрое цветение, бодрящий эффект.',
-    price: 1200,
-    baseGrowthDays: 7,
+    growth: 1440,
+    genes: genes(3, 4, 4, 2, 2, 'green'),
     requiredLevel: 12,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -97,9 +89,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'photoperiod',
-    minVegDaysForFlowering: 21,
-    floweringDurationDays: 50,
-    fruitingDurationDays: 18,
   },
   {
     id: 'weed-black-domina',
@@ -108,8 +97,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: false,
     thcContent: '18–22%',
     description: '95% Индика, высокая урожайность, очень сильный сонный эффект.',
-    price: 1800,
-    baseGrowthDays: 7,
+    growth: 1440,
+    genes: genes(2, 5, 5, 3, 1, 'purple'),
     requiredLevel: 16,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -121,9 +110,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'photoperiod',
-    minVegDaysForFlowering: 21,
-    floweringDurationDays: 65,
-    fruitingDurationDays: 20,
   },
   // ===== АВТОЦВЕТЫ =====
   {
@@ -133,8 +119,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '15–20%',
     description: 'Классический автоцвет, 70–80 дней от посева, устойчив к ошибкам.',
-    price: 600,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 3, 3, 5, 3, 'green'),
     requiredLevel: 2,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -146,9 +132,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 15,
   },
   {
     id: 'weed-purple-auto',
@@ -157,8 +140,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '18–22%',
     description: 'Фиолетовый оттенок, сладкий аромат, компактный куст.',
-    price: 700,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(3, 2, 5, 3, 3, 'purple'),
     requiredLevel: 8,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -170,9 +153,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 15,
   },
   {
     id: 'weed-amnesia-xxl-auto',
@@ -181,8 +161,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '20–23%',
     description: 'Крупный автоцвет, 75–85 дней, сативный эффект.',
-    price: 900,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(3, 5, 3, 3, 2, 'green'),
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -194,9 +174,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 45,
-    fruitingDurationDays: 15,
   },
   {
     id: 'weed-gelato-auto',
@@ -205,8 +182,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '20–25%',
     description: 'FastBuds, 70–75 дней, сладкий вкус.',
-    price: 900,
-    baseGrowthDays: 7,
+    growth: 180,
+    genes: genes(4, 3, 5, 2, 2, 'purple'),
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -218,9 +195,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 28,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 15,
   },
   {
     id: 'weed-blueberry-auto',
@@ -229,8 +203,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '18–22%',
     description: 'Dutch Passion, ягодный аромат, 70–80 дней.',
-    price: 900,
-    baseGrowthDays: 7,
+    growth: 60,
+    genes: genes(4, 3, 4, 3, 3, 'purple'),
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -242,9 +216,6 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 30,
-    floweringDurationDays: 40,
-    fruitingDurationDays: 15,
   },
   {
     id: 'weed-strawberry-banana-auto',
@@ -253,8 +224,8 @@ export const weedSeeds: SeedStrain[] = [
     isAutoflower: true,
     thcContent: '22–26%',
     description: 'Fast Buds, 70–75 дней, фруктовый вкус, мощный эффект.',
-    price: 1400,
-    baseGrowthDays: 7,
+    growth: 480,
+    genes: genes(4, 4, 5, 2, 2, 'pink'),
     requiredLevel: 14,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -266,8 +237,5 @@ export const weedSeeds: SeedStrain[] = [
       lightPreference: getLightPreference(),
     },
     floweringType: 'auto',
-    autoflowerTransitionDays: 28,
-    floweringDurationDays: 45,
-    fruitingDurationDays: 15,
   },
 ];

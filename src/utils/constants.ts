@@ -4,15 +4,6 @@ import { SIMULATION } from '../config/simulation';
 // Основные константы вынесены в simulation.ts
 export const DAY_DURATION_SECONDS = SIMULATION.time.dayDurationSeconds;
 
-// Базовый опыт за урожай. Монеты зависят от цены семени, см. harvestReward.ts
-export const HARVEST_EXP: Record<string, number> = {
-  tomato: 15,
-  pepper: 20,
-  cucumber: 16,
-  weed: 45,
-  cactus: 8,
-};
-
 // Идеальные условия для сортов (по умолчанию, если не заданы в конфиге)
 export const IDEAL_CONDITIONS = {
   tomato: { tempMin: 20, tempMax: 28, humidityMin: 60, humidityMax: 80, co2Min: 400, co2Max: 1200, npk: { n: 2, p: 1, k: 3 }, photoperiodVeg: 16, photoperiodFlower: 12, lightPreference: { veg: 0.8, flower: 0.9 } },

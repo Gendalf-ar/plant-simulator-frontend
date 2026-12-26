@@ -1,5 +1,7 @@
 import type { GameProgress, ServerSave } from '../api/saveApi';
 
+export const META_KEY = 'cloud-sync';
+
 /** Что это устройство знает о сохранении на сервере */
 export interface SyncMeta {
   userId: number;
@@ -21,6 +23,17 @@ export const getFingerprint = (game: GameProgress): string => {
     .map((i) => `${i.id}:${i.quantity}`)
     .sort();
   return JSON.stringify([coins, experience, totalHarvests, items]);
+};
+
+/** Новая версия игры пересчитала прогресс: это не ход игрока, и считать устройство изменённым не нужно */
+export const keepSyncedAfterUpdate = (before: GameProgress, after: GameProgress) => {
+  try {
+    const meta: SyncMeta | null = JSON.parse(localStorage.getItem(META_KEY) ?? 'null');
+    if (meta?.fingerprint !== getFingerprint(before)) return;
+    localStorage.setItem(META_KEY, JSON.stringify({ ...meta, fingerprint: getFingerprint(after) }));
+  } catch {
+    // Без отметки игра просто отправит прогресс на сервер ещё раз
+  }
 };
 
 export type SyncAction =

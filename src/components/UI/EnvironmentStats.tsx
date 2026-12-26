@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
+import { readSensor } from '../../utils/sensors';
 import { GraphModal } from '../Modals/GraphModal';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -124,10 +125,10 @@ export const EnvironmentStats = () => {
   const hasVariableExhaust = !!selectedEquipment.variableExhaustId;
 
   // Данные для отображения
-  const temp = climate.temperature ?? 0;
-  const humidity = climate.humidity ?? 0;
-  const co2 = climate.co2 ?? 0;
-  const substrateMoisture = plant?.waterLevel ?? 0;
+  const temp = readSensor(climate.temperature ?? 0, selectedEquipment.sensorTempId, 5);
+  const humidity = readSensor(climate.humidity ?? 0, selectedEquipment.sensorHumidityId, 12);
+  const co2 = readSensor(climate.co2 ?? 0, selectedEquipment.sensorCo2Id, 200);
+  const substrateMoisture = readSensor(plant?.waterLevel ?? 0, selectedEquipment.sensorSubstrateId, 20);
   const photoperiod = plant?.photoperiod ?? 0;
   const exhaustPower = selectedEquipment.exhaustCurrentPower ?? 0;
 

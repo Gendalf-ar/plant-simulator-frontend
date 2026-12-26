@@ -50,6 +50,31 @@ interface PlantStore {
 
 const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 
+/** Сорта стали расти разное время. Посаженное раньше не должно зреть дольше, чем посаженное сейчас */
+const speedUpOldPlant = (plant: PlantState): PlantState => {
+  const strain = SEED_STRAINS.find((s) => s.id === plant.strainId);
+  if (!strain) return plant;
+  const { time, stages } = SIMULATION;
+  const seed = plant.seedDurationDays ?? stages.defaultSeedDuration;
+  const sprout = plant.sproutDurationDays ?? stages.defaultSproutDuration;
+  const flowering = plant.floweringDurationDays ?? stages.defaultFloweringDuration;
+  const fruiting = plant.fruitingDurationDays ?? stages.defaultFruitingDuration;
+  const veg = plant.vegDurationDays ?? (plant.isPhotoperiod ? 0 : stages.defaultVegDurationAuto);
+  const k = (strain.growthMinutes * 60) / time.dayDurationSeconds / (seed + sprout + veg + flowering + fruiting);
+  if (k >= 1) return plant;
+  const growthDays = plant.growthDays ?? (Date.now() - plant.plantedAt) / (time.dayDurationSeconds * 1000);
+  return {
+    ...plant,
+    seedDurationDays: seed * k,
+    sproutDurationDays: sprout * k,
+    vegDurationDays: plant.isPhotoperiod ? null : veg * k,
+    floweringDurationDays: flowering * k,
+    fruitingDurationDays: fruiting * k,
+    growthDays: growthDays * k,
+    floweringTriggerDay: plant.floweringTriggerDay == null ? null : plant.floweringTriggerDay * k,
+  };
+};
+
 export const usePlantStore = create<PlantStore>()(
   persist(
     (set, get) => ({
@@ -170,8 +195,8 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const bonus = useGameStore.getState().getEquipmentBonus();
-        const totalGrowthTime = strain.baseGrowthDays * 24 * 3600 / (bonus.growthMultiplier || 1);
-        const totalDays = strain.baseGrowthDays;
+        const totalGrowthTime = (strain.growthMinutes * 60) / (bonus.growthMultiplier || 1);
+        const totalDays = (strain.growthMinutes * 60) / SIMULATION.time.dayDurationSeconds;
 
         const substrateId = selectedEquipment.substrateId;
         let initialNPK = { n: 50, p: 50, k: 50 };
@@ -191,18 +216,18 @@ export const usePlantStore = create<PlantStore>()(
         const ideal = strain.idealConditions;
 
         // 🔥 ВЫЧИСЛЯЕМ ДЛИТЕЛЬНОСТИ СТАДИЙ
-        const seedDuration = strain.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
-        const sproutDuration = strain.sproutDurationDays ?? 3;
+        const seedDuration = strain.seedDurationDays;
+        const sproutDuration = strain.sproutDurationDays;
         let vegDuration: number | null = null;
         // Всё, что не фотопериодное, зацветает само (овощи, кактусы, автоцветы)
         const isPhotoperiod = strain.floweringType === 'photoperiod';
         if (!isPhotoperiod) {
-          vegDuration = strain.autoflowerTransitionDays ?? 30;
+          vegDuration = strain.autoflowerTransitionDays;
         } else {
           vegDuration = null; // для фотопериодов вегетация не ограничена
         }
-        const floweringDuration = strain.floweringDurationDays ?? 40;
-        const fruitingDuration = strain.fruitingDurationDays ?? 15;
+        const floweringDuration = strain.floweringDurationDays;
+        const fruitingDuration = strain.fruitingDurationDays;
 
         const newPlant: PlantState = {
           plantId: generatePlantId(),
@@ -215,7 +240,7 @@ export const usePlantStore = create<PlantStore>()(
           plantedAtDay,
           totalGrowthTime,
           totalDays,
-          health: Math.min(100, 100 + bonus.healthBonus),
+          health: 100,
           waterLevel: 100,
           lightLevel: 100,
           nutrition: 100,
@@ -285,8 +310,8 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, levelBefore, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
 
-        // Редкое семя дают только за полноценный урожай, иначе скороспелки приносили бы его каждые 17 минут
-        const rareSeed = quality > 90 && !strain.harvestFactor && Math.random() < 0.2;
+        // Редкое семя дают только за долгий урожай, иначе скороспелки приносили бы его каждые 17 минут
+        const rareSeed = quality > 90 && strain.growth >= 480 && Math.random() < 0.2;
         if (rareSeed) game.addSeed('weed-blue-dream');
 
         set((state) => ({ plants: state.plants.filter((p) => p.plantId !== plantId) }));
@@ -412,6 +437,13 @@ export const usePlantStore = create<PlantStore>()(
         console.log(`[cureDisease] Болезнь ${disease} удалена у растения ${plantId}`);
       },
     }),
-    { name: 'plant-storage' }
+    {
+      name: 'plant-storage',
+      version: 1,
+      migrate: (saved) => {
+        const state = saved as PlantStore;
+        return { ...state, plants: (state.plants ?? []).map(speedUpOldPlant) };
+      },
+    }
   )
 );

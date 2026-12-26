@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useNotificationStore } from '../store/notificationStore';
 import { SEED_STRAINS } from '../data/seedData';
 import { usePlantStore } from '../store/plantStore';
+import { isAsleep } from '../utils/plantNeeds';
 import { updatePlants } from '../utils/growthCalculator';
 import { useHistoryStore } from '../store/historyStore';
 import { useGameStore } from '../store/gameStore';
@@ -20,27 +21,18 @@ export const usePlantGrowth = () => {
 
       const updated = updatePlants(currentPlants);
 
-      const alive: typeof updated = [];
-      const dead: typeof updated = [];
-      for (const p of updated) {
-        if (p.health <= 0) {
-          dead.push(p);
-        } else {
-          alive.push(p);
-        }
-      }
+      usePlantStore.setState({ plants: updated });
 
-      usePlantStore.setState({ plants: alive });
-
-      for (const p of dead) {
+      updated.forEach((p, i) => {
+        if (!isAsleep(p) || isAsleep(currentPlants[i])) return;
         const name = SEED_STRAINS.find((s) => s.id === p.strainId)?.name ?? 'Растение';
-        useNotificationStore.getState().show(`${name}: растение погибло. Следите за водой и питанием`, 'warning');
-      }
+        useNotificationStore.getState().show(`${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
+      });
 
       const now = Date.now();
       const hour = 3600000;
       if (now - lastRecordTimeRef.current >= hour) {
-        const firstPlant = alive.length > 0 ? alive[0] : null;
+        const firstPlant = updated[0] ?? null;
         if (firstPlant) {
           const { externalTemperature, selectedEquipment } = useGameStore.getState();
 

@@ -9,6 +9,7 @@ import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
+import { StrainBadges, StrainTraits } from '../components/UI/StrainTraits';
 import { getEquipmentSpecs } from '../utils/equipmentSpecs';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { formatGrowthTime, getHarvestReward } from '../utils/harvestReward';
@@ -278,6 +279,8 @@ export const Shop = () => {
                       </div>
                     </div>
 
+                    {strain && <StrainBadges strain={strain} />}
+
                     <div className="mt-2 flex justify-end">
                       <button
                         onClick={() => toggleExpand(item.id)}
@@ -295,6 +298,7 @@ export const Shop = () => {
                         {isLocked && (
                           <p className="text-red-500">Доступно с {requiredLevel} уровня</p>
                         )}
+                        {strain && <StrainTraits strain={strain} />}
                         {item.type === 'seed' && idealConditions && (
                           <>
                             <p className="font-medium text-surface-700 mt-1">Идеальные условия</p>

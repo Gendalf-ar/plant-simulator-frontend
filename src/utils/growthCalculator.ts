@@ -8,6 +8,7 @@ import { isLightCurrentlyOn } from './lighting';
 import { applyWatering } from './watering';
 import { npkLevelScore, rangeScore } from './conditions';
 import { getGrowthSpeed } from './growthTime';
+import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
@@ -19,6 +20,7 @@ const climate = SIMULATION.climate;
 const equipment = SIMULATION.equipment;
 const diseases = SIMULATION.diseases;
 const stages = SIMULATION.stages;
+const absence = SIMULATION.absence;
 const baseBoxVolume = SIMULATION.baseBoxVolume;
 
 // ========== КОЭФФИЦИЕНТЫ ИСПАРЕНИЯ ПО СТАДИЯМ ==========
@@ -513,6 +515,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 18. Обновление растений (если есть) ----
+  const { healthBonus, nutritionBonus } = useGameStore.getState().getEquipmentBonus();
+  const waterFloor = autoWaterId && autoWaterEnabled ? absence.automatedFloor : absence.waterFloor;
+  const nutritionFloor = autoFertilizerId && autoFertilizerEnabled ? absence.automatedFloor : absence.nutritionFloor;
   const updatedPlants = plants.map((plant) => {
     if (plant.plantId === 'virtual') {
       return {
@@ -530,7 +535,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Для старых сохранений начинаем с фактического времени после посадки.
     const nowMs = Date.now();
     const msPerDay = DAY_DURATION_SECONDS * 1000;
-    const growthSpeed = getGrowthSpeed(plant);
+    const growthSpeed = isAsleep(plant) ? 0 : getGrowthSpeed(plant);
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
     const elapsedDays = (plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay)
       + (sinceLastUpdate / msPerDay) * growthSpeed;
@@ -680,13 +685,21 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
     const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;
-    const effectiveNutritionDrain = baseNutritionDrain;
+    // Питательный субстрат сам кормит растение: 1 – обычный расход
+    const effectiveNutritionDrain = baseNutritionDrain / (0.5 + 0.5 * nutritionBonus);
 
-    let newWater = Math.max(0, plant.waterLevel - effectiveWaterDrain);
-    let newNutrition = Math.max(0, plant.nutrition - effectiveNutritionDrain);
-    let newNitrogen = Math.max(0, plant.nitrogen - effectiveNPKDrain);
-    let newPhosphorus = Math.max(0, plant.phosphorus - effectiveNPKDrain);
-    let newPotassium = Math.max(0, plant.potassium - effectiveNPKDrain);
+    // Спелое растение ждёт хозяина и ничего не тратит
+    const ripe = isRipe(plant);
+    const seconds = ripe ? 0 : sinceLastUpdate / 1000;
+    const away = seconds > absence.afterSeconds;
+    const drain = (level: number, perSecond: number, floor: number) =>
+      Math.max(away ? Math.min(level, floor) : 0, level - perSecond * seconds);
+
+    let newWater = drain(plant.waterLevel, effectiveWaterDrain, waterFloor);
+    let newNutrition = drain(plant.nutrition, effectiveNutritionDrain, nutritionFloor);
+    let newNitrogen = drain(plant.nitrogen, effectiveNPKDrain, nutritionFloor);
+    let newPhosphorus = drain(plant.phosphorus, effectiveNPKDrain, nutritionFloor);
+    let newPotassium = drain(plant.potassium, effectiveNPKDrain, nutritionFloor);
 
     // ---- Автополив ----
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
@@ -843,14 +856,15 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         healthFactor = Math.max(0, healthFactor - healthPenalty);
       }
 
-      const healthDelta = (healthFactor - 0.5) * 0.5;
-      newHealth = Math.min(100, Math.max(0, newHealth + healthDelta));
+      // Хороший горшок и свежий воздух помогают растению держаться
+      const healthDelta = (healthFactor + healthBonus / 300 - 0.5) * 0.5;
+      newHealth += healthDelta < 0 ? healthDelta * strain.stress : healthDelta;
     } else {
-      newHealth = Math.min(100, Math.max(0, newHealth - diseaseHealthDrain * 0.1));
+      newHealth -= diseaseHealthDrain * 0.1;
     }
-    if (newWater === 0 || newNutrition === 0) {
-      newHealth = Math.max(0, newHealth - 0.2);
-    }
+    if (newWater === 0 || newNutrition === 0) newHealth -= 0.2 * strain.stress;
+    newHealth = Math.min(100, Math.max(absence.minHealth, newHealth));
+    if (ripe) newHealth = Math.max(plant.health, newHealth);
 
     return {
       ...plant,
