@@ -6,6 +6,7 @@ import { INITIAL_PROFILE } from '../data/initialData';
 import { convertOldExperience, getLevel } from '../utils/levels';
 import { keepSyncedAfterUpdate } from '../utils/saveSync';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { ICE } from '../config/equipment/extraction';
 import { createProcessing } from './processing';
 import type { ProcessingState } from './processing';
 import { usePlantStore } from './plantStore';
@@ -481,6 +482,7 @@ export const useGameStore = create<GameState>()(
           'press': EQUIPMENT_SHOP.presses,
           'pressSupply': EQUIPMENT_SHOP.pressSupplies,
           'drying': EQUIPMENT_SHOP.dryingRacks,
+          'extraction': EQUIPMENT_SHOP.extraction,
         };
 
         const items = shopMap[type];
@@ -951,6 +953,7 @@ export const useGameStore = create<GameState>()(
           EQUIPMENT_SHOP.fertilizers.find(f => f.id === id)?.volumePerUnit ??
           EQUIPMENT_SHOP.phAdjusters.find(p => p.id === id)?.volumePerUnit ??
           EQUIPMENT_SHOP.pressSupplies.find(s => s.id === id)?.packSize ??
+          (id === ICE.id ? ICE.packSize : undefined) ??
           1;
         const amount = Math.min(item.quantity, unit);
         const sellPrice = Math.floor((price / 2) * (amount / unit));

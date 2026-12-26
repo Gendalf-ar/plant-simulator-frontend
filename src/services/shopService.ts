@@ -45,6 +45,7 @@ const equipmentCategories = [
   { key: 'autoTDSMeters', label: 'TDS-датчики авто', iconKey: 'equipment.sensor' as IconName, color: 'bg-blue-300' },
   { key: 'dryingRacks', label: 'Сушка', iconKey: 'action.harvest' as IconName, color: 'bg-lime-100' },
   { key: 'presses', label: 'Прессы для розина', iconKey: 'ui.settings' as IconName, color: 'bg-emerald-100' },
+  { key: 'extraction', label: 'Сифт и бабл хэш', iconKey: 'ui.settings' as IconName, color: 'bg-sky-100' },
   { key: 'pressSupplies', label: 'Мешки и бумага', iconKey: 'ui.inventory' as IconName, color: 'bg-amber-100' },
 ];
 

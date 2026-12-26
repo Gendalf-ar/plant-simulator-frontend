@@ -232,6 +232,29 @@ export interface PressBag extends PressSupply {
 
 export type PressPaper = PressSupply;
 
+/** Сеялка или машинка для стирки: отделяет трихомы от сухих цветов */
+export interface Separator {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  /** Сколько граммов цветов помещается за раз */
+  loadGrams: number;
+}
+
+/** Мешок для стирки: служит долго и собирает свою фракцию хэша */
+export interface WashBag {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  micron: 25 | 50 | 75 | 120;
+}
+
+export type Ice = PressSupply;
+
 export interface DryingRack {
   id: string;
   name: string;
@@ -247,6 +270,9 @@ export type Equipment =
   | Press
   | PressBag
   | PressPaper
+  | Separator
+  | WashBag
+  | Ice
   | DryingRack
   | Pot
   | Light

@@ -25,7 +25,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   minPower: ['Мощность от', plain],
   maxPower: ['Мощность до', plain],
   maxTons: ['Усилие', (v) => `${v} т`],
-  loadGrams: ['За один отжим', (v) => `до ${v} г`],
+  loadGrams: ['Помещается за раз', (v) => `до ${v} г`],
   tempError: ['Погрешность температуры', (v) => `±${v} °C`],
   micron: ['Сетка', (v) => `${v} мкм`],
   packSize: ['В упаковке', (v) => `${v} шт.`],

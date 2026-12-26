@@ -38,6 +38,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'Сушка': 'drying',
   'Прессы для розина': 'press',
   'Мешки и бумага': 'pressSupply',
+  'Сифт и бабл хэш': 'extraction',
 };
 
 type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';

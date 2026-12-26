@@ -1,7 +1,7 @@
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
 import { Button, Card } from '../UI';
-import { getStrainName } from '../../utils/rosin';
+import { getKind, getStrainName, ROSIN_NAMES } from '../../utils/rosin';
 
 /** Банка розина: чем выше качество, тем он светлее */
 const Jar = ({ quality }: { quality: number }) => {
@@ -43,7 +43,7 @@ export const RosinShelf = () => {
               <Jar quality={jar.quality} />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-surface-800 dark:text-surface-100">{getStrainName(jar.strainId)}</p>
-                <p className="text-xs text-surface-600 dark:text-surface-300 tabular-nums">{jar.grams.toLocaleString('ru-RU')} г, качество {jar.quality}%</p>
+                <p className="text-xs text-surface-600 dark:text-surface-300 tabular-nums">{ROSIN_NAMES[getKind(jar)]}, {jar.grams.toLocaleString('ru-RU')} г, качество {jar.quality}%</p>
               </div>
               <Button size="sm" variant="outline" onClick={() => sell(jar.id)}>+{jar.coins}</Button>
             </Card>
