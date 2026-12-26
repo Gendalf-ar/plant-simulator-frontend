@@ -28,6 +28,17 @@ const ProgressOption = ({ title, summary, onChoose }: { title: string; summary: 
 export const CloudGate = ({ children }: { children: ReactNode }) => {
   const ready = useCloudStore((s) => s.ready);
   const conflict = useCloudStore((s) => s.conflict);
+  const isDeleted = useCloudStore((s) => s.status === 'deleted');
+
+  if (isDeleted) {
+    return (
+      <div className="min-h-screen bg-gradient-green flex flex-col items-center justify-center gap-3 p-6 text-center" role="status">
+        <Icon name="nav.garden" size="xl" />
+        <h1 className="page-title">Данные удалены</h1>
+        <p className="text-surface-600 dark:text-surface-300">Спасибо, что играли! Чтобы начать новый сад, закройте игру и откройте её снова.</p>
+      </div>
+    );
+  }
 
   if (!ready) {
     return (

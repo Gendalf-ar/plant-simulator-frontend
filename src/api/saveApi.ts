@@ -28,6 +28,11 @@ export interface ServerSave {
 
 export const loadSave = async (): Promise<ServerSave | null> => (await request('GET', '/save')).body.save;
 
+/** Удаляет с сервера всё об игроке */
+export const deletePlayer = async (): Promise<void> => {
+  await request('DELETE', '/me');
+};
+
 /** Возвращает номер новой записи или более свежую запись с другого устройства */
 export const storeSave = async (
   baseRevision: number,

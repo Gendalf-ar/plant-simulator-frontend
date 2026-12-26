@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
 import { CloudStatusCard } from '../components/UI/CloudStatusCard';
+import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
   const { profile, season, day } = useGameStore();
@@ -104,8 +105,9 @@ export const Profile = () => {
           </Card>
         </motion.div>
 
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
           <CloudStatusCard />
+          <PrivacyCard />
         </div>
       </div>
       <TabBar />

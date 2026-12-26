@@ -13,6 +13,7 @@ const STATUS: Record<CloudStatus, { icon: IconName; title: string; text: string 
   expired: { icon: 'common.error', title: 'Нужно войти заново', text: 'Закройте игру и откройте её снова из Telegram. Прогресс на этом устройстве цел.' },
   outdated: { icon: 'common.error', title: 'Вышла новая версия игры', text: 'Закройте игру и откройте её снова, чтобы продолжить сохранение.' },
   conflict: { icon: 'common.info', title: 'Прогресс разошёлся', text: 'Выберите, какой сад оставить.' },
+  deleted: { icon: 'common.info', title: 'Данные удалены', text: 'Чтобы начать заново, закройте игру и откройте её снова.' },
 };
 
 export const CloudStatusCard = () => {

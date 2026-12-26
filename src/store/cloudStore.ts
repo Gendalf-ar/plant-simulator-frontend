@@ -7,7 +7,8 @@ export type CloudStatus =
   | 'offline'
   | 'expired' // Telegram-вход устарел, игру нужно открыть заново
   | 'outdated' // сохранение сделано более новой версией игры
-  | 'conflict';
+  | 'conflict'
+  | 'deleted'; // игрок удалил свои данные
 
 export interface ProgressSummary {
   level: number;

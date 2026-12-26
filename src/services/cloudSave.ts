@@ -1,5 +1,5 @@
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
-import { loadSave, storeSave } from '../api/saveApi';
+import { deletePlayer, loadSave, storeSave } from '../api/saveApi';
 import type { SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
 import type { ProgressSummary } from '../store/cloudStore';
@@ -149,7 +149,7 @@ const reconcile = async (save: ServerSave | null): Promise<void> => {
 /** Обмен идёт по одному: новый запрос во время старого выполнится сразу после него */
 const run = async (task: () => Promise<void>) => {
   const { status } = useCloudStore.getState();
-  if (status === 'conflict' || status === 'expired' || status === 'outdated') return;
+  if (status === 'conflict' || status === 'expired' || status === 'outdated' || status === 'deleted') return;
   if (running) {
     queued = true;
     return;
@@ -196,6 +196,28 @@ export const resolveConflict = (choice: 'local' | 'server') => {
     setMeta({ revision: chosen.revision, fingerprint: getFingerprint(chosen.data.game.state) });
     touched = true;
     void run(() => push(chosen.revision));
+  }
+};
+
+/** Удаляет прогресс на сервере и на этом устройстве. false – не получилось, всё осталось на месте */
+export const deleteMyData = async (): Promise<boolean> => {
+  // Идущая запись должна закончиться раньше, иначе она вернёт удалённое
+  while (running) await new Promise((done) => setTimeout(done, 50));
+  running = true;
+  try {
+    await deletePlayer();
+    clearTimeout(saveTimer);
+    clearTimeout(retryTimer);
+    setCloud({ status: 'deleted', savedAt: null, conflict: null });
+    resetLocal();
+    useHistoryStore.getState().clear();
+    localStorage.removeItem(META_KEY);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    running = false;
+    queued = false;
   }
 };
 
