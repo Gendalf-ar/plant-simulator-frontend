@@ -15,15 +15,18 @@ import { Contest } from './pages/Contest';
 import { Workshop } from './pages/Workshop';
 import { SeedBank } from './pages/SeedBank';
 import { Decor } from './pages/Decor';
+import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
 import { Profile } from './pages/Profile';
 import { AdBanner } from './components/Ads/AdBanner';
+import { useFriendHelp } from './hooks/useFriendHelp';
 import { CloudGate } from './components/Layout/CloudGate';
 import { MainLayout } from './components/Layout/MainLayout';
 
 /** Часы идут, только когда сад уже загружен */
 const GameClock = () => {
   useGameClock();
+  useFriendHelp();
   return null;
 };
 
@@ -53,6 +56,7 @@ function App() {
             <Route path="/workshop" element={<Workshop />} />
             <Route path="/album" element={<Album />} />
             <Route path="/decor" element={<Decor />} />
+            <Route path="/friends/:id" element={<FriendVisit />} />
             <Route path="/seeds" element={<SeedBank />} />
             <Route path="/contest" element={<Contest />} />
             <Route path="/ads" element={<ManageAds />} />

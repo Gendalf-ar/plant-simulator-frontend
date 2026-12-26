@@ -235,9 +235,9 @@ export const startCloudSave = () => {
   setCloud({ status: 'loading', ready: false });
   const showGame = () => setCloud({ ready: true });
   setTimeout(showGame, START_TIMEOUT_MS);
-  void check().then(showGame);
+  // Друзья после сверки: их помощь меняет сад, и на старом сохранении это выглядело бы игрой на двух устройствах
   const refreshFriends = () => void useFriendsStore.getState().refresh();
-  refreshFriends();
+  void check().then(showGame).then(refreshFriends);
 
   useGameStore.subscribe(() => {
     if (saveTimer === undefined && useCloudStore.getState().status === 'saved' && localFingerprint() !== meta.fingerprint) {
@@ -251,8 +251,7 @@ export const startCloudSave = () => {
   }, PERIODIC_SAVE_MS);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
-      void check();
-      refreshFriends();
+      void check().then(refreshFriends);
     } else if (useCloudStore.getState().status !== 'loading') {
       void save();
     }

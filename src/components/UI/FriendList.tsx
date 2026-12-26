@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Friend, Gift } from '../../api/friendsApi';
 import { openTelegramLink } from '../../api/http';
 import { useNotification } from '../../hooks/useNotification';
@@ -48,17 +49,22 @@ const FriendRow = ({ friend }: { friend: Friend }) => {
       <div className="flex-1 min-w-0">
         <p className="font-medium text-surface-800 dark:text-surface-100 truncate">{friend.name}</p>
         <p className="text-xs text-surface-500 dark:text-surface-400">
-          {friend.level === null ? 'Ещё не заходил в игру' : `Уровень ${friend.level}, урожаев: ${friend.harvests}`}
+          {friend.level === null ? 'Ещё не заходил в игру' : `Уровень ${friend.level}, ${friend.plants === 0 ? 'сад пуст' : friend.nextHelpAt !== null ? 'сад полит' : 'можно полить сад'}`}
         </p>
       </div>
+      {!confirming && friend.level !== null && (
+        <Link to={`/friends/${friend.id}`} className="shrink-0 rounded-full bg-primary-100 px-3 py-2 text-xs font-bold text-primary-800 dark:bg-primary-900/40 dark:text-primary-200" aria-label={`Зайти в сад: ${friend.name}`}>
+          В гости
+        </Link>
+      )}
       {confirming ? (
         <span className="flex gap-2">
           <Button size="sm" variant="danger" onClick={handleRemove}>Удалить</Button>
           <Button size="sm" variant="outline" onClick={() => setConfirming(false)}>Нет</Button>
         </span>
       ) : (
-        <button type="button" className="text-xs text-surface-500 dark:text-surface-400 underline underline-offset-2 py-2" onClick={() => setConfirming(true)}>
-          Удалить
+        <button type="button" className="w-8 h-9 shrink-0 text-lg leading-none text-surface-500 dark:text-surface-400" aria-label={`Удалить из друзей: ${friend.name}`} onClick={() => setConfirming(true)}>
+          ×
         </button>
       )}
     </li>
@@ -83,7 +89,7 @@ const InviteCard = ({ url }: { url: string | null }) => {
       <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">
         Новый игрок получит 100 монет сразу, а вы – 100 монет, когда он соберёт первый урожай. Подарки приходят за первых 20 друзей.
       </p>
-      <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">Друзья видят имя, уровень и число урожаев друг друга.</p>
+      <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">Друзья видят имя, уровень, число урожаев и сад друг друга.</p>
       {url ? (
         <div className="flex gap-2 mt-3">
           <Button className="flex-1" onClick={share}>Пригласить</Button>
@@ -121,6 +127,11 @@ export const FriendList = () => {
       <InviteCard url={info.inviteUrl} />
       <Card>
         <p className="font-semibold text-surface-800 dark:text-surface-100">Друзья: {info.friends.length}</p>
+        {info.friends.length > 0 && (
+          <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">
+            Полейте сад друга: растения подрастут, а монеты получите вы оба. {info.helpsLeft > 0 ? `Сегодня можно помочь ещё: ${info.helpsLeft}.` : 'На сегодня вы помогли всем, кому могли.'}
+          </p>
+        )}
         {info.friends.length > 0 ? (
           <ul>{info.friends.map((friend) => <FriendRow key={friend.id} friend={friend} />)}</ul>
         ) : (

@@ -24,6 +24,7 @@ import {
 import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
 import type { DecorSetup } from '../../data/decor';
 import type { PlantState } from '../../types/plant';
+import type { GardenView } from '../../utils/gardenView';
 import type { PlantNeed } from '../../utils/plantNeeds';
 import { ScenePlant } from './ScenePlant';
 
@@ -32,6 +33,8 @@ interface GardenSceneProps {
   onNeed: (plant: PlantState, need: PlantNeed) => void;
   /** Примерка украшений: другой набор и другое место вместо выбранных игроком */
   tryOn?: { decor: DecorSetup; boxId: string | null };
+  /** Сад друга вместо своего */
+  visit?: GardenView;
 }
 
 const MAX_VISIBLE = 5;
@@ -52,9 +55,10 @@ const getLampColor = (type: string, mode: string) => {
   return '#e3b3ff';
 };
 
-const GardenScene = ({ onPlantClick, onNeed, tryOn }: GardenSceneProps) => {
-  const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = useGameStore();
-  const { plants } = usePlantStore();
+const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) => {
+  const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = { ...useGameStore(), ...visit };
+  const ownPlants = usePlantStore((s) => s.plants);
+  const plants = visit?.plants ?? ownPlants;
   const uid = useId().replace(/\W/g, '');
 
   const eq = tryOn ? { ...selectedEquipment, boxId: tryOn.boxId } : selectedEquipment;
@@ -245,7 +249,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn }: GardenSceneProps) => {
           <ScenePlant
             key={plant.plantId}
             plant={plant}
-            name={findStrain(plant.strainId)?.name ?? 'Растение'}
+            name={visit?.names[plant.plantId] ?? findStrain(plant.strainId)?.name ?? 'Растение'}
             x={left + 8 + slot * (i + 0.5)}
             floor={FLOOR - (visible.length > 3 && i % 2 ? 12 : 0)}
             scale={scale}

@@ -6,9 +6,11 @@ export const OUTLINE = '#2f4b33';
 /** Смешивает два цвета #rrggbb: t = 0 – первый, t = 1 – второй */
 export const mix = (a: string, b: string, t: number): string => {
   const k = Math.max(0, Math.min(1, t));
+  // Короткая запись #fff значит то же, что #ffffff
+  const [full, target] = [a, b].map((c) => (c.length === 4 ? c.replace(/\w/g, '$&$&') : c));
   const channel = (i: number) => {
-    const from = parseInt(a.slice(i, i + 2), 16);
-    const to = parseInt(b.slice(i, i + 2), 16);
+    const from = parseInt(full.slice(i, i + 2), 16);
+    const to = parseInt(target.slice(i, i + 2), 16);
     return Math.round(from + (to - from) * k).toString(16).padStart(2, '0');
   };
   return `#${channel(1)}${channel(3)}${channel(5)}`;

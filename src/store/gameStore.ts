@@ -149,6 +149,9 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
   declineOrder: (id: string) => void;
   /** Номера подарков от друзей, которые уже получены */
   receivedGifts: number[];
+  /** Последняя помощь друзей, которая уже учтена в этом саду */
+  helpTaken: number;
+  takeHelp: (lastId: number, coins: number) => void;
   receiveGift: (id: number, coins: number) => boolean;
   // Методы
   addCoins: (amount: number) => void;
@@ -349,6 +352,11 @@ export const useGameStore = create<GameState>()(
       baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
       receivedGifts: [],
+      helpTaken: 0,
+      takeHelp: (lastId, coins) => set((state) => ({
+        helpTaken: Math.max(state.helpTaken, lastId),
+        profile: { ...state.profile, coins: state.profile.coins + coins },
+      })),
       // Монеты и отметка о подарке меняются вместе, поэтому в любом сохранении они сходятся
       receiveGift: (id, coins) => {
         if (get().receivedGifts.includes(id)) return false;

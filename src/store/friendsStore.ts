@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getInitData } from '../api/http';
-import { loadFriends, removeFriend } from '../api/friendsApi';
-import type { FriendsInfo, Gift } from '../api/friendsApi';
+import { helpFriend, loadFriends, removeFriend } from '../api/friendsApi';
+import type { FriendsInfo, Gift, HelpResult } from '../api/friendsApi';
 import { useGameStore } from './gameStore';
 
 interface FriendsState {
@@ -10,6 +10,8 @@ interface FriendsState {
   refresh: () => Promise<void>;
   /** Возвращает false, если сервер не ответил */
   remove: (id: number) => Promise<boolean>;
+  /** Поливает сад друга. null, если сервер не ответил */
+  help: (id: number) => Promise<HelpResult | null>;
 }
 
 export const useFriendsStore = create<FriendsState>()((set) => ({
@@ -21,6 +23,15 @@ export const useFriendsStore = create<FriendsState>()((set) => ({
       set({ info: await loadFriends(), failed: false });
     } catch {
       set({ failed: true });
+    }
+  },
+  help: async (id) => {
+    try {
+      const { result, ...info } = await helpFriend(id);
+      set({ info, failed: false });
+      return result;
+    } catch {
+      return null;
     }
   },
   remove: async (id) => {
