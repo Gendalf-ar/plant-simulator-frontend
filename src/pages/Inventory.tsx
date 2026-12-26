@@ -6,6 +6,7 @@ import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
+import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
@@ -194,6 +195,8 @@ export const Inventory = () => {
             {inventory.length} предметов
           </span>
         </motion.div>
+
+        <div className="mb-4"><WorkshopLink always /></div>
 
         {inventory.length === 0 ? (
           <motion.p

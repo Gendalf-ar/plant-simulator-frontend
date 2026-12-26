@@ -6,6 +6,8 @@ import { INITIAL_PROFILE } from '../data/initialData';
 import { convertOldExperience, getLevel } from '../utils/levels';
 import { keepSyncedAfterUpdate } from '../utils/saveSync';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { createProcessing } from './processing';
+import type { ProcessingState } from './processing';
 import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
@@ -41,7 +43,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState {
+interface GameState extends ProcessingState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -252,6 +254,7 @@ const ACHIEVEMENT_SLOTS = [
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => withStarterKit<GameState>({
+      ...createProcessing<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -475,6 +478,9 @@ export const useGameStore = create<GameState>()(
           'tdsMeter': EQUIPMENT_SHOP.tdsMeters,
           'autoPHMeter': EQUIPMENT_SHOP.autoPHMeters,
           'autoTDSMeter': EQUIPMENT_SHOP.autoTDSMeters,
+          'press': EQUIPMENT_SHOP.presses,
+          'pressSupply': EQUIPMENT_SHOP.pressSupplies,
+          'drying': EQUIPMENT_SHOP.dryingRacks,
         };
 
         const items = shopMap[type];
@@ -506,7 +512,7 @@ export const useGameStore = create<GameState>()(
         else if (type === 'autoTDSMeter') invType = 'autoTDSMeter';
         else invType = 'equipment';
 
-        let quantityToAdd = 1;
+        let quantityToAdd: number = item.packSize ?? 1;
         if (invType === 'fertilizer') {
           const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === id);
           quantityToAdd = config?.volumePerUnit || 1000;
@@ -940,10 +946,11 @@ export const useGameStore = create<GameState>()(
           return false;
         }
 
-        // Удобрения и pH-регуляторы хранятся в миллилитрах и продаются флаконами
+        // Удобрения и pH-регуляторы хранятся в миллилитрах и продаются флаконами, мешки и бумага – упаковками
         const unit =
           EQUIPMENT_SHOP.fertilizers.find(f => f.id === id)?.volumePerUnit ??
           EQUIPMENT_SHOP.phAdjusters.find(p => p.id === id)?.volumePerUnit ??
+          EQUIPMENT_SHOP.pressSupplies.find(s => s.id === id)?.packSize ??
           1;
         const amount = Math.min(item.quantity, unit);
         const sellPrice = Math.floor((price / 2) * (amount / unit));

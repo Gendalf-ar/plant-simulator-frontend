@@ -147,11 +147,14 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">Качество {result.quality}%</p>
 
         <div className="flex justify-center items-center gap-5 mt-3 text-2xl font-bold tabular-nums">
-          <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300"><Coin /><span>+<CountUp value={result.coins} from={0} delay={1} /></span></span>
+          {result.driedGrams === null && <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300"><Coin /><span>+<CountUp value={result.coins} from={0} delay={1} /></span></span>}
           <span className="text-primary-700 dark:text-primary-300">+<CountUp value={result.exp} from={0} delay={1} /> опыта</span>
         </div>
 
-        {result.inSeason && (
+        {result.driedGrams !== null && (
+          <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">{result.driedGrams} г повешены сушиться. Ищите их в «Мастерской»</p>
+        )}
+        {result.inSeason && result.driedGrams === null && (
           <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">Урожай в сезоне: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
         )}
         {result.order && (

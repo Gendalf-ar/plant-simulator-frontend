@@ -25,12 +25,15 @@ import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherCard } from '../components/Garden/WeatherCard';
+import { HarvestChoice } from '../components/Garden/HarvestChoice';
+import { WorkshopLink } from '../components/Garden/WorkshopLink';
+import { PlantVariety } from '../types/plant';
 import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
-  const { plants, plantSeed, harvest, getFreePotId } = usePlantStore();
+  const { plants, plantSeed, harvest, previewHarvest, getFreePotId } = usePlantStore();
   const currentPlants = usePlantGrowth();
   const { day, selectedEquipment, inventory, profile } = useGameStore();
   const { error, success } = useNotification();
@@ -46,11 +49,21 @@ export const Garden = () => {
   const coinsRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
 
-  const handleHarvest = (plantId: string) => {
-    const result = harvest(plantId);
+  const [choosingId, setChoosingId] = useState<string | null>(null);
+
+  const collect = (plantId: string, dry: boolean) => {
+    setChoosingId(null);
+    const result = harvest(plantId, dry);
     if (!result) return;
     setSelectedPlantId(null);
     setHarvested(result);
+  };
+
+  const handleHarvest = (plantId: string) => {
+    const preview = previewHarvest(plantId);
+    if (!preview) return;
+    if (preview.strain.category === PlantVariety.WEED) setChoosingId(plantId);
+    else collect(plantId, false);
   };
 
   const handleNeed = (plant: PlantState, need: PlantNeed) => {
@@ -64,7 +77,7 @@ export const Garden = () => {
   const pendingCoins = harvested?.coins ?? 0;
   const collectCoins = () => {
     const rect = coinsRef.current?.getBoundingClientRect();
-    if (rect && !reducedMotion) setCoinTarget(rect);
+    if (rect && !reducedMotion && pendingCoins > 0) setCoinTarget(rect);
     else setHarvested(null);
   };
 
@@ -170,6 +183,7 @@ export const Garden = () => {
         {tutorialStep && <TutorialCard step={tutorialStep} />}
         <WeatherCard />
         {!tutorialStep && <OrdersLink />}
+        {!tutorialStep && <WorkshopLink />}
 
         {/* Список растений */}
         {hasPlants ? (
@@ -242,6 +256,7 @@ export const Garden = () => {
           />
         )}
       </div>
+      {choosingId && <HarvestChoice plantId={choosingId} onChoose={(dry) => collect(choosingId, dry)} onClose={() => setChoosingId(null)} />}
       {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}
       {coinTarget && (
         <CoinFlight target={coinTarget} onDone={() => { setCoinTarget(null); setHarvested(null); }} />

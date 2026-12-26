@@ -18,6 +18,7 @@ import { phMeters } from './phMeters';
 import { tdsMeters } from './tdsMeters';
 import { autoPHMeters } from './autoPHMeters';
 import { autoTDSMeters } from './autoTDSMeters';
+import { dryingRacks, presses, pressSupplies } from './presses';
 
 export const EQUIPMENT_SHOP = {
   pots,
@@ -40,6 +41,9 @@ export const EQUIPMENT_SHOP = {
   tdsMeters,
   autoPHMeters,
   autoTDSMeters,
+  presses,
+  pressSupplies,
+  dryingRacks,
 };
 
 export type {

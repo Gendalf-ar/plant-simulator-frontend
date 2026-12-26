@@ -24,6 +24,13 @@ const NUMBERS: Record<string, [string, Format]> = {
   capacity: ['Бак', (v) => `${v} л`],
   minPower: ['Мощность от', plain],
   maxPower: ['Мощность до', plain],
+  maxTons: ['Усилие', (v) => `${v} т`],
+  loadGrams: ['За один отжим', (v) => `до ${v} г`],
+  tempError: ['Погрешность температуры', (v) => `±${v} °C`],
+  micron: ['Сетка', (v) => `${v} мкм`],
+  packSize: ['В упаковке', (v) => `${v} шт.`],
+  dryingPlaces: ['Сохнет сразу', plain],
+  dryingMinutes: ['Время сушки', (v) => `${v} мин`],
   // У датчиков точность – доля, у приборов для воды – погрешность в единицах измерения
   accuracy: ['Точность', (v) => `±${v}`],
 };
@@ -46,6 +53,7 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   if (typeof data.spectrumType === 'string' && SPECTRUM[data.spectrumType]) {
     specs.push({ label: 'Спектр', value: SPECTRUM[data.spectrumType] });
   }
+  if (typeof data.plates === 'string') specs.push({ label: 'Плиты', value: data.plates });
   for (const [key, label] of Object.entries(FLAGS)) if (data[key] === true) specs.push({ label, value: 'да' });
   return specs;
 };

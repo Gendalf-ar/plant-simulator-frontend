@@ -201,7 +201,53 @@ export interface AutoTDSMeter {
   accuracy: number;
 }
 
+export interface Press {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  maxTons: number;
+  /** Размер плит для карточки в магазине */
+  plates: string;
+  /** Сколько граммов цветов помещается за один отжим */
+  loadGrams: number;
+  /** На сколько градусов плиты могут отличаться от настройки */
+  tempError: number;
+}
+
+interface PressSupply {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  /** Штук в упаковке */
+  packSize: number;
+}
+
+export interface PressBag extends PressSupply {
+  micron: 25 | 50 | 75 | 120;
+}
+
+export type PressPaper = PressSupply;
+
+export interface DryingRack {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  /** Сколько урожаев сохнет одновременно */
+  dryingPlaces: number;
+  dryingMinutes: number;
+}
+
 export type Equipment =
+  | Press
+  | PressBag
+  | PressPaper
+  | DryingRack
   | Pot
   | Light
   | Substrate

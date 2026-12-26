@@ -35,6 +35,9 @@ const categoryToEquipmentType: Record<string, string> = {
   'TDS-метры': 'tdsMeter',
   'PH-датчики авто': 'autoPHMeter',
   'TDS-датчики авто': 'autoTDSMeter',
+  'Сушка': 'drying',
+  'Прессы для розина': 'press',
+  'Мешки и бумага': 'pressSupply',
 };
 
 type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';
