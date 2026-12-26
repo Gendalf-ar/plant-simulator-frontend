@@ -1,3 +1,4 @@
+import { getNow } from '../utils/clock';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { loadGarden } from '../api/friendsApi';
@@ -20,7 +21,7 @@ const REFUSALS: Record<Exclude<HelpResult, 'helped'>, string> = {
 };
 
 const getWaitText = (nextAt: number) => {
-  const hours = Math.ceil((nextAt - Date.now()) / 3_600_000);
+  const hours = Math.ceil((nextAt - getNow()) / 3_600_000);
   return hours > 1 ? `Сад полит. Снова можно через ${hours} ч` : 'Сад полит. Снова можно меньше чем через час';
 };
 

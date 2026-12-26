@@ -1,3 +1,4 @@
+import { getNow } from './clock';
 interface LightSettings {
   lightManualOverride: 'on' | 'off' | null;
   timerId: string | null;
@@ -21,7 +22,7 @@ export const isLightCurrentlyOn = (selectedEquipment: LightSettings): boolean =>
   if (!timerId) return false;
   const onHour = selectedEquipment.timerOnHour ?? 8;
   const offHour = selectedEquipment.timerOffHour ?? 20;
-  const now = new Date();
+  const now = new Date(getNow());
   const currentHour = now.getHours();
   if (onHour < offHour) {
     return currentHour >= onHour && currentHour < offHour;

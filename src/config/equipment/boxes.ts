@@ -36,7 +36,7 @@ export const boxes: Box[] = [
     volume: 200,
     plantSlots: 6,
     insulation: 0.8,
-    price: 15000,
+    price: 38000,
     requiredLevel: 8,
   },
   {
@@ -48,7 +48,7 @@ export const boxes: Box[] = [
     volume: 1000,
     plantSlots: 8,
     insulation: 0.6,
-    price: 20000,
+    price: 70000,
     requiredLevel: 10,
   },
   {
@@ -60,7 +60,7 @@ export const boxes: Box[] = [
     volume: 400,
     plantSlots: 10,
     insulation: 0.85,
-    price: 25000,
+    price: 110000,
     requiredLevel: 12,
   },
   {
@@ -72,7 +72,7 @@ export const boxes: Box[] = [
     volume: 800,
     plantSlots: 14,
     insulation: 0.9,
-    price: 40000,
+    price: 240000,
     requiredLevel: 15,
   },
   {
@@ -84,7 +84,7 @@ export const boxes: Box[] = [
     volume: 2000,
     plantSlots: 16,
     insulation: 0.7,
-    price: 40000,
+    price: 260000,
     requiredLevel: 16,
   },
   {
@@ -96,7 +96,7 @@ export const boxes: Box[] = [
     volume: 4000,
     plantSlots: 20,
     insulation: 0.9,
-    price: 140000,
+    price: 1300000,
     requiredLevel: 22,
   },
 ];

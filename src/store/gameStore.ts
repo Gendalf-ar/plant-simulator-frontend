@@ -1,9 +1,10 @@
+import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Equipment, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
 import type { Season, Achievement, AchievementCategory } from '../types/game';
 import { INITIAL_PROFILE } from '../data/initialData';
-import { convertOldExperience, getLevel } from '../utils/levels';
+import { convertOldExperience, getLevel, convertEvenExperience, getDailyScale } from '../utils/levels';
 import { keepSyncedAfterUpdate } from '../utils/saveSync';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { ICE } from '../config/equipment/extraction';
@@ -13,6 +14,9 @@ import { createBreeding } from './breeding';
 import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
 import { createEvents } from './events';
+import { createMastery } from './mastery';
+import type { MasteryState } from './mastery';
+import { getMasteryBonus } from '../data/mastery';
 import { createTank } from './tank';
 import type { TankState } from './tank';
 import type { EventState } from './events';
@@ -56,7 +60,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState, MasteryState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -271,6 +275,7 @@ export const useGameStore = create<GameState>()(
       ...createBreeding<GameState>(set, get),
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),
+      ...createMastery<GameState>(set, get),
       ...createTank<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
@@ -351,7 +356,7 @@ export const useGameStore = create<GameState>()(
       },
       season: 'spring',
       day: 1,
-      lastSyncTime: Date.now() / 1000,
+      lastSyncTime: getNow() / 1000,
       dailyQuests: [],
       questsDate: '',
       externalTemperature: 20,
@@ -378,7 +383,7 @@ export const useGameStore = create<GameState>()(
 
       refreshOrders: () => {
         const { orders, nextOrdersAt, profile } = get();
-        const now = Date.now();
+        const now = getNow();
         const active = orders.filter((o) => isOrderDone(o) || o.expiresAt > now);
         if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level) });
         else if (active.length < orders.length) set({ orders: active });
@@ -396,14 +401,15 @@ export const useGameStore = create<GameState>()(
       claimOrder: (id) => {
         const order = get().orders.find((o) => o.id === id);
         if (!order || !isOrderDone(order)) return null;
-        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: Date.now() + ORDER_PAUSE_MS }));
-        get().addCoins(order.coins);
+        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: getNow() + ORDER_PAUSE_MS }));
+        const coins = Math.round(order.coins * getMasteryBonus(get().mastery, 'trade'));
+        get().addCoins(coins);
         get().addExperience(order.exp);
-        return order;
+        return { ...order, coins };
       },
 
       declineOrder: (id) =>
-        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: Date.now() + ORDER_PAUSE_MS })),
+        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: getNow() + ORDER_PAUSE_MS })),
 
       // ---------- Базовые методы (без изменений) ----------
       addCoins: (amount) => {
@@ -1128,7 +1134,7 @@ export const useGameStore = create<GameState>()(
 
       syncDay: () => {
         const { day, season, lastSyncTime } = get();
-        const now = Date.now() / 1000;
+        const now = getNow() / 1000;
         const daysPassed = Math.floor((now - lastSyncTime) / DAY_DURATION_SECONDS);
         if (daysPassed <= 0) return;
 
@@ -1141,13 +1147,13 @@ export const useGameStore = create<GameState>()(
       },
 
       getTodayDate: () => {
-        const now = new Date();
+        const now = new Date(getNow());
         return now.toISOString().split('T')[0];
       },
 
       // Новые задания появляются раз в день
       generateDailyQuests: () => {
-        if (get().questsDate === get().getTodayDate()) return;
+        if (get().getTodayDate() <= get().questsDate) return;
         const questTemplates: Omit<DailyQuest, 'current' | 'completed'>[] = [
           { id: 'water1', type: 'water', description: 'Полей растение 3 раза', target: 3, reward: { coins: 40, exp: 10 } },
           { id: 'water2', type: 'water', description: 'Полей растение 5 раз', target: 5, reward: { coins: 60, exp: 15 } },
@@ -1159,9 +1165,11 @@ export const useGameStore = create<GameState>()(
           { id: 'equip1', type: 'equip', description: 'Экипируй новое оборудование', target: 1, reward: { coins: 50, exp: 10 } },
         ];
         const shuffled = [...questTemplates].sort(() => Math.random() - 0.5);
+        const scale = getDailyScale(get().profile.level);
         const selected = shuffled.slice(0, 3).map((q, index) => ({
           ...q,
-          id: q.id + '_' + Date.now() + '_' + index,
+          reward: { coins: Math.round(q.reward.coins * scale), exp: Math.round(q.reward.exp * scale) },
+          id: q.id + '_' + getNow() + '_' + index,
           current: 0,
           completed: false,
         }));
@@ -1248,7 +1256,7 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 4,
+      version: 5,
       // Новые достижения появляются и у тех, кто играл раньше
       merge: (saved, current) => {
         const old = (saved ?? {}) as Partial<GameState>;
@@ -1261,10 +1269,12 @@ export const useGameStore = create<GameState>()(
         const eq = state.selectedEquipment;
         const profile = version < 4
           ? { ...state.profile, experience: convertOldExperience(state.profile.experience) }
-          : state.profile;
+          : version < 5 ? { ...state.profile, experience: convertEvenExperience(state.profile.experience) } : state.profile;
         const updated = {
           ...state,
           profile,
+          // Цены изменились, поэтому товары дня подбираем заново
+          dayShop: version < 5 ? { date: '', offers: [] } : state.dayShop,
           // Кто уже собирал урожай, тому обучение не нужно
           tutorialDone: state.profile.totalHarvests > 0 ? [...TUTORIAL_STEPS] : state.tutorialDone ?? [],
           inventory: [

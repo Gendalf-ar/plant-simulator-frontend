@@ -47,7 +47,7 @@ export const lights: Light[] = [
     hasIR: true,
     uvIntensity: 50,
     irIntensity: 50,
-    price: 6500,
+    price: 16000,
     requiredLevel: 8,
   },
   {
@@ -65,7 +65,7 @@ export const lights: Light[] = [
     hasIR: true,
     uvIntensity: 80,
     irIntensity: 80,
-    price: 15000,
+    price: 68000,
     requiredLevel: 12,
   },
   {
@@ -83,7 +83,7 @@ export const lights: Light[] = [
     hasIR: true,
     uvIntensity: 100,
     irIntensity: 100,
-    price: 30000,
+    price: 200000,
     requiredLevel: 16,
   },
   // Для больших садов
@@ -102,7 +102,7 @@ export const lights: Light[] = [
     hasIR: true,
     uvIntensity: 100,
     irIntensity: 100,
-    price: 60000,
+    price: 510000,
     requiredLevel: 20,
   },
   {
@@ -120,7 +120,7 @@ export const lights: Light[] = [
     hasIR: true,
     uvIntensity: 100,
     irIntensity: 100,
-    price: 120000,
+    price: 1300000,
     requiredLevel: 25,
   },
   // HPS
@@ -151,7 +151,7 @@ export const lights: Light[] = [
     spectrumModes: ['flower'],
     hasIR: true,
     irIntensity: 60,
-    price: 4500,
+    price: 6800,
     requiredLevel: 6,
   },
   {
@@ -167,7 +167,7 @@ export const lights: Light[] = [
     spectrumModes: ['flower'],
     hasIR: true,
     irIntensity: 80,
-    price: 7000,
+    price: 24000,
     requiredLevel: 10,
   },
   // Люминесцентные
@@ -235,7 +235,7 @@ export const lights: Light[] = [
     spectrumModes: ['flower'],
     hasIR: true,
     irIntensity: 50,
-    price: 4500,
+    price: 6800,
     requiredLevel: 6,
   },
   {

@@ -77,7 +77,7 @@ export const substrates: Substrate[] = [
     nutritionBonus: 1.8,
     waterRetention: 0.9,
     initialNPK: { n: 85, p: 75, k: 75 },
-    price: 1500,
+    price: 6000,
     requiredLevel: 11,
     cec: 45,
   },

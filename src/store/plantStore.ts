@@ -1,8 +1,10 @@
+import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
 import type { Substrate } from '../types/equipment';
 import { useGameStore } from './gameStore';
+import { getMasteryBonus } from '../data/mastery';
 import { getDecorBonus } from '../data/decor';
 import { calculateQuality } from '../utils/qualityCalculator';
 import { EQUIPMENT_SHOP } from '../config/equipment';
@@ -93,7 +95,7 @@ export const POLLINATED_CROP = 0.4;
 /** С этого уровня открывается скрещивание */
 export const BREEDING_LEVEL = 3;
 
-const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+const generatePlantId = () => 'plant_' + getNow() + '_' + Math.random().toString(36).substr(2, 9);
 
 /** Сорта стали расти разное время. Посаженное раньше не должно зреть дольше, чем посаженное сейчас */
 const speedUpOldPlant = (plant: PlantState): PlantState => {
@@ -107,7 +109,7 @@ const speedUpOldPlant = (plant: PlantState): PlantState => {
   const veg = plant.vegDurationDays ?? (plant.isPhotoperiod ? 0 : stages.defaultVegDurationAuto);
   const k = (strain.growthMinutes * 60) / time.dayDurationSeconds / (seed + sprout + veg + flowering + fruiting);
   if (k >= 1) return plant;
-  const growthDays = plant.growthDays ?? (Date.now() - plant.plantedAt) / (time.dayDurationSeconds * 1000);
+  const growthDays = plant.growthDays ?? (getNow() - plant.plantedAt) / (time.dayDurationSeconds * 1000);
   return {
     ...plant,
     seedDurationDays: seed * k,
@@ -281,7 +283,7 @@ export const usePlantStore = create<PlantStore>()(
           isAutoflower: !isPhotoperiod,
           stage: 'seed' as any,
           progress: 0,
-          plantedAt: Date.now(),
+          plantedAt: getNow(),
           plantedAtDay,
           totalGrowthTime,
           totalDays,
@@ -323,7 +325,7 @@ export const usePlantStore = create<PlantStore>()(
           daysInFruiting: 0,
           isPhotoperiod,
           growthDays: 0,
-          lastGrowthUpdate: Date.now(),
+          lastGrowthUpdate: getNow(),
         };
 
         set((state) => ({
@@ -357,7 +359,7 @@ export const usePlantStore = create<PlantStore>()(
         const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant);
         return {
           strain, quality, inSeason,
-          reward: { ...reward, coins: Math.round(reward.coins * crop) },
+          reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * getMasteryBonus(game.mastery, 'science')) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
           isPollinated,

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CALENDAR, getGiftName } from '../../data/calendar';
+import { CALENDAR, getCalendarReward, getGiftName } from '../../data/calendar';
 import { useNotification } from '../../hooks/useNotification';
 import { useNow } from '../../hooks/useNow';
 import { useGameStore } from '../../store/gameStore';
+import { formatCoins } from '../../utils/formatCoins';
 import { Button, Card, Icon } from '../UI';
 
 /** Календарь на 28 подарков. Открывается по одному в день, пропуски ничего не сбрасывают */
@@ -15,7 +16,7 @@ export const CalendarCard = () => {
   const { day, done, canClaim } = getCalendar();
   const [selected, setSelected] = useState<number | null>(null);
   const shown = selected ?? day;
-  const { coins, exp, gift } = CALENDAR[shown - 1];
+  const { coins, exp, gift } = getCalendarReward(shown, level);
 
   const handleClaim = () => {
     const giftName = CALENDAR[day - 1].gift && getGiftName(CALENDAR[day - 1].gift!, level);
@@ -57,7 +58,7 @@ export const CalendarCard = () => {
       <div className="mt-3 flex items-center gap-3">
         <div className="flex-1 min-w-0 text-sm">
           <p className="font-bold">День {shown}{canClaim && shown === day ? ', сегодня' : shown <= done ? ', получено' : ''}</p>
-          <p className="tabular-nums">{coins} монет, {exp} опыта</p>
+          <p className="tabular-nums">{formatCoins(coins)} монет, {exp} опыта</p>
           {gift && <p className="text-primary-700 dark:text-primary-300">{getGiftName(gift, level)}</p>}
         </div>
         {canClaim

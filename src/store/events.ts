@@ -73,8 +73,8 @@ export const createEvents = <T extends Owner>(setState: StoreApi<T>['setState'],
     refreshEvent: () => {
       const { event, pastEvents } = get();
       const week = getWeek();
-      // Из-за перелёта в другой часовой пояс неделя может на время стать прошлой: прогресс от этого не сбрасываем
-      if (week === event.week || week === event.week - 1) return;
+      // Только вперёд. После перелёта в другой часовой пояс неделя может на время стать прошлой
+      if (week <= event.week) return;
       set({ event: createProgress(week), pastEvents: countReadyRewards(event) > 0 ? [event, ...pastEvents] : pastEvents });
     },
 

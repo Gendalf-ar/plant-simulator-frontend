@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand';
 import { ALBUM_REWARDS, createAlbumFromWorkshop, getRewardProgress } from '../data/album';
 import type { Album } from '../data/album';
-import { CALENDAR, getBestStrain } from '../data/calendar';
+import { CALENDAR, getBestStrain, getCalendarReward } from '../data/calendar';
 import type { CalendarDay } from '../data/calendar';
 import { createDayOffers } from '../utils/dayShop';
 import type { DayOffer } from '../utils/dayShop';
@@ -51,7 +51,8 @@ export const createDaily = <T extends Owner>(setState: StoreApi<T>['setState'], 
 
     getCalendar: () => {
       const { calendarClaims, lastDailyRewardDate, getTodayDate } = get();
-      const canClaim = lastDailyRewardDate !== getTodayDate();
+      // Только вперёд: возврат на вчера не даёт получить подарок ещё раз
+      const canClaim = getTodayDate() > lastDailyRewardDate;
       const passed = calendarClaims % CALENDAR.length;
       // Последний день остаётся закрытым до завтра, потом календарь начинается заново
       const done = passed === 0 && calendarClaims > 0 && !canClaim ? CALENDAR.length : passed;
@@ -61,7 +62,7 @@ export const createDaily = <T extends Owner>(setState: StoreApi<T>['setState'], 
     claimDailyReward: () => {
       const { day, canClaim } = get().getCalendar();
       if (!canClaim) return null;
-      const reward = CALENDAR[day - 1];
+      const reward = getCalendarReward(day, get().profile.level);
       set({ calendarClaims: get().calendarClaims + 1, lastDailyRewardDate: get().getTodayDate() });
       const { gift } = reward;
       if (gift?.kind === 'item') get().buyEquipment(gift.type, gift.id, 0);
@@ -98,7 +99,7 @@ export const createDaily = <T extends Owner>(setState: StoreApi<T>['setState'], 
     refreshDayShop: () => {
       const { dayShop, profile, inventory, getTodayDate } = get();
       const date = getTodayDate();
-      if (dayShop.date !== date) set({ dayShop: { date, offers: createDayOffers(date, { ...profile, inventory }) } });
+      if (date > dayShop.date) set({ dayShop: { date, offers: createDayOffers(date, { ...profile, inventory }) } });
     },
 
     buyDayOffer: (itemId) => {

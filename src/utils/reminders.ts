@@ -1,3 +1,4 @@
+import { getNow } from './clock';
 import type { PlantState } from '../types/plant';
 import { getMinutesToHarvest } from './growthTime';
 import { isRipe } from './plantNeeds';
@@ -31,7 +32,7 @@ export const getHarvestReminders = (plants: PlantState[]): HarvestReminder[] => 
     .filter((p) => p.health > 0 && !isRipe(p))
     .flatMap((p) => {
       const minutes = getMinutesToHarvest(p);
-      return minutes === null ? [] : [skipNight((p.lastGrowthUpdate ?? Date.now()) + minutes * MINUTE_MS)];
+      return minutes === null ? [] : [skipNight((p.lastGrowthUpdate ?? getNow()) + minutes * MINUTE_MS)];
     })
     .sort((a, b) => a - b);
 

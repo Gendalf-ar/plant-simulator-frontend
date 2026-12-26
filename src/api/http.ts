@@ -27,7 +27,7 @@ export const openLink = (url: string) => {
   else window.open(url, '_blank', 'noopener');
 };
 
-/** Запрос от имени игрока. Ответ 409 не ошибка: на сервере есть запись новее */
+/** Запрос от имени игрока. Не ошибки: 409 – на сервере есть запись новее, 422 – сервер не поверил прогрессу */
 export const request = async (method: 'GET' | 'PUT' | 'DELETE', path: string, body?: string) => {
   const response = await fetch(`${API_URL}${path}`, {
     method,
@@ -39,6 +39,6 @@ export const request = async (method: 'GET' | 'PUT' | 'DELETE', path: string, bo
   if (response.status === 401) throw new LoginExpiredError();
   // Без сервера хостинг может ответить на любой адрес страницей игры
   const isJson = response.headers.get('content-type')?.includes('application/json');
-  if (!isJson || !(response.ok || response.status === 409)) throw new Error(`Сервер ответил ${response.status}`);
-  return { conflict: response.status === 409, body: await response.json() };
+  if (!isJson || !(response.ok || response.status === 409 || response.status === 422)) throw new Error(`Сервер ответил ${response.status}`);
+  return { conflict: response.status === 409, refused: response.status === 422, body: await response.json() };
 };

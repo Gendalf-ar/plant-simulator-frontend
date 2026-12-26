@@ -1,3 +1,4 @@
+import { formatCoins } from '../../utils/formatCoins';
 import { useEffect, useState } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { HarvestResult } from '../../store/plantStore';
@@ -12,7 +13,7 @@ import { SEASON_BONUS } from '../../data/seasons';
 export const CountUp = ({ value, from = value, delay = 0 }: { value: number; from?: number; delay?: number }) => {
   const reduced = useReducedMotion();
   const count = useMotionValue(from);
-  const text = useTransform(count, (v) => String(Math.round(v)));
+  const text = useTransform(count, (v) => formatCoins(Math.round(v)));
   useEffect(() => {
     const controls = animate(count, value, { duration: reduced ? 0 : 0.8, delay: reduced ? 0 : delay, ease: 'easeOut' });
     return () => controls.stop();

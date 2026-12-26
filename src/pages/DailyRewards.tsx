@@ -7,6 +7,7 @@ import { Card, Button, TabBar, Icon } from '../components/UI';
 import { OrderList } from '../components/UI/OrderList';
 import { FriendList } from '../components/UI/FriendList';
 import { AlbumLink } from '../components/Rewards/AlbumLink';
+import { MasteryLink } from '../components/Rewards/MasteryLink';
 import { EventLink } from '../components/Rewards/EventLink';
 import { CalendarCard } from '../components/Rewards/CalendarCard';
 import { ContestLink } from '../components/Contest/ContestLink';
@@ -105,6 +106,7 @@ export const DailyRewards = () => {
               transition={{ duration: 0.2 }}
             >
               <EventLink className="mb-4" />
+              <MasteryLink />
               <CalendarCard />
               <AlbumLink />
               <ContestLink />

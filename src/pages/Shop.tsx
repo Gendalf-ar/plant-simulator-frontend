@@ -1,4 +1,5 @@
 // src/pages/Shop.tsx - исправленная версия
+import { formatCoins } from '../utils/formatCoins';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
@@ -149,7 +150,7 @@ export const Shop = () => {
             </h1>
           </div>
           <span key="balance" className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1">
-            <Icon name="common.coins" size="md" className="-my-1" /> {profile.coins}
+            <Icon name="common.coins" size="md" className="-my-1" /> {formatCoins(profile.coins)}
           </span>
         </div>
 
@@ -277,7 +278,7 @@ export const Shop = () => {
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1.5 pl-2">
                             <span className="text-sm font-bold tabular-nums whitespace-nowrap text-surface-800">
-                              <Icon name="common.coins" size="sm" /> {item.price}
+                              <Icon name="common.coins" size="sm" /> {formatCoins(item.price)}
                             </span>
                             <Button
                               size="sm"

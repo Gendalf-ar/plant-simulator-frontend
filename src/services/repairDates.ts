@@ -1,0 +1,38 @@
+import { getWeek } from '../data/events';
+import { ORDER_PAUSE_MS } from '../data/orders';
+import { useGameStore } from '../store/gameStore';
+import { usePlantStore } from '../store/plantStore';
+import { getNow } from '../utils/clock';
+import { getRack } from '../utils/rosin';
+
+/**
+ * Возвращает из будущего даты, записанные, пока часы телефона спешили. Иначе подарки и рост
+ * стояли бы, пока это будущее не наступит. Полученные награды остаются полученными
+ */
+export const repairFutureDates = () => {
+  const now = getNow();
+  const game = useGameStore.getState();
+  const today = game.getTodayDate();
+  const week = getWeek();
+  const notLater = (date: string) => (date > today ? today : date);
+  const readyBy = now + getRack(game.inventory).dryingMinutes * 60_000;
+
+  useGameStore.setState({
+    lastDailyRewardDate: notLater(game.lastDailyRewardDate),
+    questsDate: notLater(game.questsDate),
+    dayShop: { ...game.dayShop, date: notLater(game.dayShop.date) },
+    lastSyncTime: Math.min(game.lastSyncTime, now / 1000),
+    nextOrdersAt: Math.min(game.nextOrdersAt, now + ORDER_PAUSE_MS),
+    // На неделю вперёд бывает и без перевода часов: из-за перелёта
+    ...(game.event.week > week + 1 && { event: { ...game.event, week, done: {}, strains: [] } }),
+    batches: game.batches.map((b) => (b.readyAt > readyBy ? { ...b, readyAt: readyBy } : b)),
+  });
+  usePlantStore.setState(({ plants }) => ({
+    plants: plants.map((p) => ({
+      ...p,
+      plantedAt: Math.min(p.plantedAt, now),
+      ...(p.lastGrowthUpdate !== undefined && { lastGrowthUpdate: Math.min(p.lastGrowthUpdate, now) }),
+      ...(p.lastAutoWaterTime !== undefined && { lastAutoWaterTime: Math.min(p.lastAutoWaterTime, now / 1000) }),
+    })),
+  }));
+};

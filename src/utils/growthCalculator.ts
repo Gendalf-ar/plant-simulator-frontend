@@ -1,4 +1,5 @@
 // src/utils/growthCalculator.ts
+import { getNow } from './clock';
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
 import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
@@ -71,7 +72,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
   // ---- 3. Внешняя температура и кондиционер ----
   const weather = getWeather(season, day);
-  const now = new Date();
+  const now = new Date(getNow());
   const hour = now.getHours();
   const baseExternalTemp = getOutdoorTemperature(season, day, hour);
   useGameStore.getState().setBaseExternalTemperature(baseExternalTemp);
@@ -443,7 +444,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     // Возраст накапливается по тикам, чтобы смена оборудования влияла только на будущий рост.
     // Для старых сохранений начинаем с фактического времени после посадки.
-    const nowMs = Date.now();
+    const nowMs = getNow();
     const msPerDay = DAY_DURATION_SECONDS * 1000;
     const growthSpeed = isAsleep(plant) ? 0 : getGrowthSpeed(plant);
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
@@ -619,7 +620,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let micro = plant.micro ?? 0;
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
     if (autoWaterId && autoWaterEnabled) {
-      const nowSec = Date.now() / 1000;
+      const nowSec = getNow() / 1000;
       let shouldWater = false;
       if (autoWaterMode === 'timer') {
         // Влажную почву не заливаем, чтобы не тратить бак впустую

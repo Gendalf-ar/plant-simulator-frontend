@@ -1,7 +1,9 @@
+import { getNow } from '../../utils/clock';
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { getOrderTitle, isOrderDone, MAX_ORDERS } from '../../data/orders';
 import type { CustomerOrder } from '../../data/orders';
+import { getMasteryBonus } from '../../data/mastery';
 import { SEED_STRAINS } from '../../data/seedData';
 import { useNotification } from '../../hooks/useNotification';
 import { formatMinutes } from '../../utils/growthTime';
@@ -13,6 +15,7 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
   const claimOrder = useGameStore((s) => s.claimOrder);
   const declineOrder = useGameStore((s) => s.declineOrder);
   const { success } = useNotification();
+  const tradeBonus = useGameStore((s) => getMasteryBonus(s.mastery, 'trade'));
   const done = isOrderDone(order);
 
   const handleClaim = () => {
@@ -45,7 +48,7 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
       </div>
       <div className="flex justify-between items-center gap-2 mt-2">
         <span className="text-sm font-medium text-surface-700 dark:text-surface-200">
-          <Icon name="common.coins" size="sm" /> +{order.coins} <Icon name="status.quality" size="sm" /> +{order.exp}
+          <Icon name="common.coins" size="sm" /> +{Math.round(order.coins * tradeBonus)} <Icon name="status.quality" size="sm" /> +{order.exp}
         </span>
         {done ? (
           <Button size="sm" variant="success" onClick={handleClaim}>Забрать</Button>
@@ -63,9 +66,9 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
 /** Заказы покупателей: урожай засчитывается сам, плата идёт сверх обычной цены */
 export const OrderList = () => {
   const orders = useGameStore((s) => s.orders);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => getNow());
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 30000);
+    const timer = setInterval(() => setNow(getNow()), 30000);
     return () => clearInterval(timer);
   }, []);
   const quick = SEED_STRAINS.find((s) => s.growth === 20);

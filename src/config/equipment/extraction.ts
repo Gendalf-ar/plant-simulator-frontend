@@ -1,12 +1,12 @@
 import type { Ice, Separator, WashBag } from '../../types/equipment';
 
 export const SIFTER: Separator = {
-  id: 'trichome-sifter', name: 'Сеялка для трихом', price: 8000, requiredLevel: 7, loadGrams: 30,
+  id: 'trichome-sifter', name: 'Сеялка для трихом', price: 16000, requiredLevel: 7, loadGrams: 30,
   description: 'Барабан с тонкой сеткой вытряхивает трихомы из сухих цветов. Получается сифт.',
 };
 
 export const WASHER: Separator = {
-  id: 'wash-machine', name: 'Машинка для стирки', price: 15000, requiredLevel: 9, loadGrams: 40,
+  id: 'wash-machine', name: 'Машинка для стирки', price: 45000, requiredLevel: 9, loadGrams: 40,
   description: 'Перемешивает цветы со льдом. Трихомы отрываются и оседают в мешках: получается бабл хэш.',
 };
 

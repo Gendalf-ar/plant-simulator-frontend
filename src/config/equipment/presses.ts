@@ -7,7 +7,7 @@ export const presses: Press[] = [
     maxTons: 6, plates: '130×80 мм', loadGrams: 15, tempError: 3,
   },
   {
-    id: 'press-basilisk', name: 'Extraction Point «Василиск»', price: 25000, requiredLevel: 12,
+    id: 'press-basilisk', name: 'Extraction Point «Василиск»', price: 110000, requiredLevel: 12,
     description: 'Мощный пресс на четырёх колоннах: ровно греет большие порции и точнее держит температуру.',
     maxTons: 10, plates: '140×100 мм', loadGrams: 25, tempError: 1,
   },
@@ -30,7 +30,7 @@ export const FREE_RACK: Pick<DryingRack, 'name' | 'dryingPlaces' | 'dryingMinute
 
 export const dryingRacks: DryingRack[] = [
   {
-    id: 'drying-net', name: 'Сушильная сетка', price: 4000, requiredLevel: 6,
+    id: 'drying-net', name: 'Сушильная сетка', price: 6000, requiredLevel: 6,
     description: 'Подвесная сетка с полками. Сушит больше урожаев сразу и быстрее, чем верёвка.',
     dryingPlaces: 6, dryingMinutes: 40,
   },

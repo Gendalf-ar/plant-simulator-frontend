@@ -26,7 +26,7 @@ const COINS_PER_HOUR = 130;
 const COINS_TIME_POWER = 0.72;
 const EXP_PER_HOUR = 22;
 const EXP_TIME_POWER = 0.65;
-const COINS_PER_LEVEL = 0.22;
+const COINS_PER_LEVEL = 0.08;
 /** Цена семени – доля обычной выручки */
 const SEED_PRICE_SHARE = 0.2;
 

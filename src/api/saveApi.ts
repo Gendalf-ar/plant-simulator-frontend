@@ -1,4 +1,5 @@
 import type { HarvestReminder } from '../utils/reminders';
+import { syncClock } from '../utils/clock';
 import { request } from './http';
 
 /** Содержимое одного хранилища в том виде, в каком его пишет zustand/persist */
@@ -31,20 +32,26 @@ export interface ServerSave {
   data: SaveData;
 }
 
-export const loadSave = async (): Promise<ServerSave | null> => (await request('GET', '/save')).body.save;
+export const loadSave = async (): Promise<ServerSave | null> => {
+  const { body } = await request('GET', '/save');
+  syncClock(body.now);
+  return body.save;
+};
 
 /** Удаляет с сервера всё об игроке */
 export const deletePlayer = async (): Promise<void> => {
   await request('DELETE', '/me');
 };
 
-/** Возвращает номер новой записи или более свежую запись с другого устройства */
+/** Возвращает номер новой записи, более свежую запись с другого устройства или последнюю честную, если этой сервер не поверил */
 export const storeSave = async (
   baseRevision: number,
   device: string,
   data: SaveData,
   reminders: HarvestReminder[]
-): Promise<{ revision: number } | { newer: ServerSave | null }> => {
-  const { conflict, body } = await request('PUT', '/save', JSON.stringify({ baseRevision, device, data, reminders }));
+): Promise<{ revision: number } | { newer: ServerSave | null } | { restored: ServerSave }> => {
+  const { conflict, refused, body } = await request('PUT', '/save', JSON.stringify({ baseRevision, device, data, reminders }));
+  syncClock(body.now);
+  if (refused) return { restored: body.save };
   return conflict ? { newer: body.save } : { revision: body.revision };
 };

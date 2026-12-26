@@ -1,5 +1,6 @@
 // src/components/Modals/PlantInfoModal.tsx
 
+import { getNow } from '../../utils/clock';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -39,7 +40,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   if (!plant) return null;
 
   const strain = findStrain(plant.strainId);
-  const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
+  const daysSincePlanted = Math.floor((getNow() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
   const tankWater = selectedEquipment.tankWater ?? 0;

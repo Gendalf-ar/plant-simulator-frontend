@@ -1,5 +1,6 @@
 // src/components/Garden/GardenScene.tsx
 
+import { getNow } from '../../utils/clock';
 import { useId } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
@@ -66,7 +67,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
   const box = EQUIPMENT_SHOP.boxes.find((b) => b.id === eq.boxId);
   const boxType = box?.type ?? 'none';
   const outdoor = boxType === 'open' || boxType === 'greenhouse';
-  const hour = new Date().getHours();
+  const hour = new Date(getNow()).getHours();
   const night = hour < 6 || hour >= 21;
 
   const weather = getWeather(season, day).kind;

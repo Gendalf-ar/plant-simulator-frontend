@@ -10,5 +10,5 @@ export const sensors: Sensor[] = [
   { id: 'sensor-temp', name: 'Датчик температуры', type: 'temperature', accuracy: 0.9, price: 1500, requiredLevel: 3 },
   { id: 'sensor-humidity', name: 'Датчик влажности воздуха', type: 'humidity', accuracy: 0.9, price: 1500, requiredLevel: 3 },
   { id: 'sensor-substrate', name: 'Датчик влажности субстрата', type: 'substrate-moisture', accuracy: 0.85, price: 2000, requiredLevel: 5 },
-  { id: 'sensor-co2', name: 'Датчик CO₂', type: 'co2', accuracy: 0.95, price: 4000, requiredLevel: 7 },
+  { id: 'sensor-co2', name: 'Датчик CO₂', type: 'co2', accuracy: 0.95, price: 8000, requiredLevel: 7 },
 ];

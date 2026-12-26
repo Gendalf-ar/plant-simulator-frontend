@@ -1,3 +1,4 @@
+import { formatCoins } from '../../utils/formatCoins';
 import { useEffect } from 'react';
 import { StrainPicture } from '../Art/StrainPicture';
 import { getEquipmentImage } from '../../data/imagePaths';
@@ -33,7 +34,7 @@ const Offer = ({ offer }: { offer: DayOffer }) => {
       <span className="flex-1 min-w-0 text-sm">
         <span className="block font-bold leading-tight">{item.name}{offer.count > 1 && ` × ${offer.count}`}</span>
         <span className="block text-xs text-surface-500 dark:text-surface-400">{offer.type === 'seed' ? `Семена: ${item.category.toLowerCase()}` : item.category}</span>
-        <span className="block tabular-nums"><s className="text-surface-500 dark:text-surface-400">{offer.fullPrice}</s> <b>{offer.price}</b> <Icon name="common.coins" size="sm" /></span>
+        <span className="block tabular-nums"><s className="text-surface-500 dark:text-surface-400">{formatCoins(offer.fullPrice)}</s> <b>{formatCoins(offer.price)}</b> <Icon name="common.coins" size="sm" /></span>
       </span>
       <Button size="sm" disabled={offer.isBought} onClick={handleBuy}>{offer.isBought ? 'Куплено' : 'Купить'}</Button>
     </li>

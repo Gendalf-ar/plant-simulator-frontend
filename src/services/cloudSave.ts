@@ -1,3 +1,5 @@
+import { repairFutureDates } from './repairDates';
+import { getNow, isClockDoubtful } from '../utils/clock';
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
 import { deletePlayer, loadSave, storeSave } from '../api/saveApi';
 import type { SaveData, ServerSave } from '../api/saveApi';
@@ -55,7 +57,7 @@ const readLocal = (): SaveData => ({
 });
 
 const resetLocal = () => {
-  useGameStore.setState({ ...useGameStore.getInitialState(), lastSyncTime: Date.now() / 1000 }, true);
+  useGameStore.setState({ ...useGameStore.getInitialState(), lastSyncTime: getNow() / 1000 }, true);
   usePlantStore.setState(usePlantStore.getInitialState(), true);
 };
 
@@ -121,7 +123,11 @@ const push = async (baseRevision: number): Promise<void> => {
   try {
     const result = await storeSave(baseRevision, meta.device, readLocal(), getHarvestReminders(usePlantStore.getState().plants));
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
-    else await reconcile(result.newer);
+    else if ('restored' in result) {
+      pull(result.restored);
+      repairFutureDates();
+      warn('Столько за это время не заработать, поэтому игра вернулась к последнему сохранению');
+    } else await reconcile(result.newer);
   } catch (error) {
     touched = true;
     throw error;
@@ -174,7 +180,13 @@ const run = async (task: () => Promise<void>) => {
 };
 
 /** Сверяется с сервером: вдруг играли на другом устройстве */
-const check = () => run(async () => reconcile(await loadSave()));
+const check = () => run(async () => {
+  const save = await loadSave();
+  repairFutureDates();
+  await reconcile(save);
+  // Сохранение могло прийти с устройства, у которого часы спешили
+  repairFutureDates();
+});
 
 const save = () => {
   clearTimeout(saveTimer);
@@ -247,7 +259,8 @@ export const startCloudSave = () => {
   window.addEventListener('pointerdown', () => { touched = true; }, { capture: true });
   window.addEventListener('keydown', () => { touched = true; }, { capture: true });
   setInterval(() => {
-    if (!document.hidden && touched && useCloudStore.getState().status === 'saved') void save();
+    if (!document.hidden && isClockDoubtful()) void check();
+    else if (!document.hidden && touched && useCloudStore.getState().status === 'saved') void save();
   }, PERIODIC_SAVE_MS);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {

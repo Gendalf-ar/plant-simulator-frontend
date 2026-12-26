@@ -1,5 +1,6 @@
 // src/components/Modals/GraphModal.tsx
 
+import { getNow } from '../../utils/clock';
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -48,7 +49,7 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
   const historyKey = paramKeyMap[paramKey];
 
   const filteredData = useMemo(() => {
-    const now = Date.now();
+    const now = getNow();
     let ms = 0;
     switch (range) {
       case 'day': ms = 24 * 3600 * 1000; break;

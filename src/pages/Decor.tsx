@@ -1,3 +1,4 @@
+import { formatCoins } from '../utils/formatCoins';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DecorPicture } from '../components/Decor/DecorPicture';
@@ -47,7 +48,7 @@ export const Decor = () => {
   const problem = !item || isOwned ? null
     : item.isPrize ? 'Награда за событие недели'
     : profile.level < item.level ? `Откроется на ${item.level} уровне`
-    : profile.coins < item.price ? `Не хватает монет: ${item.price - profile.coins}` : null;
+    : profile.coins < item.price ? `Не хватает монет: ${formatCoins(item.price - profile.coins)}` : null;
 
   return (
     <div className="min-h-screen bg-gradient-green pb-28">
@@ -56,7 +57,7 @@ export const Decor = () => {
           <Link to="/" aria-label="Назад в сад" className="tile w-10 h-10"><Icon name="common.back" size="sm" /></Link>
           <h1 className="page-title flex-1">Украшения</h1>
           <span className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1">
-            <Icon name="common.coins" size="md" className="-my-1" /> {profile.coins}
+            <Icon name="common.coins" size="md" className="-my-1" /> {formatCoins(profile.coins)}
           </span>
         </div>
 
@@ -77,7 +78,7 @@ export const Decor = () => {
                   <span className="block text-xs text-surface-500 dark:text-surface-400">{problem ?? (isPlaced ? 'Стоит в саду' : isOwned ? 'Есть у вас' : 'Так это будет выглядеть')}</span>
                 </span>
                 {item.isPrize && !isOwned ? <Link to="/event" className="shrink-0 text-xs font-bold text-primary-700 underline underline-offset-2 dark:text-primary-300">К событию</Link> : <Button size="sm" variant={isPlaced ? 'secondary' : 'primary'} onClick={act} disabled={!!problem}>
-                  {isPlaced ? 'Убрать' : isOwned ? 'Поставить' : <>Купить за {item.price}</>}
+                  {isPlaced ? 'Убрать' : isOwned ? 'Поставить' : <>Купить за {formatCoins(item.price)}</>}
                 </Button>}
               </div>
             ) : 'Нажмите на украшение, чтобы примерить его.'}

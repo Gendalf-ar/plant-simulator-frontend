@@ -1,3 +1,4 @@
+import { getNow } from '../utils/clock';
 import type { StoreApi } from 'zustand';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import {
@@ -9,6 +10,8 @@ import { updateRosinAchievements } from '../utils/rosinAchievements';
 import type { Achievement } from '../types/game';
 import { ICE } from '../config/equipment/extraction';
 import type { EventState } from './events';
+import { getMasteryBonus } from '../data/mastery';
+import type { MasteryState } from './mastery';
 import type { PrepKind, PressNote, PressResult, PressSettings, RawBatch, RosinJar } from '../utils/rosin';
 
 export interface PressOrder extends PressSettings {
@@ -51,14 +54,14 @@ export interface ProcessingState {
   sellRosin: (id?: string) => number;
 }
 
-interface Owner extends ProcessingState, Pick<EventState, 'trackEvent'> {
+interface Owner extends ProcessingState, Pick<MasteryState, 'mastery'>, Pick<EventState, 'trackEvent'> {
   inventory: { id: string; quantity: number }[];
   achievements: Achievement[];
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
 }
 
-const createId = (kind: string) => `${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const createId = (kind: string) => `${kind}_${getNow()}_${Math.random().toString(36).slice(2, 8)}`;
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
 /** Забирает часть сырья. Стоимость делится по весу, поэтому дробить сырьё не выгодно и не вредно */
@@ -95,13 +98,13 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
     getDryingProblem: () => {
       const { batches, inventory } = get();
       if (batches.length >= MAX_BATCHES) return 'Склад полон: продайте или переработайте сырьё';
-      const drying = batches.filter((b) => getKind(b) === 'flower' && !isDry(b, Date.now())).length;
+      const drying = batches.filter((b) => getKind(b) === 'flower' && !isDry(b, getNow())).length;
       return drying >= getRack(inventory).dryingPlaces ? 'В сушилке нет места' : null;
     },
 
     dryHarvest: (harvest) => {
       if (get().getDryingProblem()) return false;
-      const readyAt = Date.now() + getRack(get().inventory).dryingMinutes * 60_000;
+      const readyAt = getNow() + getRack(get().inventory).dryingMinutes * 60_000;
       set({ batches: [...get().batches, { ...harvest, id: createId('batch'), readyAt }] });
       return true;
     },
@@ -116,13 +119,13 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
 
     freezeHarvest: (harvest) => {
       if (get().getFreezingProblem()) return false;
-      set({ batches: [...get().batches, { ...harvest, grams: harvest.grams * FROZEN_WEIGHT, kind: 'frozen', id: createId('frozen'), readyAt: Date.now() }] });
+      set({ batches: [...get().batches, { ...harvest, grams: harvest.grams * FROZEN_WEIGHT, kind: 'frozen', id: createId('frozen'), readyAt: getNow() }] });
       return true;
     },
 
     sellBatch: (id) => {
       const batch = get().batches.find((b) => b.id === id);
-      if (!batch || !isDry(batch, Date.now())) return 0;
+      if (!batch || !isDry(batch, getNow())) return 0;
       const coins = getDryValue(batch);
       set({ batches: get().batches.filter((b) => b.id !== id) });
       get().addCoins(coins);
@@ -134,14 +137,14 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const { toolId, source, minLoad, maxLoad, minutes: limits, dryingMinutes } = PREP[kind];
       const washing = kind !== 'sift';
       const batch = batches.find((b) => b.id === batchId);
-      if (!batch || getKind(batch) !== source || !isDry(batch, Date.now())) return null;
+      if (!batch || getKind(batch) !== source || !isDry(batch, getNow())) return null;
       if (!has(toolId) || (washing && !has(ICE.id))) return null;
       if (!isBetween(load, Math.min(minLoad, batch.grams), Math.min(maxLoad, batch.grams)) || !isBetween(minutes, limits.min, limits.max)) return null;
 
       const bags = EQUIPMENT_SHOP.extraction.flatMap((item) => ('micron' in item && has(item.id) ? [item.micron] : []));
       const result = calculatePrep(kind, batch, load, minutes, bags);
       const left = takePart(batches, batchId, load);
-      const readyAt = Date.now() + dryingMinutes * 60_000;
+      const readyAt = getNow() + dryingMinutes * 60_000;
       const next = result.parts.reduce((list, part) => addPart(list, { ...part, kind, id: createId(kind), strainId: batch.strainId, resinBoost: batch.resinBoost, readyAt }), left);
       if (!result.parts.length || next.length > MAX_BATCHES) return null;
       const isBest = result.score > (prepNotes.find((n) => n.strainId === batch.strainId && n.kind === kind)?.score ?? 0);
@@ -163,7 +166,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const batch = batches.find((b) => b.id === batchId);
       const press = EQUIPMENT_SHOP.presses.find((p) => p.id === pressId);
       const bagId = `press-bag-${settings.micron}`;
-      if (!batch || !press || !canPress(batch) || !isDry(batch, Date.now()) || rosin.length >= MAX_JARS) return null;
+      if (!batch || !press || !canPress(batch) || !isDry(batch, getNow()) || rosin.length >= MAX_JARS) return null;
       if (!has(press.id) || !has(bagId) || !has('press-paper')) return null;
       const { temperature, seconds, tons } = LIMITS;
       const portion = getPressLoad(press, batch);
@@ -175,7 +178,8 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
         !isBetween(settings.tons, tons.min, press.maxTons)
       ) return null;
 
-      const result = calculatePress(batch, load, settings, getPlateHeat(press, settings.temperature));
+      const pressed = calculatePress(batch, load, settings, getPlateHeat(press, settings.temperature));
+      const result = { ...pressed, coins: Math.round(pressed.coins * getMasteryBonus(get().mastery, 'workshop')) };
       // Удобрение увеличивает выход, но настройки от этого лучше не становятся
       const score = (result.quality * result.yieldPercent) / getYieldBoost(batch);
       const isBest = score > (pressNotes.find((n) => n.strainId === batch.strainId && getKind(n) === kind)?.score ?? 0);

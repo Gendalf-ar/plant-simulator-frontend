@@ -1,3 +1,4 @@
+import { getNow } from '../utils/clock';
 import { SEED_STRAINS } from '../config/seeds';
 import type { SeedStrain } from '../config/seeds/types';
 import { PlantVariety } from '../types/plant';
@@ -101,10 +102,10 @@ const FIRST_WEEK = 2973;
 const getLocalDays = (now: Date) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / DAY_MS);
 
 /** Номер недели. Меняется в полночь понедельника по часам игрока */
-export const getWeek = (now = new Date()): number => Math.floor((getLocalDays(now) + MONDAY_SHIFT) / 7);
+export const getWeek = (now = new Date(getNow())): number => Math.floor((getLocalDays(now) + MONDAY_SHIFT) / 7);
 
 /** Сколько дней ещё идёт неделя, считая сегодняшний */
-export const getDaysLeft = (now = new Date()): number => 7 - ((getLocalDays(now) + MONDAY_SHIFT) % 7);
+export const getDaysLeft = (now = new Date(getNow())): number => 7 - ((getLocalDays(now) + MONDAY_SHIFT) % 7);
 
 export const getWeekEvent = (week: number): WeekEvent => {
   const { length } = WEEK_EVENTS;
@@ -118,7 +119,7 @@ export const getEventSeed = ({ variety }: WeekEvent, level: number): SeedStrain 
   return allowed.reduce((a, b) => (b.price > a.price ? b : a));
 };
 
-export const getTaskReward = (level: number) => ({ coins: 100 + 60 * level, exp: 15 + 5 * level });
+export const getTaskReward = (level: number) => ({ coins: 100 + 60 * level, exp: 15 + 20 * level });
 /** Семена вместе с украшением */
 export const PRIZE_SEEDS = 3;
 /** Если украшение уже есть, вместо него монеты */

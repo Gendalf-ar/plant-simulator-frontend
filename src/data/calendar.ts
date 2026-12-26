@@ -1,4 +1,5 @@
 import { SEED_STRAINS } from '../config/seeds';
+import { getDailyScale } from '../utils/levels';
 import type { SeedStrain } from '../config/seeds/types';
 
 /** best – семя самого дорогого сорта, доступного на уровне игрока */
@@ -31,6 +32,13 @@ export const CALENDAR: CalendarDay[] = [
   { coins: 250, exp: 30 }, { coins: 300, exp: 35 }, { coins: 300, exp: 35, gift: BLOOM }, { coins: 350, exp: 40 },
   { coins: 400, exp: 45, gift: BLUE_DREAM }, { coins: 500, exp: 50 }, { coins: 3000, exp: 200, gift: BEST },
 ];
+
+/** Подарок дня с учётом уровня */
+export const getCalendarReward = (day: number, level: number): CalendarDay => {
+  const reward = CALENDAR[day - 1];
+  const scale = getDailyScale(level);
+  return { ...reward, coins: Math.round(reward.coins * scale), exp: Math.round(reward.exp * scale) };
+};
 
 export const getBestStrain = (level: number): SeedStrain =>
   SEED_STRAINS.filter((s) => s.requiredLevel <= level).reduce((a, b) => (b.price > a.price ? b : a));

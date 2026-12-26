@@ -1,3 +1,4 @@
+import { getNow } from '../utils/clock';
 import { SEED_STRAINS } from './seedData';
 import { VARIETY_NAMES } from './seasons';
 import type { SeedStrain } from '../config/seeds/types';
@@ -60,7 +61,7 @@ const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): 
   const share = ORDER_SHARE * count * (1 + minQuality / 200);
   const customers = CUSTOMERS.filter((c) => !existing.some((o) => o.customer === c));
   return {
-    id: `order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id: `order_${getNow()}_${Math.random().toString(36).slice(2, 8)}`,
     customer: pick(customers),
     strainId: anyStrain ? null : strain.id,
     variety: strain.category,
@@ -69,7 +70,7 @@ const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): 
     minQuality,
     coins: Math.round((reward.coins * share) / 5) * 5,
     exp: Math.max(1, Math.round(reward.exp * share)),
-    expiresAt: Date.now() + (quick ? 24 : 48) * HOUR_MS,
+    expiresAt: getNow() + (quick ? 24 : 48) * HOUR_MS,
   };
 };
 
@@ -86,7 +87,7 @@ export const fillOrders = (orders: CustomerOrder[], level: number): CustomerOrde
 
 /** Заказ, в который пойдёт урожай: сначала на этот сорт, потом на любой */
 export const findOrderFor = (orders: CustomerOrder[], strain: SeedStrain, quality: number): CustomerOrder | undefined => {
-  const open = orders.filter((o) => !isOrderDone(o) && quality >= o.minQuality && o.expiresAt > Date.now());
+  const open = orders.filter((o) => !isOrderDone(o) && quality >= o.minQuality && o.expiresAt > getNow());
   return open.find((o) => o.strainId === strain.id)
     ?? open.find((o) => o.strainId === null && o.variety === strain.category && !isQuick(strain));
 };

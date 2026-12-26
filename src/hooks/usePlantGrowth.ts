@@ -1,5 +1,6 @@
 // src/hooks/usePlantGrowth.ts
 
+import { getNow } from '../utils/clock';
 import { useEffect, useRef } from 'react';
 import { useNotificationStore } from '../store/notificationStore';
 import { findStrain } from '../config/seeds/registry';
@@ -29,7 +30,7 @@ export const usePlantGrowth = () => {
         useNotificationStore.getState().show(`${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
       });
 
-      const now = Date.now();
+      const now = getNow();
       const hour = 3600000;
       if (now - lastRecordTimeRef.current >= hour) {
         const firstPlant = updated[0] ?? null;
