@@ -10,7 +10,7 @@ export const DecorLink = () => {
       <span className="tile w-12 h-12"><DecorPicture item={findDecor('figure-gnome') ?? DECOR[0]} className="w-10 h-10" /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-bold">Украсить сад</span>
-        <span className="block text-xs text-surface-500 dark:text-surface-400">{owned ? `Куплено украшений: ${owned} из ${DECOR.length}` : DECOR_KINDS.map((k) => k.label.toLowerCase()).slice(0, 4).join(', ')}</span>
+        <span className="block text-xs text-surface-500 dark:text-surface-400">{owned ? `Собрано украшений: ${owned} из ${DECOR.length}` : DECOR_KINDS.map((k) => k.label.toLowerCase()).slice(0, 4).join(', ')}</span>
       </span>
       <span aria-hidden="true" className="text-surface-400">›</span>
     </Link>

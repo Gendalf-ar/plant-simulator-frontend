@@ -42,7 +42,7 @@ export const createDecor = <T extends Owner>(setState: StoreApi<T>['setState'], 
     buyDecor: (id, place) => {
       const item = findDecor(id);
       const { profile, decorOwned, decor } = get();
-      if (!item || decorOwned.includes(id) || profile.level < item.level || profile.coins < item.price) return false;
+      if (!item || item.isPrize || decorOwned.includes(id) || profile.level < item.level || profile.coins < item.price) return false;
       set({ profile: { ...profile, coins: profile.coins - item.price }, decorOwned: [...decorOwned, id], decor: withDecor(decor, id, place) });
       set({ achievements: updateRosinAchievements(get().achievements, get()) });
       return true;

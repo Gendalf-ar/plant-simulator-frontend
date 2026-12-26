@@ -12,6 +12,8 @@ import type { ProcessingState } from './processing';
 import { createBreeding } from './breeding';
 import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
+import { createEvents } from './events';
+import type { EventState } from './events';
 import type { DecorState } from './decor';
 import { findStrain, setOwnStrains } from '../config/seeds/registry';
 import { createDaily, fillDailyState } from './daily';
@@ -52,7 +54,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -266,6 +268,7 @@ export const useGameStore = create<GameState>()(
       ...createDaily<GameState>(set, get),
       ...createBreeding<GameState>(set, get),
       ...createDecor<GameState>(set, get),
+      ...createEvents<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -383,6 +386,7 @@ export const useGameStore = create<GameState>()(
         if (!order) return null;
         const updated = { ...order, delivered: order.delivered + 1 };
         set((state) => ({ orders: state.orders.map((o) => (o.id === order.id ? updated : o)) }));
+        if (isOrderDone(updated)) get().trackEvent({ kind: 'order' });
         return updated;
       },
 
@@ -1162,6 +1166,8 @@ export const useGameStore = create<GameState>()(
       },
 
       updateQuestProgress: (type: QuestType, amount: number = 1) => {
+        if (type === 'water') get().trackEvent({ kind: 'water' });
+        if (type === 'fertilize') get().trackEvent({ kind: 'feed' });
         const { dailyQuests } = get();
         let updated = false;
         const newQuests = dailyQuests.map((quest) => {

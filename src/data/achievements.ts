@@ -257,7 +257,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: 'decor_first',
     name: 'Уютный уголок',
-    description: 'Купить первое украшение для сада',
+    description: 'Получить первое украшение для сада',
     category: 'decor',
     condition: 1,
     current: 0,
@@ -269,7 +269,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: 'decor_many',
     name: 'Дизайнер',
-    description: 'Купить 12 украшений для сада',
+    description: 'Собрать 12 украшений для сада',
     category: 'decor',
     condition: 12,
     current: 0,

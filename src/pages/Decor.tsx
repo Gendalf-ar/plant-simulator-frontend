@@ -42,6 +42,7 @@ export const Decor = () => {
   };
 
   const problem = !item || isOwned ? null
+    : item.isPrize ? 'Награда за событие недели'
     : profile.level < item.level ? `Откроется на ${item.level} уровне`
     : profile.coins < item.price ? `Не хватает монет: ${item.price - profile.coins}` : null;
 
@@ -65,11 +66,11 @@ export const Decor = () => {
               <div className="flex items-center gap-3">
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold">{item.name}</span>
-                  <span className="block text-xs text-surface-500 dark:text-surface-400">{problem ?? (isPlaced ? 'Стоит в саду' : isOwned ? 'Куплено' : 'Так это будет выглядеть')}</span>
+                  <span className="block text-xs text-surface-500 dark:text-surface-400">{problem ?? (isPlaced ? 'Стоит в саду' : isOwned ? 'Есть у вас' : 'Так это будет выглядеть')}</span>
                 </span>
-                <Button size="sm" variant={isPlaced ? 'secondary' : 'primary'} onClick={act} disabled={!!problem}>
+                {item.isPrize && !isOwned ? <Link to="/event" className="shrink-0 text-xs font-bold text-primary-700 underline underline-offset-2 dark:text-primary-300">К событию</Link> : <Button size="sm" variant={isPlaced ? 'secondary' : 'primary'} onClick={act} disabled={!!problem}>
                   {isPlaced ? 'Убрать' : isOwned ? 'Поставить' : <>Купить за {item.price}</>}
-                </Button>
+                </Button>}
               </div>
             ) : 'Нажмите на украшение, чтобы примерить его.'}
           </div>
@@ -110,7 +111,7 @@ export const Decor = () => {
                   <span className={`tile w-full aspect-square overflow-hidden ${isLocked ? 'opacity-60' : ''}`}><DecorPicture item={d} className="w-full h-full" /></span>
                   <span className="flex-1 text-xs font-bold leading-tight">{d.name}</span>
                   <span className="flex items-center gap-1 text-xs text-surface-500 dark:text-surface-400">
-                    {Object.values(decor).includes(d.id) ? 'Стоит' : owned ? 'Куплено' : isLocked ? <><Icon name="status.lock" size="sm" /> {d.level} уровень</> : <><Icon name="common.coins" size="sm" /> {d.price}</>}
+                    {Object.values(decor).includes(d.id) ? 'Стоит' : owned ? (d.isPrize ? 'Получено' : 'Куплено') : d.isPrize ? 'За событие' : isLocked ? <><Icon name="status.lock" size="sm" /> {d.level} уровень</> : <><Icon name="common.coins" size="sm" /> {d.price}</>}
                   </span>
                 </button>
               </li>

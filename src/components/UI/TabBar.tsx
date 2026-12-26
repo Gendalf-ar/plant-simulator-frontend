@@ -7,6 +7,7 @@ import { usePlantProblems } from '../../hooks/usePlantProblems';
 import { useGameStore } from '../../store/gameStore';
 import { useNewGifts } from '../../store/friendsStore';
 import { isOrderDone } from '../../data/orders';
+import { countAllRewards } from '../../store/events';
 import { getReadyRewards } from '../../data/album';
 import { useTutorialStep } from '../../hooks/useTutorial';
 
@@ -26,7 +27,8 @@ export const TabBar = () => {
   const readyOrders = useGameStore((s) => s.orders.filter(isOrderDone).length);
   const canClaimDay = useGameStore((s) => s.getCalendar().canClaim);
   const albumRewards = useGameStore((s) => getReadyRewards(s.album, s.claimedAlbumRewards).length);
-  const rewardCount = readyOrders + useNewGifts().length + albumRewards + (canClaimDay ? 1 : 0);
+  const eventRewards = useGameStore(countAllRewards);
+  const rewardCount = eventRewards + readyOrders + useNewGifts().length + albumRewards + (canClaimDay ? 1 : 0);
 
   return (
     <nav aria-label="Разделы игры" className="tabbar fixed left-3 right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md flex h-[4.25rem] items-center px-1.5 z-40">

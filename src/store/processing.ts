@@ -8,6 +8,7 @@ import type { PrepNote, PrepResult } from '../utils/extraction';
 import { updateRosinAchievements } from '../utils/rosinAchievements';
 import type { Achievement } from '../types/game';
 import { ICE } from '../config/equipment/extraction';
+import type { EventState } from './events';
 import type { PrepKind, PressNote, PressResult, PressSettings, RawBatch, RosinJar } from '../utils/rosin';
 
 export interface PressOrder extends PressSettings {
@@ -50,7 +51,7 @@ export interface ProcessingState {
   sellRosin: (id?: string) => number;
 }
 
-interface Owner extends ProcessingState {
+interface Owner extends ProcessingState, Pick<EventState, 'trackEvent'> {
   inventory: { id: string; quantity: number }[];
   achievements: Achievement[];
   addCoins: (amount: number) => void;
@@ -197,6 +198,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       });
       set({ achievements: updateRosinAchievements(get().achievements, get()) });
       get().addExperience(result.exp);
+      get().trackEvent({ kind: 'press' });
       return { ...result, isBest };
     },
 

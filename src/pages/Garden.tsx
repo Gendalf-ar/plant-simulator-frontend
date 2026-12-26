@@ -30,6 +30,7 @@ import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
 import { DecorLink } from '../components/Decor/DecorLink';
+import { EventLink } from '../components/Rewards/EventLink';
 import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
@@ -184,6 +185,7 @@ export const Garden = () => {
 
         {tutorialStep && <TutorialCard step={tutorialStep} />}
         <WeatherCard />
+        {!tutorialStep && <EventLink className="mt-3" />}
         {!tutorialStep && <OrdersLink />}
         {!tutorialStep && <WorkshopLink />}
 

@@ -1,3 +1,4 @@
+import { EventFigure } from './EventFigures';
 import { ink, mix, OUTLINE, rnd } from '../Art/artUtils';
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -21,6 +22,7 @@ export const DecorFigure = ({ id, night }: { id: string; night: boolean }) => {
   return (
     <g strokeLinejoin="round" strokeLinecap="round" pointerEvents="none">
       <ellipse cy={0.5} rx={18} ry={3.4} fill="#2a1c0e" opacity={0.25} />
+      <EventFigure id={id} />
       {id === 'figure-mushrooms' && <><Mushroom x={5} h={20} r={13} /><Mushroom x={-9} h={10} r={8} /><Mushroom x={16} h={6} r={5} /></>}
       {id === 'figure-gnome' && (
         <g stroke="#4b3426" strokeWidth={1.2}>
@@ -273,6 +275,10 @@ export const GarlandLayer = ({ id, night }: { id: string; night: boolean }) => {
       {(id === 'garland-warm' || id === 'garland-color') && points.map(({ x, y }, i) => {
         const color = id === 'garland-warm' ? '#ffd873' : LIGHTS[i % 5];
         return <g key={i}><g className="art-breeze" style={{ animationDelay: `${-(i % 4) * 0.4}s` }}><Glow x={x} y={y + 6} r={night ? 13 : 9} color={color} /></g><rect x={x - 2} y={y - 1} width={4} height={4} fill="#4b4136" /><ellipse cx={x} cy={y + 6} rx={3.4} ry={4.4} fill={color} stroke={ink(color)} strokeWidth={0.8} /></g>;
+      })}
+      {id === 'garland-peppers' && points.map(({ x, y }, i) => {
+        const color = ['#e23c2c', '#f08a24', '#e23c2c', '#f0c52e', '#4f9a3c'][i % 5];
+        return <g key={i} transform={`translate(${x} ${y}) rotate(${i % 2 ? 12 : -12})`}><path d="M 0 -1 V 3" stroke="#3f7f35" strokeWidth={2} /><path d="M -4.4 3 Q 0 0.4 4.4 3 Q 5 11 -1.6 18 Q -1 11 -4.4 3 Z" fill={color} stroke={ink(color)} strokeWidth={0.9} /><path d="M -2 5 Q -1.4 8 -0.6 10" fill="none" stroke="#fff" strokeWidth={1.2} opacity={0.6} /></g>;
       })}
       {id === 'garland-paper' && points.filter((_, i) => i % 3 !== 1).map(({ x, y }, i) => {
         const color = ['#e8564a', '#f6b13d', '#f48fb1'][i % 3];

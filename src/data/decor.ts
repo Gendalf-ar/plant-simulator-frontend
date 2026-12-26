@@ -9,6 +9,8 @@ export interface DecorItem {
   name: string;
   price: number;
   level: number;
+  /** Награда за событие недели: в магазине не продаётся */
+  isPrize?: boolean;
 }
 
 /** Где украшение видно: под открытым небом (грунт и теплица), в комнате с гроубоксом или везде */
@@ -65,6 +67,16 @@ export const DECOR: DecorItem[] = [
   { id: 'rug-stripes', kind: 'rug', name: 'Полосатый половик', price: 1200, level: 5 },
   { id: 'rug-grass', kind: 'rug', name: 'Травяной коврик', price: 2500, level: 7 },
   { id: 'rug-persian', kind: 'rug', name: 'Восточный ковёр', price: 8000, level: 12 },
+
+  // За события недели
+  { id: 'figure-basket', kind: 'figure', name: 'Корзина урожая', price: 0, level: 1, isPrize: true },
+  { id: 'figure-tomato', kind: 'figure', name: 'Царь-томат', price: 0, level: 1, isPrize: true },
+  { id: 'figure-leaf', kind: 'figure', name: 'Золотой лист', price: 0, level: 1, isPrize: true },
+  { id: 'garland-peppers', kind: 'garland', name: 'Связка перцев', price: 0, level: 1, isPrize: true },
+  { id: 'figure-rosin', kind: 'figure', name: 'Банка розина', price: 0, level: 1, isPrize: true },
+  { id: 'figure-barrel', kind: 'figure', name: 'Бочка с огурцами', price: 0, level: 1, isPrize: true },
+  { id: 'figure-hive', kind: 'figure', name: 'Улей', price: 0, level: 1, isPrize: true },
+  { id: 'figure-cactus', kind: 'figure', name: 'Кактус в сомбреро', price: 0, level: 1, isPrize: true },
 ];
 
 export const findDecor = (id?: string | null) => DECOR.find((d) => d.id === id);
