@@ -6,6 +6,7 @@ import { useGameStore } from '../store/gameStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useHistoryStore } from '../store/historyStore';
 import { usePlantStore } from '../store/plantStore';
+import { getHarvestReminders } from '../utils/reminders';
 import { decideSync, getFingerprint } from '../utils/saveSync';
 import type { SyncMeta } from '../utils/saveSync';
 
@@ -117,7 +118,7 @@ const push = async (baseRevision: number): Promise<void> => {
   const fingerprint = localFingerprint();
   touched = false;
   try {
-    const result = await storeSave(baseRevision, meta.device, readLocal());
+    const result = await storeSave(baseRevision, meta.device, readLocal(), getHarvestReminders(usePlantStore.getState().plants));
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
     else await reconcile(result.newer);
   } catch (error) {

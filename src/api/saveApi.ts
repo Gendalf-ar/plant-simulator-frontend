@@ -1,3 +1,5 @@
+import type { HarvestReminder } from '../utils/reminders';
+
 /** Содержимое одного хранилища в том виде, в каком его пишет zustand/persist */
 interface StoredState<T> {
   state: T;
@@ -61,8 +63,9 @@ export const loadSave = async (): Promise<ServerSave | null> => (await request('
 export const storeSave = async (
   baseRevision: number,
   device: string,
-  data: SaveData
+  data: SaveData,
+  reminders: HarvestReminder[]
 ): Promise<{ revision: number } | { newer: ServerSave | null }> => {
-  const { conflict, body } = await request('PUT', JSON.stringify({ baseRevision, device, data }));
+  const { conflict, body } = await request('PUT', JSON.stringify({ baseRevision, device, data, reminders }));
   return conflict ? { newer: body.save } : { revision: body.revision };
 };
