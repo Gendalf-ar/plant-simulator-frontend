@@ -6,9 +6,13 @@ import { useUIStore } from '../store/uiStore';
 import type { Section } from '../store/uiStore';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
-import { usePlantStore } from '../store/plantStore';
 import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { TankSolution } from '../components/Garden/TankSolution';
+import { usePlantStore } from '../store/plantStore';
+import { getBestLightHours } from '../utils/growthTime';
+import { pickFertilizer } from '../utils/feeding';
+import { getPpm, getPpmPerMl } from '../utils/nutrition';
 import { readMeter } from '../utils/sensors';
 
 export const Settings = () => {
@@ -44,6 +48,7 @@ export const Settings = () => {
     setIRIntensity,
     refillTank,
     addFertilizerToTank,
+    setAutoFertilizerByPlan,
     addPHAdjuster,
     setTargetPH,
   } = useGameStore();
@@ -51,10 +56,8 @@ export const Settings = () => {
   const externalTemperature = useGameStore((state) => state.externalTemperature);
   const tankCapacity = useGameStore((state) => state.selectedEquipment.tankCapacity);
   const tankWater = useGameStore((state) => state.selectedEquipment.tankWater);
-  const tankFertilizerAmount = useGameStore((state) => state.selectedEquipment.tankFertilizerAmount);
   const tankPH = useGameStore((state) => state.selectedEquipment.tankPH);
-  const tankTDS = useGameStore((state) => state.selectedEquipment.tankTDS);
-  const tankNPK = useGameStore((state) => state.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 });
+  const tankTDS = useGameStore((state) => getPpm(state.getSolution().npk));
   const targetPH = useGameStore((state) => state.selectedEquipment.targetPH);
   const phMeterId = useGameStore((state) => state.selectedEquipment.phMeterId);
   const tdsMeterId = useGameStore((state) => state.selectedEquipment.tdsMeterId);
@@ -190,6 +193,14 @@ export const Settings = () => {
       </motion.div>
     );
   };
+
+  const bestLightHours = [...new Set(plants.map(getBestLightHours))].sort((a, b) => b - a);
+  const byPlan = selectedEquipment.autoFertilizerByPlan ?? true;
+  const chosenFertilizer = EQUIPMENT_SHOP.fertilizers.find((f) => f.id === selectedFertilizerId);
+  // До 20 мл на литр: этого хватит и на передозировку
+  const maxFertilizerMl = Math.max(1, Math.min(fertilizers.find((f) => f.id === selectedFertilizerId)?.quantity ?? 1, Math.round((tankWater ?? 5) * 20)));
+  const addedPpm = chosenFertilizer && tankWater ? getPpmPerMl(chosenFertilizer, tankWater) : null;
+  const dosePreview = addedPpm && `Добавит ${Math.round(addedPpm.n * fertilizerMl)} азота, ${Math.round(addedPpm.p * fertilizerMl)} фосфора и ${Math.round(addedPpm.k * fertilizerMl)} калия (ppm)`;
 
   // Обработчики для модалок
   const handleAddFertilizer = () => {
@@ -334,11 +345,11 @@ export const Settings = () => {
                         Авто
                       </Button>
                     </div>
-                    <div className="mt-3 border-t border-surface-200 pt-3">
+                    <div className="mt-3 border-t border-surface-200 dark:border-surface-700 pt-3">
                       {lightData.hasUV && (
                         <div className="mb-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">УФ-спектр</span>
+                            <span className="text-sm font-medium text-surface-800 dark:text-surface-100">УФ-спектр</span>
                             <Button
                               size="sm"
                               variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
@@ -361,7 +372,7 @@ export const Settings = () => {
                                 className="w-full mt-1 accent-primary-500"
                               />
                               <p className="text-xs text-surface-400 mt-1">
-                                Повышает качество урожая, но при длительном воздействии (&gt;8 ч/день) снижает здоровье.
+                                Повышает качество урожая, но при длительном воздействии (больше 18 ч в день) снижает здоровье.
                               </p>
                             </div>
                           )}
@@ -370,7 +381,7 @@ export const Settings = () => {
                       {lightData.hasIR && (
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">ИК-спектр</span>
+                            <span className="text-sm font-medium text-surface-800 dark:text-surface-100">ИК-спектр</span>
                             <Button
                               size="sm"
                               variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
@@ -444,6 +455,7 @@ export const Settings = () => {
                     День: {String(onHour).padStart(2, '0')}:00 – {String(offHour).padStart(2, '0')}:00
                     <br />
                     Длительность: {offHour > onHour ? offHour - onHour : offHour - onHour + 24} ч
+                    {bestLightHours.length > 0 && `. Вашим растениям лучше всего ${bestLightHours.join(' или ')} ч: с лампой они растут на 5% быстрее`}
                   </p>
                 </SectionContent>
               </Card>
@@ -646,7 +658,7 @@ export const Settings = () => {
                   {autoWaterItem && (
                     <div className="mb-3 border-b border-surface-200 dark:border-surface-700 pb-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium">{autoWaterItem.name}</span>
+                        <span className="text-sm font-medium text-surface-800 dark:text-surface-100">{autoWaterItem.name}</span>
                         <Button
                           size="sm"
                           variant={selectedEquipment.autoWaterEnabled ? 'primary' : 'outline'}
@@ -708,7 +720,7 @@ export const Settings = () => {
                   {autoFertilizerItem && (
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium">{autoFertilizerItem.name}</span>
+                        <span className="text-sm font-medium text-surface-800 dark:text-surface-100">{autoFertilizerItem.name}</span>
                         <Button
                           size="sm"
                           variant={selectedEquipment.autoFertilizerEnabled ? 'primary' : 'outline'}
@@ -718,14 +730,23 @@ export const Settings = () => {
                           {selectedEquipment.autoFertilizerEnabled ? 'Вкл' : 'Выкл'}
                         </Button>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-wrap gap-2 mb-2">
+                        <button type="button" aria-pressed={byPlan} className={`chip ${byPlan ? 'chip-active' : ''}`} onClick={() => setAutoFertilizerByPlan(true)}>По норме растений</button>
+                        <button type="button" aria-pressed={!byPlan} className={`chip ${byPlan ? '' : 'chip-active'}`} onClick={() => setAutoFertilizerByPlan(false)}>Свои числа</button>
+                      </div>
+                      <p className="text-xs text-surface-500 dark:text-surface-400 mb-2">
+                        {byPlan ? 'Дозатор сам выбирает удобрение и крепость для каждой стадии.' : 'Сколько ppm каждого элемента держать в баке.'}
+                        {!autoTDSMeterId && ' Без TDS-датчика он немного недоливает.'}
+                        {!autoPHMeterId && targetPH == null && ' За pH следит, только если есть pH-датчик или задана цель.'}
+                      </p>
+                      {!byPlan && <div className="grid grid-cols-3 gap-2">
                         {['N', 'P', 'K'].map((el, idx) => (
                           <div key={el}>
                             <label className="text-xs text-surface-600 dark:text-surface-300">{el}</label>
                             <input
                               type="number"
                               min="0"
-                              max="100"
+                              max="400"
                               step="5"
                               value={[selectedEquipment.autoFertilizerTargetN, selectedEquipment.autoFertilizerTargetP, selectedEquipment.autoFertilizerTargetK][idx] ?? 50}
                               onChange={(e) => {
@@ -738,7 +759,7 @@ export const Settings = () => {
                             />
                           </div>
                         ))}
-                      </div>
+                      </div>}
                     </div>
                   )}
                 </SectionContent>
@@ -873,11 +894,11 @@ export const Settings = () => {
                   {/* Вода */}
                   <div className="flex justify-between text-sm">
                     <span className="text-surface-600">Ёмкость бака:</span>
-                    <span className="font-medium">{tankCapacity ?? 5} л</span>
+                    <span className="font-medium text-surface-800 dark:text-surface-100">{tankCapacity ?? 5} л</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-surface-600">Воды в баке:</span>
-                    <span className="font-medium">{(tankWater ?? 0).toFixed(1)} л</span>
+                    <span className="font-medium text-surface-800 dark:text-surface-100">{(tankWater ?? 0).toFixed(1)} л</span>
                   </div>
                   <div className="meter w-full h-2 mb-2">
                     <div
@@ -902,54 +923,13 @@ export const Settings = () => {
                       : `Не хватает ${((tankCapacity ?? 5) - (tankWater ?? 0)).toFixed(1)} л до полного`}
                   </p>
 
-                  {/* Удобрения */}
-                  <div className="border-t border-surface-200 pt-3 mt-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-surface-600">Удобрений в баке:</span>
-                      <span className="font-medium">{Math.round(tankFertilizerAmount ?? 0)} мл</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setShowFertilizerModal(true)}
-                        disabled={fertilizers.length === 0}
-                      >
-                        <Icon name="action.fertilize" size="sm" /> Добавить удобрение
-                      </Button>
-                      {fertilizers.length === 0 && (
-                        <span className="text-xs text-surface-400">Нет удобрений в инвентаре</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* NPK концентрация */}
-                  <div className="border-t border-surface-200 pt-3 mt-3">
-                    <p className="text-sm font-medium text-surface-700 mb-1">Концентрация NPK в баке</p>
-                    <div className="grid grid-cols-3 gap-2 text-sm">
-                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
-                        <span className="text-surface-500">N</span>
-                        <span className="block font-bold text-primary-600">{tankNPK.n.toFixed(1)} ppm</span>
-                      </div>
-                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
-                        <span className="text-surface-500">P</span>
-                        <span className="block font-bold text-primary-600">{tankNPK.p.toFixed(1)} ppm</span>
-                      </div>
-                      <div className="bg-surface-50 dark:bg-surface-700 p-2 rounded text-center">
-                        <span className="text-surface-500">K</span>
-                        <span className="block font-bold text-primary-600">{tankNPK.k.toFixed(1)} ppm</span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-surface-400 mt-1">
-                      Целевые значения можно настроить в разделе «Автоматизация»
-                    </p>
-                  </div>
+                  <TankSolution onAdd={() => { setSelectedFertilizerId(pickFertilizer(fertilizers, plants[0]?.stage ?? '')?.config.id ?? ''); setShowFertilizerModal(true); }} />
 
                   {/* pH и TDS */}
-                  <div className="border-t border-surface-200 pt-3 mt-3">
+                  <div className="border-t border-surface-200 dark:border-surface-700 pt-3 mt-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-surface-600">pH раствора:</span>
-                      <span className="font-medium">
+                      <span className="font-medium text-surface-800 dark:text-surface-100">
                         {activePHMeterId ? readMeter(tankPH ?? 7.0, activePHMeterId).toFixed(2) : 'не измерено'}
                         {activePHMeterId && targetPH != null && ` (цель: ${targetPH.toFixed(1)})`}
                       </span>
@@ -961,7 +941,7 @@ export const Settings = () => {
                     )}
                     <div className="flex justify-between text-sm mt-1">
                       <span className="text-surface-600">TDS раствора:</span>
-                      <span className="font-medium">
+                      <span className="font-medium text-surface-800 dark:text-surface-100">
                         {activeTDSMeterId ? `${Math.round(readMeter(tankTDS ?? 0, activeTDSMeterId))} ppm` : 'не измерено'}
                       </span>
                     </div>
@@ -1007,9 +987,9 @@ export const Settings = () => {
                             setTargetPH(val);
                           }}
                           className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700"
-                          placeholder="7.0"
+                          placeholder="6.2"
                         />
-                        <span className="text-xs text-surface-400">(оставьте пустым для отключения)</span>
+                        <span className="text-xs text-surface-400">{autoPHMeterId ? '(пусто – держит 6,2)' : '(пусто – не следит)'}</span>
                       </div>
                     </div>
                   </div>
@@ -1040,7 +1020,7 @@ export const Settings = () => {
       {/* Модалка добавления удобрений */}
       {showFertilizerModal && (
         <div className="fixed inset-0 bg-surface-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-surface-800 rounded-xl max-w-sm w-full p-4">
+          <div className="bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-100 rounded-xl max-w-sm w-full p-4">
             <h3 className="text-lg font-bold mb-3">Добавить удобрение</h3>
             <div className="space-y-3">
               <div>
@@ -1048,7 +1028,7 @@ export const Settings = () => {
                 <select
                   value={selectedFertilizerId}
                   onChange={(e) => setSelectedFertilizerId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded bg-white dark:bg-surface-700"
+                  className="w-full px-3 py-2 border border-surface-300 dark:border-surface-600 rounded bg-white dark:bg-surface-700"
                 >
                   <option value="">-- Выберите --</option>
                   {fertilizers.map((f) => (
@@ -1063,12 +1043,13 @@ export const Settings = () => {
                 <input
                   type="range"
                   min="1"
-                  max={selectedFertilizerId ? fertilizers.find(f => f.id === selectedFertilizerId)?.quantity || 1 : 1}
+                  max={maxFertilizerMl}
                   step="1"
                   value={fertilizerMl}
                   onChange={(e) => setFertilizerMl(Number(e.target.value))}
                   className="w-full mt-1 accent-primary-500"
                 />
+                {dosePreview && <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">{dosePreview}</p>}
               </div>
               <div className="flex gap-2 mt-4">
                 <Button variant="primary" className="flex-1" onClick={handleAddFertilizer}>Добавить</Button>
@@ -1082,7 +1063,7 @@ export const Settings = () => {
       {/* Модалка добавления PH-регулятора */}
       {showPHModal && (
         <div className="fixed inset-0 bg-surface-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-surface-800 rounded-xl max-w-sm w-full p-4">
+          <div className="bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-100 rounded-xl max-w-sm w-full p-4">
             <h3 className="text-lg font-bold mb-3">
               {phModalType === 'up' ? 'PH+ (повышение)' : 'PH- (понижение)'}
             </h3>
@@ -1092,7 +1073,7 @@ export const Settings = () => {
                 <select
                   value={selectedPHAdjusterId}
                   onChange={(e) => setSelectedPHAdjusterId(e.target.value)}
-                  className="w-full px-3 py-2 border rounded bg-white dark:bg-surface-700"
+                  className="w-full px-3 py-2 border border-surface-300 dark:border-surface-600 rounded bg-white dark:bg-surface-700"
                 >
                   {phAdjusters
                     .filter(item => getPHAdjusterType(item.id) === phModalType)
@@ -1118,8 +1099,7 @@ export const Settings = () => {
                   className="w-full mt-1 accent-primary-500"
                 />
                 <p className="text-xs text-surface-400 mt-1">
-                  Каждый мл изменяет pH на {selectedPHAdjusterId ? 
-                    (EQUIPMENT_SHOP.phAdjusters.find(p => p.id === selectedPHAdjusterId)?.strength || 0.1) : 0.1}
+                  Каждый мл изменяет pH на {(((EQUIPMENT_SHOP.phAdjusters.find(p => p.id === selectedPHAdjusterId)?.strength ?? 0.1) * 5) / Math.max(0.5, tankWater ?? 5)).toFixed(2)}. Лучший pH – от 5,5 до 6,8.
                 </p>
               </div>
               <div className="flex gap-2 mt-4">

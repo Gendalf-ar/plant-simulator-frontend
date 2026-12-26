@@ -52,12 +52,26 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   const data = equipment as Record<string, unknown>;
   const specs = Object.entries(NUMBERS).flatMap(([key, [label, format]]) => {
     const value = data[key];
-    if (key === 'accuracy' && 'type' in data) return [{ label, value: share(value as number) }];
+    if (key === 'accuracy' && typeof value === 'number' && 'type' in data) return [{ label, value: share(value as number) }];
     return typeof value === 'number' && value !== 0 ? [{ label, value: format(value) }] : [];
   });
   if (typeof data.spectrumType === 'string' && SPECTRUM[data.spectrumType]) {
     specs.push({ label: 'Спектр', value: SPECTRUM[data.spectrumType] });
   }
+  if (data.type === 'fungicide') specs.push({ label: 'Лечит', value: 'фитофтору' });
+  if (data.type === 'insecticide') specs.push({ label: 'Лечит', value: 'тлю' });
+  if (data.id === 'timer-basic') specs.push({ label: 'С лампой и верными часами', value: 'рост +5%' });
+  if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, CO₂' });
+  if (data.npkPercent && typeof data.tier === 'number') {
+    const { n, p, k } = data.npkPercent as { n: number; p: number; k: number };
+    specs.push(
+      { label: 'Состав N-P-K', value: [n, p, k].map((v) => v.toLocaleString('ru-RU')).join(' – ') + '%' },
+      { label: 'Норма на литр', value: `около ${Math.round(30 / (n + p + k))} мл` },
+      { label: 'Микроэлементы', value: ['базовые', 'расширенные', 'полный набор'][data.tier - 1] },
+      { label: 'pH воды', value: data.phEffect ? 'немного снижает' : 'не меняет, нужен PH-' },
+    );
+  }
+  if (typeof data.strength === 'number') specs.push({ label: 'Сила', value: `${data.strength.toLocaleString('ru-RU')} pH за мл` });
   if (typeof data.plates === 'string') specs.push({ label: 'Плиты', value: data.plates });
   for (const [key, label] of Object.entries(FLAGS)) if (data[key] === true) specs.push({ label, value: 'да' });
   return specs;

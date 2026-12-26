@@ -6,7 +6,7 @@ import { useNotification } from './useNotification';
 
 /** Полив и подкормка с понятным сообщением, если что-то помешало */
 export const usePlantCare = () => {
-  const { waterPlant, fertilizePlant } = usePlantStore();
+  const { waterPlant, fertilizePlant, flushPlant } = usePlantStore();
   const { error, success } = useNotification();
 
   const water = (plant: PlantState) => {
@@ -22,5 +22,10 @@ export const usePlantCare = () => {
     else if (result === 'full') success('Растение сыто, удобрение не нужно');
   };
 
-  return { water, feed };
+  const flush = (plant: PlantState) => {
+    flushPlant(plant.plantId);
+    success('Земля промыта, лишние соли ушли');
+  };
+
+  return { water, feed, flush };
 };

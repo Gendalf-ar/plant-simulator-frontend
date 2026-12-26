@@ -152,6 +152,8 @@ export interface VariableExhaust {
   minPower: number;
   maxPower: number;
   speedControl: boolean;
+  bonusHealth: number;
+  bonusGrowth: number;
   price: number;
   requiredLevel: number;
 }
@@ -167,7 +169,6 @@ export interface Fertilizer {
   phEffect?: number;
   price: number;
   requiredLevel: number;
-  consumptionPerLiter: number;
   volumePerUnit: number;
 }
 

@@ -13,7 +13,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.1,
     price: 20,
     requiredLevel: 1,
-    consumptionPerLiter: 4,
     volumePerUnit: 1000,
   },
   {
@@ -27,7 +26,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.05,
     price: 40,
     requiredLevel: 5,
-    consumptionPerLiter: 2.5,
     volumePerUnit: 1000,
   },
   {
@@ -41,7 +39,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.0,
     price: 80,
     requiredLevel: 12,
-    consumptionPerLiter: 1.5,
     volumePerUnit: 1000,
   },
   // ---- ЦВЕТЕНИЕ ----
@@ -56,7 +53,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.1,
     price: 25,
     requiredLevel: 1,
-    consumptionPerLiter: 4,
     volumePerUnit: 1000,
   },
   {
@@ -70,7 +66,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.05,
     price: 50,
     requiredLevel: 5,
-    consumptionPerLiter: 2.5,
     volumePerUnit: 1000,
   },
   {
@@ -84,7 +79,6 @@ export const fertilizers: Fertilizer[] = [
     phEffect: 0.0,
     price: 100,
     requiredLevel: 12,
-    consumptionPerLiter: 1.5,
     volumePerUnit: 1000,
   },
 ];

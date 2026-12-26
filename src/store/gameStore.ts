@@ -13,6 +13,8 @@ import { createBreeding } from './breeding';
 import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
 import { createEvents } from './events';
+import { createTank } from './tank';
+import type { TankState } from './tank';
 import type { EventState } from './events';
 import type { DecorState } from './decor';
 import { findStrain, setOwnStrains } from '../config/seeds/registry';
@@ -54,7 +56,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -102,6 +104,10 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
     autoWaterInterval: number;
     autoWaterThreshold: number;
     autoFertilizerEnabled: boolean;
+    /** Держать норму растений, а не числа ниже */
+    autoFertilizerByPlan?: boolean;
+    /** Набор микроэлементов в растворе: 0 – нет, 1 – полный */
+    tankMicro?: number;
     autoFertilizerTargetN: number;
     autoFertilizerTargetP: number;
     autoFertilizerTargetK: number;
@@ -212,10 +218,6 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
   setIRIntensity: (value: number) => void;
   getUVBonus: () => number;
   getIRBonus: () => number;
-  refillTank: () => void;
-  useWaterFromTank: (volume: number) => boolean;
-  addFertilizerToTank: (fertilizerId: string, amountMl: number) => void;
-  addPHAdjuster: (adjusterId: string, amountMl: number) => void;
   setTargetPH: (target: number | null) => void;
   setPHMeter: (id: string | null) => void;
   setTDSMeter: (id: string | null) => void;
@@ -269,6 +271,7 @@ export const useGameStore = create<GameState>()(
       ...createBreeding<GameState>(set, get),
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),
+      ...createTank<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -801,7 +804,7 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           selectedEquipment: {
             ...state.selectedEquipment,
-            autoFertilizerTargetN: Math.min(100, Math.max(0, value)),
+            autoFertilizerTargetN: Math.min(400, Math.max(0, value)),
           }
         }));
       },
@@ -810,7 +813,7 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           selectedEquipment: {
             ...state.selectedEquipment,
-            autoFertilizerTargetP: Math.min(100, Math.max(0, value)),
+            autoFertilizerTargetP: Math.min(400, Math.max(0, value)),
           }
         }));
       },
@@ -819,7 +822,7 @@ export const useGameStore = create<GameState>()(
         set((state) => ({
           selectedEquipment: {
             ...state.selectedEquipment,
-            autoFertilizerTargetK: Math.min(100, Math.max(0, value)),
+            autoFertilizerTargetK: Math.min(400, Math.max(0, value)),
           }
         }));
       },
@@ -961,7 +964,7 @@ export const useGameStore = create<GameState>()(
           bonus.growthMultiplier *= (pot.bonusGrowth || 1);
           bonus.healthBonus += (pot.bonusHealth || 0);
         }
-        if (light) {
+        if (light && selectedEquipment.lightManualOverride !== 'off') {
           const dimLevel = selectedEquipment.lightDimLevel ?? 100;
           const dimFactor = dimLevel / 100;
           bonus.growthMultiplier *= light.lightEfficiency * dimFactor;
@@ -981,7 +984,12 @@ export const useGameStore = create<GameState>()(
           bonus.healthBonus += (fan.bonusHealth || 0);
         }
 
-        const { coolerId, coolerMode } = selectedEquipment;
+        const { coolerId, coolerMode, variableExhaustId, exhaustMode } = selectedEquipment;
+        const vario = EQUIPMENT_SHOP.variableExhausts.find((v) => v.id === variableExhaustId);
+        if (vario && exhaustMode !== 'off') {
+          bonus.growthMultiplier *= vario.bonusGrowth;
+          bonus.healthBonus += vario.bonusHealth;
+        }
         if ((coolerMode ?? 'on') === 'on') bonus.growthMultiplier *= EQUIPMENT_SHOP.coolers.find((c) => c.id === coolerId)?.bonusGrowth ?? 1;
 
         return bonus;
@@ -1197,193 +1205,6 @@ export const useGameStore = create<GameState>()(
       },
 
       // ---------- Бак и полив (без изменений) ----------
-      refillTank: () => {
-        set((state) => {
-          const capacity = state.selectedEquipment.tankCapacity ?? 5;
-          const currentWater = state.selectedEquipment.tankWater ?? 0;
-          const currentTDS = state.selectedEquipment.tankTDS ?? 0;
-          const currentNPK = state.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
-          let newTDS = currentTDS;
-          let newNPK = { ...currentNPK };
-
-          if (currentWater < capacity && currentWater > 0) {
-            const dilutionFactor = currentWater / capacity;
-            newTDS = currentTDS * dilutionFactor;
-            newNPK = {
-              n: currentNPK.n * dilutionFactor,
-              p: currentNPK.p * dilutionFactor,
-              k: currentNPK.k * dilutionFactor,
-            };
-          } else if (currentWater === 0) {
-            newTDS = 0;
-            newNPK = { n: 0, p: 0, k: 0 };
-          }
-
-          return {
-            selectedEquipment: {
-              ...state.selectedEquipment,
-              tankWater: capacity,
-              tankTDS: newTDS,
-              tankNPK: newNPK,
-            }
-          };
-        });
-        const capacity = get().selectedEquipment.tankCapacity ?? 5;
-        console.log(`[refillTank] Бак наполнен до ${capacity} л, NPK разбавлен`);
-      },
-
-      useWaterFromTank: (volume) => {
-        const state = get();
-        const currentWater = state.selectedEquipment.tankWater ?? 0;
-        if (currentWater < volume) {
-          console.warn(`[useWaterFromTank] Недостаточно воды: ${currentWater} л, требуется ${volume} л`);
-          return false;
-        }
-
-        const newWater = currentWater - volume;
-        const currentFertilizer = state.selectedEquipment.tankFertilizerAmount ?? 0;
-        let newFertilizer = currentFertilizer;
-        if (currentWater > 0 && currentFertilizer > 0) {
-          const consumed = (currentFertilizer / currentWater) * volume;
-          newFertilizer = Math.max(0, currentFertilizer - consumed);
-        }
-
-        set({
-          selectedEquipment: {
-            ...state.selectedEquipment,
-            tankWater: newWater,
-            tankFertilizerAmount: newFertilizer,
-          }
-        });
-
-        console.log(`[useWaterFromTank] Израсходовано ${volume} л воды, ${(currentFertilizer - newFertilizer).toFixed(1)} мл удобрений. Осталось: ${newWater} л, ${newFertilizer.toFixed(1)} мл удобрений.`);
-        return true;
-      },
-
-      addFertilizerToTank: (fertilizerId, amountMl) => {
-        const { inventory, selectedEquipment } = get();
-        const item = inventory.find(i => i.id === fertilizerId && i.type === 'fertilizer');
-        if (!item) {
-          console.warn(`[addFertilizerToTank] Удобрение ${fertilizerId} не найдено`);
-          return;
-        }
-        if (item.quantity < amountMl) {
-          console.warn(`[addFertilizerToTank] Недостаточно удобрений: доступно ${item.quantity} мл, запрошено ${amountMl} мл`);
-          return;
-        }
-
-        const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === fertilizerId);
-        if (!config) {
-          console.warn(`[addFertilizerToTank] Конфиг для ${fertilizerId} не найден`);
-          return;
-        }
-
-        const newQuantity = item.quantity - amountMl;
-        const newInventory = inventory.map(i => {
-          if (i.id === fertilizerId && i.type === 'fertilizer') {
-            return { ...i, quantity: newQuantity };
-          }
-          return i;
-        }).filter(i => i.quantity > 0 || (i.type !== 'fertilizer' && i.type !== 'phAdjuster'));
-
-        set({ inventory: newInventory });
-
-        const currentWater = selectedEquipment.tankWater ?? 0;
-        const currentNPK = selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
-        const currentTDS = selectedEquipment.tankTDS ?? 0;
-
-        const waterVolume = currentWater > 0 ? currentWater : 1;
-
-        if (waterVolume === 0) {
-          const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
-          set((state) => ({
-            selectedEquipment: {
-              ...state.selectedEquipment,
-              tankFertilizerAmount: newAmount,
-              tankTDS: 0,
-              tankNPK: { n: 0, p: 0, k: 0 },
-            }
-          }));
-          console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл удобрений, но воды нет, NPK не учитывается`);
-          return;
-        }
-
-        const addedN = amountMl * 1000 * (config.npkPercent.n / 100);
-        const addedP = amountMl * 1000 * (config.npkPercent.p / 100);
-        const addedK = amountMl * 1000 * (config.npkPercent.k / 100);
-
-        const currentN = currentNPK.n * waterVolume;
-        const currentP = currentNPK.p * waterVolume;
-        const currentK = currentNPK.k * waterVolume;
-
-        const newN = currentN + addedN;
-        const newP = currentP + addedP;
-        const newK = currentK + addedK;
-
-        const newNPK = {
-          n: newN / waterVolume,
-          p: newP / waterVolume,
-          k: newK / waterVolume,
-        };
-
-        const tdsIncrease = amountMl * 10;
-        const newTDS = Math.min(2000, currentTDS + tdsIncrease);
-        const newAmount = selectedEquipment.tankFertilizerAmount + amountMl;
-
-        set((state) => ({
-          selectedEquipment: {
-            ...state.selectedEquipment,
-            tankFertilizerAmount: newAmount,
-            tankTDS: newTDS,
-            tankNPK: newNPK,
-          }
-        }));
-
-        console.log(`[addFertilizerToTank] Добавлено ${amountMl} мл ${config.name}. Новый NPK: N=${newNPK.n.toFixed(1)} ppm, P=${newNPK.p.toFixed(1)} ppm, K=${newNPK.k.toFixed(1)} ppm, TDS=${newTDS} ppm`);
-      },
-
-      addPHAdjuster: (adjusterId, amountMl) => {
-        const { inventory, selectedEquipment } = get();
-        const item = inventory.find(i => i.id === adjusterId && i.type === 'phAdjuster');
-        if (!item) {
-          console.warn(`[addPHAdjuster] PH-регулятор ${adjusterId} не найден`);
-          return;
-        }
-        if (item.quantity < amountMl) {
-          console.warn(`[addPHAdjuster] Недостаточно PH-регулятора: доступно ${item.quantity} мл, запрошено ${amountMl} мл`);
-          return;
-        }
-
-        const newQuantity = item.quantity - amountMl;
-        const newInventory = inventory.map(i => {
-          if (i.id === adjusterId && i.type === 'phAdjuster') {
-            return { ...i, quantity: newQuantity };
-          }
-          return i;
-        }).filter(i => i.quantity > 0 || (i.type !== 'phAdjuster' && i.type !== 'fertilizer'));
-
-        set({ inventory: newInventory });
-
-        const config = EQUIPMENT_SHOP.phAdjusters.find(p => p.id === adjusterId);
-        const strength = config?.strength || 0.1;
-        const isUp = adjusterId.includes('ph-up');
-        let newPH = selectedEquipment.tankPH;
-        const delta = amountMl * strength;
-        if (isUp) {
-          newPH = Math.min(14, newPH + delta);
-        } else {
-          newPH = Math.max(0, newPH - delta);
-        }
-
-        set((state) => ({
-          selectedEquipment: {
-            ...state.selectedEquipment,
-            tankPH: newPH,
-          }
-        }));
-
-        console.log(`[addPHAdjuster] Добавлено ${amountMl} мл ${item.name}. Новый pH: ${newPH.toFixed(1)}`);
-      },
 
       setTargetPH: (target) =>
         set((state) => ({

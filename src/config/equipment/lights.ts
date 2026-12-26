@@ -176,7 +176,7 @@ export const lights: Light[] = [
     name: 'Люминесцентная T1 (базовая)',
     type: 'fluorescent',
     power: 40,
-    lightEfficiency: 0.9,
+    lightEfficiency: 1.05,
     heatOutput: 0.15,
     spectrumType: 'veg',
     tier: 1,

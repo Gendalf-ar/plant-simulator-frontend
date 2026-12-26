@@ -40,7 +40,7 @@ export const Garden = () => {
   const currentPlants = usePlantGrowth();
   const { day, selectedEquipment, inventory, profile } = useGameStore();
   const { error, success } = useNotification();
-  const { water, feed } = usePlantCare();
+  const { water, feed, flush } = usePlantCare();
   const tutorialStep = useTutorialStep();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
@@ -73,6 +73,7 @@ export const Garden = () => {
     if (need.kind === 'harvest') handleHarvest(plant.plantId);
     else if (need.kind === 'water') water(plant);
     else if (need.kind === 'feed') feed(plant);
+    else if (need.kind === 'flush') flush(plant);
     else setSelectedPlantId(plant.plantId);
   };
 

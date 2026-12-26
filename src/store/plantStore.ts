@@ -17,7 +17,7 @@ import { findStrain } from '../config/seeds/registry';
 import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
-import { applyWatering } from '../utils/watering';
+import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { CustomerOrder } from '../data/orders';
@@ -53,6 +53,8 @@ interface HarvestPreview {
   /** Прибавка к смолистости от удобрения */
   resinBoost: number;
   isPollinated: boolean;
+  /** Во сколько раз питание изменило вес урожая */
+  feeding: number;
 }
 
 interface PlantStore {
@@ -66,6 +68,8 @@ interface PlantStore {
   /** Что даст спелое растение, если собрать его сейчас */
   previewHarvest: (plantId: string) => HarvestPreview | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
+  /** Промывает землю чистой водой из крана: уносит соли после передозировки */
+  flushPlant: (plantId: string) => void;
   /** fed – подкормлено, full – растение сыто, empty – нет удобрений */
   fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
   /** Вносит особое удобрение из запаса */
@@ -349,13 +353,14 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1);
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant);
         return {
           strain, quality, inSeason,
           reward: { ...reward, coins: Math.round(reward.coins * crop) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
           isPollinated,
+          feeding: getYieldFactor(plant),
         };
       },
 
@@ -431,7 +436,7 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        const tankNPK = gameStore.selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+        const solution = gameStore.getSolution();
 
         const successWater = gameStore.useWaterFromTank(actualVolume);
         if (!successWater) {
@@ -442,7 +447,7 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({
           plants: state.plants.map((p) =>
             p.plantId === plantId
-              ? { ...p, ...applyWatering(p, actualVolume, tankNPK), humidity: Math.min(100, p.humidity + 5) }
+              ? { ...p, ...applyWatering(p, actualVolume, solution), humidity: Math.min(100, p.humidity + 5) }
               : p
           ),
         }));
@@ -451,6 +456,9 @@ export const usePlantStore = create<PlantStore>()(
         gameStore.completeTutorialStep('water');
         return true;
       },
+
+      flushPlant: (plantId) =>
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? flushSoil(p) : p)) })),
 
       fertilizePlant: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);

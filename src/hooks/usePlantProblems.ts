@@ -5,6 +5,7 @@ import { findStrain } from '../config/seeds/registry';
 import { PlantStage } from '../types/plant';
 import { isAsleep } from '../utils/plantNeeds';
 import { NPK_ENOUGH } from '../utils/conditions';
+import { getFeedState, getUptake } from '../utils/nutrition';
 
 export interface PlantProblem {
   plantId: string;
@@ -48,6 +49,18 @@ export const usePlantProblems = () => {
           severity: 'high',
           message: `${plantName}: растение спит и не растёт`,
           recommendation: thirsty ? 'Полейте его, и рост продолжится' : 'Подкормите его, и рост продолжится',
+          requiredLevel: 1,
+        });
+      }
+
+      if (getFeedState(plant) === 'burn') {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: 'high',
+          message: `${plantName}: перекормлено, соли жгут корни`,
+          recommendation: 'Промойте землю чистой водой и разбавьте раствор в баке',
           requiredLevel: 1,
         });
       }
@@ -122,9 +135,9 @@ export const usePlantProblems = () => {
       // Предупреждаем, когда до нормы далеко: каждая подкормка даёт 5–8 единиц
       if (level >= 5) {
         const elements = [
-          { name: 'азота (N)', feed: 'Внесите азотное удобрение', value: plant.nitrogen },
-          { name: 'фосфора (P)', feed: 'Внесите фосфорное удобрение', value: plant.phosphorus },
-          { name: 'калия (K)', feed: 'Внесите калийное удобрение', value: plant.potassium },
+          { name: 'азота (N)', feed: 'Дайте удобрение для роста или разведите раствор по норме', value: plant.nitrogen },
+          { name: 'фосфора (P)', feed: 'Дайте удобрение для цветения или разведите раствор по норме', value: plant.phosphorus },
+          { name: 'калия (K)', feed: 'Дайте любое удобрение или разведите раствор по норме', value: plant.potassium },
         ];
         for (const { name, feed, value } of elements) {
           if (value >= 35) continue;
@@ -138,6 +151,19 @@ export const usePlantProblems = () => {
             requiredLevel: 5,
           });
         }
+      }
+
+      const { tankPH, tankNPK } = selectedEquipment;
+      if (level >= 5 && plant.stage !== 'seed' && tankNPK.n + tankNPK.p + tankNPK.k > 20 && getUptake(tankPH) < 0.75) {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'deficiency',
+          severity: 'medium',
+          message: `Из-за pH раствора корни усваивают только ${Math.round(getUptake(tankPH) * 100)}% питания`,
+          recommendation: `Добавьте в бак ${tankPH > 6 ? 'PH-' : 'PH+'}`,
+          requiredLevel: 5,
+        });
       }
 
       // ---- 5. Причины (уровень 8) ----

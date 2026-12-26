@@ -37,6 +37,12 @@ export interface PlantState {
   boxId?: string;
   exhaustId?: string;
   fanId?: string;
+  /** Соли от слишком крепкого раствора, 0–100. С 30 жгут корни */
+  salts?: number;
+  /** Микроэлементы из удобрений: 0 – нет, 1 – полный набор */
+  micro?: number;
+  /** Дневник питания: суммы за прожитые дни */
+  feedLog?: { days: number; score: number; burn: number; micro: number };
   diseases: string[];
   // До какого возраста (growthDays) действует защита после лечения
   diseaseProtection?: Record<string, number>;

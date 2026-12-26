@@ -1,5 +1,6 @@
 // src/components/Modals/PlantInfoModal.tsx
 
+import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { PlantState } from '../../types/plant';
@@ -187,6 +188,8 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
         )}
 
         <div className="space-y-4">
+          <FeedPanel plant={plant} />
+
           {/* Информация о растении */}
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
@@ -210,16 +213,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             <div>
               <span className="text-gray-500 dark:text-gray-400">Влажность почвы:</span>
               <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{Math.round(plant.waterLevel)}%</span>
-            </div>
-            <div>
-              <span className="text-gray-500 dark:text-gray-400">Питание:</span>
-              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{Math.round(plant.nutrition)}%</span>
-            </div>
-            <div className="col-span-2">
-              <span className="text-gray-500 dark:text-gray-400">NPK:</span>
-              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">
-                N: {Math.round(plant.nitrogen)} | P: {Math.round(plant.phosphorus)} | K: {Math.round(plant.potassium)}
-              </span>
             </div>
             <div className="col-span-2">
               <span className="text-gray-500 dark:text-gray-400">Температура:</span>

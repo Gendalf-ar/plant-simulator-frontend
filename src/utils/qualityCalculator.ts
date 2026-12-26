@@ -2,7 +2,7 @@
 
 import type { PlantState } from '../types/plant';
 import { IDEAL_CONDITIONS } from './constants';
-import { npkLevelScore } from './conditions';
+import { getBurn, getFeedQuality } from './nutrition';
 import { findStrain } from '../config/seeds/registry';
 
 /**
@@ -22,17 +22,14 @@ export const calculateQuality = (plant: PlantState): number => {
   const humidityScore = 1 - Math.min(1, Math.abs(plant.humidity - (ideal.humidityMin + ideal.humidityMax) / 2) * stress / 30);
   const co2Score = 1 - Math.min(1, Math.abs(plant.co2 - (ideal.co2Min + ideal.co2Max) / 2) * stress / 500);
 
-  const nScore = npkLevelScore(plant.nitrogen);
-  const pScore = npkLevelScore(plant.phosphorus);
-  const kScore = npkLevelScore(plant.potassium);
-
-  const avg = (tempScore + humidityScore + co2Score + nScore + pScore + kScore) / 6;
+  // Питание весит столько же, сколько весь климат
+  const avg = (tempScore + humidityScore + co2Score + 3 * getFeedQuality(plant)) / 6;
   // Растение больше не гибнет, поэтому плохой уход виден по урожаю: слабое растение теряет до половины качества
   const healthFactor = 0.5 + plant.health / 200;
 
   // Штраф за болезни (каждое заболевание снижает качество на 10%)
   const diseasePenalty = plant.diseases.length * 0.1;
-  const finalScore = Math.max(0, avg * healthFactor - diseasePenalty);
+  const finalScore = Math.max(0, avg * healthFactor - diseasePenalty - 0.25 * getBurn(plant.salts));
 
   return Math.min(100, Math.max(0, Math.round(finalScore * 100)));
 };

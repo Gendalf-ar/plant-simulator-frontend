@@ -4,9 +4,10 @@ import { PlantStage as PlantStageEnum } from '../types/plant';
 import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
-import { isLightCurrentlyOn } from './lighting';
-import { applyWatering } from './watering';
-import { npkLevelScore, rangeScore } from './conditions';
+import { getLightHours, isLightCurrentlyOn } from './lighting';
+import { addToLog, applyWatering, getBurn, getFeedScore } from './nutrition';
+import { readSensor } from './sensors';
+import { rangeScore } from './conditions';
 import { getGrowthSpeed } from './growthTime';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -33,6 +34,11 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
   [PlantStageEnum.FLOWERING]: 1.0,
   [PlantStageEnum.FRUITING]: 1.0,
 };
+
+/** До какого CO₂ работает генератор, если датчика или контроллера нет */
+const CO2_WITHOUT_SENSOR = 650;
+/** Ультрафиолет вредит, только если лампа почти не гаснет */
+const UV_SAFE_HOURS = 18;
 
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
@@ -122,10 +128,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const sensorSubstrateId = selectedEquipment.sensorSubstrateId;
   const autoFertilizerId = selectedEquipment.autoFertilizerId;
   const autoFertilizerEnabled = selectedEquipment.autoFertilizerEnabled ?? false;
-  const targetN = selectedEquipment.autoFertilizerTargetN ?? 50;
-  const targetP = selectedEquipment.autoFertilizerTargetP ?? 50;
-  const targetK = selectedEquipment.autoFertilizerTargetK ?? 50;
-  const targetPH = selectedEquipment.targetPH;
   const co2Mode = selectedEquipment.co2Mode ?? 'auto';
   const exhaustMode = selectedEquipment.exhaustMode ?? 'auto';
   const autoWaterEnabled = selectedEquipment.autoWaterEnabled ?? true;
@@ -135,6 +137,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const hasHumiditySensor = !!selectedEquipment.sensorHumidityId;
   const hasCo2Sensor = !!selectedEquipment.sensorCo2Id;
   const hasSubstrateSensor = !!sensorSubstrateId;
+  // Автоматика видит климат глазами датчиков: точный реагирует раньше
+  const seenTemp = readSensor(commonTemp, selectedEquipment.sensorTempId, 5);
+  const seenHumidity = readSensor(commonHumidity, selectedEquipment.sensorHumidityId, 12);
 
   // ---- 6. UV/IR параметры ----
   const uvEnabled = selectedEquipment.uvEnabled ?? false;
@@ -210,7 +215,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         if (climateControllerId && hasTempSensor) {
           let powerFromTemp = 0;
           if (targetTemperature !== null) {
-            const tempDiff = commonTemp - targetTemperature;
+            const tempDiff = seenTemp - targetTemperature;
             if (tempDiff > 0) {
               const ratio = Math.min(1, tempDiff / 10);
               powerFromTemp = ratio;
@@ -218,7 +223,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
           }
           let powerFromHum = 0;
           if (hasHumiditySensor && targetHumidity !== null) {
-            const humDiff = commonHumidity - targetHumidity;
+            const humDiff = seenHumidity - targetHumidity;
             if (humDiff > 0) {
               const ratio = Math.min(1, humDiff / 50);
               powerFromHum = ratio;
@@ -228,7 +233,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
           combinedRatio = Math.max(0.1, combinedRatio);
           targetPower = vent.minPower + (vent.maxPower - vent.minPower) * combinedRatio;
         } else {
-          targetPower = vent.maxPower;
+          // Без контроллера вытяжка тихо проветривает, чтобы не пересушить воздух
+          targetPower = vent.minPower;
         }
       }
       varExhaustPower = Math.min(vent.maxPower, Math.max(vent.minPower, targetPower));
@@ -277,7 +283,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       if (newHumidifierWater > 0) shouldHumidifierRun = true;
     } else {
       if (climateControllerId && hasHumiditySensor && targetHumidity !== null) {
-        if (commonHumidity < targetHumidity && newHumidifierWater > 0) shouldHumidifierRun = true;
+        if (seenHumidity < targetHumidity && newHumidifierWater > 0) shouldHumidifierRun = true;
       }
     }
   }
@@ -331,11 +337,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         if (hasCo2Sensor && climateControllerId && targetCo2 !== null) {
           if (commonCo2 < targetCo2 && newCo2Remaining > 0) shouldRun = true;
         } else {
-          if (newCo2Remaining > 0) shouldRun = true;
+          // Без датчика газ идёт понемногу и не доходит до вредного уровня
+          if (commonCo2 < CO2_WITHOUT_SENSOR && newCo2Remaining > 0) shouldRun = true;
         }
       }
       if (shouldRun) {
-        co2Boost = gen.co2Boost;
+        // Автоматика закрывает клапан у цели, а в ручном режиме газ идёт без остановки
+        const limit = hasCo2Sensor && climateControllerId && targetCo2 !== null ? targetCo2 : CO2_WITHOUT_SENSOR;
+        co2Boost = co2Mode === 'on' ? gen.co2Boost : Math.min(gen.co2Boost, (limit - commonCo2) / volumeFactor);
         const drain = 1 / 3600;
         newCo2Remaining = Math.max(0, newCo2Remaining - drain);
       }
@@ -413,121 +422,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 17. Автодозатор удобрений и pH (только если есть растения) ----
-  if (autoFertilizerId && autoFertilizerEnabled) {
-    const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
-    const tankNPK = useGameStore.getState().selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
-    
-    if (tankWater > 0) {
-      let hasFlowering = false;
-      for (const p of realPlants) {
-        if (p.stage === PlantStageEnum.FLOWERING || p.stage === PlantStageEnum.FRUITING) {
-          hasFlowering = true;
-          break;
-        }
-      }
-      const targetType = hasFlowering ? 'bloom' : 'veg';
-      
-      const inventoryItems = useGameStore.getState().inventory;
-      const availableFertilizers = inventoryItems.filter(item => 
-        item.type === 'fertilizer' && item.quantity > 0
-      );
-      
-      let bestFertilizer = null;
-      let bestTier = -1;
-      let bestConfig = null;
-      for (const invItem of availableFertilizers) {
-        const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === invItem.id);
-        if (config && config.type === targetType && config.tier > bestTier) {
-          bestTier = config.tier;
-          bestFertilizer = invItem;
-          bestConfig = config;
-        }
-      }
-      if (!bestFertilizer) {
-        for (const invItem of availableFertilizers) {
-          const config = EQUIPMENT_SHOP.fertilizers.find(f => f.id === invItem.id);
-          if (config && config.tier > bestTier) {
-            bestTier = config.tier;
-            bestFertilizer = invItem;
-            bestConfig = config;
-          }
-        }
-      }
-      
-      if (bestFertilizer && bestConfig) {
-        const missingN = Math.max(0, (targetN - tankNPK.n) * tankWater);
-        const missingP = Math.max(0, (targetP - tankNPK.p) * tankWater);
-        const missingK = Math.max(0, (targetK - tankNPK.k) * tankWater);
-        
-        const neededMlN = missingN / (10 * bestConfig.npkPercent.n);
-        const neededMlP = missingP / (10 * bestConfig.npkPercent.p);
-        const neededMlK = missingK / (10 * bestConfig.npkPercent.k);
-        let neededMl = Math.max(neededMlN, neededMlP, neededMlK);
-        
-        const maxMlPerTick = 5;
-        const actualMl = Math.min(neededMl, maxMlPerTick, bestFertilizer.quantity);
-        
-        if (actualMl > 0 && bestFertilizer.quantity >= actualMl) {
-          useGameStore.getState().addFertilizerToTank(bestFertilizer.id, actualMl);
-          console.log(`[Дозатор] Добавлено ${actualMl.toFixed(1)} мл ${bestConfig.name} в бак для коррекции NPK (не хватало N=${missingN.toFixed(1)} мг, P=${missingP.toFixed(1)} мг, K=${missingK.toFixed(1)} мг)`);
-        }
-      }
-    } else {
-      console.log('[Дозатор] Бак пуст, автодозатор не активен');
-    }
-  }
-
-  if (autoFertilizerId && autoFertilizerEnabled && targetPH !== null && targetPH !== undefined) {
-    const tankWater = useGameStore.getState().selectedEquipment.tankWater ?? 0;
-    const currentPH = useGameStore.getState().selectedEquipment.tankPH ?? 7.0;
-    
-    if (tankWater > 0) {
-      const diff = targetPH - currentPH;
-      const tolerance = 0.1;
-      
-      if (Math.abs(diff) > tolerance) {
-        const needUp = diff > 0;
-        const adjusterType = needUp ? 'up' : 'down';
-        
-        const inventoryItems = useGameStore.getState().inventory;
-        const availableAdjusters = inventoryItems.filter(item => 
-          item.type === 'phAdjuster' && item.quantity > 0
-        );
-        
-        let bestAdjuster = null;
-        let bestStrength = 0;
-        let bestConfig = null;
-        for (const invItem of availableAdjusters) {
-          const config = EQUIPMENT_SHOP.phAdjusters.find(p => p.id === invItem.id);
-          if (config && config.type === adjusterType && config.strength > bestStrength) {
-            bestStrength = config.strength;
-            bestAdjuster = invItem;
-            bestConfig = config;
-          }
-        }
-        
-        if (bestAdjuster && bestConfig) {
-          const neededMl = Math.abs(diff) / bestConfig.strength;
-          const maxMlPerTick = 5;
-          const actualMl = Math.min(neededMl, maxMlPerTick, bestAdjuster.quantity);
-          
-          if (actualMl > 0 && bestAdjuster.quantity >= actualMl) {
-            useGameStore.getState().addPHAdjuster(bestAdjuster.id, actualMl);
-            console.log(`[Дозатор pH] Добавлено ${actualMl.toFixed(1)} мл ${bestConfig.name} для коррекции pH (цель ${targetPH}, текущий ${currentPH.toFixed(1)})`);
-          } else {
-            console.warn(`[Дозатор pH] Недостаточно регулятора ${bestConfig.name}. Нужно ${neededMl.toFixed(1)} мл, доступно ${bestAdjuster.quantity} мл`);
-          }
-        } else {
-          console.warn(`[Дозатор pH] Нет подходящего pH-регулятора (${adjusterType}) в инвентаре`);
-        }
-      }
-    } else {
-      console.log('[Дозатор pH] Бак пуст, автодозатор pH не активен');
-    }
-  }
+  useGameStore.getState().runDoser(realPlants);
 
   // ---- 18. Обновление растений (если есть) ----
-  const { healthBonus, nutritionBonus } = useGameStore.getState().getEquipmentBonus();
+  const { healthBonus } = useGameStore.getState().getEquipmentBonus();
   const waterFloor = autoWaterId && autoWaterEnabled ? absence.automatedFloor : absence.waterFloor;
   const nutritionFloor = autoFertilizerId && autoFertilizerEnabled ? absence.automatedFloor : absence.nutritionFloor;
   const updatedPlants = plants.map((plant) => {
@@ -679,6 +577,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const potItem = potId ? inventory.find(i => i.id === potId) : null;
     const pot = potItem?.equipment as Pot | null;
 
+    // Питает тот грунт, в котором растение посажено
+    const nutritionBonus = substrate?.nutritionBonus ?? 1;
     const waterRetentionFactor = substrate ? 1 / substrate.waterRetention : 1;
     const volumeFactorForPot = pot ? 1 / (pot.volumeMultiplier || 1) : 1;
     const combinedWaterFactor = waterRetentionFactor * volumeFactorForPot;
@@ -715,6 +615,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let newPotassium = drain(plant.potassium, effectiveNPKDrain, nutritionFloor);
 
     // ---- Автополив ----
+    let salts = plant.salts ?? 0;
+    let micro = plant.micro ?? 0;
     let newLastAutoWaterTime = plant.lastAutoWaterTime || 0;
     if (autoWaterId && autoWaterEnabled) {
       const nowSec = Date.now() / 1000;
@@ -738,16 +640,23 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         const volumeMultiplier = pot?.volumeMultiplier ?? 1;
         const waterVolume = baseVolume * volumeMultiplier;
 
-        const tankNPK = useGameStore.getState().selectedEquipment.tankNPK || { n: 0, p: 0, k: 0 };
+        const solution = useGameStore.getState().getSolution();
         const tankHasWater = useGameStore.getState().useWaterFromTank(waterVolume);
         if (tankHasWater) {
           const fed = applyWatering({
+            stage: currentStage,
+            strainId: plant.strainId,
+            substrateId: plant.substrateId,
+            salts,
+            micro,
             waterLevel: newWater,
             nutrition: newNutrition,
             nitrogen: newNitrogen,
             phosphorus: newPhosphorus,
             potassium: newPotassium,
-          }, waterVolume, tankNPK);
+          }, waterVolume, solution);
+          salts = fed.salts ?? 0;
+          micro = fed.micro ?? 0;
           newWater = fed.waterLevel;
           newNutrition = fed.nutrition;
           newNitrogen = fed.nitrogen;
@@ -799,29 +708,20 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let uvBonus = 1;
     let irBonus = 1;
     let healthPenalty = 0;
-    let lightHours = 0;
-    if (selectedEquipment.lightManualOverride === 'on') {
-      lightHours = 24;
-    } else if (timerId) {
-      const onH = selectedEquipment.timerOnHour ?? 8;
-      const offH = selectedEquipment.timerOffHour ?? 20;
-      let duration = offH - onH;
-      if (duration <= 0) duration += 24;
-      lightHours = duration;
-    }
+    const lightHours = getLightHours(selectedEquipment);
 
-    if (lightId && uvEnabled) {
+    if (lightId && lightHours !== 0 && uvEnabled) {
       const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
       if (light && light.hasUV && light.uvIntensity && light.uvIntensity > 0) {
         const factor = Math.min(1, uvIntensity / light.uvIntensity);
         uvBonus = 1 + factor * 0.05;
-        if (lightHours > 8) {
+        if (lightHours !== null && lightHours > UV_SAFE_HOURS) {
           healthPenalty = factor * 0.1;
         }
       }
     }
 
-    if (lightId && irEnabled) {
+    if (lightId && lightHours !== 0 && irEnabled) {
       const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
       if (light && light.hasIR && light.irIntensity && light.irIntensity > 0) {
         const factor = Math.min(1, irIntensity / light.irIntensity);
@@ -836,10 +736,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       const tempScore = rangeScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
       const humidityScore = rangeScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
       const co2Score = rangeScore(newCommonCo2, ideal.co2Min, ideal.co2Max);
-      const nScore = npkLevelScore(newNitrogen);
-      const pScore = npkLevelScore(newPhosphorus);
-      const kScore = npkLevelScore(newPotassium);
-      const npkScore = (nScore + pScore + kScore) / 3;
+      const npkScore = getFeedScore({ ...plant, stage: currentStage, nitrogen: newNitrogen, phosphorus: newPhosphorus, potassium: newPotassium });
 
       let healthFactor = tempScore * 0.25 + humidityScore * 0.2 + co2Score * 0.2 + npkScore * 0.25;
 
@@ -862,7 +759,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       }
       if (lightSpectrumBonus > 0) healthFactor = Math.min(1, healthFactor + lightSpectrumBonus * 0.1);
 
-      const diseasePenalty = diseaseHealthDrain * 0.1;
+      // Соли жгут корни. Закрытый бокс защищает от вредителей и спор
+      healthFactor = Math.max(0, healthFactor - 0.6 * getBurn(salts));
+      const diseasePenalty = diseaseHealthDrain * (1 - boxProtection / 200);
       healthFactor = Math.max(0, healthFactor - diseasePenalty);
 
       if (healthPenalty > 0) {
@@ -879,7 +778,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHealth = Math.min(100, Math.max(absence.minHealth, newHealth));
     if (ripe) newHealth = Math.max(plant.health, newHealth);
 
-    return {
+    const grown = {
       ...plant,
       stage: currentStage,
       progress: Math.min(100, Math.max(0, progress)),
@@ -906,7 +805,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       substrateMoisture: substrateMoisture,
       uvBonus: uvBonus,
       irBonus: irBonus,
+      salts,
+      micro,
     };
+    // Спелое растение уже набрало вес, дневник закрыт
+    return ripe ? grown : { ...grown, feedLog: addToLog(plant.feedLog, elapsedDays - (plant.growthDays ?? elapsedDays), grown) };
   });
 
   return updatedPlants;
