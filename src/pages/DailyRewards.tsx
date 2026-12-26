@@ -84,7 +84,7 @@ export const DailyRewards = () => {
   const progress = total > 0 ? Math.round((completed.length / total) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -92,19 +92,19 @@ export const DailyRewards = () => {
           className="flex items-center gap-2 mb-4"
         >
           <Icon name="nav.rewards" size="lg" />
-          <h1 className="text-2xl font-bold text-primary-700">Награды</h1>
+          <h1 className="page-title">Награды</h1>
         </motion.div>
 
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+        <div className="chip-row mb-4">
           {tabs.map((tab) => (
             <motion.button
               key={tab.key}
               whileTap={{ scale: 0.95 }}
               onClick={() => setActiveTab(tab.key)}
-              className={`px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition ${
+              className={`chip ${
                 activeTab === tab.key
-                  ? 'bg-primary-500 text-white'
-                  : 'bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-200'
+                  ? 'chip-active'
+                  : ''
               }`}
             >
               <span className="flex items-center gap-1">
@@ -141,7 +141,7 @@ export const DailyRewards = () => {
                     <div>
                       {canClaim ? (
                         <motion.div whileTap={{ scale: 0.9 }}>
-                          <Button onClick={handleClaimDaily} variant="primary">
+                          <Button onClick={handleClaimDaily} variant="success">
                             Забрать награду
                           </Button>
                         </motion.div>
@@ -179,7 +179,7 @@ export const DailyRewards = () => {
                   <h2 className="font-semibold text-surface-800 mb-3 flex items-center gap-2">
                     <Icon name="status.calendar" size="sm" /> Календарь наград
                   </h2>
-                  <div className="grid grid-cols-7 gap-1">
+                  <div className="grid grid-cols-4 gap-2">
                     {calendarDays.map((day, index) => {
                       const isActive = day.day <= dailyStreak;
                       const isToday = day.day === dailyStreak + 1 && canClaim;
@@ -189,21 +189,20 @@ export const DailyRewards = () => {
                           initial={{ opacity: 0, scale: 0.8 }}
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ delay: 0.3 + index * 0.05 }}
-                          className={`text-center p-1 rounded-lg text-xs font-medium transition ${
+                          className={`flex flex-col items-center text-center px-1 py-2 rounded-xl text-xs font-medium transition ${day.day === 7 ? 'col-span-2' : ''} ${
                             isActive
                               ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
                               : isToday
-                              ? 'bg-primary-200 dark:bg-primary-800/50 text-primary-800 dark:text-primary-200 ring-2 ring-primary-400'
-                              : 'bg-surface-100 dark:bg-surface-700 text-surface-400'
+                              ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400'
+                              : 'bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-300'
                           }`}
                         >
-                          <div className="text-[10px] font-bold">День {day.day}</div>
-                          <div className="text-[8px]">
-                            <div>{day.coins} мон.</div>
-                            <div>{day.exp} оп.</div>
-                          </div>
+                          <div className="text-[11px] font-bold">День {day.day}</div>
+                          <Icon name={isActive ? 'common.success' : day.extra ? 'ui.rewards' : 'common.coins'} size="lg" className="my-1" />
+                          <div className="text-xs font-bold tabular-nums">+{day.coins}</div>
+                          <div className="text-[10px]">{day.exp} опыта</div>
                           {day.extra && (
-                            <div className="text-[7px] text-primary-500">{day.extra}</div>
+                            <div className="text-[10px] leading-tight font-bold text-primary-700 dark:text-primary-300">{day.extra}</div>
                           )}
                         </motion.div>
                       );
@@ -245,9 +244,9 @@ export const DailyRewards = () => {
                                 {quest.current}/{quest.target}
                               </span>
                             </div>
-                            <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-1.5 mt-1">
+                            <div className="meter w-full h-2 mt-1">
                               <motion.div
-                                className="bg-primary-500 h-1.5 rounded-full transition-all"
+                                className="bg-primary-500 transition-all"
                                 style={{ width: `${Math.min(100, (quest.current / quest.target) * 100)}%` }}
                                 initial={{ width: 0 }}
                                 animate={{ width: `${Math.min(100, (quest.current / quest.target) * 100)}%` }}
@@ -322,8 +321,8 @@ export const DailyRewards = () => {
                     {completed.length}/{total}
                   </span>
                 </div>
-                <div className="w-full bg-surface-200 rounded-full h-2">
-                  <div className="bg-primary-500 h-2 rounded-full" style={{ width: `${progress}%` }} />
+                <div className="meter w-full h-2">
+                  <div className="bg-primary-500" style={{ width: `${progress}%` }} />
                 </div>
               </Card>
 
@@ -350,9 +349,9 @@ export const DailyRewards = () => {
                             </p>
                             <p className="text-xs text-surface-500 dark:text-surface-400">{ach.description}</p>
                             <div className="flex items-center gap-2 mt-1">
-                              <div className="w-full bg-surface-200 rounded-full h-1.5 max-w-24">
+                              <div className="meter w-full h-2 max-w-24">
                                 <div
-                                  className={`h-1.5 rounded-full ${isCompleted ? 'bg-green-500' : 'bg-primary-500'}`}
+                                  className={`${isCompleted ? 'bg-green-500' : 'bg-primary-500'}`}
                                   style={{ width: `${Math.min(100, (ach.current / ach.condition) * 100)}%` }}
                                 />
                               </div>

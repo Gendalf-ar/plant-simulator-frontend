@@ -15,9 +15,9 @@ export const OrdersLink = () => {
       to="/rewards?tab=orders"
       className="mt-3 flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200"
     >
-      <Icon name="status.quest" size="md" />
+      <span className="tile w-12 h-12"><Icon name="status.quest" size="lg" /></span>
       <span className="flex-1 min-w-0">
-        <span className="block font-semibold">{ready > 0 ? `Готово заказов: ${ready}. Заберите плату` : `Заказы: ${orders.length}`}</span>
+        <span className="block font-bold">{ready > 0 ? `Готово заказов: ${ready}. Заберите плату` : `Заказы: ${orders.length}`}</span>
         {ready === 0 && (
           <span className="block text-xs text-surface-500 dark:text-surface-400">{getOrderTitle(next)}: {next.delivered} из {next.count}, +{next.coins} монет</span>
         )}

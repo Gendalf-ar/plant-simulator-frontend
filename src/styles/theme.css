@@ -7,9 +7,9 @@
 
 html, body {
   height: 100%;
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #faf7ee;
+  color: #1e2d25;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -24,50 +24,53 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f3eee1;
 }
 ::-webkit-scrollbar-thumb {
-  background: #94a3b8;
+  background: #b9b39d;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: #7d8678;
 }
+
+.dark ::-webkit-scrollbar-track { background: transparent; }
+.dark ::-webkit-scrollbar-thumb { background: #4b594d; }
 
 /* ===== Тёмная тема (через класс .dark) ===== */
 .dark {
-  background-color: #0f172a;
-  color: #f8fafc;
+  background-color: #1e2d25;
+  color: #faf7ee;
 }
 .dark body {
-  background-color: #0f172a;
+  background-color: #1e2d25;
 }
 .dark .bg-white {
-  background-color: #1e293b;
+  background-color: #1e2d25;
 }
 .dark .text-gray-600 {
-  color: #cbd5e1;
+  color: #cfcab7;
 }
 .dark .text-gray-700 {
-  color: #e2e8f0;
+  color: #e6dfcd;
 }
 .dark .text-gray-800 {
-  color: #f1f5f9;
+  color: #f3eee1;
 }
 .dark .text-gray-900 {
-  color: #f8fafc;
+  color: #faf7ee;
 }
 .dark .bg-gray-50 {
-  background-color: #1e293b;
+  background-color: #1e2d25;
 }
 .dark .bg-gray-100 {
-  background-color: #334155;
+  background-color: #2c3f34;
 }
 .dark .border-gray-200 {
-  border-color: #334155;
+  border-color: #2c3f34;
 }
 .dark .border-gray-300 {
-  border-color: #475569;
+  border-color: #4b594d;
 }
 .dark .shadow {
   box-shadow: 0 1px 3px 0 rgba(0,0,0,0.3);
@@ -85,28 +88,138 @@ body {
   box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4);
 }
 
-/* ===== Кастомные утилиты ===== */
+/* Тексты, для которых в разметке не задан тёмный вариант */
+.dark :is(.text-surface-600, .text-surface-700):not([class*='dark:text']) { color: #cfcab7; }
+.dark :is(.text-surface-800, .text-surface-900):not([class*='dark:text']) { color: #f3eee1; }
+.dark :is(.text-surface-400, .text-surface-500, .text-gray-400, .text-gray-500):not([class*='dark:text']) { color: #a3ab9c; }
+.dark :is(.text-primary-600, .text-primary-700):not([class*='dark:text']) { color: #91d083; }
+.dark :is(.text-red-500, .text-danger):not([class*='dark:text']) { color: #f58b80; }
+.dark :is([class*='dark:text-surface-400'], [class*='dark:text-surface-500'], [class*='dark:text-gray-400'], [class*='dark:text-gray-500']) { color: #a3ab9c; }
+.dark :is(.text-green-600, .text-green-700, .text-success):not([class*='dark:text']) { color: #91d083; }
+.dark .text-info { color: #7cc0f0; }
+.dark .bg-gray-200 { background-color: #2c3f34; }
+.dark .bg-green-50 { background-color: #24402b; }
+.dark .shadow-card,
+.dark .shadow-card-hover {
+  box-shadow: 0 2px 0 rgba(0,0,0,0.25), 0 10px 22px -12px rgba(0,0,0,0.6);
+}
+
+/* ===== Страница ===== */
 .bg-gradient-green {
-  background: linear-gradient(to bottom, #f0fdf4, #ffffff);
+  background-color: #f7f2e4;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg fill='%234a9a4a' fill-opacity='.07'%3E%3Cpath d='M22 52C18 32 32 18 54 18C56 40 42 56 22 52Z'/%3E%3Cpath d='M96 122C84 110 86 92 102 80C114 94 112 112 96 122Z'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(to bottom, #d9efcb 0, #f7f2e4 420px);
 }
 .dark .bg-gradient-green {
-  background: linear-gradient(to bottom, #0f172a, #1e293b);
+  background-color: #14201a;
+  background-image: linear-gradient(to bottom, #20382a 0, #14201a 420px);
+}
+.page-title {
+  font-size: 1.625rem;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #21582d;
+}
+.dark .page-title { color: #cdebc4; }
+
+/* Подложка под предмет или значок */
+.tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #eef7e6, #dcecd0);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), inset 0 0 0 1px rgba(63,120,60,0.10);
+}
+.dark .tile {
+  background: linear-gradient(160deg, #3b5545, #2f4739);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
 }
 
-.card {
-  background: #ffffff;
-  border-radius: 0.75rem;
-  padding: 1rem;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
-  transition: all 0.2s ease;
+/* ===== Кнопки: объёмные, с нижней гранью, при нажатии уходят вниз ===== */
+.btn {
+  --top: #3fa24c; --low: #2a8039; --edge: #1c5c29; --ink: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(to bottom, var(--top), var(--low));
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.38), 0 3px 0 var(--edge), 0 8px 12px -6px rgba(40,34,14,0.45);
+  margin-bottom: 3px;
+  transition: transform 0.09s ease, box-shadow 0.09s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.dark .card {
-  background: #1e293b;
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.25), 0 0 0 var(--edge);
 }
+.btn:focus-visible, .chip:focus-visible { outline: 3px solid #f6b93b; outline-offset: 2px; }
+.btn:disabled { cursor: not-allowed; filter: grayscale(0.7); opacity: 0.55; }
+.btn-secondary { --top: #3f95d8; --low: #226fb0; --edge: #17507f; }
+.btn-danger { --top: #e2594c; --low: #c23c32; --edge: #8c2720; }
+.btn-success { --top: #ffd766; --low: #f6b52c; --edge: #c08210; --ink: #553605; }
+.btn-outline { --top: #fffefa; --low: #f4eddb; --edge: #d3c7a8; --ink: #266f35; }
+.btn-outline { box-shadow: inset 0 0 0 1px #e2d8bf, 0 3px 0 var(--edge); }
+.btn-outline:active:not(:disabled) { box-shadow: inset 0 0 0 1px #e2d8bf; }
+.dark .btn-outline { --top: #3a5244; --low: #2f4538; --edge: #17251d; --ink: #d6efcd; box-shadow: inset 0 0 0 1px #466152, 0 3px 0 var(--edge); }
 
-.card-hover:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+/* ===== Вкладки-переключатели ===== */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #4b594d;
+  background: #fffefa;
+  box-shadow: inset 0 0 0 1px #e6dfcd;
+  transition: background 0.15s ease;
 }
-.dark .card-hover:hover {
-  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+.dark .chip { color: #cfcab7; background: #26382e; box-shadow: inset 0 0 0 1px #35493d; }
+.chip-active, .dark .chip-active {
+  color: #ffffff;
+  background: linear-gradient(to bottom, #3fa24c, #2a8039);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.35), 0 2px 0 #1c5c29;
+}
+.chip-row { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.375rem; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+
+/* ===== Полосы прогресса ===== */
+.meter { overflow: hidden; border-radius: 9999px; background: #e6dfcd; box-shadow: inset 0 1px 2px rgba(74,60,24,0.22); }
+.dark .meter { background: #14201a; }
+.meter > * { height: 100%; border-radius: 9999px; background-image: linear-gradient(to bottom, rgba(255,255,255,0.42), rgba(255,255,255,0) 55%); }
+
+/* ===== Нижнее меню ===== */
+.tabbar {
+  background: #fffefa;
+  border-radius: 1.75rem;
+  box-shadow: inset 0 0 0 1px #e6dfcd, 0 3px 0 #dccfae, 0 14px 30px -8px rgba(40,34,14,0.42);
+}
+.dark .tabbar { background: #203027; box-shadow: inset 0 0 0 1px #35493d, 0 3px 0 #0e1712, 0 14px 30px -8px rgba(0,0,0,0.7); }
+.tab-on {
+  background: linear-gradient(to bottom, #d3efc4, #b4dfa2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 0 #8cc17b;
+}
+.dark .tab-on { background: linear-gradient(to bottom, #45714e, #355b3e); box-shadow: 0 2px 0 #1b3021; }
+
+/* Карточки магазина */
+.shelf {
+  box-shadow: inset 0 0 0 1px rgba(90,70,20,0.07), inset 0 2px 0 rgba(255,255,255,0.7), 0 3px 0 rgba(120,98,48,0.16), 0 10px 18px -12px rgba(74,60,24,0.35);
+  transition: transform 0.12s ease;
+}
+.shelf:active { transform: translateY(2px); }
+.dark .shelf { background: linear-gradient(160deg, #3b5545, #2b4035); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 0 #0e1712; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .shelf { transition: none; }
 }

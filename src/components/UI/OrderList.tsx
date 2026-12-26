@@ -34,14 +34,14 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
         </div>
       </div>
       <div
-        className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-1.5 mt-2"
+        className="meter w-full h-2 mt-2"
         role="progressbar"
         aria-label="Выполнение заказа"
         aria-valuemin={0}
         aria-valuemax={order.count}
         aria-valuenow={order.delivered}
       >
-        <div className={`h-1.5 rounded-full ${done ? 'bg-green-500' : 'bg-amber-400'}`} style={{ width: `${(order.delivered / order.count) * 100}%` }} />
+        <div className={`${done ? 'bg-green-500' : 'bg-amber-400'}`} style={{ width: `${(order.delivered / order.count) * 100}%` }} />
       </div>
       <div className="flex justify-between items-center gap-2 mt-2">
         <span className="text-sm font-medium text-surface-700 dark:text-surface-200">

@@ -17,9 +17,9 @@ export const WeatherCard = () => {
   return (
     <section aria-label="Погода и сезон" className="mt-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3">
       <div className="flex items-center gap-3">
-        <Icon name={weather.icon} size="xl" />
+        <span className="tile w-16 h-16"><Icon name={weather.icon} size="xl" /></span>
         <div className="flex-1 min-w-0">
-          <p className="font-semibold text-surface-800 dark:text-surface-100">{weather.name}</p>
+          <p className="font-bold text-surface-800 dark:text-surface-100">{weather.name}</p>
           <p className="text-xs text-surface-600 dark:text-surface-300">{weather.hint}</p>
         </div>
         <div className="shrink-0 text-center text-xs text-surface-600 dark:text-surface-300">

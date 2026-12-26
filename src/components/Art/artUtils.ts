@@ -1,6 +1,7 @@
 // Общие функции для векторной графики. Всё детерминировано: одинаковые данные дают одинаковую картинку.
 
-export const OUTLINE = '#22301f';
+/** Мягкий тёмно-зелёный контур: чёрный делает рисунок тяжёлым */
+export const OUTLINE = '#2f4b33';
 
 /** Смешивает два цвета #rrggbb: t = 0 – первый, t = 1 – второй */
 export const mix = (a: string, b: string, t: number): string => {
@@ -12,6 +13,9 @@ export const mix = (a: string, b: string, t: number): string => {
   };
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 };
+
+/** Контур в тон заливке: темнее, но того же оттенка */
+export const ink = (color: string): string => mix(color, '#1b2430', 0.52);
 
 /** Псевдослучайное число 0..1, постоянное для одного seed */
 export const rnd = (seed: number): number => {
@@ -73,9 +77,9 @@ export const getSubstrate = (id?: string | null): SubstrateKind =>
 export type PotSpec = { top: number; bottom: number; height: number; color: string; rim: string; fabric: boolean };
 
 const POTS: Record<string, PotSpec> = {
-  'pot-small': { top: 33, bottom: 23, height: 40, color: '#c9683c', rim: '#dd8355', fabric: false },
-  'pot-medium': { top: 40, bottom: 28, height: 46, color: '#3f8f93', rim: '#5fb0b2', fabric: false },
-  'pot-large': { top: 47, bottom: 41, height: 50, color: '#454a57', rim: '#5d6372', fabric: true },
+  'pot-small': { top: 33, bottom: 23, height: 40, color: '#d0703f', rim: '#e9925f', fabric: false },
+  'pot-medium': { top: 40, bottom: 28, height: 46, color: '#3a9aa0', rim: '#6cc4c4', fabric: false },
+  'pot-large': { top: 47, bottom: 41, height: 50, color: '#566079', rim: '#76819b', fabric: true },
 };
 
 export const getPot = (id?: string | null): PotSpec => (id && POTS[id]) || POTS['pot-small'];

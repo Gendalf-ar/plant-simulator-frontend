@@ -6,10 +6,10 @@ import { useNotificationStore } from '../../store/notificationStore';
 import { Icon } from './Icon';
 
 const toastConfig = {
-  success: { bg: 'bg-green-500', icon: 'common.success' },
-  error: { bg: 'bg-red-500', icon: 'common.error' },
-  warning: { bg: 'bg-yellow-500', icon: 'common.info' },
-  info: { bg: 'bg-blue-500', icon: 'common.info' },
+  success: { bg: 'bg-primary-600', icon: 'common.success' },
+  error: { bg: 'bg-danger', icon: 'common.error' },
+  warning: { bg: 'bg-amber-700', icon: 'common.info' },
+  info: { bg: 'bg-info', icon: 'common.info' },
 };
 
 export const Toast = () => {
@@ -36,7 +36,7 @@ export const Toast = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.25 }}
-          className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-4 py-2 rounded-xl shadow-lg text-white flex items-center gap-2 ${config.bg}`}
+          className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-max pl-3 pr-4 py-2.5 rounded-2xl shadow-elevated text-white flex items-center gap-2 ${config.bg}`}
           style={{ maxWidth: '90vw' }}
         >
           <Icon name={config.icon as any} size="sm" className="flex-shrink-0" />

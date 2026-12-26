@@ -11,7 +11,7 @@ interface CardProps {
 export const Card = ({ children, className = '', onClick }: CardProps) => {
   return (
     <div
-      className={`bg-white rounded-xl shadow-md p-4 ${className}`}
+      className={`bg-white rounded-xl shadow-card p-4 ${className}`}
       onClick={onClick}
     >
       {children}

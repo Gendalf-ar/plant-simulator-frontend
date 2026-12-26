@@ -64,21 +64,21 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
   const need = getPlantNeed(plant);
   const minutesLeft = getMinutesToHarvest(plant);
 
-  const comfortColor = comfortScoreValue > 70 ? 'bg-green-500' : comfortScoreValue > 40 ? 'bg-yellow-500' : 'bg-red-500';
+  const comfortColor = comfortScoreValue > 70 ? 'bg-primary-400' : comfortScoreValue > 40 ? 'bg-amber-400' : 'bg-red-500';
 
   return (
     <div
-      className={`bg-white rounded-xl shadow p-3 border-l-4 ${
+      className={`bg-white rounded-xl shadow-card p-3 border-2 ${
         isDead
-          ? 'border-red-500 opacity-60'
-          : plant.stage === 'fruiting'
-          ? 'border-yellow-500'
-          : 'border-green-500'
-      } cursor-pointer hover:shadow-md transition`}
+          ? 'border-red-300 opacity-60'
+          : isRipe
+          ? 'border-amber-400'
+          : 'border-transparent'
+      } cursor-pointer hover:shadow-card-hover transition`}
       onClick={() => onInfoClick(plant)}
     >
       <div className="flex items-start gap-3">
-        <div className="flex-shrink-0">
+        <div className="tile w-20 min-[400px]:w-24 self-stretch py-2">
           <PlantArt
             variety={plant.variety}
             stage={plant.stage}
@@ -89,14 +89,14 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             potId={plant.potId}
             substrateId={plant.substrateId}
             label={stageLabel}
-            className="h-24 w-auto"
+            className="h-28 w-auto"
           />
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start">
             <div>
-              <p className="font-medium text-gray-800 truncate">
+              <p className="font-bold text-gray-800 truncate">
                 {strain?.name || 'Неизвестный сорт'}
               </p>
               <p className="text-xs text-gray-500">
@@ -104,7 +104,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               </p>
             </div>
             <div className="flex items-center gap-1">
-              <span className="text-xs font-medium text-gray-600">
+              <span className="text-xs font-bold text-gray-600 whitespace-nowrap">
                 <Icon name="status.health" size="sm" /> {Math.round(plant.health)}%
               </span>
             </div>
@@ -114,8 +114,8 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             <ProgressBar
               value={plant.progress}
               max={100}
-              color={isDead ? 'bg-red-400' : 'bg-green-500'}
-              className="h-1.5"
+              color={isDead ? 'bg-red-400' : 'bg-primary-500'}
+              className="mt-1.5"
             />
           </div>
 
@@ -125,9 +125,9 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               <span>Идеальные условия</span>
               <span>{comfortScoreValue}%</span>
             </div>
-            <div className="w-full bg-gray-200 rounded-full h-1.5">
+            <div className="meter w-full h-2">
               <div
-                className={`h-1.5 rounded-full transition-all duration-500 ${comfortColor}`}
+                className={`transition-all duration-500 ${comfortColor}`}
                 style={{ width: `${comfortScoreValue}%` }}
               />
             </div>
@@ -145,12 +145,12 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             )}
           </div>
 
-          <div className="flex gap-2 mt-2">
+          <div className="flex flex-wrap gap-1.5 min-[400px]:gap-2 mt-2">
             {isRipe && (
               <Button
                 size="sm"
-                variant="primary"
-                className={`flex-1 text-xs px-2 py-1 ${hint === 'harvest' ? 'tutorial-target' : ''}`}
+                variant="success"
+                className={`flex-1 ${hint === 'harvest' ? 'tutorial-target' : ''}`}
                 onClick={(e) => { e.stopPropagation(); onHarvest(plant.plantId); }}
               >
                 <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
@@ -161,27 +161,27 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             <Button
               size="sm"
               variant="secondary"
-              className={`text-xs px-2 py-1 gap-1 ${hint === 'water' ? 'tutorial-target' : ''}`}
+              className={`flex-1 !px-1.5 ${hint === 'water' ? 'tutorial-target' : ''}`}
               onClick={handleWater}
               disabled={isDead}
             >
-              <Icon name="action.water" size="sm" /> Полив
+              <Icon name="action.water" size="sm" className="hidden min-[400px]:inline-block" /> Полив
             </Button>
             <Button
               size="sm"
               variant="primary"
-              className={`text-xs px-2 py-1 gap-1 ${hint === 'fertilize' ? 'tutorial-target' : ''}`}
+              className={`flex-1 !px-1.5 ${hint === 'fertilize' ? 'tutorial-target' : ''}`}
               onClick={handleFertilize}
               disabled={isDead}
             >
-              <Icon name="action.fertilize" size="sm" /> Удобрить
+              <Icon name="action.fertilize" size="sm" className="hidden min-[400px]:inline-block" /> Удобрить
             </Button>
             </>
             )}
             <Button
               size="sm"
-              variant="danger"
-              className="text-xs px-2 py-1"
+              variant="outline"
+              className="!px-2 min-[400px]:!px-2.5"
               onClick={handleRemove}
               ariaLabel="Удалить растение"
             >

@@ -7,7 +7,7 @@ import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { SEED_STRAINS } from '../../data/seedData';
 import { isLightCurrentlyOn } from '../../utils/lighting';
 import { getWeather } from '../../utils/weather';
-import { OUTLINE, getPot } from '../Art/artUtils';
+import { getPot, mix } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
 import {
   Co2Figure,
@@ -93,7 +93,7 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
   const scale = Math.min(0.92, slot / 108);
 
   return (
-    <div className="relative w-full mx-auto rounded-2xl overflow-hidden shadow-card">
+    <div className="relative w-full mx-auto rounded-2xl overflow-hidden shadow-card-hover ring-4 ring-white dark:ring-surface-700">
       <svg viewBox="0 0 400 300" className="block w-full h-auto select-none" role="group" aria-label="Сад">
         <defs>
           <linearGradient id={`${uid}light`} x1="0" y1="0" x2="0" y2="1">
@@ -101,57 +101,80 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
             <stop offset="1" stopColor={lampColor} stopOpacity={0.12} />
           </linearGradient>
           <linearGradient id={`${uid}wall`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={lampOn ? '#a59cc4' : '#5f6077'} />
-            <stop offset="1" stopColor={lampOn ? '#7f7a9e' : '#46475a'} />
+            <stop offset="0" stopColor={lampOn ? mix('#d9dcec', lampColor, 0.3) : '#77809a'} />
+            <stop offset="1" stopColor={lampOn ? mix('#a3a8c4', lampColor, 0.22) : '#565e76'} />
+          </linearGradient>
+          <linearGradient id={`${uid}room`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fdf3dd" />
+            <stop offset="1" stopColor="#f3dfba" />
+          </linearGradient>
+          <linearGradient id={`${uid}wood`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#d9a873" />
+            <stop offset="1" stopColor="#b98251" />
+          </linearGradient>
+          <linearGradient id={`${uid}frame`}>
+            <stop offset="0" stopColor="#5d6a86" />
+            <stop offset="0.5" stopColor="#434d66" />
+            <stop offset="1" stopColor="#343c52" />
           </linearGradient>
         </defs>
 
         {/* Фон */}
         {outdoor ? <OutdoorBackdrop night={night} season={season} weather={weather} /> : (
           <g>
-            <rect width={400} height={300} fill="#e6eedd" />
-            {[40, 120, 200, 280, 360].map((x) => <path key={x} d={`M ${x} 0 L ${x} 250`} stroke="#d8e3cc" strokeWidth={18} />)}
-            <rect y={250} width={400} height={50} fill="#c99f70" />
-            <path d="M 0 250 L 400 250" stroke="#a97f53" strokeWidth={3} />
-            <path d="M 0 268 L 400 268 M 0 285 L 400 285 M 70 251 L 60 268 M 240 251 L 246 268 M 150 268 L 140 285 M 330 268 L 340 285" stroke="#b58a5c" strokeWidth={1.4} />
+            <rect width={400} height={300} fill={`url(#${uid}room)`} />
+            {[20, 60, 100, 140, 180, 220, 260, 300, 340, 380].map((x) => <path key={x} d={`M ${x} 0 V 236`} stroke="#ecd6ab" strokeWidth={1.2} opacity={0.7} />)}
+            <rect y={234} width={400} height={18} fill="#fffaf0" />
+            <path d="M 0 234.6 H 400" stroke="#e0c99c" strokeWidth={1.4} />
+            <rect y={251} width={400} height={49} fill={`url(#${uid}wood)`} />
+            <path d="M 0 251 H 400" stroke="#8f5f36" strokeWidth={1.6} opacity={0.6} />
+            <path d="M 0 266 H 400 M 0 283 H 400 M 70 251 L 58 266 M 240 251 L 247 266 M 150 266 L 138 283 M 330 266 L 342 283 M 60 283 L 46 300 M 226 283 L 230 300" stroke="#94643b" strokeWidth={1.1} opacity={0.55} />
             {/* Окно с погодой, между кондиционером и баком */}
-            <svg x={7} y={104} width={left - 26} height={72} viewBox="232 0 140 190" preserveAspectRatio="xMidYMid slice">
+            <rect x={3} y={100} width={left - 18} height={80} rx={7} fill="#fffdf6" stroke="#c9a972" strokeWidth={1.3} />
+            <svg x={8} y={105} width={left - 28} height={66} viewBox="232 0 140 176" preserveAspectRatio="xMidYMid slice">
               <OutdoorBackdrop night={night} season={season} weather={weather} />
             </svg>
-            <rect x={7} y={104} width={left - 26} height={72} rx={2} fill="none" stroke={OUTLINE} strokeWidth={6} />
-            <rect x={7} y={104} width={left - 26} height={72} rx={2} fill="none" stroke="#fff" strokeWidth={3} />
-            <path d={`M 7 140 H ${left - 19}`} stroke="#fff" strokeWidth={2.4} />
+            <path d={`M ${8 + (left - 28) / 2} 104 V 172 M 8 137 H ${left - 20}`} stroke="#fffdf6" strokeWidth={3} />
+            <rect x={0} y={173} width={left - 12} height={8} rx={3} fill="#fffaf0" stroke="#c9a972" strokeWidth={1.2} />
           </g>
         )}
 
         {/* Бокс */}
         {boxType === 'growbox' && (
           <g strokeLinejoin="round">
-            <ellipse cx={200} cy={282} rx={width / 2 + 24} ry={7} fill="#000" opacity={0.2} />
-            <path d={`M ${right + 9} 14 L ${right + 23} 22 L ${right + 23} 272 L ${right + 9} 281 Z`} fill="#272a35" stroke={OUTLINE} strokeWidth={2} />
-            <rect x={left - 9} y={12} width={width + 18} height={269} rx={7} fill="#3d414f" stroke={OUTLINE} strokeWidth={2.4} />
-            <rect x={left} y={ceiling - 5} width={width} height={252} rx={4} fill={`url(#${uid}wall)`} stroke={OUTLINE} strokeWidth={2} />
-            <path d={`M ${left + 2} 246 L ${left + 18} 232 L ${right - 18} 232 L ${right - 2} 246 L ${right - 2} 271 L ${left + 2} 271 Z`} fill="#33353f" />
-            <path
-              d={`M ${left + 18} ${ceiling + 8} L ${left + 18} 232 L ${right - 18} 232 L ${right - 18} ${ceiling + 8} Z M ${left + 2} ${ceiling - 3} L ${left + 18} ${ceiling + 8} M ${right - 2} ${ceiling - 3} L ${right - 18} ${ceiling + 8}`}
-              fill="none"
-              stroke="#2f3140"
-              strokeWidth={1.4}
-              opacity={0.55}
-            />
-            <path d={`M ${left + 30} 60 l 22 -18 M ${left + 30} 82 l 46 -38`} stroke="#fff" strokeWidth={3} strokeLinecap="round" opacity={0.14} />
-            <path d={`M ${left - 4.5} 20 L ${left - 4.5} 272`} stroke="#6a7083" strokeWidth={1.4} strokeDasharray="2 3" />
+            <ellipse cx={204} cy={283} rx={width / 2 + 28} ry={7} fill="#3b2410" opacity={0.28} />
+            <path d={`M ${right + 8} 14 L ${right + 22} 23 V 270 L ${right + 8} 281 Z`} fill="#2b3245" stroke="#1f2536" strokeWidth={1.2} />
+            <path d={`M ${right + 12} 60 L ${right + 18} 63 M ${right + 12} 66 L ${right + 18} 69 M ${right + 12} 72 L ${right + 18} 75`} stroke="#5d6a86" strokeWidth={1.8} strokeLinecap="round" />
+            <rect x={left - 10} y={11} width={width + 20} height={271} rx={13} fill={`url(#${uid}frame)`} stroke="#232a3b" strokeWidth={1.5} />
+            <path d={`M ${left - 3} 14.5 H ${right - 30}`} stroke="#fff" strokeWidth={1.8} strokeLinecap="round" opacity={0.4} />
+            <rect x={left} y={ceiling - 5} width={width} height={252} rx={7} fill={`url(#${uid}wall)`} stroke="#232a3b" strokeWidth={1.3} />
+            {/* Отражающая плёнка на стенах */}
+            <path d={`M ${left} ${ceiling} L ${left + 18} ${ceiling + 9} V 233 L ${left} 247 Z`} fill="#232a3b" opacity={0.2} />
+            <path d={`M ${right} ${ceiling} L ${right - 18} ${ceiling + 9} V 233 L ${right} 247 Z`} fill="#232a3b" opacity={0.32} />
+            <path d={`M ${left + 2} ${ceiling - 3} H ${right - 2} L ${right - 18} ${ceiling + 9} H ${left + 18} Z`} fill="#232a3b" opacity={0.34} />
+            {[0.2, 0.4, 0.6, 0.8].map((k) => <path key={k} d={`M ${left + 18 + (width - 36) * k} ${ceiling + 9} V 233`} stroke="#fff" strokeWidth={1} opacity={0.22} />)}
+            {[84, 134, 184].map((y) => <path key={y} d={`M ${left + 18} ${y} H ${right - 18}`} stroke="#fff" strokeWidth={1} opacity={0.18} />)}
+            <path d={`M ${left + 1} 247 L ${left + 18} 233 H ${right - 18} L ${right - 1} 247 V 266 Q ${right - 1} 272 ${right - 7} 272 H ${left + 7} Q ${left + 1} 272 ${left + 1} 266 Z`} fill="#3b445b" />
+            <path d={`M ${left + 18} 233 H ${right - 18} L ${right - 3} 246 H ${left + 3} Z`} fill="#4d5874" />
+            {/* Молния и бегунок */}
+            <path d={`M ${left - 5} 26 V 270`} stroke="#aab4c9" strokeWidth={1.5} strokeDasharray="2 2.6" />
+            <path d={`M ${left - 5} 146 v 10`} stroke="#f0b33c" strokeWidth={3.4} strokeLinecap="round" />
           </g>
         )}
         {boxType === 'greenhouse' && (
-          <g fill="none" strokeLinejoin="round">
-            <path d={`M ${left - 8} 272 L ${left - 8} 96 L 200 18 L ${right + 8} 96 L ${right + 8} 272 Z`} fill="#eafaff" fillOpacity={0.42} stroke={OUTLINE} strokeWidth={7} />
+          <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+            <path d={`M ${left - 8} 264 V 96 L 200 18 L ${right + 8} 96 V 264 Z`} fill="#eafaff" fillOpacity={0.36} stroke="#5c8f86" strokeWidth={6.4} />
             <path
-              d={`M ${left - 8} 272 L ${left - 8} 96 L 200 18 L ${right + 8} 96 L ${right + 8} 272 M ${left - 8} 96 L ${right + 8} 96 M 200 18 L 200 96 M ${left + 60} 59 L ${left + 60} 270 M ${right - 60} 59 L ${right - 60} 270 M ${left - 8} 180 L ${right + 8} 180`}
-              stroke="#f4f7f5"
-              strokeWidth={3.6}
+              d={`M ${left - 8} 264 V 96 L 200 18 L ${right + 8} 96 V 264 M ${left - 8} 96 H ${right + 8} M 200 18 V 96 M ${left + 60} 59 V 264 M ${right - 60} 59 V 264 M ${left - 8} 180 H ${right + 8}`}
+              stroke="#fbfffd"
+              strokeWidth={3.8}
             />
-            <path d={`M ${left + 10} 168 l 34 -40 M ${left + 24} 170 l 24 -28 M ${right - 46} 168 l 34 -40`} stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.65} />
+            <path d={`M ${left - 14} 96 L 200 13 L ${right + 14} 96`} stroke="#3c7d6d" strokeWidth={7.4} />
+            <path d={`M ${left - 13} 94.4 L 200 11.4 L ${right + 10} 92.6`} stroke="#79c4ae" strokeWidth={2.6} />
+            <path d={`M ${left + 10} 166 l 34 -40 M ${left + 25} 168 l 22 -26 M ${right - 46} 166 l 34 -40 M 150 82 l 22 -20`} stroke="#fff" strokeWidth={4.4} opacity={0.75} />
+            <rect x={left - 13} y={258} width={width + 26} height={17} rx={4} fill="#c98f58" stroke="#7f5228" strokeWidth={1.4} />
+            <path d={`M ${left - 8} 262 H ${right - 20}`} stroke="#f0c896" strokeWidth={2} opacity={0.8} />
+            <path d={`M ${left + 50} 259 V 274 M ${left + 130} 259 V 274 M ${right - 60} 259 V 274`} stroke="#7f5228" strokeWidth={1.1} opacity={0.7} />
           </g>
         )}
         {boxType === 'none' && (
@@ -181,14 +204,15 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
         {/* Вентиляция */}
         {hasExhaust && (
           <g transform={`translate(${right - 24} ${ceiling + 20})`}>
-            <path d="M -8 -12 L -8 -30 L 8 -30 L 8 -12" fill="#9aa3b4" stroke={OUTLINE} strokeWidth={1.8} />
-            <path d="M -8 -18 L 8 -18 M -8 -24 L 8 -24" stroke={OUTLINE} strokeWidth={1} opacity={0.6} />
+<path d="M -8 -10 V -30 H 8 V -10" fill="#c3ccda" stroke="#67748c" strokeWidth={1.2} />
+            <path d="M -8 -26 H 8 M -8 -22 H 8 M -8 -18 H 8" stroke="#67748c" strokeWidth={1.1} opacity={0.7} />
+            <path d="M -4.6 -29 V -14" stroke="#fff" strokeWidth={2} opacity={0.7} />
             <FanFigure radius={15} speed={exhaustSpeed} />
           </g>
         )}
         {eq.fanId && (
           <g transform={`translate(${right - 19} 128)`}>
-            <path d="M 0 0 L 17 12" stroke={OUTLINE} strokeWidth={5} strokeLinecap="round" />
+            <path d="M 0 0 L 17 12" stroke="#4c5871" strokeWidth={5} strokeLinecap="round" />
             <FanFigure radius={14} speed={0.9} />
           </g>
         )}
@@ -225,8 +249,8 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
         {eq.coolerId && <g transform="translate(6 44)"><CoolerFigure on={eq.coolerMode === 'on'} /></g>}
         {hasTank && (
           <g>
-            <path d={`M 28 226 Q 28 206 44 208 L ${left - 2} 214`} stroke={OUTLINE} strokeWidth={5} fill="none" strokeLinecap="round" />
-            <path d={`M 28 226 Q 28 206 44 208 L ${left - 2} 214`} stroke="#6fa8c9" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+            <path d={`M 28 222 Q 28 204 44 208 L ${left - 2} 214`} stroke="#2a6f9f" strokeWidth={5} fill="none" strokeLinecap="round" />
+            <path d={`M 28 222 Q 28 204 44 208 L ${left - 2} 214`} stroke="#8fd3f5" strokeWidth={2.4} fill="none" strokeLinecap="round" />
             <g transform="translate(28 284)">
               <TankFigure level={eq.tankWater / eq.tankCapacity} hasFertilizer={eq.tankNPK.n + eq.tankNPK.p + eq.tankNPK.k > 0} />
             </g>

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
-import { OUTLINE, lobedLeaf, mix, rnd, serratedLeaf, smoothLeaf } from './artUtils';
+import { OUTLINE, ink, lobedLeaf, mix, rnd, serratedLeaf, smoothLeaf } from './artUtils';
 
 export interface PlantFigureProps {
   variety?: string;
@@ -35,7 +35,7 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 /** Один листочек с тенью и жилкой */
 const Blade = ({ len, width, color, teeth = 0 }: { len: number; width: number; color: string; teeth?: number }) => (
   <>
-    <path d={teeth ? serratedLeaf(len, width, teeth) : smoothLeaf(len, width)} fill={color} stroke={OUTLINE} strokeWidth={1.3} />
+    <path d={teeth ? serratedLeaf(len, width, teeth) : smoothLeaf(len, width)} fill={color} stroke={ink(color)} strokeWidth={1.3} />
     <path d={teeth ? serratedLeaf(len, width * 0.86, teeth, true) : smoothLeaf(len, width * 0.88, true)} fill="#0b2a12" opacity={0.17} />
     <path d={`M 1 0 L ${len * 0.86} 0`} stroke="#e9f7c8" strokeWidth={0.8} opacity={0.5} />
   </>
@@ -90,7 +90,7 @@ const Leaf = ({ kind, len, color, stem, spots }: { kind: LeafKind; len: number; 
       <>
         <Petiole len={len * 0.3} stem={stem} width={1.7} />
         <g transform={`translate(${len * 0.26} 0)`}>
-          <path d={lobedLeaf(r)} fill={color} stroke={OUTLINE} strokeWidth={1.4} />
+          <path d={lobedLeaf(r)} fill={color} stroke={ink(color)} strokeWidth={1.4} />
           {[-58, -28, 0, 28, 58].map((angle) => (
             <path
               key={angle}
@@ -134,7 +134,7 @@ const Flower = ({ petals, color, center, size, pointed = false }: { petals: numb
         d={smoothLeaf(size, size * (pointed ? 0.3 : 0.5))}
         transform={`rotate(${(360 / petals) * i - 90})`}
         fill={color}
-        stroke={OUTLINE}
+        stroke={ink(color)}
         strokeWidth={0.9}
       />
     ))}
@@ -149,7 +149,7 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
     return (
       <>
         <path d="M 0 -6 L 0 2" stroke="#3d7a33" strokeWidth={2} />
-        <ellipse cy={11} rx={11} ry={10} fill={color} stroke={OUTLINE} strokeWidth={1.4} />
+        <ellipse cy={11} rx={11} ry={10} fill={color} stroke={ink(color)} strokeWidth={1.4} />
         <path d="M 9.5 8 A 10 9 0 0 1 -5 19 A 13 13 0 0 0 9.5 8" fill="#000" opacity={0.15} />
         <ellipse cx={-4.5} cy={8} rx={2.6} ry={3.2} fill="#fff" opacity={0.55} />
         <g transform="translate(0 2)" fill="#3d7a33" stroke={OUTLINE} strokeWidth={0.8}>
@@ -163,7 +163,7 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
     return (
       <>
         <path d="M 0 -5 Q 2 -2 0 2" stroke="#3d7a33" strokeWidth={2.6} fill="none" />
-        <path d="M -7 2 C -12 12 -8 28 1 35 C 9 28 12 12 7 2 Q 0 -1 -7 2 Z" fill={color} stroke={OUTLINE} strokeWidth={1.4} />
+        <path d="M -7 2 C -12 12 -8 28 1 35 C 9 28 12 12 7 2 Q 0 -1 -7 2 Z" fill={color} stroke={ink(color)} strokeWidth={1.4} />
         <path d="M 7 4 C 11 13 8 26 1 33 C 5 24 6 13 3 3 Z" fill="#000" opacity={0.16} />
         <path d="M -5.5 8 Q -7.5 15 -4.5 22" stroke="#fff" strokeWidth={2} strokeLinecap="round" fill="none" opacity={0.55} />
         <path d="M -7.5 3 Q 0 -4 7.5 3 Q 0 6 -7.5 3 Z" fill="#3d7a33" stroke={OUTLINE} strokeWidth={1} />
@@ -173,7 +173,7 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
   return (
     <>
       <path d="M 0 -5 L 0 3" stroke="#5d8f3c" strokeWidth={2.2} />
-      <path d="M -5 2 C -9 12 -9 30 -3 39 Q 0 42 3 39 C 9 30 9 12 5 2 Q 0 -1 -5 2 Z" fill={mix('#a9cf5c', '#357f33', ripe)} stroke={OUTLINE} strokeWidth={1.4} />
+      <path d="M -5 2 C -9 12 -9 30 -3 39 Q 0 42 3 39 C 9 30 9 12 5 2 Q 0 -1 -5 2 Z" fill={mix('#a9cf5c', '#357f33', ripe)} stroke={ink(mix('#a9cf5c', '#357f33', ripe))} strokeWidth={1.4} />
       <path d="M -3 6 Q -6 20 -2.5 35 M 2 5 Q 4.5 20 1.5 36" stroke="#dcefa4" strokeWidth={1.1} fill="none" opacity={0.6} />
       {[[-5, 14], [5, 19], [-5, 27], [1, 12], [0, 24], [4, 30]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={0.9} fill="#e9f5c0" />)}
       {ripe < 0.4 && <g transform="translate(0 41)"><Flower petals={5} color="#f7cf3c" center="#e59a1b" size={5} /></g>}
@@ -184,8 +184,8 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
 /** Плод кактуса, растёт вверх из 0,0 */
 const CactusFruit = ({ ripe }: { ripe: number }) => (
   <>
-    <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', '#cf2f63', ripe * 1.2)} stroke={OUTLINE} strokeWidth={1.4} />
-    <ellipse cy={-15.5} rx={3.6} ry={1.6} fill="#8d2348" stroke={OUTLINE} strokeWidth={0.9} />
+    <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', '#cf2f63', ripe * 1.2)} stroke={ink(mix('#8fbf6a', '#cf2f63', ripe * 1.2))} strokeWidth={1.4} />
+    <ellipse cy={-15.5} rx={3.6} ry={1.6} fill="#8d2348" stroke="#5e1a34" strokeWidth={0.9} />
     <ellipse cx={-2.2} cy={-9} rx={1.3} ry={3} fill="#fff" opacity={0.5} />
   </>
 );
@@ -204,7 +204,7 @@ const Bud = ({ height, width, ripe, leaf, seed }: { height: number; width: numbe
       const i = r * 3 + side + 1 + seed * 50;
       items.push(
         <g key={`${r}${side}`} transform={`translate(${side * w * 0.42} ${y - (side === 0 ? 2 : 0)}) rotate(${-90 + side * 38})`}>
-          <path d={smoothLeaf(w * 0.95 + 3, w * 0.42)} fill={mix(base, r % 2 ? '#c9dd92' : '#6f9c56', 0.25)} stroke={OUTLINE} strokeWidth={1} />
+          <path d={smoothLeaf(w * 0.95 + 3, w * 0.42)} fill={mix(base, r % 2 ? '#c9dd92' : '#6f9c56', 0.25)} stroke={ink(mix(base, r % 2 ? '#c9dd92' : '#6f9c56', 0.25))} strokeWidth={1} />
           <path d={`M ${w * 0.5} 0 q 4 ${rnd(i) * 8 - 4} 8 ${rnd(i + 9) * 8 - 4}`} stroke={hair} strokeWidth={1.2} fill="none" strokeLinecap="round" />
           <circle cx={w * 0.35} cy={rnd(i + 3) * 3 - 1.5} r={0.8} fill="#fff" opacity={0.4 + ripe * 0.5} />
         </g>,
@@ -312,7 +312,7 @@ const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; 
       <path
         d={`M ${-w * 0.92} 1 L ${-w} ${-h + w} A ${w} ${w} 0 0 1 ${w} ${-h + w} L ${w * 0.92} 1 Q 0 5 ${-w * 0.92} 1 Z`}
         fill={color}
-        stroke={OUTLINE}
+        stroke={ink(color)}
         strokeWidth={1.8}
       />
       <path

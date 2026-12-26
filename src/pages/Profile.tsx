@@ -27,7 +27,7 @@ export const Profile = () => {
   ], [profile, season, day]);
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -35,7 +35,7 @@ export const Profile = () => {
           className="flex items-center gap-2 mb-6"
         >
           <Icon name="nav.profile" size="lg" />
-          <h1 className="text-2xl font-bold text-primary-700">Профиль</h1>
+          <h1 className="page-title">Профиль</h1>
         </motion.div>
 
         <motion.div
@@ -90,9 +90,9 @@ export const Profile = () => {
                 {Math.round(progressToNext)}%
               </span>
             </div>
-            <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2">
+            <div className="meter w-full h-2">
               <motion.div
-                className="bg-primary-500 h-2 rounded-full"
+                className="bg-primary-500"
                 initial={{ width: 0 }}
                 animate={{ width: `${progressToNext}%` }}
                 transition={{ duration: 0.8, ease: 'easeOut' }}

@@ -52,14 +52,14 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
     });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-xl font-bold text-gray-800">
             <Icon name="ui.settings" size="lg" className="mr-2" />
             Экипированное оборудование
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl">
+          <button onClick={onClose} aria-label="Закрыть" className="shrink-0 w-9 h-9 rounded-full bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-200 text-base font-bold">
             ✕
           </button>
         </div>
@@ -73,9 +73,9 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
             {equippedItems.map((item) => (
               <div
                 key={item.key}
-                className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg"
+                className="flex items-center gap-3 p-3 bg-surface-50 dark:bg-surface-700 rounded-xl"
               >
-                <Icon name={item.icon as any} size="md" />
+                <span className="tile w-12 h-12"><Icon name={item.icon as any} size="lg" /></span>
                 <div className="flex-1">
                   <p className="font-medium text-gray-800">{item.label}</p>
                   <p className="text-xs text-gray-500">{item.name}</p>
@@ -86,7 +86,7 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
         )}
 
         <div className="mt-4">
-          <Button variant="secondary" className="w-full" onClick={onClose}>
+          <Button variant="outline" className="w-full" onClick={onClose}>
             Закрыть
           </Button>
         </div>

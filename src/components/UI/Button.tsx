@@ -24,18 +24,18 @@ export const Button = ({
   type = 'button',
   ariaLabel,
 }: ButtonProps) => {
-  const base = 'rounded-full font-medium transition-all duration-200 inline-flex items-center justify-center';
+  // Внешний вид кнопок задан в styles/theme.css
   const variants = {
-    primary: 'bg-green-600 hover:bg-green-700 text-white shadow-sm hover:shadow-md',
-    secondary: 'bg-blue-500 hover:bg-blue-600 text-white',
-    danger: 'bg-red-500 hover:bg-red-600 text-white',
-    outline: 'border-2 border-green-600 text-green-600 hover:bg-green-50',
-    success: 'bg-yellow-500 hover:bg-yellow-600 text-white',
+    primary: '',
+    secondary: 'btn-secondary',
+    danger: 'btn-danger',
+    outline: 'btn-outline',
+    success: 'btn-success',
   };
   const sizes = {
-    sm: 'text-xs px-3 py-1.5',
-    md: 'text-sm px-4 py-2',
-    lg: 'text-base px-6 py-3',
+    sm: 'text-xs px-3 py-2 rounded-xl',
+    md: 'text-sm px-4 py-2.5 rounded-2xl',
+    lg: 'text-base px-6 py-3.5 rounded-2xl',
   };
 
   return (
@@ -44,7 +44,7 @@ export const Button = ({
       aria-label={ariaLabel}
       onClick={onClick}
       disabled={disabled}
-      className={`${base} ${variants[variant]} ${sizes[size]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+      className={`btn ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {children}
     </button>

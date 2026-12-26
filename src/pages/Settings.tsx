@@ -143,10 +143,10 @@ export const Settings = () => {
     <motion.button
       whileTap={{ scale: 0.98 }}
       onClick={() => toggleSection(section)}
-      className="w-full flex items-center justify-between p-3 bg-surface-50 dark:bg-surface-700 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-600 transition"
+      className="w-full flex items-center justify-between p-3 text-left transition"
     >
-      <span className="flex items-center gap-2 font-medium text-surface-700 dark:text-surface-200">
-        <Icon name={icon as any} size="md" />
+      <span className="flex items-center gap-3 font-bold text-surface-800 dark:text-surface-100">
+        <span className="tile w-12 h-12"><Icon name={icon as any} size="lg" /></span>
         {label}
         {count !== undefined && count > 0 && (
           <span className="text-xs bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded-full">
@@ -155,7 +155,7 @@ export const Settings = () => {
         )}
       </span>
       <motion.span
-        animate={{ rotate: isOpen(section) ? 90 : 0 }}
+        animate={{ rotate: isOpen(section) ? 90 : -90 }}
         transition={{ duration: 0.2 }}
       >
         <Icon name="common.back" size="sm" />
@@ -241,7 +241,7 @@ export const Settings = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -249,7 +249,7 @@ export const Settings = () => {
           className="flex items-center gap-2 mb-4"
         >
           <Icon name="ui.settings" size="lg" />
-          <h1 className="text-2xl font-bold text-primary-700">Настройки</h1>
+          <h1 className="page-title">Настройки</h1>
         </motion.div>
 
         {!hasAnySettings ? (
@@ -272,7 +272,7 @@ export const Settings = () => {
             {/* ЛАМПА */}
             {lightItem && lightData && (
               <div id="section-light">
-                <Card className="p-0 overflow-hidden">
+                <Card className="!p-0 overflow-hidden">
                   <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
                   <SectionContent section="light">
                     {isLightDimmable && (
@@ -401,7 +401,7 @@ export const Settings = () => {
 
             {/* ТАЙМЕР */}
             {timerItem && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
                 <SectionContent section="timer">
                   <div className="flex gap-4 items-end">
@@ -445,7 +445,7 @@ export const Settings = () => {
 
             {/* КЛИМАТ-КОНТРОЛЬ */}
             {climateItem && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="climate" icon="equipment.climate" label={climateItem.name} />
                 <SectionContent section="climate">
                   <div className="mb-3">
@@ -512,7 +512,7 @@ export const Settings = () => {
 
             {/* УВЛАЖНИТЕЛЬ */}
             {humidifierItem && humidifierData && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="humidifier" icon="equipment.humidifier" label={humidifierItem.name} />
                 <SectionContent section="humidifier">
                   <div className="flex justify-between items-center mb-2">
@@ -531,9 +531,9 @@ export const Settings = () => {
                       Долить
                     </Button>
                   </div>
-                  <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-3">
+                  <div className="meter w-full h-2 mb-3">
                     <div
-                      className="bg-primary-500 h-2 rounded-full transition-all"
+                      className="bg-primary-500 transition-all"
                       style={{ width: `${Math.min(100, ((selectedEquipment.humidifierWater ?? 0) / maxWater) * 100)}%` }}
                     />
                   </div>
@@ -566,7 +566,7 @@ export const Settings = () => {
 
             {/* РЕГУЛИРУЕМАЯ ВЫТЯЖКА */}
             {varExhaustItem && varExhaustData && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="exhaust" icon="equipment.ventilation" label={varExhaustItem.name} />
                 <SectionContent section="exhaust">
                   <div className="mb-3">
@@ -627,7 +627,7 @@ export const Settings = () => {
 
             {/* АВТОМАТИЗАЦИЯ */}
             {(autoWaterItem || autoFertilizerItem) && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="automation" icon="equipment.automation" label="Автоматизация" />
                 <SectionContent section="automation">
                   {autoWaterItem && (
@@ -734,7 +734,7 @@ export const Settings = () => {
 
             {/* КОНДИЦИОНЕР */}
             {coolerItem && coolerData && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
                   <div className="mb-3">
@@ -788,7 +788,7 @@ export const Settings = () => {
 
             {/* CO₂-ГЕНЕРАТОР */}
             {co2Item && co2Data && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="co2" icon="equipment.co2" label={co2Item.name} />
                 <SectionContent section="co2">
                   <p className="text-sm text-surface-600 dark:text-surface-300">
@@ -852,7 +852,7 @@ export const Settings = () => {
             )}
 
             {/* БАК И ПОЛИВ (с отображением NPK) */}
-            <Card className="p-0 overflow-hidden">
+            <Card className="!p-0 overflow-hidden">
               <SectionHeader section="tank" icon="status.water" label="Бак и полив" />
               <SectionContent section="tank">
                 <div className="space-y-3">
@@ -865,9 +865,9 @@ export const Settings = () => {
                     <span className="text-surface-600">Воды в баке:</span>
                     <span className="font-medium">{(tankWater ?? 0).toFixed(1)} л</span>
                   </div>
-                  <div className="w-full bg-surface-200 dark:bg-surface-700 rounded-full h-2 mb-2">
+                  <div className="meter w-full h-2 mb-2">
                     <div
-                      className="bg-blue-500 h-2 rounded-full transition-all"
+                      className="bg-blue-500 transition-all"
                       style={{ width: `${Math.min(100, ((tankWater ?? 0) / (tankCapacity ?? 5)) * 100)}%` }}
                     />
                   </div>
@@ -1005,7 +1005,7 @@ export const Settings = () => {
 
             {/* ДАТЧИКИ */}
             {(sensorCo2 || sensorTemp || sensorHumidity || sensorSubstrate || phMeterItem || tdsMeterItem || autoPHMeterItem || autoTDSMeterItem) && (
-              <Card className="p-0 overflow-hidden">
+              <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="sensors" icon="equipment.sensor" label="Датчики" count={[sensorCo2, sensorTemp, sensorHumidity, sensorSubstrate, phMeterItem, tdsMeterItem, autoPHMeterItem, autoTDSMeterItem].filter(Boolean).length} />
                 <SectionContent section="sensors">
                   {sensorCo2 && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {sensorCo2.name} <span className="text-success text-xs">активен</span></div>}
@@ -1025,7 +1025,7 @@ export const Settings = () => {
 
       {/* Модалка добавления удобрений */}
       {showFertilizerModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-surface-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-surface-800 rounded-xl max-w-sm w-full p-4">
             <h3 className="text-lg font-bold mb-3">Добавить удобрение</h3>
             <div className="space-y-3">
@@ -1067,7 +1067,7 @@ export const Settings = () => {
 
       {/* Модалка добавления PH-регулятора */}
       {showPHModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-surface-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-surface-800 rounded-xl max-w-sm w-full p-4">
             <h3 className="text-lg font-bold mb-3">
               {phModalType === 'up' ? 'PH+ (повышение)' : 'PH- (понижение)'}

@@ -122,7 +122,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   // ----- КОНЕЦ ЛЕЧЕНИЯ -----
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.8, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -140,7 +140,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             <Icon name="plant.seed" size="lg" className="mr-2" />
             {strain?.name || 'Растение'}
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:text-gray-300 dark:hover:text-gray-100 text-2xl">
+          <button onClick={onClose} aria-label="Закрыть" className="shrink-0 w-9 h-9 rounded-full bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-200 text-base font-bold">
             ✕
           </button>
         </div>
@@ -283,7 +283,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           {canHarvest && (
             <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
               <Button
-                variant="primary"
+                variant="success"
                 className="w-full"
                 onClick={handleHarvest}
               >
@@ -303,9 +303,9 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
                 {tankWater.toFixed(1)} / {tankCapacity} л
               </span>
             </div>
-            <div className="w-full bg-gray-200 dark:bg-surface-700 rounded-full h-2 mt-1">
+            <div className="meter w-full h-2 mt-1">
               <div
-                className="bg-blue-500 h-2 rounded-full transition-all"
+                className="bg-blue-500 transition-all"
                 style={{ width: `${Math.min(100, (tankWater / tankCapacity) * 100)}%` }}
               />
             </div>

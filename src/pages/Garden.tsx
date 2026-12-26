@@ -119,17 +119,18 @@ export const Garden = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         {/* Шапка */}
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-primary-700">
+            <h1 className="page-title">
               <Icon name="ui.garden" size="lg" className="mr-2" /> Сад
             </h1>
             <button
               onClick={() => setShowEquipmentModal(true)}
-              className="text-lg hover:scale-110 transition"
+              aria-label="Экипированное оборудование"
+              className="tile w-9 h-9"
               title="Экипированное оборудование"
             >
               <Icon name="ui.settings" size="md" />
@@ -138,21 +139,21 @@ export const Garden = () => {
           <div className="flex items-center gap-2">
             <span
               ref={coinsRef}
-              className="text-xs font-semibold tabular-nums text-surface-700 dark:text-surface-200 bg-white dark:bg-surface-800 px-2 py-1 rounded-full shadow-card flex items-center gap-1"
+              className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1"
             >
-              <Icon name="common.coins" size="sm" />
+              <Icon name="common.coins" size="md" className="-my-1" />
               <CountUp value={profile.coins - pendingCoins} />
             </span>
             <motion.span
               key={remainingSlots}
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="text-xs text-surface-600 bg-white dark:bg-surface-800 px-2 py-1 rounded-full shadow-card flex items-center gap-1"
+              className="text-sm font-bold text-surface-700 dark:text-surface-200 bg-white dark:bg-surface-800 px-2.5 py-1.5 rounded-full shadow-card flex items-center gap-1"
             >
               <Icon name="plant.seed" size="sm" />
               {displayPlants.length}/{displayPlants.length + remainingSlots}
             </motion.span>
-            <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-800 flex items-center justify-center text-primary-800 dark:text-primary-200 font-semibold text-sm">
+            <div className="w-9 h-9 rounded-full bg-primary-200 dark:bg-primary-800 ring-2 ring-white dark:ring-surface-700 flex items-center justify-center text-primary-800 dark:text-primary-200 font-semibold text-sm">
               {userInitial}
             </div>
           </div>
@@ -201,7 +202,7 @@ export const Garden = () => {
           <>
             {canPlant && (
               <div className="mt-6">
-                <Button onClick={() => setShowSeedModal(true)} className={`w-full ${tutorialStep === 'plant' ? 'tutorial-target' : ''}`} variant="primary">
+                <Button onClick={() => setShowSeedModal(true)} size="lg" className={`w-full ${tutorialStep === 'plant' ? 'tutorial-target' : ''}`} variant="primary">
                   <Icon name="plant.seed" size="md" /> Посадить семя
                 </Button>
               </div>

@@ -70,7 +70,7 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
   }, [records, range, historyKey]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-surface-900/70 backdrop-blur-sm flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -81,7 +81,7 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
           <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">
             {label} {unit && `(${unit})`}
           </h2>
-          <button onClick={onClose} className="text-surface-500 hover:text-surface-700 text-2xl">
+          <button onClick={onClose} aria-label="Закрыть" className="shrink-0 w-9 h-9 rounded-full bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-200 text-base font-bold">
             ✕
           </button>
         </div>

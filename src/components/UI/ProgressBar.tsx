@@ -19,9 +19,9 @@ export const ProgressBar = ({
   return (
     <div className={`w-full ${className}`}>
       {label && <div className="flex justify-between text-sm text-gray-600 mb-1">{label}</div>}
-      <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+      <div className="meter w-full h-3">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${color}`}
+          className={`transition-all duration-500 ${color}`}
           style={{ width: `${percent}%` }}
         />
       </div>

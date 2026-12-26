@@ -1,5 +1,18 @@
 // tailwind.config.js
 
+const neutral = {
+  50: '#faf7ee',
+  100: '#f3eee1',
+  200: '#e6dfcd',
+  300: '#cfcab7',
+  400: '#7d8678',
+  500: '#66705f',
+  600: '#4b594d',
+  700: '#2c3f34',
+  800: '#1e2d25',
+  900: '#14201a',
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -10,51 +23,45 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Основные цвета (зелёная гамма)
+        // Тёплый белый: панели выглядят кремовыми, а не больничными
+        white: '#fffefa',
+        // Листовой зелёный
         primary: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
-          950: '#052e16',
+          50: '#f0f9ec',
+          100: '#dcf1d4',
+          200: '#bbe3ae',
+          300: '#91d083',
+          400: '#63b95d',
+          500: '#3fa24c',
+          600: '#2f8a3f',
+          700: '#266f35',
+          800: '#21582d',
+          900: '#1b4826',
+          950: '#0c2814',
         },
-        // Нейтральные (для карточек, фонов)
-        surface: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-        },
+        // Нейтральные: от сливок к тёмной хвое
+        surface: neutral,
+        gray: neutral,
         // Семантические
-        success: '#22c55e',
-        warning: '#eab308',
-        danger: '#ef4444',
-        info: '#3b82f6',
+        success: '#2f8a3f',
+        warning: '#f0ab24',
+        danger: '#d9493e',
+        info: '#2b7fc4',
       },
       borderRadius: {
-        'xl': '1rem',
-        '2xl': '1.25rem',
-        '3xl': '1.5rem',
+        'lg': '0.875rem',
+        'xl': '1.25rem',
+        '2xl': '1.5rem',
+        '3xl': '1.75rem',
       },
       boxShadow: {
-        'card': '0 4px 12px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03)',
-        'card-hover': '0 8px 24px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)',
-        'elevated': '0 12px 40px rgba(0,0,0,0.1)',
+        'sm': '0 1px 2px rgba(74,60,24,0.10)',
+        'card': '0 2px 0 rgba(120,98,48,0.10), 0 10px 22px -12px rgba(74,60,24,0.28)',
+        'card-hover': '0 3px 0 rgba(120,98,48,0.12), 0 14px 28px -12px rgba(74,60,24,0.34)',
+        'elevated': '0 16px 44px -10px rgba(40,34,14,0.38)',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['ui-rounded', 'SF Pro Rounded', 'Nunito', 'system-ui', '-apple-system', 'sans-serif'],
       },
       spacing: {
         'safe-top': 'env(safe-area-inset-top)',

@@ -9,6 +9,7 @@ import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
+import { getEquipmentSpecs } from '../utils/equipmentSpecs';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { formatGrowthTime, getHarvestReward } from '../utils/harvestReward';
 
@@ -120,23 +121,23 @@ export const Shop = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         {/* Шапка */}
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
             {showBack && (
-              <button onClick={goBack} className="text-2xl">
-                <Icon name="common.back" size="lg" />
+              <button onClick={goBack} aria-label="Назад" className="tile w-10 h-10">
+                <Icon name="common.back" size="md" />
               </button>
             )}
-            <h1 key={page} className="text-2xl font-bold text-primary-700">
+            <h1 key={page} className="page-title">
               {page === 'root' ? <Icon name="ui.shop" size="lg" className="mr-2" /> : null}
               {title}
             </h1>
           </div>
-          <span key="balance" className="text-sm font-semibold text-surface-600 flex items-center gap-1">
-            <Icon name="common.coins" size="sm" /> {profile.coins}
+          <span key="balance" className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1">
+            <Icon name="common.coins" size="md" className="-my-1" /> {profile.coins}
           </span>
         </div>
 
@@ -146,15 +147,15 @@ export const Shop = () => {
             <div className="grid grid-cols-3 gap-3">
               <div
                 onClick={() => setPage('seeds-varieties')}
-                className="bg-gradient-to-br from-green-100 to-green-200 rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition"
+                className="shelf bg-green-100 rounded-xl px-2 py-3 flex flex-col items-center justify-center cursor-pointer"
               >
                 <ImageWithFallback
                   src={seedImages.tomato}
                   fallback={<Icon name="plant.seed" size="xl" />}
-                  className="w-14 h-14 object-contain"
+                  className="w-[4.5rem] h-[4.5rem] object-contain"
                   alt="Семена"
                 />
-                <span className="text-xs font-medium text-surface-700 mt-1 text-center">Семена</span>
+                <span className="text-xs font-bold text-surface-700 mt-1.5 text-center">Семена</span>
               </div>
 
               {equipmentCategories.map((cat) => (
@@ -164,15 +165,15 @@ export const Shop = () => {
                     setSelectedEquipmentCategory(cat.label);
                     setPage('equipment-list');
                   }}
-                  className={`${cat.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
+                  className={`${cat.color} shelf rounded-xl px-2 py-3 flex flex-col items-center justify-center cursor-pointer`}
                 >
                   <ImageWithFallback
                     src={getEquipmentImage(shopService.getByCategory(cat.label)[0]?.id ?? '') ?? ''}
                     fallback={<Icon name={cat.iconKey} size="xl" />}
-                    className="w-14 h-14 object-contain"
+                    className="w-[4.5rem] h-[4.5rem] object-contain"
                     alt={cat.label}
                   />
-                  <span className="text-xs font-medium text-surface-700 mt-1 text-center">{cat.label}</span>
+                  <span className="text-xs font-bold text-surface-700 mt-1.5 text-center">{cat.label}</span>
                 </div>
               ))}
             </div>
@@ -187,15 +188,15 @@ export const Shop = () => {
                     setSelectedVariety(variety.key);
                     setPage('seeds-strains');
                   }}
-                  className={`${variety.color} rounded-xl p-4 flex flex-col items-center justify-center shadow-card cursor-pointer hover:shadow-card-hover transition`}
+                  className={`${variety.color} shelf rounded-xl px-2 py-3 flex flex-col items-center justify-center cursor-pointer`}
                 >
                   <ImageWithFallback
                     src={seedImages[variety.key]}
                     fallback={<Icon name={variety.iconKey} size="xl" />}
-                    className="w-14 h-14 object-contain"
+                    className="w-[4.5rem] h-[4.5rem] object-contain"
                     alt={variety.label}
                   />
-                  <span className="text-xs font-medium text-surface-700 mt-1 text-center">{variety.label}</span>
+                  <span className="text-xs font-bold text-surface-700 mt-1.5 text-center">{variety.label}</span>
                 </div>
               ))}
             </div>
@@ -220,20 +221,22 @@ export const Shop = () => {
                 return (
                   <Card key={item.id} className={`p-3 ${isLocked ? 'opacity-60' : ''}`}>
                     <div className="flex items-center gap-3">
+                      <div className="tile w-[4.75rem] h-[4.75rem]">
                       {imageSrc ? (
                         <ImageWithFallback
                           src={imageSrc}
                           fallback={<Icon name={fallbackIcon} size="lg" />}
-                          className="w-12 h-12 object-contain"
+                          className="w-16 h-16 object-contain"
                           alt={item.name}
                         />
                       ) : (
                         <Icon name={fallbackIcon} size="lg" />
                       )}
+                      </div>
                       <div className="flex-1">
                         <div className="flex justify-between items-start">
                           <div>
-                            <p className="font-medium text-surface-800 flex items-center gap-1">
+                            <p className="font-bold leading-tight text-surface-800 flex items-center gap-1">
                               {item.name}
                               {isLocked && (
                                 <span className="text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
@@ -258,13 +261,13 @@ export const Shop = () => {
                             )}
                             {plantSlots && <p className="text-xs text-primary-700">Мест для растений: {plantSlots}</p>}
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-primary-600">
+                          <div className="flex shrink-0 flex-col items-end gap-1.5 pl-2">
+                            <span className="text-sm font-bold tabular-nums whitespace-nowrap text-surface-800">
                               <Icon name="common.coins" size="sm" /> {item.price}
                             </span>
                             <Button
                               size="sm"
-                              variant={isLocked ? 'outline' : 'secondary'}
+                              variant={isLocked ? 'outline' : 'primary'}
                               onClick={() => handleBuy(item)}
                               disabled={isLocked}
                             >
@@ -286,7 +289,7 @@ export const Shop = () => {
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-2 p-2 bg-surface-50 dark:bg-surface-700 rounded text-xs space-y-1">
+                      <div className="mt-2 p-3 bg-surface-50 dark:bg-surface-700 rounded-xl text-xs space-y-1">
                         <p className="font-medium text-surface-700">Описание</p>
                         <p className="text-surface-600">{item.description}</p>
                         {isLocked && (
@@ -314,12 +317,14 @@ export const Shop = () => {
                           </>
                         )}
                         {item.type === 'equipment' && item.equipmentData && (
-                          <div className="text-surface-600">
-                            <p className="font-medium text-surface-700">Характеристики</p>
-                            <pre className="text-xs whitespace-pre-wrap bg-surface-100 dark:bg-surface-800 p-1 rounded">
-                              {JSON.stringify(item.equipmentData, null, 2)}
-                            </pre>
-                          </div>
+                          <dl className="pt-1 space-y-1">
+                            {getEquipmentSpecs(item.equipmentData).map(({ label, value }) => (
+                              <div key={label} className="flex justify-between gap-3">
+                                <dt className="text-surface-600">{label}</dt>
+                                <dd className="font-bold text-surface-800">{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
                         )}
                       </div>
                     )}

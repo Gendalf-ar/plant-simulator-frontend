@@ -26,7 +26,7 @@ export const TabBar = () => {
   const rewardCount = readyOrders + useNewGifts().length;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-surface-900 border-t border-gray-200 dark:border-surface-700 flex justify-around items-center h-16 z-50">
+    <nav aria-label="Разделы игры" className="tabbar fixed left-3 right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md flex h-[4.25rem] items-center px-1.5 z-40">
       {tabs.map((tab) => {
         const isGarden = tab.path === '/';
         return (
@@ -34,22 +34,22 @@ export const TabBar = () => {
             key={tab.path}
             to={tab.path}
             className={({ isActive }) =>
-              `flex flex-col items-center text-xs transition-colors relative ${
-                isActive ? 'text-green-600 dark:text-green-400 font-bold' : 'text-gray-500 dark:text-gray-400'
+              `flex flex-1 min-w-0 flex-col items-center gap-0.5 text-[10.5px] leading-tight tracking-tight transition-colors ${
+                isActive ? 'text-primary-700 dark:text-primary-300 font-bold' : 'text-surface-500 dark:text-surface-300 font-medium'
               }`
             }
           >
             {({ isActive }) => (
             <>
-            <div className={`relative rounded-full ${tutorialStep === 'shop' && tab.path === '/shop' && !isActive ? 'tutorial-target' : ''}`}>
-              <Icon name={tab.icon} size="lg" className={isActive ? '' : 'grayscale opacity-60'} />
+            <div className={`relative rounded-2xl px-2 py-1 ${isActive ? 'tab-on' : ''} ${tutorialStep === 'shop' && tab.path === '/shop' && !isActive ? 'tutorial-target' : ''}`}>
+              <Icon name={tab.icon} size="lg" className={isActive ? '' : 'opacity-80'} />
               {isGarden && count > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center animate-pulse">
+                <span className="absolute -top-1 -right-1 bg-danger text-white text-[10px] ring-2 ring-white dark:ring-surface-800 font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center animate-pulse">
                   {count > 9 ? '9+' : count}
                 </span>
               )}
               {tab.path === '/rewards' && rewardCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-amber-500 text-surface-900 text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 bg-amber-400 text-surface-900 text-[10px] ring-2 ring-white dark:ring-surface-800 font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
                   {rewardCount}
                 </span>
               )}
@@ -60,6 +60,6 @@ export const TabBar = () => {
           </NavLink>
         );
       })}
-    </div>
+    </nav>
   );
 };

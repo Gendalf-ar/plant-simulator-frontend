@@ -112,41 +112,41 @@ export const Inventory = () => {
         className={isLocked ? 'opacity-60' : ''}
       >
         <Card className="flex flex-col items-center p-3 h-full">
-          <div className="relative w-12 h-12 flex items-center justify-center">
+          <div className="tile relative w-full h-20">
             {imageSrc ? (
               <ImageWithFallback
                 src={imageSrc}
                 fallback={<span className="text-3xl">{fallback}</span>}
-                className="w-12 h-12 object-contain"
+                className="w-16 h-16 object-contain"
                 alt={item.name}
               />
             ) : (
               <span className="text-3xl">{fallback}</span>
             )}
             {isEquippedItem && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-success text-white text-xs flex items-center justify-center">
+              <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-success text-white text-xs flex items-center justify-center">
                 ✓
               </span>
             )}
             {isLocked && (
-              <span className="absolute -top-1 -left-1 text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
+              <span className="absolute top-1 left-1 text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
                 <Icon name="status.lock" size="sm" />
               </span>
             )}
           </div>
-          <p className="font-medium text-xs text-center mt-1 text-surface-800 dark:text-surface-100 line-clamp-2">
+          <p className="font-bold text-xs text-center mt-2 text-surface-800 dark:text-surface-100 line-clamp-2">
             {item.name}
           </p>
           <p className="text-xs text-surface-500 dark:text-surface-400">
             {item.type === 'fertilizer' || item.type === 'phAdjuster' ? `${Math.round(item.quantity)} мл` : `x${item.quantity}`}
           </p>
-          <div className="flex flex-wrap gap-1 mt-2 w-full">
+          <div className="flex flex-wrap gap-1 mt-auto pt-2 w-full">
             {canEquip && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"
-                  variant={isEquippedItem ? 'danger' : (isLocked ? 'outline' : 'secondary')}
-                  className="w-full text-xs"
+                  variant={isEquippedItem || isLocked ? 'outline' : 'primary'}
+                  className="w-full !px-1"
                   onClick={() => handleEquipToggle(item)}
                   disabled={isLocked}
                 >
@@ -159,7 +159,7 @@ export const Inventory = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="w-full text-xs"
+                  className="w-full !px-1"
                   onClick={() => handleSell(item)}
                 >
                   Продать
@@ -180,14 +180,14 @@ export const Inventory = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-green pb-20">
+    <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex justify-between items-center mb-4"
         >
-          <h1 className="text-2xl font-bold text-primary-700">
+          <h1 className="page-title">
             <Icon name="ui.inventory" size="lg" className="mr-2" /> Инвентарь
           </h1>
           <span className="text-sm text-surface-500">
@@ -211,20 +211,20 @@ export const Inventory = () => {
                 placeholder="Поиск..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-100 placeholder-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
+                className="w-full px-4 py-2.5 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 text-surface-800 dark:text-surface-100 placeholder-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-400"
               />
             </div>
 
-            <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+            <div className="chip-row mb-4">
               {tabs.map((tab) => (
                 <motion.button
                   key={tab.key}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-3 py-1 rounded-full text-sm font-medium whitespace-nowrap transition ${
+                  className={`chip ${
                     activeTab === tab.key
-                      ? 'bg-primary-500 text-white'
-                      : 'bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-200'
+                      ? 'chip-active'
+                      : ''
                   }`}
                 >
                   <span className="flex items-center gap-1">

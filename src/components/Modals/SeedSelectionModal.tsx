@@ -43,7 +43,7 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   // Если доступных сортов нет – показываем сообщение
   if (availableStrains.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
         <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
           <h2 className="text-xl font-bold text-gray-800 mb-4">Нет семян</h2>
           <p className="text-sm text-gray-500">В инвентаре нет семян. Купите их в магазине.</p>
@@ -56,14 +56,14 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-2xl max-w-md w-full max-h-[80vh] flex flex-col p-6 shadow-2xl">
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-xl font-bold text-gray-800">
             <Icon name="plant.seed" size="lg" className="mr-2" />
             Выберите сорт для посадки
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl">
+          <button onClick={onClose} aria-label="Закрыть" className="shrink-0 w-9 h-9 rounded-full bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-200 text-base font-bold">
             ✕
           </button>
         </div>
@@ -100,7 +100,7 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
           <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId}>
             Посадить
           </Button>
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
+          <Button variant="outline" className="flex-1" onClick={onClose}>
             Отмена
           </Button>
         </div>
