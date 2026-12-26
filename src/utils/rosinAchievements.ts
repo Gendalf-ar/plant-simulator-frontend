@@ -21,8 +21,11 @@ export const updateRosinAchievements = (achievements: Achievement[], state: Rosi
     return { ...ach, current, completed: current >= ach.condition };
   });
 
-/** Добавляет в старое сохранение достижения, которых тогда ещё не было */
+/** Добавляет в старое сохранение новые достижения и обновляет условия незавершённых */
 export const withNewAchievements = (saved: Achievement[]): Achievement[] => [
-  ...saved,
+  ...saved.map((ach) => {
+    const actual = ACHIEVEMENTS.find((a) => a.id === ach.id);
+    return actual && !ach.completed ? { ...actual, current: ach.current } : ach;
+  }),
   ...ACHIEVEMENTS.filter((ach) => !saved.some((s) => s.id === ach.id)),
 ];

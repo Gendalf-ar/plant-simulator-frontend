@@ -1,9 +1,13 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
+import { FRUIT_COLORS, getStrainLook } from '../../config/seeds/look';
+import type { Habit } from '../../config/seeds/types';
 import { OUTLINE, ink, lobedLeaf, mix, rnd, serratedLeaf, smoothLeaf } from './artUtils';
 
 export interface PlantFigureProps {
   variety?: string;
+  /** Сорт задаёт цвет плодов и форму куста */
+  strainId?: string;
   stage: string;
   /** Прогресс внутри стадии, 0–100 */
   progress: number;
@@ -30,6 +34,13 @@ const SPECS: Record<LeafKind, Spec> = {
   weed: { height: 108, nodes: 6, leaf: 50, color: '#4c9a48', stem: '#6d9c50' },
 };
 
+/** Во сколько раз куст, листья и пальцы листа отличаются от обычных */
+const HABITS: Record<Habit, { height: number; leaf: number; finger: number; nodes: number }> = {
+  indica: { height: 0.84, leaf: 1.02, finger: 1.5, nodes: 0 },
+  hybrid: { height: 1, leaf: 1, finger: 1, nodes: 0 },
+  sativa: { height: 1.1, leaf: 0.98, finger: 0.68, nodes: 1 },
+};
+
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
 /** Один листочек с тенью и жилкой */
@@ -49,7 +60,7 @@ const Petiole = ({ len, stem, width }: { len: number; stem: string; width: numbe
 );
 
 /** Целый лист культуры: растёт из 0,0 вправо */
-const Leaf = ({ kind, len, color, stem, spots }: { kind: LeafKind; len: number; color: string; stem: string; spots: boolean }) => {
+const Leaf = ({ kind, len, color, stem, spots, finger = 1 }: { kind: LeafKind; len: number; color: string; stem: string; spots: boolean; finger?: number }) => {
   let shape: ReactNode;
   let spotAt: [number, number][];
 
@@ -77,7 +88,7 @@ const Leaf = ({ kind, len, color, stem, spots }: { kind: LeafKind; len: number; 
         <g transform={`translate(${len * 0.16} 0)`}>
           {fingers.map(([angle, size], i) => (
             <g key={i} transform={`rotate(${angle})`}>
-              <Blade len={len * size} width={len * 0.085} color={color} teeth={6} />
+              <Blade len={len * size} width={len * 0.085 * finger} color={color} teeth={6} />
             </g>
           ))}
         </g>
@@ -142,11 +153,16 @@ const Flower = ({ petals, color, center, size, pointed = false }: { petals: numb
   </g>
 );
 
-/** Плод, висящий вниз из точки 0,0. ripe: 0 – зелёный, 1 – спелый */
-/** ripeColor – цвет спелого плода, если он отличается от обычного */
+/** По пути к спелости плод оранжевеет, если только он не остаётся зелёным */
+const ripen = (ripe: number, green: string, turning: string, final: string) => {
+  const middle = final === FRUIT_COLORS.red ? turning : mix(green, final, 0.45);
+  return ripe < 0.5 ? mix(green, middle, ripe * 2) : mix(middle, final, ripe * 2 - 1);
+};
+
+/** Плод, висящий вниз из точки 0,0. ripe: 0 – зелёный, 1 – спелый. ripeColor – цвет спелого плода, если он отличается от обычного */
 const Fruit = ({ kind, ripe, ripeColor }: { kind: LeafKind; ripe: number; ripeColor?: string }) => {
   if (kind === 'tomato') {
-    const color = ripe < 0.5 ? mix('#8fbf4d', '#f0a13a', ripe * 2) : mix('#f0a13a', ripeColor ?? '#e0352b', ripe * 2 - 1);
+    const color = ripen(ripe, '#8fbf4d', '#f0a13a', ripeColor ?? FRUIT_COLORS.red);
     return (
       <>
         <path d="M 0 -6 L 0 2" stroke="#3d7a33" strokeWidth={2} />
@@ -160,7 +176,7 @@ const Fruit = ({ kind, ripe, ripeColor }: { kind: LeafKind; ripe: number; ripeCo
     );
   }
   if (kind === 'pepper') {
-    const color = ripe < 0.5 ? mix('#5da63f', '#f2a029', ripe * 2) : mix('#f2a029', ripeColor ?? '#d8281f', ripe * 2 - 1);
+    const color = ripen(ripe, '#5da63f', '#f2a029', ripeColor ?? FRUIT_COLORS.red);
     return (
       <>
         <path d="M 0 -5 Q 2 -2 0 2" stroke="#3d7a33" strokeWidth={2.6} fill="none" />
@@ -287,7 +303,7 @@ const CactusArm = ({ side, y, reach, up, w, color, dark }: { side: number; y: nu
   );
 };
 
-const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; health: number; water: number; spots: boolean }) => {
+const Cactus = ({ stage, p, health, water, spots, flower = '#f07bb0' }: { stage: string; p: number; health: number; water: number; spots: boolean; flower?: string }) => {
   const size = stage === 'sprout' ? 0.16 + p * 0.14 : stage === 'vegetative' ? 0.34 + p * 0.66 : 1;
   const sick = health < 60 ? (60 - health) / 60 : 0;
   const color = mix('#4f9d5d', '#c9b04a', sick * 0.8);
@@ -331,7 +347,7 @@ const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; 
       ))}
       {stage === 'flowering' && tops.slice(0, 1 + Math.floor(p * 2.9)).map(([x, y], i) => (
         <g key={i} transform={`translate(${x} ${y - 2}) scale(${0.65 + p * 0.45})`}>
-          <Flower petals={9} color="#f07bb0" center="#f9d75b" size={i === 0 ? 15 : 11} pointed />
+          <Flower petals={9} color={flower} center="#f9d75b" size={i === 0 ? 15 : 11} pointed />
         </g>
       ))}
       {stage === 'fruiting' && tops.flatMap(([x, y], i) => [-1, 1].map((s) => (
@@ -339,7 +355,7 @@ const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; 
           key={`${i}${s}`}
           transform={`translate(${x + s * (i === 0 ? 8 : 4)} ${y + 2}) rotate(${s * 20}) scale(${(i === 0 ? 1 : 0.75) * (0.6 + p * 0.4)})`}
         >
-          <CactusFruit ripe={p} />
+          <CactusFruit ripe={p} ripeColor={flower} />
         </g>
       )))}
     </g>
@@ -349,6 +365,7 @@ const Cactus = ({ stage, p, health, water, spots }: { stage: string; p: number; 
 /** Растение целиком. Точка 0,0 – место, где стебель выходит из земли */
 export const PlantFigure = memo(({
   variety = 'tomato',
+  strainId,
   stage,
   progress,
   health = 100,
@@ -361,7 +378,10 @@ export const PlantFigure = memo(({
   const aphids = diseases.includes('aphids');
   const isCactus = variety === 'cactus';
   const kind: LeafKind = variety in SPECS ? (variety as LeafKind) : 'tomato';
-  const spec = SPECS[kind];
+  const look = getStrainLook(strainId);
+  const habit = HABITS[look?.habit ?? 'hybrid'];
+  const base = SPECS[kind];
+  const spec = { ...base, height: base.height * habit.height, leaf: base.leaf * habit.leaf, nodes: base.nodes + habit.nodes };
 
   // Слабое растение желтеет, сухое – буреет и опускает листья
   const sick = health < 60 ? (60 - health) / 60 : 0;
@@ -375,7 +395,7 @@ export const PlantFigure = memo(({
   if (isCactus) {
     return (
       <g>
-        <Cactus stage={stage} p={p} health={health} water={water} spots={spots} />
+        <Cactus stage={stage} p={p} health={health} water={water} spots={spots} flower={look?.color} />
         {aphids && <Aphids height={80} spread={36} />}
       </g>
     );
@@ -406,7 +426,7 @@ export const PlantFigure = memo(({
         node: (
           <g transform={`translate(${x.toFixed(1)} ${(y + (front ? 0 : 5)).toFixed(1)}) scale(${side} 1) rotate(${(-angle + droop).toFixed(1)})`}>
             <g className={sway} style={animated ? { animationDelay: `${(-r * 5).toFixed(2)}s` } : undefined}>
-              <Leaf kind={kind} len={len} color={front ? color : mix(color, '#123a1b', 0.24)} stem={stem} spots={spots && (i + side) % 2 === 0} />
+              <Leaf kind={kind} len={len} finger={habit.finger} color={front ? color : mix(color, '#123a1b', 0.24)} stem={stem} spots={spots && (i + side) % 2 === 0} />
             </g>
           </g>
         ),
@@ -446,12 +466,12 @@ export const PlantFigure = memo(({
             const [x, y] = at(t);
             return (
               <g key={`${i}${side}`} transform={`translate(${x + side * (12 + i * 8)} ${y + 2}) rotate(${side * (10 + i * 5)}) scale(${budScale})`}>
-                <Bud height={24 - i * 2} width={10} ripe={budRipe} leaf={color} seed={i * 2 + side} />
+                <Bud height={24 - i * 2} width={10} ripe={budRipe} leaf={color} seed={i * 2 + side} ripeColor={look?.color} />
               </g>
             );
           }))}
           <g transform={`translate(${at(1)[0]} ${-height + 12}) scale(${budScale})`}>
-            <Bud height={42} width={15} ripe={budRipe} leaf={color} seed={9} />
+            <Bud height={42} width={15} ripe={budRipe} leaf={color} seed={9} ripeColor={look?.color} />
           </g>
         </>
       )}
@@ -466,7 +486,7 @@ export const PlantFigure = memo(({
       {kind !== 'weed' && stage === 'fruiting' && anchors.slice(0, kind === 'cucumber' ? 5 : 6).map(({ x, y, i }) => (
         <g key={i} transform={`translate(${x} ${y - 4}) scale(${(kind === 'tomato' ? 0.95 : 0.85) * (0.55 + 0.45 * clamp(p * 1.6))})`}>
           <g className={sway} style={animated ? { animationDelay: `${-i * 0.7}s` } : undefined}>
-            <Fruit kind={kind} ripe={clamp(p * 1.35 - rnd(i + 3) * 0.35)} />
+            <Fruit kind={kind} ripe={clamp(p * 1.35 - rnd(i + 3) * 0.35)} ripeColor={look?.color} />
           </g>
         </g>
       ))}
@@ -479,7 +499,7 @@ PlantFigure.displayName = 'PlantFigure';
 
 /** Один спелый плод сорта, центр примерно в 0,0 */
 export const HarvestFruit = ({ variety, color }: { variety: string; color?: string }) => {
-  if (variety === 'weed') return <g transform="translate(0 14)"><Bud height={26} width={11} ripe={0.8} leaf="#4c9a48" seed={3} ripeColor={color} /></g>;
+  if (variety === 'weed') return <g transform="translate(0 21) scale(0.88)"><Bud height={44} width={15} ripe={0.9} leaf="#4c9a48" seed={3} ripeColor={color} /></g>;
   if (variety === 'cactus') return <g transform="translate(0 13) scale(1.5)"><CactusFruit ripe={1} ripeColor={color} /></g>;
   const kind: LeafKind = variety in SPECS ? (variety as LeafKind) : 'tomato';
   return <g transform={`translate(0 ${kind === 'tomato' ? -11 : -18})`}><Fruit kind={kind} ripe={1} ripeColor={color} /></g>;

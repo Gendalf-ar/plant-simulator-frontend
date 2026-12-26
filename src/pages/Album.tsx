@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { HarvestFruit } from '../components/Art/PlantFigure';
+import { StrainPicture } from '../components/Art/StrainPicture';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { SEED_STRAINS } from '../config/seeds';
-import { expressColor } from '../config/seeds/genetics';
-import type { FruitColor } from '../config/seeds/genetics';
 import type { SeedStrain } from '../config/seeds/types';
 import { ALBUM_REWARDS, getReadyRewards, getRewardProgress, getStrainsOf, GOLD_QUALITY } from '../data/album';
 import type { AlbumEntry } from '../data/album';
@@ -13,17 +11,11 @@ import { shopService } from '../services/shopService';
 import { useGameStore } from '../store/gameStore';
 import { PlantVariety } from '../types/plant';
 
-const COLORS: Record<FruitColor, string> = {
-  red: '#e0352b', purple: '#7a3b8f', green: '#4f9a3c', orange: '#f08a24', yellow: '#f0c52e', pink: '#ee6f9c', white: '#f3efe4',
-};
-
 const StrainCard = ({ strain, entry, rosinQuality, level }: { strain: SeedStrain; entry?: AlbumEntry; rosinQuality?: number; level: number }) => {
   const isGold = (entry?.bestQuality ?? 0) >= GOLD_QUALITY;
   return (
     <li className={`rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-center text-xs text-surface-600 dark:text-surface-300 ${isGold ? 'ring-2 ring-amber-400' : ''}`}>
-      <svg viewBox="-26 -28 52 56" className={`mx-auto h-24 ${entry ? '' : 'brightness-0 dark:invert opacity-20'}`} aria-hidden="true">
-        <HarvestFruit variety={strain.category} color={COLORS[expressColor(strain.genes.color)]} />
-      </svg>
+      <StrainPicture strainId={strain.id} className={`mx-auto h-24 ${entry ? '' : 'brightness-0 dark:invert opacity-20'}`} />
       <p className="mt-1 text-sm font-bold leading-tight text-surface-800 dark:text-surface-100">{strain.name}</p>
       {entry ? (
         <>

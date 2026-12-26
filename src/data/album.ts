@@ -21,12 +21,13 @@ interface AlbumReward {
   exp: number;
 }
 
-const SET_COINS: Record<PlantVariety, number> = {
-  [PlantVariety.TOMATO]: 1500,
-  [PlantVariety.PEPPER]: 2000,
-  [PlantVariety.CUCUMBER]: 1500,
-  [PlantVariety.CACTUS]: 3000,
-  [PlantVariety.WEED]: 6000,
+/** Монеты за первые три сорта и за весь набор */
+const SET_COINS: Record<PlantVariety, { start: number; all: number }> = {
+  [PlantVariety.TOMATO]: { start: 300, all: 2000 },
+  [PlantVariety.PEPPER]: { start: 400, all: 3000 },
+  [PlantVariety.CUCUMBER]: { start: 300, all: 2500 },
+  [PlantVariety.CACTUS]: { start: 600, all: 4000 },
+  [PlantVariety.WEED]: { start: 1200, all: 15000 },
 };
 
 export const getStrainsOf = (variety: PlantVariety) =>
@@ -34,14 +35,15 @@ export const getStrainsOf = (variety: PlantVariety) =>
 
 export const ALBUM_REWARDS: AlbumReward[] = Object.values(PlantVariety).flatMap((variety) => {
   const target = getStrainsOf(variety).length;
-  const reward = (id: string, title: string, share: number, count: number, minQuality = 0): AlbumReward => {
-    const coins = SET_COINS[variety] * share;
-    return { id: `${variety}:${id}`, variety, title, target: count, minQuality, coins, exp: Math.round(coins / 20) };
-  };
+  const { start, all } = SET_COINS[variety];
+  const reward = (id: string, title: string, coins: number, count: number, minQuality = 0): AlbumReward =>
+    ({ id: `${variety}:${id}`, variety, title, target: count, minQuality, coins, exp: Math.round(coins / 20) });
   return [
-    reward('start', 'Вырастить три сорта', 0.2, 3),
-    reward('all', 'Вырастить все сорта', 1, target),
-    reward('gold', `Все сорта с качеством от ${GOLD_QUALITY}%`, 2, target, GOLD_QUALITY),
+    reward('start', 'Вырастить три сорта', start, 3),
+    // Сортов конопли много, поэтому на пути к полному набору есть остановки
+    ...(target > 20 ? [reward('ten', 'Вырастить десять сортов', all * 0.2, 10), reward('twenty', 'Вырастить двадцать сортов', all * 0.4, 20)] : []),
+    reward('all', 'Вырастить все сорта', all, target),
+    reward('gold', `Все сорта с качеством от ${GOLD_QUALITY}%`, all * 2, target, GOLD_QUALITY),
   ];
 });
 

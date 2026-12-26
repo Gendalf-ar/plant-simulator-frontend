@@ -55,6 +55,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
       <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} />
       <PlantFigure
         variety={plant.variety}
+        strainId={plant.strainId}
         stage={plant.stage}
         progress={Math.round(plant.progress)}
         health={Math.round(plant.health)}

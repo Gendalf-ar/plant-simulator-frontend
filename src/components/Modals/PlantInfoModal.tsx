@@ -150,6 +150,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             stage={plant.stage}
             progress={plant.progress}
             variety={plant.variety}
+            strainId={plant.strainId}
             diseases={plant.diseases}
             health={plant.health}
             waterLevel={plant.waterLevel}

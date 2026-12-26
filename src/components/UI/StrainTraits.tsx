@@ -1,5 +1,6 @@
 import type { FruitColor, TraitKey } from '../../config/seeds/genetics';
 import { expressColor, expressTrait } from '../../config/seeds/genetics';
+import { HABIT_NAMES } from '../../config/seeds/look';
 import type { SeedStrain } from '../../config/seeds/types';
 
 const TRAITS: { key: TraitKey; label: string; strong: string; weak: string }[] = [
@@ -21,6 +22,7 @@ export const StrainBadges = ({ strain }: { strain: SeedStrain }) => {
     if (value >= 4) return [{ text: strong, className: 'bg-green-100 text-green-900' }];
     return value <= 2 ? [{ text: weak, className: 'bg-amber-100 text-amber-900' }] : [];
   });
+  if ((strain.resin ?? 0) >= 4) badges.push({ text: strain.resin === 5 ? 'Очень смолистый' : 'Смолистый', className: 'bg-green-100 text-green-900' });
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
       {badges.map(({ text, className }) => (
@@ -33,10 +35,12 @@ export const StrainBadges = ({ strain }: { strain: SeedStrain }) => {
 /** Подробно: все признаки сорта по пятибалльной шкале */
 export const StrainTraits = ({ strain }: { strain: SeedStrain }) => (
   <dl className="space-y-1">
-    {TRAITS.map(({ key, label }) => {
-      const value = Math.round(expressTrait(strain.genes[key]));
+    {[
+      ...TRAITS.map(({ key, label }) => ({ label, value: Math.round(expressTrait(strain.genes[key])) })),
+      ...(strain.resin ? [{ label: 'Смолистость', value: strain.resin }] : []),
+    ].map(({ label, value }) => {
       return (
-        <div key={key} className="flex items-center justify-between gap-3">
+        <div key={label} className="flex items-center justify-between gap-3">
           <dt className="text-surface-600">{label}</dt>
           <dd className="flex gap-1" role="img" aria-label={`${value} из 5`}>
             {[1, 2, 3, 4, 5].map((i) => (
@@ -46,6 +50,12 @@ export const StrainTraits = ({ strain }: { strain: SeedStrain }) => (
         </div>
       );
     })}
+    {strain.habit && (
+      <div className="flex justify-between gap-3">
+        <dt className="text-surface-600">Тип</dt>
+        <dd className="font-bold text-surface-800">{HABIT_NAMES[strain.habit]}</dd>
+      </div>
+    )}
     <div className="flex justify-between gap-3">
       <dt className="text-surface-600">Окраска</dt>
       <dd className="font-bold text-surface-800">{COLORS[expressColor(strain.genes.color)]}</dd>

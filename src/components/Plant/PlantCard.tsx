@@ -81,6 +81,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
         <div className="tile w-20 min-[400px]:w-24 self-stretch py-2">
           <PlantArt
             variety={plant.variety}
+            strainId={plant.strainId}
             stage={plant.stage}
             progress={Math.round(plant.progress)}
             health={Math.round(plant.health)}

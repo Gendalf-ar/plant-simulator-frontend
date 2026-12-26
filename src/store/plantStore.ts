@@ -23,6 +23,7 @@ import { PlantVariety } from '../types/plant';
 export interface HarvestResult extends HarvestReward {
   name: string;
   variety: string;
+  strainId: string;
   quality: number;
   rareSeed: boolean;
   /** Новый сорт в альбоме или рекорд качества */
@@ -367,6 +368,7 @@ export const usePlantStore = create<PlantStore>()(
           kept: keep ? { how: keep, grams: keep === 'freeze' ? grams * FROZEN_WEIGHT : grams } : null,
           name: strain.name,
           variety: plant.variety,
+          strainId: strain.id,
           quality,
           rareSeed,
           albumNews,

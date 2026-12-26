@@ -1,5 +1,8 @@
 import { PlantVariety } from '../../types/plant';
-import type { Genes } from './genetics';
+import type { Allele, Genes } from './genetics';
+
+/** Вид куста: индика низкая с широкими листьями, сатива высокая с узкими */
+export type Habit = 'indica' | 'sativa' | 'hybrid';
 
 /** То, что задано для сорта вручную. Остальное считается в build.ts */
 export interface SeedConfig {
@@ -12,6 +15,10 @@ export interface SeedConfig {
   genes: Genes;
   isAutoflower?: boolean;
   thcContent?: string;
+  /** Только у конопли */
+  habit?: Habit;
+  /** Смолистость: от неё зависят выход и цена розина. Только у конопли */
+  resin?: Allele;
   requiredLevel: number;
   idealConditions: {
     tempMin: number; tempMax: number;

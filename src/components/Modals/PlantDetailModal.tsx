@@ -65,6 +65,7 @@ export const PlantDetailModal = ({ plants, initialIndex, onClose }: PlantDetailM
               stage={currentPlant.stage}
               progress={currentPlant.progress}
               variety={currentPlant.variety}
+              strainId={currentPlant.strainId}
               diseases={currentPlant.diseases}
               health={currentPlant.health}
               waterLevel={currentPlant.waterLevel}

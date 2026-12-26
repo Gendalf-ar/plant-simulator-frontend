@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { getEquipmentImage, seedImages } from '../../data/imagePaths';
+import { StrainPicture } from '../Art/StrainPicture';
+import { getEquipmentImage } from '../../data/imagePaths';
 import { useNotification } from '../../hooks/useNotification';
 import { useNow } from '../../hooks/useNow';
 import { shopService } from '../../services/shopService';
@@ -15,7 +16,6 @@ const Offer = ({ offer }: { offer: DayOffer }) => {
   const { success, error } = useNotification();
   const item = shopService.getById(offer.itemId);
   if (!item) return null;
-  const image = item.strainData ? seedImages[item.strainData.category] : getEquipmentImage(item.id);
   const discount = Math.round((1 - offer.price / offer.fullPrice) * 100);
 
   const handleBuy = () => {
@@ -25,7 +25,9 @@ const Offer = ({ offer }: { offer: DayOffer }) => {
   return (
     <li className={`flex items-center gap-3 ${offer.isBought ? 'opacity-60' : ''}`}>
       <span className="tile relative w-14 h-14 shrink-0">
-        <img src={image} alt="" className="w-11 h-11 object-contain" />
+        {item.strainData
+          ? <StrainPicture strainId={item.id} className="w-11 h-11" />
+          : <img src={getEquipmentImage(item.id)} alt="" className="w-11 h-11 object-contain" />}
         <span className="absolute -top-1 -left-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">−{discount}%</span>
       </span>
       <span className="flex-1 min-w-0 text-sm">

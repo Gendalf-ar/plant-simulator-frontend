@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { SEED_STRAINS } from '../../data/seedData';
+import { StrainPicture } from '../Art/StrainPicture';
 import { Button, Icon } from '../UI';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
@@ -81,8 +82,9 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
                   isSelected ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-400'
                 }`}
               >
-                <div className="flex justify-between items-center">
-                  <div>
+                <div className="flex justify-between items-center gap-3">
+                  <StrainPicture strainId={strain.id} className="w-12 h-12 shrink-0" />
+                  <div className="flex-1 min-w-0">
                     <p className="font-medium">{strain.name}</p>
                     <p className="text-xs text-gray-500">{count} шт. в инвентаре, растёт {formatGrowthTime(strain)}</p>
                     <StrainBadges strain={strain} />

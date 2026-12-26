@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { getEquipmentImage, seedImages } from '../data/imagePaths';
+import { StrainPicture } from '../components/Art/StrainPicture';
+import { getEquipmentImage } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
@@ -81,10 +82,6 @@ export const Inventory = () => {
   const nonEquippedItems = filteredItems.filter(item => !isEquipped(item.id));
 
   const getImageSrc = (item: any) => {
-    if (item.type === 'seed') {
-      const category = SEED_STRAINS.find(s => s.id === item.id)?.category;
-      return category && seedImages[category];
-    }
     return getEquipmentImage(item.id);
   };
 
@@ -114,7 +111,7 @@ export const Inventory = () => {
       >
         <Card className="flex flex-col items-center p-3 h-full">
           <div className="tile relative w-full h-20">
-            {imageSrc ? (
+            {item.type === 'seed' ? <StrainPicture strainId={item.id} className="w-16 h-16" /> : imageSrc ? (
               <ImageWithFallback
                 src={imageSrc}
                 fallback={<span className="text-3xl">{fallback}</span>}

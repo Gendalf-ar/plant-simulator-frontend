@@ -1,9 +1,6 @@
 // src/data/achievements.ts
 
-import { SEED_STRAINS } from '../config/seeds';
 import type { Achievement } from '../types/game';
-
-const WEED_STRAINS = SEED_STRAINS.filter((s) => s.category === 'weed').length;
 
 export const ACHIEVEMENTS: Achievement[] = [
   // Посадка
@@ -222,9 +219,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: 'rosin_strains',
     name: 'Полная палитра',
-    description: 'Отжать розин из каждого сорта конопли',
+    description: 'Отжать розин из 10 сортов конопли',
     category: 'rosin',
-    condition: WEED_STRAINS,
+    condition: 10,
     current: 0,
     completed: false,
     claimed: false,

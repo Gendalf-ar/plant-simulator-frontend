@@ -78,8 +78,8 @@ export const LIMITS = {
 } as const;
 /** С чего начинает новичок. Это середина для всех сортов, точные настройки он подбирает сам */
 export const START_SETTINGS: Record<RawKind, { temperature: number; seconds: number; tonsPerGram: number; micron: Micron }> = {
-  flower: { temperature: 90, seconds: 105, tonsPerGram: 0.27, micron: 75 },
-  frozen: { temperature: 90, seconds: 105, tonsPerGram: 0.27, micron: 75 },
+  flower: { temperature: 90, seconds: 120, tonsPerGram: 0.27, micron: 75 },
+  frozen: { temperature: 90, seconds: 120, tonsPerGram: 0.27, micron: 75 },
   sift: { temperature: 85, seconds: 70, tonsPerGram: 0.45, micron: 25 },
   hash: { temperature: 80, seconds: 70, tonsPerGram: 0.45, micron: 25 },
   live: { temperature: 75, seconds: 60, tonsPerGram: 0.45, micron: 25 },
@@ -106,12 +106,16 @@ export const hash = (text: string): number => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
+const getResin = (strainId: string): number => SEED_STRAINS.find((s) => s.id === strainId)?.resin ?? 3;
+/** Розин смолистых сортов ценится выше */
+const getResinPrice = (strainId: string): number => 1 + 0.05 * (getResin(strainId) - 3);
+
 /** Лучшие настройки сорта. Игрок находит их пробами, в игре они не показываются */
 const getFlowerSpot = (strainId: string) => ({
   temperature: Math.round(80 + hash(`${strainId}:temperature`) * 20),
   seconds: Math.round(70 + hash(`${strainId}:seconds`) * 90),
   tonsPerGram: 0.22 + hash(`${strainId}:tons`) * 0.08,
-  yieldPercent: 17 + hash(`${strainId}:yield`) * 5,
+  yieldPercent: 17 + (getResin(strainId) - 1) * 1.25,
 });
 
 /** Чем отжим трихом отличается от отжима цветов того же сорта */
@@ -221,7 +225,7 @@ export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'qual
     quality,
     yieldPercent,
     grams,
-    coins: Math.max(1, Math.round(value * ROSIN_BONUS * yieldShare * cleanShare)),
+    coins: Math.max(1, Math.round(value * ROSIN_BONUS * getResinPrice(batch.strainId) * yieldShare * cleanShare)),
     exp: Math.max(1, Math.round((kind === 'flower' ? load / 5 : load) * (quality / 20))),
     plateTemperature: Math.round(heat),
     tips: TIPS.filter(([loss]) => loss > 0.03).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, tip]) => tip),

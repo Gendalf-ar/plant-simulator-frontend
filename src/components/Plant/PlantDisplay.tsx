@@ -12,6 +12,7 @@ interface PlantDisplayProps {
   stage: PlantStage;
   progress: number;
   variety?: string;
+  strainId?: string;
   diseases?: string[];
   health?: number;
   waterLevel?: number;
@@ -98,6 +99,7 @@ export const PlantDisplay = ({
   waterLevel = 100,
   potId,
   substrateId,
+  strainId,
   className = '',
   interactive = false,
   showLabels = true,
@@ -125,6 +127,7 @@ export const PlantDisplay = ({
         >
           <PlantArt
             variety={variety}
+            strainId={strainId}
             stage={stage}
             progress={Math.round(progress)}
             health={Math.round(health)}
