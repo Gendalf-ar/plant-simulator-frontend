@@ -1,0 +1,39 @@
+import type { GameProgress, ServerSave } from '../api/saveApi';
+
+/** Что это устройство знает о сохранении на сервере */
+export interface SyncMeta {
+  userId: number;
+  device: string;
+  /** Последняя запись, которую видело устройство. 0 – ещё ни одной */
+  revision: number;
+  /** Отпечаток прогресса на тот момент */
+  fingerprint: string;
+}
+
+/**
+ * Отпечаток того, что меняет сам игрок. Рост растений и расход автополива в него не входят:
+ * они идут по часам, и из-за них не нужно считать, что прогресс на устройстве новее.
+ */
+export const getFingerprint = (game: GameProgress): string => {
+  const { coins, experience, totalHarvests } = game.profile;
+  const items = game.inventory
+    .filter((i) => i.type !== 'fertilizer' && i.quantity > 0)
+    .map((i) => `${i.id}:${i.quantity}`)
+    .sort();
+  return JSON.stringify([coins, experience, totalHarvests, items]);
+};
+
+export type SyncAction =
+  | 'push' // отправить прогресс устройства
+  | 'pull' // взять прогресс с сервера
+  | 'keep' // всё совпадает
+  | 'ask'; // играли на обоих, решает игрок
+
+export const decideSync = (meta: SyncMeta, local: string, save: ServerSave | null): SyncAction => {
+  if (!save) return 'push';
+  if (save.revision === meta.revision) return local === meta.fingerprint ? 'keep' : 'push';
+  // Последним писало это же устройство, просто ответ сервера до него не дошёл
+  if (save.device === meta.device) return 'push';
+  if (local === meta.fingerprint || local === getFingerprint(save.data.game.state)) return 'pull';
+  return 'ask';
+};

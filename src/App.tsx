@@ -11,11 +11,17 @@ import { Inventory } from './pages/Inventory';
 import { Settings } from './pages/Settings';
 import { DailyRewards } from './pages/DailyRewards';
 import { Profile } from './pages/Profile';
+import { CloudGate } from './components/Layout/CloudGate';
 import { MainLayout } from './components/Layout/MainLayout';
+
+/** Часы идут, только когда сад уже загружен */
+const GameClock = () => {
+  useGameClock();
+  return null;
+};
 
 function App() {
   const { isDark } = useTelegram();
-  useGameClock();
 
   useEffect(() => {
     if (isDark) {
@@ -26,7 +32,8 @@ function App() {
   }, [isDark]);
 
   return (
-    <>
+    <CloudGate>
+      <GameClock />
       <BrowserRouter>
         <MainLayout>
           <Routes>
@@ -40,7 +47,7 @@ function App() {
         </MainLayout>
       </BrowserRouter>
       <Toast />
-    </>
+    </CloudGate>
   );
 }
 

@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
+import { CloudStatusCard } from '../components/UI/CloudStatusCard';
 
 export const Profile = () => {
   const { profile, season, day } = useGameStore();
@@ -102,6 +103,10 @@ export const Profile = () => {
             </p>
           </Card>
         </motion.div>
+
+        <div className="mt-4">
+          <CloudStatusCard />
+        </div>
       </div>
       <TabBar />
     </div>
