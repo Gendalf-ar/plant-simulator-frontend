@@ -14,6 +14,7 @@ import { Album } from './pages/Album';
 import { Contest } from './pages/Contest';
 import { Workshop } from './pages/Workshop';
 import { SeedBank } from './pages/SeedBank';
+import { Decor } from './pages/Decor';
 import { ManageAds } from './pages/ManageAds';
 import { Profile } from './pages/Profile';
 import { AdBanner } from './components/Ads/AdBanner';
@@ -51,6 +52,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/workshop" element={<Workshop />} />
             <Route path="/album" element={<Album />} />
+            <Route path="/decor" element={<Decor />} />
             <Route path="/seeds" element={<SeedBank />} />
             <Route path="/contest" element={<Contest />} />
             <Route path="/ads" element={<ManageAds />} />

@@ -1,10 +1,11 @@
 import { ACHIEVEMENTS } from '../data/achievements';
 import { buildOwnStrain, getStability } from '../config/seeds/breeding';
 import type { BreedingState } from '../store/breeding';
+import type { DecorState } from '../store/decor';
 import type { ProcessingState } from '../store/processing';
 import type { Achievement } from '../types/game';
 
-type RosinProgress = Pick<ProcessingState, 'rosinStats' | 'pressNotes'> & Partial<Pick<BreedingState, 'ownStrains'>>;
+type RosinProgress = Pick<ProcessingState, 'rosinStats' | 'pressNotes'> & Partial<Pick<BreedingState, 'ownStrains'>> & Partial<Pick<DecorState, 'decorOwned'>>;
 
 /** Сколько сделано для каждого достижения. Всё считается из мастерской, поэтому прошлые отжимы тоже идут в зачёт */
 const PROGRESS: Record<string, (state: RosinProgress) => number> = {
@@ -13,6 +14,8 @@ const PROGRESS: Record<string, (state: RosinProgress) => number> = {
   rosin_quality: ({ rosinStats }) => rosinStats.bestQuality,
   rosin_strains: ({ pressNotes }) => new Set(pressNotes.map((n) => n.strainId)).size,
   rosin_grams: ({ rosinStats }) => rosinStats.grams,
+  decor_first: ({ decorOwned = [] }) => decorOwned.length,
+  decor_many: ({ decorOwned = [] }) => decorOwned.length,
   breed_first: ({ ownStrains = [] }) => ownStrains.length,
   breed_stable: ({ ownStrains = [] }) => Math.max(0, ...ownStrains.map((s) => getStability(buildOwnStrain(s)))),
 };

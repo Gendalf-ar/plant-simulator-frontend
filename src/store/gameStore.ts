@@ -11,6 +11,8 @@ import { createProcessing } from './processing';
 import type { ProcessingState } from './processing';
 import { createBreeding } from './breeding';
 import type { BreedingState } from './breeding';
+import { createDecor } from './decor';
+import type { DecorState } from './decor';
 import { findStrain, setOwnStrains } from '../config/seeds/registry';
 import { createDaily, fillDailyState } from './daily';
 import type { DailyState } from './daily';
@@ -50,7 +52,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -260,6 +262,7 @@ export const useGameStore = create<GameState>()(
       ...createProcessing<GameState>(set, get),
       ...createDaily<GameState>(set, get),
       ...createBreeding<GameState>(set, get),
+      ...createDecor<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;

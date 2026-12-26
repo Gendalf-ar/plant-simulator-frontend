@@ -11,7 +11,8 @@ export type AchievementCategory =
   | 'equipment'
   | 'level'
   | 'rosin'
-  | 'breeding';
+  | 'breeding'
+  | 'decor';
 
 export interface Achievement {
   id: string;

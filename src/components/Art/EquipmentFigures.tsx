@@ -1,3 +1,4 @@
+import { ViewLayer } from '../Decor/DecorFigures';
 import type { Season } from '../../types/game';
 import type { WeatherKind } from '../../utils/weather';
 import { mix, rnd } from './artUtils';
@@ -252,7 +253,7 @@ const Precipitation = ({ snow }: { snow: boolean }) => (
   </g>
 );
 
-export const OutdoorBackdrop = ({ night, season, weather }: { night: boolean; season: Season; weather: WeatherKind }) => {
+export const OutdoorBackdrop = ({ night, season, weather, view }: { night: boolean; season: Season; weather: WeatherKind; view?: string }) => {
   const ground = GROUND[season];
   const dull = DULL.includes(weather);
   const shade = (c: string) => (night ? mix(c, '#14233f', 0.62) : c);
@@ -287,8 +288,14 @@ export const OutdoorBackdrop = ({ night, season, weather }: { night: boolean; se
           )}
         </g>
       )}
-      <path d="M 0 190 Q 70 138 160 178 Q 250 132 400 176 L 400 300 L 0 300 Z" fill={shade(ground.far)} />
-      <path d="M 0 212 Q 120 180 230 206 Q 320 186 400 206 L 400 300 L 0 300 Z" fill={shade(ground.near)} />
+      {view ? (
+        <ViewLayer id={view} near={shade(ground.near)} night={night} tint={(c) => shade(mix(c, dull ? '#aab6bf' : season === 'winter' ? '#f3f8fb' : c, 0.3))} />
+      ) : (
+        <>
+          <path d="M 0 190 Q 70 138 160 178 Q 250 132 400 176 L 400 300 L 0 300 Z" fill={shade(ground.far)} />
+          <path d="M 0 212 Q 120 180 230 206 Q 320 186 400 206 L 400 300 L 0 300 Z" fill={shade(ground.near)} />
+        </>
+      )}
       <rect y={238} width={400} height={62} fill={shade(ground.soil)} />
       <path d="M 0 238 q 10 -7 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 L 400 244 L 0 244 Z" fill={shade(ground.grass)} />
       {weather === 'fog' && [96, 140, 186].map((y, i) => (

@@ -20,6 +20,8 @@ import {
   TankFigure,
   TimerFigure,
 } from '../Art/EquipmentFigures';
+import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
+import type { DecorSetup } from '../../data/decor';
 import type { PlantState } from '../../types/plant';
 import type { PlantNeed } from '../../utils/plantNeeds';
 import { ScenePlant } from './ScenePlant';
@@ -27,6 +29,8 @@ import { ScenePlant } from './ScenePlant';
 interface GardenSceneProps {
   onPlantClick: (index: number) => void;
   onNeed: (plant: PlantState, need: PlantNeed) => void;
+  /** Примерка украшений: другой набор и другое место вместо выбранных игроком */
+  tryOn?: { decor: DecorSetup; boxId: string | null };
 }
 
 const MAX_VISIBLE = 5;
@@ -47,11 +51,13 @@ const getLampColor = (type: string, mode: string) => {
   return '#e3b3ff';
 };
 
-const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
-  const { selectedEquipment: eq, climate, inventory, season, day } = useGameStore();
+const GardenScene = ({ onPlantClick, onNeed, tryOn }: GardenSceneProps) => {
+  const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = useGameStore();
   const { plants } = usePlantStore();
   const uid = useId().replace(/\W/g, '');
 
+  const eq = tryOn ? { ...selectedEquipment, boxId: tryOn.boxId } : selectedEquipment;
+  const decor = tryOn?.decor ?? ownDecor;
   const box = EQUIPMENT_SHOP.boxes.find((b) => b.id === eq.boxId);
   const boxType = box?.type ?? 'none';
   const outdoor = boxType === 'open' || boxType === 'greenhouse';
@@ -120,19 +126,28 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
         </defs>
 
         {/* Фон */}
-        {outdoor ? <OutdoorBackdrop night={night} season={season} weather={weather} /> : (
+        {outdoor ? (
+          <>
+            <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
+            <g style={night ? { filter: 'brightness(0.55) saturate(0.8)' } : undefined}>
+              {decor.fence && <FenceLayer id={decor.fence} />}
+              {decor.path && <PathLayer id={decor.path} />}
+            </g>
+          </>
+        ) : (
           <g>
             <rect width={400} height={300} fill={`url(#${uid}room)`} />
-            {[20, 60, 100, 140, 180, 220, 260, 300, 340, 380].map((x) => <path key={x} d={`M ${x} 0 V 236`} stroke="#ecd6ab" strokeWidth={1.2} opacity={0.7} />)}
+            {decor.wall ? <WallLayer id={decor.wall} /> : [20, 60, 100, 140, 180, 220, 260, 300, 340, 380].map((x) => <path key={x} d={`M ${x} 0 V 236`} stroke="#ecd6ab" strokeWidth={1.2} opacity={0.7} />)}
             <rect y={234} width={400} height={18} fill="#fffaf0" />
             <path d="M 0 234.6 H 400" stroke="#e0c99c" strokeWidth={1.4} />
             <rect y={251} width={400} height={49} fill={`url(#${uid}wood)`} />
             <path d="M 0 251 H 400" stroke="#8f5f36" strokeWidth={1.6} opacity={0.6} />
             <path d="M 0 266 H 400 M 0 283 H 400 M 70 251 L 58 266 M 240 251 L 247 266 M 150 266 L 138 283 M 330 266 L 342 283 M 60 283 L 46 300 M 226 283 L 230 300" stroke="#94643b" strokeWidth={1.1} opacity={0.55} />
+            {decor.rug && <RugLayer id={decor.rug} />}
             {/* Окно с погодой, между кондиционером и баком */}
             <rect x={3} y={100} width={left - 18} height={80} rx={7} fill="#fffdf6" stroke="#c9a972" strokeWidth={1.3} />
-            <svg x={8} y={105} width={left - 28} height={66} viewBox="232 0 140 176" preserveAspectRatio="xMidYMid slice">
-              <OutdoorBackdrop night={night} season={season} weather={weather} />
+            <svg x={8} y={105} width={left - 28} height={66} viewBox={decor.view ? '232 44 140 176' : '232 0 140 176'} preserveAspectRatio="xMidYMid slice">
+              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
             </svg>
             <path d={`M ${8 + (left - 28) / 2} 104 V 172 M 8 137 H ${left - 20}`} stroke="#fffdf6" strokeWidth={3} />
             <rect x={0} y={173} width={left - 12} height={8} rx={3} fill="#fffaf0" stroke="#c9a972" strokeWidth={1.2} />
@@ -221,6 +236,8 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
           <g transform={`translate(${left + 6} ${ceiling + 4})`}><SensorFigure lines={sensorLines} /></g>
         )}
 
+        {decor.garland && <GarlandLayer id={decor.garland} night={night} />}
+
         {/* Растения или пустой горшок */}
         {visible.map((plant, i) => (
           <ScenePlant
@@ -261,6 +278,9 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
             <Co2Figure bag={eq.co2GeneratorId === 'co2-bag'} on={eq.co2Mode !== 'off' && (eq.co2Remaining ?? 0) > 0} />
           </g>
         )}
+        {/* Фигурки отодвигаются, если угол занят баком или баллоном */}
+        {decor.left && <g transform={`translate(${hasTank ? 64 : 30} 296)`}><DecorFigure id={decor.left} night={night} /></g>}
+        {decor.right && <g transform={`translate(${eq.co2GeneratorId ? 342 : 370} 296)`}><DecorFigure id={decor.right} night={night} /></g>}
         {eq.timerId && <g transform="translate(382 64)"><TimerFigure hour={hour} /></g>}
       </svg>
 

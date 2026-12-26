@@ -29,6 +29,7 @@ import type { KeepMethod } from '../utils/rosin';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
+import { DecorLink } from '../components/Decor/DecorLink';
 import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
@@ -209,6 +210,7 @@ export const Garden = () => {
 
         {/* Информация о боксе */}
         {renderBoxInfo()}
+        {!tutorialStep && <DecorLink />}
 
         {/* Кнопка посадки */}
         {remainingSlots === 0 ? (
