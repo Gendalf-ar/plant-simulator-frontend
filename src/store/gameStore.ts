@@ -472,6 +472,7 @@ export const useGameStore = create<GameState>()(
           'humidifier': EQUIPMENT_SHOP.humidifiers,
           'variable-exhaust': EQUIPMENT_SHOP.variableExhausts,
           'fertilizer': EQUIPMENT_SHOP.fertilizers,
+          'booster': EQUIPMENT_SHOP.boosters,
           'phAdjuster': EQUIPMENT_SHOP.phAdjusters,
           'phMeter': EQUIPMENT_SHOP.phMeters,
           'tdsMeter': EQUIPMENT_SHOP.tdsMeters,

@@ -11,6 +11,7 @@ import { getGrowthSpeed } from './growthTime';
 import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
+import { getBoost } from './boosters';
 import { SEED_STRAINS } from '../data/seedData';
 import { getOutdoorTemperature, getWeather } from './weather';
 
@@ -684,9 +685,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * appetite;
 
     const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
-    const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor;
+    const thrift = 1 - getBoost(plant, 'organic');
+    const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor * thrift;
     // Питательный субстрат сам кормит растение: 1 – обычный расход
-    const effectiveNutritionDrain = baseNutritionDrain / (0.5 + 0.5 * nutritionBonus);
+    const effectiveNutritionDrain = (baseNutritionDrain / (0.5 + 0.5 * nutritionBonus)) * thrift;
 
     // Спелое растение ждёт хозяина и ничего не тратит
     const ripe = isRipe(plant);

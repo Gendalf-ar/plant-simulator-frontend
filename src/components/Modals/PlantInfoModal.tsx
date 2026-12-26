@@ -9,6 +9,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import { useNotification } from '../../hooks/useNotification';
+import { BoosterList } from '../Plant/BoosterList';
 import PlantDisplay from '../Plant/PlantDisplay';
 import { stageLabels } from '../../data/stageLabels';
 import { DAY_DURATION_SECONDS } from '../../utils/constants';
@@ -295,6 +296,8 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
               </p>
             </div>
           )}
+
+          <BoosterList plant={plant} />
 
           {/* Блок полива и бака */}
           <div className="border-t border-gray-200 dark:border-surface-700 pt-4 mt-2">

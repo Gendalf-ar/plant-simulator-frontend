@@ -25,6 +25,8 @@ export interface RawBatch {
   grams: number;
   /** Сколько стоил бы свежий урожай такого веса */
   value: number;
+  /** Прибавка к смолистости от удобрения */
+  resinBoost?: number;
   /** Когда высохнет */
   readyAt: number;
 }
@@ -108,14 +110,14 @@ export const hash = (text: string): number => {
 
 const getResin = (strainId: string): number => SEED_STRAINS.find((s) => s.id === strainId)?.resin ?? 3;
 /** Розин смолистых сортов ценится выше */
-const getResinPrice = (strainId: string): number => 1 + 0.05 * (getResin(strainId) - 3);
+const getResinPrice = (strainId: string, boost: number): number => 1 + 0.05 * (getResin(strainId) + boost - 3);
 
 /** Лучшие настройки сорта. Игрок находит их пробами, в игре они не показываются */
-const getFlowerSpot = (strainId: string) => ({
+const getFlowerSpot = (strainId: string, resinBoost: number) => ({
   temperature: Math.round(80 + hash(`${strainId}:temperature`) * 20),
   seconds: Math.round(70 + hash(`${strainId}:seconds`) * 90),
   tonsPerGram: 0.22 + hash(`${strainId}:tons`) * 0.08,
-  yieldPercent: 17 + (getResin(strainId) - 1) * 1.25,
+  yieldPercent: 17 + (getResin(strainId) + resinBoost - 1) * 1.25,
 });
 
 /** Чем отжим трихом отличается от отжима цветов того же сорта */
@@ -125,8 +127,8 @@ const CONCENTRATES = {
   live: { cooler: 16, time: 0.6, yieldPercent: 70 },
 };
 
-export const getSweetSpot = (strainId: string, kind: RawKind = 'flower') => {
-  const spot = getFlowerSpot(strainId);
+export const getSweetSpot = (strainId: string, kind: RawKind = 'flower', resinBoost = 0) => {
+  const spot = getFlowerSpot(strainId, resinBoost);
   if (kind === 'flower' || kind === 'frozen') return spot;
   const change = CONCENTRATES[kind];
   // Чистые трихомы плавятся легче и отдают почти всё, но лежат тонким слоем
@@ -137,6 +139,10 @@ export const getSweetSpot = (strainId: string, kind: RawKind = 'flower') => {
     yieldPercent: change.yieldPercent + (spot.yieldPercent - 17) * 2,
   };
 };
+
+/** Во сколько раз удобрение увеличивает выход розина */
+export const getYieldBoost = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'resinBoost'>): number =>
+  getSweetSpot(batch.strainId, batch.kind, batch.resinBoost).yieldPercent / getSweetSpot(batch.strainId, batch.kind).yieldPercent;
 
 export const getKind = (item: { kind?: RawKind }): RawKind => item.kind ?? 'flower';
 /** Мороженые цветы полны воды: сначала их стирают */
@@ -184,9 +190,9 @@ const CONCENTRATE_BAGS: typeof FLOWER_BAGS = {
 };
 
 /** Считает отжим. heat – настоящая температура плит */
-export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'quality' | 'grams' | 'value'>, load: number, settings: PressSettings, heat: number): Omit<PressResult, 'isBest'> => {
+export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost'>, load: number, settings: PressSettings, heat: number): Omit<PressResult, 'isBest'> => {
   const kind = getKind(batch);
-  const spot = getSweetSpot(batch.strainId, kind);
+  const spot = getSweetSpot(batch.strainId, kind, batch.resinBoost);
   const bag = (kind === 'flower' ? FLOWER_BAGS : CONCENTRATE_BAGS)[settings.micron];
   const hot = (heat - spot.temperature) / 20;
   const long = (settings.seconds - spot.seconds) / 60;
@@ -225,7 +231,7 @@ export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'qual
     quality,
     yieldPercent,
     grams,
-    coins: Math.max(1, Math.round(value * ROSIN_BONUS * getResinPrice(batch.strainId) * yieldShare * cleanShare)),
+    coins: Math.max(1, Math.round(value * ROSIN_BONUS * getResinPrice(batch.strainId, batch.resinBoost ?? 0) * getYieldBoost(batch) * yieldShare * cleanShare)),
     exp: Math.max(1, Math.round((kind === 'flower' ? load / 5 : load) * (quality / 20))),
     plateTemperature: Math.round(heat),
     tips: TIPS.filter(([loss]) => loss > 0.03).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, tip]) => tip),

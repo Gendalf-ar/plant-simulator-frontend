@@ -255,6 +255,17 @@ export interface WashBag {
 
 export type Ice = PressSupply;
 
+/** Удобрение с особым действием. Одна порция на растение */
+export type BoosterKind = 'organic' | 'root' | 'bloom' | 'resin';
+export interface Booster {
+  id: string;
+  kind: BoosterKind;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+}
+
 export interface Freezer {
   id: string;
   name: string;
@@ -281,6 +292,7 @@ export type Equipment =
   | PressBag
   | PressPaper
   | Freezer
+  | Booster
   | Separator
   | WashBag
   | Ice

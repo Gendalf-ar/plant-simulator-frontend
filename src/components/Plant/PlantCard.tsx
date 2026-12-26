@@ -4,7 +4,9 @@ import type { PlantState } from '../../types/plant';
 import { SEED_STRAINS } from '../../data/seedData';
 import { Icon, ProgressBar, Button } from '../UI';
 import { PlantArt } from '../Art/PlantArt';
+import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
+import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
@@ -63,6 +65,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
   const isRipe = isPlantRipe(plant);
   const need = getPlantNeed(plant);
   const minutesLeft = getMinutesToHarvest(plant);
+  const timely = findTimelyBooster(plant, useGameStore((s) => s.inventory));
 
   const comfortColor = comfortScoreValue > 70 ? 'bg-primary-400' : comfortScoreValue > 40 ? 'bg-amber-400' : 'bg-red-500';
 
@@ -95,16 +98,16 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="font-bold text-gray-800 truncate">
+          <div className="flex justify-between items-start gap-2">
+            <div className="min-w-0">
+              <p className="font-bold text-gray-800 leading-tight">
                 {strain?.name || 'Неизвестный сорт'}
               </p>
               <p className="text-xs text-gray-500">
                 {stageLabel} • {Math.round(plant.progress)}%
               </p>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <span className="text-xs font-bold text-gray-600 whitespace-nowrap">
                 <Icon name="status.health" size="sm" /> {Math.round(plant.health)}%
               </span>
@@ -139,6 +142,10 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             {need && !isRipe ? (
               <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 font-medium">
                 <Icon name={need.icon} size="sm" /> {need.label}
+              </span>
+            ) : timely ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">
+                <Icon name="action.fertilize" size="sm" /> Пора внести: {timely.name}
               </span>
             ) : <span />}
             {!isRipe && minutesLeft !== null && (

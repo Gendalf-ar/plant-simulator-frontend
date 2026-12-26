@@ -42,6 +42,7 @@ const withType = (type: string, items: readonly Good[]) => items.map((item) => (
 
 const SUPPLIES = [
   ...withType('fertilizer', EQUIPMENT_SHOP.fertilizers),
+  ...withType('booster', EQUIPMENT_SHOP.boosters),
   ...withType('treatment', EQUIPMENT_SHOP.treatments),
 ];
 const PRESS_SUPPLIES = withType('pressSupply', EQUIPMENT_SHOP.pressSupplies);

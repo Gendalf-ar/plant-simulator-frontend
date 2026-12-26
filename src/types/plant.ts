@@ -1,3 +1,5 @@
+import type { BoosterKind } from './equipment';
+
 export enum PlantVariety {
   TOMATO = 'tomato',
   PEPPER = 'pepper',
@@ -39,6 +41,8 @@ export interface PlantState {
   // До какого возраста (growthDays) действует защита после лечения
   diseaseProtection?: Record<string, number>;
   quality: number | null;
+  /** Внесённые особые удобрения: 1 – вовремя, меньше – не вовремя */
+  boosters?: Partial<Record<BoosterKind, number>>;
   photoperiod: number;
   humidifierWater: number;
   lastAutoWaterTime: number;

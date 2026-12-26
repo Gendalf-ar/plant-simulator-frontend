@@ -33,6 +33,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'Увлажнители': 'humidifier',
   'Регулируемые вытяжки': 'variable-exhaust',
   'Удобрения': 'fertilizer',
+  'Особые удобрения': 'booster',
   'PH-регуляторы': 'phAdjuster',
   'PH-метры': 'phMeter',
   'TDS-метры': 'tdsMeter',

@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import {
-  calculatePress, canPress, FROZEN_WEIGHT, getDryValue, getFreezer, getKind, getPlateHeat, getPressLoad, getRack, isDry, LIMITS, MAX_BATCHES, MAX_JARS,
+  calculatePress, canPress, getYieldBoost, FROZEN_WEIGHT, getDryValue, getFreezer, getKind, getPlateHeat, getPressLoad, getRack, isDry, LIMITS, MAX_BATCHES, MAX_JARS,
 } from '../utils/rosin';
 import { calculatePrep, PREP } from '../utils/extraction';
 import type { PrepNote, PrepResult } from '../utils/extraction';
@@ -24,7 +24,7 @@ export interface PrepOrder {
 }
 
 /** grams – вес после сушки */
-type FreshHarvest = Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value'>;
+type FreshHarvest = Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost'>;
 
 /** Переработка: сушка, пресс и готовый розин. Часть игрового хранилища, поэтому сохраняется вместе с ним */
 export interface ProcessingState {
@@ -74,7 +74,8 @@ const addPart = (batches: RawBatch[], part: RawBatch): RawBatch[] => {
   if (!same) return [...batches, part];
   const grams = round1(same.grams + part.grams);
   const quality = Math.round((same.quality * same.grams + part.quality * part.grams) / (same.grams + part.grams));
-  return batches.map((b) => (b === same ? { ...same, grams, quality, value: same.value + part.value, readyAt: Math.max(same.readyAt, part.readyAt) } : b));
+  const resinBoost = ((same.resinBoost ?? 0) * same.grams + (part.resinBoost ?? 0) * part.grams) / (same.grams + part.grams);
+  return batches.map((b) => (b === same ? { ...same, grams, quality, resinBoost, value: same.value + part.value, readyAt: Math.max(same.readyAt, part.readyAt) } : b));
 };
 
 const isBetween = (value: number, min: number, max: number) => value >= min && value <= max;
@@ -140,7 +141,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const result = calculatePrep(kind, batch, load, minutes, bags);
       const left = takePart(batches, batchId, load);
       const readyAt = Date.now() + dryingMinutes * 60_000;
-      const next = result.parts.reduce((list, part) => addPart(list, { ...part, kind, id: createId(kind), strainId: batch.strainId, readyAt }), left);
+      const next = result.parts.reduce((list, part) => addPart(list, { ...part, kind, id: createId(kind), strainId: batch.strainId, resinBoost: batch.resinBoost, readyAt }), left);
       if (!result.parts.length || next.length > MAX_BATCHES) return null;
       const isBest = result.score > (prepNotes.find((n) => n.strainId === batch.strainId && n.kind === kind)?.score ?? 0);
       set({
@@ -174,7 +175,8 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       ) return null;
 
       const result = calculatePress(batch, load, settings, getPlateHeat(press, settings.temperature));
-      const score = result.quality * result.yieldPercent;
+      // Удобрение увеличивает выход, но настройки от этого лучше не становятся
+      const score = (result.quality * result.yieldPercent) / getYieldBoost(batch);
       const isBest = score > (pressNotes.find((n) => n.strainId === batch.strainId && getKind(n) === kind)?.score ?? 0);
       set({
         batches: takePart(batches, batchId, load),

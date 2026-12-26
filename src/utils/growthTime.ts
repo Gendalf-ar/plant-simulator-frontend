@@ -2,6 +2,7 @@ import type { Pot } from '../types/equipment';
 import type { PlantState } from '../types/plant';
 import { useGameStore } from '../store/gameStore';
 import { DAY_DURATION_SECONDS } from './constants';
+import { getBoost } from './boosters';
 import { isAsleep } from './plantNeeds';
 
 /** Скорость роста растения с учётом оборудования: 1 – обычная */
@@ -10,7 +11,7 @@ export const getGrowthSpeed = (plant: PlantState): number => {
   const potGrowth = (id?: string | null): number =>
     (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
   // Общий бонус считается с экипированным горшком, а растение растёт в своём
-  return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId));
+  return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId)) * (1 + getBoost(plant, 'root'));
 };
 
 /** Сколько минут осталось до урожая. null, если растение спит или ждёт смены светового дня */

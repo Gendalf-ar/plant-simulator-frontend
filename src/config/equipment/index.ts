@@ -1,6 +1,7 @@
 import { pots } from './pots';
 import { lights } from './lights';
 import { substrates } from './substrates';
+import { boosters } from './boosters';
 import { boxes } from './boxes';
 import { ventilations } from './ventilations';
 import { treatments } from './treatments';
@@ -38,6 +39,7 @@ export const EQUIPMENT_SHOP = {
   humidifiers,
   variableExhausts,
   fertilizers,
+  boosters,
   phAdjusters,
   phMeters,
   tdsMeters,

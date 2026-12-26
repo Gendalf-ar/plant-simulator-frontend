@@ -11,6 +11,7 @@ import type { HarvestReward } from '../utils/harvestReward';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feeding';
 import { SEED_STRAINS } from '../data/seedData';
+import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
 import { applyWatering } from '../utils/watering';
@@ -44,6 +45,8 @@ interface HarvestPreview {
   reward: HarvestReward;
   inSeason: boolean;
   grams: number;
+  /** Прибавка к смолистости от удобрения */
+  resinBoost: number;
 }
 
 interface PlantStore {
@@ -59,6 +62,8 @@ interface PlantStore {
   waterPlant: (plantId: string, volume?: number) => boolean;
   /** fed – подкормлено, full – растение сыто, empty – нет удобрений */
   fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
+  /** Вносит особое удобрение из запаса */
+  boostPlant: (plantId: string, boosterId: string) => boolean;
   /** Свободный горшок для посадки: сначала экипированный, потом любой другой */
   getFreePotId: () => string | null;
   removePlant: (plantId: string) => void;
@@ -328,20 +333,26 @@ export const usePlantStore = create<PlantStore>()(
         const quality = calculateQuality(plant);
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
-        return { strain, quality, reward, inSeason, grams: getHarvestGrams(strain, quality) };
+        const crop = 1 + getBoost(plant, 'bloom');
+        return {
+          strain, quality, inSeason,
+          reward: { ...reward, coins: Math.round(reward.coins * crop) },
+          grams: Math.round(getHarvestGrams(strain, quality) * crop),
+          resinBoost: getBoost(plant, 'resin'),
+        };
       },
 
       harvest: (plantId, keep) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
-        const { strain, quality, reward, inSeason, grams } = preview;
+        const { strain, quality, reward, inSeason, grams, resinBoost } = preview;
 
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
         if (keep) {
           const store = keep === 'dry' ? game.dryHarvest : game.freezeHarvest;
-          if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins })) return null;
+          if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins, ...(resinBoost > 0 && { resinBoost }) })) return null;
         }
 
         // Редкое семя дают только за долгий урожай, иначе скороспелки приносили бы его каждые 17 минут
@@ -441,6 +452,21 @@ export const usePlantStore = create<PlantStore>()(
         useGameStore.getState().updateQuestProgress('fertilize');
         useGameStore.getState().completeTutorialStep('fertilize');
         return 'fed';
+      },
+
+      boostPlant: (plantId, boosterId) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        const booster = EQUIPMENT_SHOP.boosters.find((b) => b.id === boosterId);
+        const game = useGameStore.getState();
+        if (!plant || !booster || !canBoost(booster.kind, plant) || !game.inventory.some((i) => i.id === boosterId && i.quantity > 0)) return false;
+        useGameStore.setState((state) => ({
+          inventory: state.inventory
+            .map((i) => (i.id === boosterId ? { ...i, quantity: i.quantity - 1 } : i))
+            .filter((i) => i.id !== boosterId || i.quantity > 0),
+        }));
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? applyBooster(booster.kind, p) : p)) }));
+        game.updateQuestProgress('fertilize');
+        return true;
       },
 
       removePlant: (plantId) => {

@@ -62,6 +62,7 @@ const equipmentFamilies: [prefix: string, image: string][] = [
   ['timer-', '/images/equipment/items/timer.svg'],
   ['treatment-fungicide', '/images/equipment/items/treatment-fungicide.svg'],
   ['treatment-insecticide', '/images/equipment/items/treatment-insecticide.svg'],
+  ...['organic', 'root', 'bloom', 'resin'].map((kind): [string, string] => [`booster-${kind}`, `/images/equipment/items/booster-${kind}.svg`]),
   ['fertilizer-veg', '/images/equipment/items/fertilizer-veg.svg'],
   ['fertilizer-bloom', '/images/equipment/items/fertilizer-bloom.svg'],
   ['auto-water', '/images/equipment/items/automation.svg'],
