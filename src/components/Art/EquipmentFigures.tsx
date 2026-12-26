@@ -1,4 +1,6 @@
-import { OUTLINE, mix } from './artUtils';
+import type { Season } from '../../types/game';
+import type { WeatherKind } from '../../utils/weather';
+import { OUTLINE, mix, rnd } from './artUtils';
 
 // Оборудование для сцены сада. У каждой фигуры своя точка отсчёта, указанная в комментарии.
 
@@ -139,30 +141,71 @@ export const TimerFigure = ({ hour }: { hour: number }) => (
 );
 
 /** Пейзаж за открытым грунтом и теплицей */
-export const OutdoorBackdrop = ({ night }: { night: boolean }) => {
+const GROUND: Record<Season, { sky: string; far: string; near: string; grass: string; soil: string }> = {
+  spring: { sky: '#bfe6f7', far: '#a8d98c', near: '#86c56a', grass: '#6fb155', soil: '#8a6240' },
+  summer: { sky: '#aee0f8', far: '#9fd08a', near: '#7fbd68', grass: '#6aa654', soil: '#8a6240' },
+  autumn: { sky: '#d3e2ea', far: '#d9b35c', near: '#c98f45', grass: '#b0893f', soil: '#7d5838' },
+  winter: { sky: '#d6e6f2', far: '#e6eff6', near: '#f3f8fb', grass: '#ffffff', soil: '#8f7a69' },
+};
+
+const DULL: WeatherKind[] = ['rain', 'fog', 'snow'];
+
+/** Капли или снежинки. Два одинаковых слоя сдвигаются вниз, чтобы движение не прерывалось */
+const Precipitation = ({ snow }: { snow: boolean }) => (
+  <g className={snow ? 'art-snow' : 'art-rain'}>
+    {[-300, 0].flatMap((shift) => Array.from({ length: 34 }, (_, i) => {
+      const x = rnd(i) * 420 - 10;
+      const y = rnd(i + 50) * 300 + shift;
+      return snow
+        ? <circle key={`${shift}${i}`} cx={x} cy={y} r={2 + rnd(i + 9) * 1.4} fill="#fff" stroke="#9fb6c8" strokeWidth={0.6} />
+        : <path key={`${shift}${i}`} d={`M ${x} ${y} l -3 13`} stroke="#5f9fcb" strokeWidth={1.8} strokeLinecap="round" />;
+    }))}
+  </g>
+);
+
+export const OutdoorBackdrop = ({ night, season, weather }: { night: boolean; season: Season; weather: WeatherKind }) => {
+  const ground = GROUND[season];
+  const dull = DULL.includes(weather);
   const shade = (c: string) => (night ? mix(c, '#14233f', 0.62) : c);
+  const sky = dull ? mix(ground.sky, '#9fb0bc', 0.6) : weather === 'heat' ? mix(ground.sky, '#ffe3a6', 0.55) : ground.sky;
+  const cloud = dull ? '#dde4e9' : '#fff';
+  const cloudy = dull || weather === 'cloudy';
   return (
     <g>
-      <rect width={400} height={300} fill={shade('#bfe6f7')} />
-      {night ? (
+      <rect width={400} height={300} fill={shade(sky)} />
+      {night && !dull && (
         <>
           <circle cx={338} cy={44} r={15} fill="#f5efcf" />
-          <circle cx={345} cy={39} r={13} fill={shade('#bfe6f7')} />
+          <circle cx={345} cy={39} r={13} fill={shade(sky)} />
           {[[40, 30], [92, 58], [150, 24], [226, 46], [286, 22], [372, 88], [24, 92]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.4} fill="#fff" />)}
         </>
-      ) : (
+      )}
+      {!night && !dull && (
         <>
-          <circle cx={338} cy={46} r={19} fill="#ffd95a" />
-          <g fill="#fff" opacity={0.9}>
-            <ellipse cx={74} cy={50} rx={27} ry={10} /><ellipse cx={90} cy={42} rx={17} ry={11} />
-            <ellipse cx={238} cy={34} rx={21} ry={8} /><ellipse cx={225} cy={28} rx={12} ry={8} />
-          </g>
+          {weather === 'heat' && <circle cx={338} cy={46} r={34} fill="#ffc34d" opacity={0.35} />}
+          <circle cx={338} cy={46} r={weather === 'heat' ? 24 : 19} fill={weather === 'heat' ? '#ffb52e' : '#ffd95a'} />
         </>
       )}
-      <path d="M 0 190 Q 70 138 160 178 Q 250 132 400 176 L 400 300 L 0 300 Z" fill={shade('#9fd08a')} />
-      <path d="M 0 212 Q 120 180 230 206 Q 320 186 400 206 L 400 300 L 0 300 Z" fill={shade('#7fbd68')} />
-      <rect y={238} width={400} height={62} fill={shade('#8a6240')} />
-      <path d="M 0 238 q 10 -7 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 L 400 244 L 0 244 Z" fill={shade('#6aa654')} />
+      {(cloudy || !night) && weather !== 'heat' && (
+        <g fill={shade(cloud)} opacity={0.92}>
+          <ellipse cx={74} cy={50} rx={27} ry={10} /><ellipse cx={90} cy={42} rx={17} ry={11} />
+          <ellipse cx={238} cy={34} rx={21} ry={8} /><ellipse cx={225} cy={28} rx={12} ry={8} />
+          {cloudy && (
+            <>
+              <ellipse cx={322} cy={50} rx={40} ry={13} /><ellipse cx={306} cy={39} rx={22} ry={14} /><ellipse cx={336} cy={37} rx={18} ry={13} />
+              <ellipse cx={156} cy={30} rx={32} ry={11} /><ellipse cx={146} cy={21} rx={18} ry={11} />
+            </>
+          )}
+        </g>
+      )}
+      <path d="M 0 190 Q 70 138 160 178 Q 250 132 400 176 L 400 300 L 0 300 Z" fill={shade(ground.far)} />
+      <path d="M 0 212 Q 120 180 230 206 Q 320 186 400 206 L 400 300 L 0 300 Z" fill={shade(ground.near)} />
+      <rect y={238} width={400} height={62} fill={shade(ground.soil)} />
+      <path d="M 0 238 q 10 -7 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 L 400 244 L 0 244 Z" fill={shade(ground.grass)} />
+      {weather === 'fog' && [96, 140, 186].map((y, i) => (
+        <rect key={y} x={i % 2 ? 40 : -30} y={y} width={390} height={26} rx={13} fill={shade('#eef2f4')} opacity={0.6} />
+      ))}
+      {(weather === 'rain' || weather === 'snow') && <Precipitation snow={weather === 'snow'} />}
     </g>
   );
 };

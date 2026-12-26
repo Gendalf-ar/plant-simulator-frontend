@@ -11,6 +11,10 @@ import { ACHIEVEMENTS } from '../data/achievements';
 import { getEquipSlot } from '../utils/equipSlot';
 import { TUTORIAL_STEPS } from '../data/tutorial';
 import type { TutorialStep } from '../data/tutorial';
+import { getSeasonAfter } from '../utils/weather';
+import { fillOrders, findOrderFor, isOrderDone, MAX_ORDERS, ORDER_PAUSE_MS } from '../data/orders';
+import type { CustomerOrder } from '../data/orders';
+import type { SeedStrain } from '../config/seeds/types';
 
 const allShopItems = Object.values(EQUIPMENT_SHOP).flatMap((category: any) =>
   Array.isArray(category) ? category : []
@@ -123,6 +127,15 @@ interface GameState {
   externalTemperature: number;
   baseExternalTemperature: number;
   achievements: Achievement[];
+  orders: CustomerOrder[];
+  /** Раньше этого времени новые заказы не приходят */
+  nextOrdersAt: number;
+  /** Убирает просроченные заказы и приносит новые */
+  refreshOrders: () => void;
+  /** Засчитывает урожай в подходящий заказ и возвращает его */
+  deliverHarvest: (strain: SeedStrain, quality: number) => CustomerOrder | null;
+  claimOrder: (id: string) => CustomerOrder | null;
+  declineOrder: (id: string) => void;
   // Методы
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
@@ -321,6 +334,36 @@ export const useGameStore = create<GameState>()(
       externalTemperature: 20,
       baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
+      orders: [],
+      nextOrdersAt: 0,
+
+      refreshOrders: () => {
+        const { orders, nextOrdersAt, profile } = get();
+        const now = Date.now();
+        const active = orders.filter((o) => isOrderDone(o) || o.expiresAt > now);
+        if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level) });
+        else if (active.length < orders.length) set({ orders: active });
+      },
+
+      deliverHarvest: (strain, quality) => {
+        const order = findOrderFor(get().orders, strain, quality);
+        if (!order) return null;
+        const updated = { ...order, delivered: order.delivered + 1 };
+        set((state) => ({ orders: state.orders.map((o) => (o.id === order.id ? updated : o)) }));
+        return updated;
+      },
+
+      claimOrder: (id) => {
+        const order = get().orders.find((o) => o.id === id);
+        if (!order || !isOrderDone(order)) return null;
+        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: Date.now() + ORDER_PAUSE_MS }));
+        get().addCoins(order.coins);
+        get().addExperience(order.exp);
+        return order;
+      },
+
+      declineOrder: (id) =>
+        set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: Date.now() + ORDER_PAUSE_MS })),
 
       // ---------- Базовые методы (без изменений) ----------
       addCoins: (amount) => {
@@ -1073,16 +1116,7 @@ export const useGameStore = create<GameState>()(
       },
 
       advanceDay: () => {
-        set((state) => {
-          const newDay = state.day + 1;
-          let newSeason = state.season;
-          if (newDay % 7 === 0) {
-            const seasons: Season[] = ['spring', 'summer', 'autumn', 'winter'];
-            const currentIdx = seasons.indexOf(state.season);
-            newSeason = seasons[(currentIdx + 1) % 4];
-          }
-          return { day: newDay, season: newSeason };
-        });
+        set((state) => ({ day: state.day + 1, season: getSeasonAfter(state.season, state.day, 1) }));
       },
 
       syncDay: () => {
@@ -1091,13 +1125,9 @@ export const useGameStore = create<GameState>()(
         const daysPassed = Math.floor((now - lastSyncTime) / DAY_DURATION_SECONDS);
         if (daysPassed <= 0) return;
 
-        // Сезон меняется каждый 7-й день, как и в advanceDay
-        const newDay = day + daysPassed;
-        const seasonChanges = Math.floor(newDay / 7) - Math.floor(day / 7);
-        const seasons: Season[] = ['spring', 'summer', 'autumn', 'winter'];
         set({
-          day: newDay,
-          season: seasons[(seasons.indexOf(season) + seasonChanges) % 4],
+          day: day + daysPassed,
+          season: getSeasonAfter(season, day, daysPassed),
           // Остаток неполного дня сохраняем, иначе при частых вызовах день не наступит
           lastSyncTime: lastSyncTime + daysPassed * DAY_DURATION_SECONDS,
         });

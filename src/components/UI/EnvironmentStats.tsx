@@ -82,7 +82,7 @@ const PARAM_CONFIG: Record<ParamKey, { label: string; icon: IconName; unit: stri
     thresholds: { min: 0, max: 100 },
   },
   externalTemp: {
-    label: 'Температура снаружи',
+    label: 'Температура вокруг бокса',
     icon: 'season.summer',
     unit: '°C',
     color: '#f43f5e',
@@ -264,14 +264,14 @@ export const EnvironmentStats = () => {
       <div className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition">
         <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name={seasonIcons[season] ?? 'season.spring'} size="sm" /> Сезон</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-          {seasonNames[season]} ({externalTemperature?.toFixed(1) ?? '--'}°C)
+          {seasonNames[season]}
         </span>
       </div>
       <div
         className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition cursor-pointer"
         onClick={() => handleParamClick('externalTemp')}
       >
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name="equipment.climate" size="sm" /> Температура снаружи</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name="equipment.climate" size="sm" /> Температура вокруг бокса</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
           {externalTemperature?.toFixed(1) ?? '--'}°C
         </span>

@@ -6,6 +6,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { SEED_STRAINS } from '../../data/seedData';
 import { isLightCurrentlyOn } from '../../utils/lighting';
+import { getWeather } from '../../utils/weather';
 import { OUTLINE, getPot } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
 import {
@@ -47,7 +48,7 @@ const getLampColor = (type: string, mode: string) => {
 };
 
 const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
-  const { selectedEquipment: eq, climate, inventory } = useGameStore();
+  const { selectedEquipment: eq, climate, inventory, season, day } = useGameStore();
   const { plants } = usePlantStore();
   const uid = useId().replace(/\W/g, '');
 
@@ -56,6 +57,8 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
   const outdoor = boxType === 'open' || boxType === 'greenhouse';
   const hour = new Date().getHours();
   const night = hour < 6 || hour >= 21;
+
+  const weather = getWeather(season, day).kind;
 
   // Свет
   const lamp = EQUIPMENT_SHOP.lights.find((l) => l.id === eq.lightId);
@@ -104,13 +107,20 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
         </defs>
 
         {/* Фон */}
-        {outdoor ? <OutdoorBackdrop night={night} /> : (
+        {outdoor ? <OutdoorBackdrop night={night} season={season} weather={weather} /> : (
           <g>
             <rect width={400} height={300} fill="#e6eedd" />
             {[40, 120, 200, 280, 360].map((x) => <path key={x} d={`M ${x} 0 L ${x} 250`} stroke="#d8e3cc" strokeWidth={18} />)}
             <rect y={250} width={400} height={50} fill="#c99f70" />
             <path d="M 0 250 L 400 250" stroke="#a97f53" strokeWidth={3} />
             <path d="M 0 268 L 400 268 M 0 285 L 400 285 M 70 251 L 60 268 M 240 251 L 246 268 M 150 268 L 140 285 M 330 268 L 340 285" stroke="#b58a5c" strokeWidth={1.4} />
+            {/* Окно с погодой, между кондиционером и баком */}
+            <svg x={7} y={104} width={left - 26} height={72} viewBox="232 0 140 190" preserveAspectRatio="xMidYMid slice">
+              <OutdoorBackdrop night={night} season={season} weather={weather} />
+            </svg>
+            <rect x={7} y={104} width={left - 26} height={72} rx={2} fill="none" stroke={OUTLINE} strokeWidth={6} />
+            <rect x={7} y={104} width={left - 26} height={72} rx={2} fill="none" stroke="#fff" strokeWidth={3} />
+            <path d={`M 7 140 H ${left - 19}`} stroke="#fff" strokeWidth={2.4} />
           </g>
         )}
 

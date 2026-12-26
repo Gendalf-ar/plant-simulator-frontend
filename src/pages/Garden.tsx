@@ -24,6 +24,8 @@ import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { TutorialCard } from '../components/Garden/TutorialCard';
+import { WeatherCard } from '../components/Garden/WeatherCard';
+import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
 
@@ -165,6 +167,8 @@ export const Garden = () => {
         </div>
 
         {tutorialStep && <TutorialCard step={tutorialStep} />}
+        <WeatherCard />
+        {!tutorialStep && <OrdersLink />}
 
         {/* Список растений */}
         {hasPlants ? (

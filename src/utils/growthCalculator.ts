@@ -2,7 +2,6 @@
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
 import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
-import type { Season } from '../types/game';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { isLightCurrentlyOn } from './lighting';
@@ -12,6 +11,7 @@ import { getGrowthSpeed } from './growthTime';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { SEED_STRAINS } from '../data/seedData';
+import { getOutdoorTemperature, getWeather } from './weather';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
 const dailyDrain = SIMULATION.dailyDrain;
@@ -31,31 +31,6 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
 };
 
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
-const getExternalTemperature = (season: Season, day: number, hour: number): number => {
-  const baseTempMap: Record<Season, number> = {
-    winter: 21,
-    spring: 22.5,
-    summer: 28.5,
-    autumn: 25,
-  };
-  const baseTemp = baseTempMap[season] || 20;
-  const hourOffset = (hour - 6) / 24 * 2 * Math.PI;
-  const dailyVariation = 5 * Math.sin(hourOffset);
-  const seed = day * 1000 + hour;
-  const rand = ((Math.sin(seed) * 10000) % 1 + 1) % 1;
-  const randomOffset = (rand - 0.5) * 4;
-  let temp = baseTemp + dailyVariation + randomOffset;
-  const seasonLimits: Record<Season, { min: number; max: number }> = {
-    winter: { min: 18, max: 23 },
-    spring: { min: 18, max: 26 },
-    summer: { min: 23, max: 34 },
-    autumn: { min: 20, max: 30 },
-  };
-  const limits = seasonLimits[season] || { min: 15, max: 35 };
-  temp = Math.max(limits.min, Math.min(limits.max, temp));
-  return Math.round(temp * 10) / 10;
-};
-
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- Получаем состояние игры ----
   const { selectedEquipment, inventory, season, day, climate: climateState } = useGameStore.getState();
@@ -83,9 +58,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const driftFactor = (1 - boxInsulation) * protectionFactor;
 
   // ---- 3. Внешняя температура и кондиционер ----
+  const weather = getWeather(season, day);
   const now = new Date();
   const hour = now.getHours();
-  const baseExternalTemp = getExternalTemperature(season, day, hour);
+  const baseExternalTemp = getOutdoorTemperature(season, day, hour);
   useGameStore.getState().setBaseExternalTemperature(baseExternalTemp);
 
   let roomTemp = useGameStore.getState().externalTemperature;
@@ -384,6 +360,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     - totalTempEffect * volumeFactor;
 
   let newCommonHumidity = commonHumidity
+    + (weather.humidity - commonHumidity) * climate.humidityDriftToOutside * driftFactor * volumeFactor
     - climate.humidityDrainPerSecond * volumeFactor
     - totalHumidityEffect * volumeFactor
     + totalEvaporation * volumeFactor
@@ -695,7 +672,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     const daySeconds = DAY_DURATION_SECONDS;
     const appetite = strain.appetite ?? 1;
-    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite;
+    // Чем лучше утеплён бокс, тем слабее погода влияет на почву
+    const weatherDrying = 1 + (weather.drying - 1) * (1 - boxInsulation);
+    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite * weatherDrying;
     const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * appetite;
     const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * appetite;
 

@@ -1,0 +1,81 @@
+import type { Season } from '../types/game';
+import type { IconName } from '../config/icons';
+import { SEASON_DAYS, SEASONS } from '../data/seasons';
+
+export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'fog' | 'snow' | 'frost';
+
+export interface Weather {
+  kind: WeatherKind;
+  name: string;
+  icon: IconName;
+  /** Сдвиг температуры снаружи, °C */
+  temperature: number;
+  /** Влажность воздуха снаружи, % */
+  humidity: number;
+  /** Во сколько раз быстрее сохнет почва под открытым небом */
+  drying: number;
+  hint: string;
+}
+
+const WEATHER: Record<WeatherKind, Omit<Weather, 'kind'>> = {
+  sunny: { name: 'Солнечно', icon: 'weather.sunny', temperature: 1, humidity: 55, drying: 1.1, hint: 'Обычный день, земля сохнет чуть быстрее' },
+  cloudy: { name: 'Облачно', icon: 'weather.cloudy', temperature: -0.5, humidity: 62, drying: 1, hint: 'Спокойный день, растениям хорошо' },
+  rain: { name: 'Дождь', icon: 'weather.rain', temperature: -2, humidity: 75, drying: 0.5, hint: 'Земля сохнет вдвое медленнее, воздух сырой' },
+  heat: { name: 'Жара', icon: 'weather.heat', temperature: 4, humidity: 40, drying: 1.7, hint: 'Земля сохнет намного быстрее, следите за поливом' },
+  fog: { name: 'Туман', icon: 'weather.fog', temperature: -1, humidity: 75, drying: 0.7, hint: 'Воздух сырой, поливать можно реже' },
+  snow: { name: 'Снег', icon: 'weather.snow', temperature: -1.5, humidity: 60, drying: 0.8, hint: 'Прохладно, поливать можно реже' },
+  frost: { name: 'Мороз', icon: 'weather.frost', temperature: -3, humidity: 45, drying: 0.9, hint: 'Холодно и сухо, в боксе с утеплением теплее' },
+};
+
+// Чем чаще вид погоды повторяется в списке, тем он вероятнее
+const CHANCES: Record<Season, WeatherKind[]> = {
+  spring: ['sunny', 'sunny', 'cloudy', 'cloudy', 'rain', 'rain', 'fog'],
+  summer: ['sunny', 'sunny', 'sunny', 'cloudy', 'rain', 'heat', 'heat'],
+  autumn: ['sunny', 'cloudy', 'cloudy', 'rain', 'rain', 'fog', 'fog'],
+  winter: ['sunny', 'cloudy', 'cloudy', 'snow', 'snow', 'snow', 'frost'],
+};
+
+/** Погода зависит только от дня, поэтому прогноз на завтра всегда точный */
+export const getWeather = (season: Season, day: number): Weather => {
+  const list = CHANCES[season];
+  const random = (((Math.sin(day * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
+  const kind = list[Math.floor(random * list.length)];
+  return { kind, ...WEATHER[kind] };
+};
+
+export const getSeasonAfter = (season: Season, day: number, days: number): Season => {
+  const changes = Math.floor((day + days) / SEASON_DAYS) - Math.floor(day / SEASON_DAYS);
+  return SEASONS[(SEASONS.indexOf(season) + changes) % SEASONS.length];
+};
+
+export const getTomorrowWeather = (season: Season, day: number): Weather =>
+  getWeather(getSeasonAfter(season, day, 1), day + 1);
+
+/** Сколько игровых дней осталось до смены сезона */
+export const getDaysToNextSeason = (day: number): number => SEASON_DAYS - (day % SEASON_DAYS);
+
+/** Температура вокруг бокса: зависит от сезона, времени суток и погоды */
+export const getOutdoorTemperature = (season: Season, day: number, hour: number): number => {
+  const baseTempMap: Record<Season, number> = {
+    winter: 21,
+    spring: 22.5,
+    summer: 28.5,
+    autumn: 25,
+  };
+  const baseTemp = baseTempMap[season] || 20;
+  const hourOffset = (hour - 6) / 24 * 2 * Math.PI;
+  const dailyVariation = 5 * Math.sin(hourOffset);
+  const seed = day * 1000 + hour;
+  const rand = ((Math.sin(seed) * 10000) % 1 + 1) % 1;
+  const randomOffset = (rand - 0.5) * 4;
+  let temp = baseTemp + dailyVariation + randomOffset + getWeather(season, day).temperature;
+  const seasonLimits: Record<Season, { min: number; max: number }> = {
+    winter: { min: 16, max: 23 },
+    spring: { min: 17, max: 26 },
+    summer: { min: 21, max: 36 },
+    autumn: { min: 18, max: 30 },
+  };
+  const limits = seasonLimits[season] || { min: 15, max: 35 };
+  temp = Math.max(limits.min, Math.min(limits.max, temp));
+  return Math.round(temp * 10) / 10;
+};

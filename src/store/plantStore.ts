@@ -12,12 +12,18 @@ import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feedi
 import { SEED_STRAINS } from '../data/seedData';
 import { applyWatering } from '../utils/watering';
 import { SIMULATION } from '../config/simulation';
+import { isInSeason, SEASON_BONUS } from '../data/seasons';
+import type { CustomerOrder } from '../data/orders';
 
 export interface HarvestResult extends HarvestReward {
   name: string;
   variety: string;
   quality: number;
   rareSeed: boolean;
+  /** Урожай продан с сезонной надбавкой */
+  inSeason: boolean;
+  /** Заказ, в который засчитан урожай */
+  order: CustomerOrder | null;
   /** Новый уровень, если урожай его поднял */
   newLevel: number | null;
 }
@@ -276,7 +282,8 @@ export const usePlantStore = create<PlantStore>()(
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
         const quality = calculateQuality(plant);
-        const reward = getHarvestReward(strain, quality, levelBefore, (plant.uvBonus || 1) * (plant.irBonus || 1));
+        const inSeason = isInSeason(game.season, strain.category);
+        const reward = getHarvestReward(strain, quality, levelBefore, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
 
         // Редкое семя дают только за полноценный урожай, иначе скороспелки приносили бы его каждые 17 минут
         const rareSeed = quality > 90 && !strain.harvestFactor && Math.random() < 0.2;
@@ -291,6 +298,7 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
+        const order = game.deliverHarvest(strain, quality);
         game.completeTutorialStep('harvest');
 
         const level = useGameStore.getState().profile.level;
@@ -300,6 +308,8 @@ export const usePlantStore = create<PlantStore>()(
           variety: plant.variety,
           quality,
           rareSeed,
+          inSeason,
+          order,
           newLevel: level > levelBefore ? level : null,
         };
       },

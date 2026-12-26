@@ -4,6 +4,8 @@ import type { HarvestResult } from '../../store/plantStore';
 import { HarvestFruit } from '../Art/PlantFigure';
 import { OUTLINE, rnd } from '../Art/artUtils';
 import { Button, Icon } from '../UI';
+import { isOrderDone } from '../../data/orders';
+import { SEASON_BONUS } from '../../data/seasons';
 
 /** Число, которое плавно досчитывает до нового значения */
 export const CountUp = ({ value, from = value, delay = 0 }: { value: number; from?: number; delay?: number }) => {
@@ -148,6 +150,16 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
           <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300"><Coin /><span>+<CountUp value={result.coins} from={0} delay={1} /></span></span>
           <span className="text-primary-700 dark:text-primary-300">+<CountUp value={result.exp} from={0} delay={1} /> опыта</span>
         </div>
+
+        {result.inSeason && (
+          <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">Урожай в сезоне: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
+        )}
+        {result.order && (
+          <p className="mt-3 rounded-lg bg-amber-50 dark:bg-surface-700 px-3 py-2 text-sm font-medium text-surface-700 dark:text-surface-200">
+            <Icon name="status.quest" size="sm" /> {result.order.customer}: {result.order.delivered} из {result.order.count}.
+            {isOrderDone(result.order) && ' Заказ готов, плата ждёт в «Наградах»'}
+          </p>
+        )}
 
         {result.newLevel && (
           <motion.p

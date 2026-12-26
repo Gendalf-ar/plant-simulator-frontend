@@ -61,6 +61,14 @@ export type IconName =
   | 'season.summer'
   | 'season.autumn'
   | 'season.winter'
+  // Погода
+  | 'weather.sunny'
+  | 'weather.cloudy'
+  | 'weather.rain'
+  | 'weather.heat'
+  | 'weather.fog'
+  | 'weather.snow'
+  | 'weather.frost'
   // Действия
   | 'action.water'
   | 'action.fertilize'
@@ -135,6 +143,13 @@ export const ICONS: Record<IconName, string> = {
   'season.summer': '/icons/season/summer.svg',
   'season.autumn': '/icons/season/autumn.svg',
   'season.winter': '/icons/season/winter.svg',
+  'weather.sunny': '/icons/weather/sunny.svg',
+  'weather.cloudy': '/icons/weather/cloudy.svg',
+  'weather.rain': '/icons/weather/rain.svg',
+  'weather.heat': '/icons/weather/heat.svg',
+  'weather.fog': '/icons/weather/fog.svg',
+  'weather.snow': '/icons/weather/snow.svg',
+  'weather.frost': '/icons/weather/frost.svg',
 
   'action.water': '/icons/action/water.svg',
   'action.fertilize': '/icons/action/fertilize.svg',
@@ -210,6 +225,13 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'season.summer': '☀️',
   'season.autumn': '🍂',
   'season.winter': '❄️',
+  'weather.sunny': '☀️',
+  'weather.cloudy': '☁️',
+  'weather.rain': '🌧️',
+  'weather.heat': '🔥',
+  'weather.fog': '🌫️',
+  'weather.snow': '🌨️',
+  'weather.frost': '🥶',
 
   'action.water': '💧',
   'action.fertilize': '🧪',

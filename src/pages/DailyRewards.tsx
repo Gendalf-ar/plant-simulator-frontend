@@ -1,12 +1,14 @@
 // src/pages/DailyRewards.tsx
 
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
+import { OrderList } from '../components/UI/OrderList';
+import { isOrderDone } from '../data/orders';
 import { useNotification } from '../hooks/useNotification';
 
-type Tab = 'rewards' | 'achievements';
+type Tab = 'orders' | 'rewards' | 'achievements';
 
 export const DailyRewards = () => {
   const {
@@ -17,10 +19,15 @@ export const DailyRewards = () => {
     claimQuestReward,
     achievements,
     claimAchievement,
+    orders,
   } = useGameStore();
 
   const { success, error } = useNotification();
-  const [activeTab, setActiveTab] = useState<Tab>('rewards');
+  // Вкладка хранится в адресе, чтобы на заказы можно было перейти из сада
+  const [params, setParams] = useSearchParams();
+  const activeTab = (params.get('tab') as Tab | null) ?? 'rewards';
+  const setActiveTab = (tab: Tab) => setParams({ tab }, { replace: true });
+  const readyOrders = orders.filter(isOrderDone).length;
 
   const { canClaim, reward } = checkAndClaimDailyReward();
   const dailyStreak = getCurrentStreak();
@@ -64,6 +71,7 @@ export const DailyRewards = () => {
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'rewards', label: 'Награды', icon: 'nav.rewards' },
+    { key: 'orders', label: readyOrders > 0 ? `Заказы: ${readyOrders}` : 'Заказы', icon: 'status.quest' },
     { key: 'achievements', label: 'Достижения', icon: 'status.quality' },
   ];
 
@@ -268,6 +276,18 @@ export const DailyRewards = () => {
                   )}
                 </Card>
               </motion.div>
+            </motion.div>
+          )}
+
+          {activeTab === 'orders' && (
+            <motion.div
+              key="orders"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              <OrderList />
             </motion.div>
           )}
 
