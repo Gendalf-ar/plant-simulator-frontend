@@ -1,7 +1,8 @@
 import { repairFutureDates } from './repairDates';
 import { getNow, isClockDoubtful } from '../utils/clock';
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
-import { deletePlayer, loadSave, storeSave } from '../api/saveApi';
+import { startDevMode } from './devMode';
+import { deletePlayer, loadSave, storeSave, switchDevMode } from '../api/saveApi';
 import type { SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
 import type { ProgressSummary } from '../store/cloudStore';
@@ -223,6 +224,33 @@ export const deleteMyData = async (): Promise<boolean> => {
     resetLocal();
     useHistoryStore.getState().clear();
     localStorage.removeItem(META_KEY);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    running = false;
+    queued = false;
+  }
+};
+
+/** Включает и выключает режим разработчика. false – не получилось, всё осталось как было */
+export const setDevMode = async (on: boolean): Promise<boolean> => {
+  while (running) await new Promise((done) => setTimeout(done, 50));
+  if (useCloudStore.getState().status !== 'saved') return false;
+  running = true;
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  try {
+    if (on) {
+      // Сервер отложит то, что у него записано, поэтому сначала отправляем последние изменения
+      await push(meta.revision);
+      if (useCloudStore.getState().status !== 'saved') return false;
+      await switchDevMode(true);
+      startDevMode();
+    } else {
+      pull(await switchDevMode(false));
+      repairFutureDates();
+    }
     return true;
   } catch {
     return false;

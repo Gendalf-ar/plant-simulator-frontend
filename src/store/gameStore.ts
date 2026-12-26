@@ -62,6 +62,8 @@ interface InventoryItem {
 
 interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState, MasteryState {
   /** Пройденные шаги обучения */
+  /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
+  devMode: boolean;
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
   skipTutorial: () => void;
@@ -277,6 +279,7 @@ export const useGameStore = create<GameState>()(
       ...createEvents<GameState>(set, get),
       ...createMastery<GameState>(set, get),
       ...createTank<GameState>(set, get),
+      devMode: false,
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -1293,7 +1296,11 @@ export const useGameStore = create<GameState>()(
   )
 );
 
+/** До этой суммы монеты пополняются в режиме разработчика */
+const DEV_COINS = 1e9;
+
 setOwnStrains(useGameStore.getState().ownStrains);
 useGameStore.subscribe((state, before) => {
   if (state.ownStrains !== before.ownStrains) setOwnStrains(state.ownStrains);
+  if (state.devMode && state.profile.coins < DEV_COINS) useGameStore.setState({ profile: { ...state.profile, coins: DEV_COINS } });
 });

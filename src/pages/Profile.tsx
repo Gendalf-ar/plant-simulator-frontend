@@ -8,6 +8,7 @@ import { CloudStatusCard } from '../components/UI/CloudStatusCard';
 import { getLevelStart } from '../utils/levels';
 import { Link } from 'react-router-dom';
 import { useAdsStore } from '../store/adsStore';
+import { DevCard } from '../components/UI/DevCard';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
@@ -113,6 +114,7 @@ export const Profile = () => {
 
         <div className="mt-4 space-y-4">
           {isOwner && <Link to="/ads" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление рекламой</Link>}
+          {isOwner && <DevCard />}
           <CloudStatusCard />
           <PrivacyCard />
         </div>

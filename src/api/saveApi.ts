@@ -43,6 +43,13 @@ export const deletePlayer = async (): Promise<void> => {
   await request('DELETE', '/me');
 };
 
+/** Режим разработчика, только для владельца. Сервер откладывает обычный сад и возвращает его при выключении */
+export const switchDevMode = async (on: boolean): Promise<ServerSave> => {
+  const { conflict, body } = await request(on ? 'PUT' : 'DELETE', '/admin/dev');
+  if (conflict) throw new Error('Режим разработчика не переключился');
+  return body.save;
+};
+
 /** Возвращает номер новой записи, более свежую запись с другого устройства или последнюю честную, если этой сервер не поверил */
 export const storeSave = async (
   baseRevision: number,

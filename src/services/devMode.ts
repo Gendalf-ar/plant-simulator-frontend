@@ -1,0 +1,53 @@
+import { useGameStore } from '../store/gameStore';
+import { usePlantStore } from '../store/plantStore';
+import type { PlantState } from '../types/plant';
+import { getNow } from '../utils/clock';
+import { getLevelStart } from '../utils/levels';
+
+/** На этом уровне открыто всё, что есть в игре */
+const TOP_LEVEL = 25;
+
+/** Даёт монеты и уровень. Обычный сад к этому времени уже отложен на сервере */
+export const startDevMode = () => {
+  const { profile, addExperience } = useGameStore.getState();
+  useGameStore.setState({ devMode: true });
+  addExperience(Math.max(0, getLevelStart(TOP_LEVEL) - profile.experience));
+};
+
+/** Чуть дальше границы стадии, чтобы округление не оставило растение на прежней */
+const STEP = 1e-6;
+
+const advance = (plant: PlantState, toEnd: boolean): PlantState => {
+  const { seedDurationDays: seed, sproutDurationDays: sprout, floweringDurationDays: flowering, fruitingDurationDays: fruiting, growthDays } = plant;
+  // Длительность стадий появляется через секунду после посадки
+  if (!seed || !sprout || !flowering || !fruiting || growthDays === undefined) return plant;
+  const start = seed + sprout;
+  // Цветение по световому дню зависит от таймера, поэтому дальше такое растение ведём как обычное
+  const flowerDay = plant.floweringTriggerDay == null ? Math.max(growthDays + STEP, start + flowering / 2) : plant.floweringTriggerDay + 2;
+  const vegetative = plant.isPhotoperiod ? flowerDay - start : plant.vegDurationDays ?? 0;
+  const borders = [seed, start, start + vegetative, start + vegetative + flowering, start + vegetative + flowering + fruiting];
+  const next = toEnd ? borders[4] : borders.find((day) => day > growthDays) ?? borders[4];
+  return { ...plant, isPhotoperiod: false, vegDurationDays: vegetative, growthDays: Math.max(growthDays, next + STEP), lastGrowthUpdate: getNow() };
+};
+
+/** Переводит все растения на следующую стадию или сразу к урожаю */
+export const growPlants = (toEnd: boolean) =>
+  usePlantStore.setState(({ plants }) => ({ plants: plants.map((p) => advance(p, toEnd)) }));
+
+/** Заканчивает сушку и заморозку, приносит новые заказы */
+export const finishWaiting = () => {
+  const now = getNow();
+  useGameStore.setState(({ batches }) => ({
+    nextOrdersAt: 0,
+    batches: batches.map((b) => ({ ...b, readyAt: Math.min(b.readyAt, now) })),
+  }));
+  useGameStore.getState().refreshOrders();
+};
+
+/** Снова открывает подарок календаря, задания и товары дня */
+export const startNewDay = () => {
+  const { dayShop } = useGameStore.getState();
+  useGameStore.setState({ lastDailyRewardDate: '', questsDate: '', dayShop: { ...dayShop, date: '' } });
+  useGameStore.getState().generateDailyQuests();
+  useGameStore.getState().refreshDayShop();
+};
