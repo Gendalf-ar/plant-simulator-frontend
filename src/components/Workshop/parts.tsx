@@ -3,24 +3,6 @@ import { getStrainName } from '../../utils/rosin';
 import type { RawBatch } from '../../utils/rosin';
 import { Card } from '../UI';
 
-interface SliderProps {
-  label: string;
-  value: number;
-  text: string;
-  min: number;
-  max: number;
-  step: number;
-  disabled: boolean;
-  onChange: (value: number) => void;
-}
-
-export const Slider = ({ label, text, onChange, ...input }: SliderProps) => (
-  <label className="block text-sm text-surface-700 dark:text-surface-200">
-    <span className="flex justify-between"><span>{label}</span><span className="font-bold tabular-nums">{text}</span></span>
-    <input type="range" className="w-full h-8 accent-primary-600" aria-valuetext={text} {...input} onChange={(e) => onChange(Number(e.target.value))} />
-  </label>
-);
-
 /** category – раздел магазина, где продаётся недостающее */
 export const Missing = ({ text, category }: { text: string; category: string }) => (
   <Card className="text-center">

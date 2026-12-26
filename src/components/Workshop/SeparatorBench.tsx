@@ -10,7 +10,8 @@ import { describeBatch, getKind, isDry, MAX_BATCHES } from '../../utils/rosin';
 import type { Micron, PrepKind } from '../../utils/rosin';
 import { SifterFigure, WasherFigure } from '../Art/ExtractionFigures';
 import { Button, Card } from '../UI';
-import { BatchSelect, Missing, Slider } from './parts';
+import { Slider } from '../UI/Slider';
+import { BatchSelect, Missing } from './parts';
 
 const WORK_MS = 3000;
 const MICRONS: Micron[] = [120, 75, 50, 25];

@@ -8,7 +8,8 @@ import { canPress, describeBatch, formatPressTime, getKind, getPressLoad, isDry,
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
 import { PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
-import { BatchSelect, Missing, Slider } from './parts';
+import { Slider } from '../UI/Slider';
+import { BatchSelect, Missing } from './parts';
 
 const HEAT_MS = 1200;
 const PRESS_MS = 2600;

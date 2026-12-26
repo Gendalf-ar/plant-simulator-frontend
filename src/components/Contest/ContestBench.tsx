@@ -7,7 +7,8 @@ import { useGameStore } from '../../store/gameStore';
 import { formatPressTime, LIMITS, MICRONS, START_SETTINGS } from '../../utils/rosin';
 import { PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
-import { Missing, Slider } from '../Workshop/parts';
+import { Slider } from '../UI/Slider';
+import { Missing } from '../Workshop/parts';
 
 const PRESS_MS = 2600;
 const TIPS: Record<ContestTip, string> = {

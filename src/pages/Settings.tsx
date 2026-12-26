@@ -2,8 +2,9 @@ import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Button, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
-import { useUIStore } from '../store/uiStore';
-import type { Section } from '../store/uiStore';
+import { NumberStepper } from '../components/UI/NumberStepper';
+import { SectionContent, SectionHeader } from '../components/UI/SettingsSection';
+import { Slider } from '../components/UI/Slider';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
 import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
@@ -66,8 +67,6 @@ export const Settings = () => {
 
   const { success, info } = useNotification();
 
-  const { toggleSection, isOpen } = useUIStore();
-
   const [showFertilizerModal, setShowFertilizerModal] = useState(false);
   const [selectedFertilizerId, setSelectedFertilizerId] = useState<string>('');
   const [fertilizerMl, setFertilizerMl] = useState<number>(10);
@@ -101,14 +100,11 @@ export const Settings = () => {
   const co2Item = getEquippedItem(selectedEquipment.co2GeneratorId);
   const co2Data = co2Item?.equipment && 'co2Boost' in co2Item.equipment ? co2Item.equipment : null;
   const co2Remaining = selectedEquipment.co2Remaining ?? 0;
-  const targetCo2 = selectedEquipment.targetCo2 ?? '';
 
   const climateItem = getEquippedItem(selectedEquipment.climateControllerId);
   const plants = usePlantStore((state) => state.plants);
   const autoTargets = getClimateTargets(selectedEquipment, plants);
   const isAutoClimate = hasAutoTargets(selectedEquipment.climateControllerId);
-  const targetTemp = selectedEquipment.targetTemperature ?? '';
-  const targetHum = selectedEquipment.targetHumidity ?? '';
 
   const humidifierItem = getEquippedItem(selectedEquipment.humidifierId);
   const humidifierData = humidifierItem?.equipment && 'capacity' in humidifierItem.equipment ? humidifierItem.equipment : null;
@@ -146,53 +142,6 @@ export const Settings = () => {
   const hasAnySettings = Object.values(selectedEquipment).some(id => id !== null) ||
     fertilizers.length > 0 ||
     phAdjusters.length > 0;
-
-  // ---- Компоненты аккордеона ----
-  const SectionHeader = ({ section, icon, label, count }: { section: Section; icon: string; label: string; count?: number }) => (
-    <motion.button
-      whileTap={{ scale: 0.98 }}
-      onClick={() => toggleSection(section)}
-      className="w-full flex items-center justify-between p-3 text-left transition"
-    >
-      <span className="flex items-center gap-3 font-bold text-surface-800 dark:text-surface-100">
-        <span className="tile w-12 h-12"><Icon name={icon as any} size="lg" /></span>
-        {label}
-        {count !== undefined && count > 0 && (
-          <span className="text-xs bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded-full">
-            {count}
-          </span>
-        )}
-      </span>
-      <motion.span
-        animate={{ rotate: isOpen(section) ? 90 : -90 }}
-        transition={{ duration: 0.2 }}
-      >
-        <Icon name="common.back" size="sm" />
-      </motion.span>
-    </motion.button>
-  );
-
-  const SectionContent = ({ section, children }: { section: Section; children: React.ReactNode }) => {
-    const isOpenSection = isOpen(section);
-    return (
-      <motion.div
-        initial={false}
-        animate={{
-          maxHeight: isOpenSection ? 1000 : 0,
-          opacity: isOpenSection ? 1 : 0,
-        }}
-        transition={{
-          maxHeight: { type: 'spring', stiffness: 300, damping: 30, duration: 0.3 },
-          opacity: { duration: 0.25 },
-        }}
-        style={{ overflow: 'hidden' }}
-      >
-        <div className="p-3 bg-white dark:bg-surface-800 rounded-b-lg border border-surface-200 dark:border-surface-700 border-t-0">
-          {children}
-        </div>
-      </motion.div>
-    );
-  };
 
   const bestLightHours = [...new Set(plants.map(getBestLightHours))].sort((a, b) => b - a);
   const byPlan = selectedEquipment.autoFertilizerByPlan ?? true;
@@ -294,15 +243,7 @@ export const Settings = () => {
                   <SectionContent section="light">
                     {isLightDimmable && (
                       <div className="mb-3">
-                        <label className="text-sm text-surface-600 dark:text-surface-300">Диммер: {currentDimLevel}%</label>
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={currentDimLevel}
-                          onChange={(e) => setLightDimLevel(Number(e.target.value))}
-                          className="w-full mt-1 accent-primary-500"
-                        />
+                        <Slider label="Диммер" text={`${currentDimLevel}%`} value={currentDimLevel} min={0} max={100} step={5} onChange={setLightDimLevel} />
                       </div>
                     )}
                     {lightData.spectrumModes && lightData.spectrumModes.length > 1 && (
@@ -360,17 +301,7 @@ export const Settings = () => {
                           </div>
                           {selectedEquipment.uvEnabled && (
                             <div className="mt-2">
-                              <label className="text-sm text-surface-600">
-                                Интенсивность UV: {selectedEquipment.uvIntensity}%
-                              </label>
-                              <input
-                                type="range"
-                                min="0"
-                                max={lightData.uvIntensity || 100}
-                                value={selectedEquipment.uvIntensity}
-                                onChange={(e) => setUVIntensity(Number(e.target.value))}
-                                className="w-full mt-1 accent-primary-500"
-                              />
+                              <Slider label="Интенсивность УФ" text={`${selectedEquipment.uvIntensity}%`} value={selectedEquipment.uvIntensity} min={0} max={lightData.uvIntensity || 100} step={5} onChange={setUVIntensity} />
                               <p className="text-xs text-surface-400 mt-1">
                                 Повышает качество урожая, но при длительном воздействии (больше 18 ч в день) снижает здоровье.
                               </p>
@@ -392,17 +323,7 @@ export const Settings = () => {
                           </div>
                           {selectedEquipment.irEnabled && (
                             <div className="mt-2">
-                              <label className="text-sm text-surface-600">
-                                Интенсивность IR: {selectedEquipment.irIntensity}%
-                              </label>
-                              <input
-                                type="range"
-                                min="0"
-                                max={lightData.irIntensity || 100}
-                                value={selectedEquipment.irIntensity}
-                                onChange={(e) => setIRIntensity(Number(e.target.value))}
-                                className="w-full mt-1 accent-primary-500"
-                              />
+                              <Slider label="Интенсивность ИК" text={`${selectedEquipment.irIntensity}%`} value={selectedEquipment.irIntensity} min={0} max={lightData.irIntensity || 100} step={5} onChange={setIRIntensity} />
                               <p className="text-xs text-surface-400 mt-1">
                                 Повышает урожайность, но увеличивает тепловыделение.
                               </p>
@@ -421,35 +342,9 @@ export const Settings = () => {
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
                 <SectionContent section="timer">
-                  <div className="flex gap-4 items-end">
-                    <div>
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Вкл (ч)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="23"
-                        value={onHour}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          if (val >= 0 && val <= 23) setTimerHours(val, offHour);
-                        }}
-                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm text-surface-600 dark:text-surface-300">Выкл (ч)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        max="23"
-                        value={offHour}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          if (val >= 0 && val <= 23) setTimerHours(onHour, val);
-                        }}
-                        className="w-16 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <NumberStepper label="Включить" unit="ч" value={onHour} min={0} max={23} step={1} loop onChange={(hour) => setTimerHours(Math.round(hour), offHour)} />
+                    <NumberStepper label="Выключить" unit="ч" value={offHour} min={0} max={23} step={1} loop onChange={(hour) => setTimerHours(onHour, Math.round(hour))} />
                   </div>
                   <p className="text-xs text-surface-400 mt-1">
                     День: {String(onHour).padStart(2, '0')}:00 – {String(offHour).padStart(2, '0')}:00
@@ -474,36 +369,10 @@ export const Settings = () => {
                     </p>
                   )}
                   <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая температура (°C)</label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="10"
-                      max="40"
-                      value={targetTemp}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setTargetTemperature(val);
-                      }}
-                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      placeholder="–"
-                    />
+                    <NumberStepper label="Температура" unit="°C" value={selectedEquipment.targetTemperature} min={10} max={40} step={0.5} start={24} onChange={setTargetTemperature} onClear={() => setTargetTemperature(null)} />
                   </div>
                   <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевая влажность (%)</label>
-                    <input
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="100"
-                      value={targetHum}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setTargetHumidity(val);
-                      }}
-                      className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                      placeholder="–"
-                    />
+                    <NumberStepper label="Влажность" unit="%" value={selectedEquipment.targetHumidity} min={0} max={100} step={1} start={60} onChange={setTargetHumidity} onClear={() => setTargetHumidity(null)} />
                   </div>
                   <div className="text-xs space-y-1 border-t border-surface-200 dark:border-surface-700 pt-2">
                     <div className="flex items-center gap-2">
@@ -595,24 +464,7 @@ export const Settings = () => {
                 <SectionHeader section="exhaust" icon="equipment.ventilation" label={varExhaustItem.name} />
                 <SectionContent section="exhaust">
                   <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">
-                      Ручная скорость: {manualSpeed !== null ? `${manualSpeed}%` : 'Авто'}
-                    </label>
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={manualSpeed ?? 0}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        if (val === 0) {
-                          setExhaustManualSpeed(null);
-                        } else {
-                          setExhaustManualSpeed(val);
-                        }
-                      }}
-                      className="w-full mt-1 accent-primary-500"
-                    />
+                    <Slider label="Ручная скорость" text={manualSpeed === null ? 'Авто' : `${manualSpeed}%`} value={manualSpeed ?? 0} min={0} max={100} step={5} onChange={(value) => setExhaustManualSpeed(value || null)} />
                     <div className="flex justify-between text-xs text-surface-400 mt-1">
                       <span>0 (Авто)</span>
                       <span>100%</span>
@@ -690,29 +542,12 @@ export const Settings = () => {
                       )}
                       {selectedEquipment.autoWaterMode === 'timer' && (
                         <div className="mt-2">
-                          <label className="text-sm text-surface-600 dark:text-surface-300">Интервал (сек):</label>
-                          <input
-                            type="number"
-                            min="60"
-                            step="60"
-                            value={selectedEquipment.autoWaterInterval}
-                            onChange={(e) => setAutoWaterInterval(Number(e.target.value))}
-                            className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700"
-                          />
+                          <NumberStepper label="Проверять каждые" unit="мин" value={selectedEquipment.autoWaterInterval / 60} min={1} max={240} step={1} onChange={(minutes) => setAutoWaterInterval(Math.round(minutes * 60))} />
                         </div>
                       )}
                       {selectedEquipment.autoWaterMode === 'sensor' && (
                         <div className="mt-2">
-                          <label className="text-sm text-surface-600 dark:text-surface-300">Порог влажности (%):</label>
-                          <input
-                            type="number"
-                            min="10"
-                            max="90"
-                            step="5"
-                            value={selectedEquipment.autoWaterThreshold}
-                            onChange={(e) => setAutoWaterThreshold(Number(e.target.value))}
-                            className="w-20 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700"
-                          />
+                          <NumberStepper label="Поливать, если влажность ниже" unit="%" value={selectedEquipment.autoWaterThreshold} min={10} max={90} step={5} onChange={setAutoWaterThreshold} />
                         </div>
                       )}
                     </div>
@@ -739,27 +574,13 @@ export const Settings = () => {
                         {!autoTDSMeterId && ' Без TDS-датчика он немного недоливает.'}
                         {!autoPHMeterId && targetPH == null && ' За pH следит, только если есть pH-датчик или задана цель.'}
                       </p>
-                      {!byPlan && <div className="grid grid-cols-3 gap-2">
-                        {['N', 'P', 'K'].map((el, idx) => (
-                          <div key={el}>
-                            <label className="text-xs text-surface-600 dark:text-surface-300">{el}</label>
-                            <input
-                              type="number"
-                              min="0"
-                              max="400"
-                              step="5"
-                              value={[selectedEquipment.autoFertilizerTargetN, selectedEquipment.autoFertilizerTargetP, selectedEquipment.autoFertilizerTargetK][idx] ?? 50}
-                              onChange={(e) => {
-                                const val = Number(e.target.value);
-                                if (idx === 0) setAutoFertilizerTargetN(val);
-                                else if (idx === 1) setAutoFertilizerTargetP(val);
-                                else setAutoFertilizerTargetK(val);
-                              }}
-                              className="w-full px-2 py-1 border rounded text-sm bg-white dark:bg-surface-700"
-                            />
-                          </div>
-                        ))}
-                      </div>}
+                      {!byPlan && (
+                        <div className="space-y-2">
+                          <NumberStepper label="Азот (N)" unit="ppm" value={selectedEquipment.autoFertilizerTargetN ?? 50} min={0} max={400} step={5} onChange={setAutoFertilizerTargetN} />
+                          <NumberStepper label="Фосфор (P)" unit="ppm" value={selectedEquipment.autoFertilizerTargetP ?? 50} min={0} max={400} step={5} onChange={setAutoFertilizerTargetP} />
+                          <NumberStepper label="Калий (K)" unit="ppm" value={selectedEquipment.autoFertilizerTargetK ?? 50} min={0} max={400} step={5} onChange={setAutoFertilizerTargetK} />
+                        </div>
+                      )}
                     </div>
                   )}
                 </SectionContent>
@@ -772,25 +593,7 @@ export const Settings = () => {
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
                   <div className="mb-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">
-                      Целевая температура в комнате (°C)
-                    </label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <input
-                        type="number"
-                        step="0.5"
-                        min="10"
-                        max="40"
-                        value={selectedEquipment.coolerTargetTemp ?? ''}
-                        onChange={(e) => {
-                          const val = e.target.value ? Number(e.target.value) : null;
-                          setCoolerTargetTemp(val);
-                        }}
-                        className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700 text-surface-800 dark:text-surface-100"
-                        placeholder="25"
-                      />
-                      <span className="text-xs text-surface-400">°C</span>
-                    </div>
+                    <NumberStepper label="Температура в комнате" unit="°C" value={selectedEquipment.coolerTargetTemp ?? null} min={10} max={40} step={0.5} start={25} onChange={setCoolerTargetTemp} onClear={() => setCoolerTargetTemp(null)} />
                     <p className="text-xs text-surface-400 mt-1">
                       {coolerData.heats ? 'Сплит-система держит эту температуру: охлаждает в жару и греет в холод.' : 'Кондиционер будет охлаждать комнату до этой температуры.'}
                       {autoTargets.isAuto && ` Сейчас её задаёт климат-контроль: ${autoTargets.temperature} °C.`}
@@ -844,20 +647,7 @@ export const Settings = () => {
                     Заправить (50 <Icon name="common.coins" size="sm" />)
                   </Button>
                   <div className="mt-3">
-                    <label className="text-sm text-surface-600 dark:text-surface-300">Целевой CO₂ (ppm)</label>
-                    <input
-                      type="number"
-                      step="50"
-                      min="300"
-                      max="1500"
-                      value={targetCo2}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setTargetCo2(val);
-                      }}
-                      className="w-24 px-2 py-1 border rounded ml-2 bg-white dark:bg-surface-700"
-                      placeholder="–"
-                    />
+                    <NumberStepper label="Уровень CO₂" unit="ppm" value={selectedEquipment.targetCo2} min={300} max={1500} step={50} start={800} onChange={setTargetCo2} onClear={() => setTargetCo2(null)} />
                   </div>
                   <div className="flex gap-2 mt-2">
                     <Button
@@ -974,23 +764,8 @@ export const Settings = () => {
                     </div>
 
                     <div className="mt-2">
-                      <p className="text-sm font-medium text-surface-700">Целевой pH (для автодозатора)</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <input
-                          type="number"
-                          step="0.1"
-                          min="0"
-                          max="14"
-                          value={targetPH ?? ''}
-                          onChange={(e) => {
-                            const val = e.target.value ? Number(e.target.value) : null;
-                            setTargetPH(val);
-                          }}
-                          className="w-20 px-2 py-1 border rounded bg-white dark:bg-surface-700"
-                          placeholder="6.2"
-                        />
-                        <span className="text-xs text-surface-400">{autoPHMeterId ? '(пусто – держит 6,2)' : '(пусто – не следит)'}</span>
-                      </div>
+                      <NumberStepper label="Целевой pH для автодозатора" value={targetPH ?? null} min={0} max={14} step={0.1} start={6.2} onChange={setTargetPH} onClear={() => setTargetPH(null)} />
+                      <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">{autoPHMeterId ? 'Если не задан, держит 6,2' : 'Если не задан, за pH не следит'}</p>
                     </div>
                   </div>
                 </div>
@@ -1039,16 +814,7 @@ export const Settings = () => {
                 </select>
               </div>
               <div>
-                <label className="text-sm text-surface-600">Количество (мл): {fertilizerMl}</label>
-                <input
-                  type="range"
-                  min="1"
-                  max={maxFertilizerMl}
-                  step="1"
-                  value={fertilizerMl}
-                  onChange={(e) => setFertilizerMl(Number(e.target.value))}
-                  className="w-full mt-1 accent-primary-500"
-                />
+                <Slider label="Количество" text={`${fertilizerMl} мл`} value={fertilizerMl} min={1} max={maxFertilizerMl} step={1} onChange={setFertilizerMl} />
                 {dosePreview && <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">{dosePreview}</p>}
               </div>
               <div className="flex gap-2 mt-4">
@@ -1088,16 +854,7 @@ export const Settings = () => {
                 )}
               </div>
               <div>
-                <label className="text-sm text-surface-600">Количество (мл): {phAmount}</label>
-                <input
-                  type="range"
-                  min="1"
-                  max={selectedPHAdjusterId ? phAdjusters.find(f => f.id === selectedPHAdjusterId)?.quantity || 1 : 1}
-                  step="1"
-                  value={phAmount}
-                  onChange={(e) => setPhAmount(Number(e.target.value))}
-                  className="w-full mt-1 accent-primary-500"
-                />
+                <Slider label="Количество" text={`${phAmount} мл`} value={phAmount} min={1} max={phAdjusters.find((f) => f.id === selectedPHAdjusterId)?.quantity || 1} step={1} onChange={setPhAmount} />
                 <p className="text-xs text-surface-400 mt-1">
                   Каждый мл изменяет pH на {(((EQUIPMENT_SHOP.phAdjusters.find(p => p.id === selectedPHAdjusterId)?.strength ?? 0.1) * 5) / Math.max(0.5, tankWater ?? 5)).toFixed(2)}. Лучший pH – от 5,5 до 6,8.
                 </p>
