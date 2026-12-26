@@ -136,6 +136,9 @@ interface GameState {
   deliverHarvest: (strain: SeedStrain, quality: number) => CustomerOrder | null;
   claimOrder: (id: string) => CustomerOrder | null;
   declineOrder: (id: string) => void;
+  /** Номера подарков от друзей, которые уже получены */
+  receivedGifts: number[];
+  receiveGift: (id: number, coins: number) => boolean;
   // Методы
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
@@ -334,6 +337,17 @@ export const useGameStore = create<GameState>()(
       externalTemperature: 20,
       baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
+      receivedGifts: [],
+      // Монеты и отметка о подарке меняются вместе, поэтому в любом сохранении они сходятся
+      receiveGift: (id, coins) => {
+        if (get().receivedGifts.includes(id)) return false;
+        set((state) => ({
+          receivedGifts: [...state.receivedGifts, id],
+          profile: { ...state.profile, coins: state.profile.coins + coins },
+        }));
+        return true;
+      },
+
       orders: [],
       nextOrdersAt: 0,
 

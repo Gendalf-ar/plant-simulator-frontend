@@ -5,6 +5,7 @@ import { Icon } from './Icon';
 import type { IconName } from '../../config/icons';
 import { usePlantProblems } from '../../hooks/usePlantProblems';
 import { useGameStore } from '../../store/gameStore';
+import { useNewGifts } from '../../store/friendsStore';
 import { isOrderDone } from '../../data/orders';
 import { useTutorialStep } from '../../hooks/useTutorial';
 
@@ -22,6 +23,7 @@ export const TabBar = () => {
   const count = visibleProblemsCount;
   const tutorialStep = useTutorialStep();
   const readyOrders = useGameStore((s) => s.orders.filter(isOrderDone).length);
+  const rewardCount = readyOrders + useNewGifts().length;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-surface-900 border-t border-gray-200 dark:border-surface-700 flex justify-around items-center h-16 z-50">
@@ -46,9 +48,9 @@ export const TabBar = () => {
                   {count > 9 ? '9+' : count}
                 </span>
               )}
-              {tab.path === '/rewards' && readyOrders > 0 && (
+              {tab.path === '/rewards' && rewardCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-amber-500 text-surface-900 text-[10px] font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
-                  {readyOrders}
+                  {rewardCount}
                 </span>
               )}
             </div>

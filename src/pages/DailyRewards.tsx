@@ -5,10 +5,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
 import { OrderList } from '../components/UI/OrderList';
+import { FriendList } from '../components/UI/FriendList';
+import { useNewGifts } from '../store/friendsStore';
 import { isOrderDone } from '../data/orders';
 import { useNotification } from '../hooks/useNotification';
 
-type Tab = 'orders' | 'rewards' | 'achievements';
+type Tab = 'orders' | 'friends' | 'rewards' | 'achievements';
 
 export const DailyRewards = () => {
   const {
@@ -28,6 +30,7 @@ export const DailyRewards = () => {
   const activeTab = (params.get('tab') as Tab | null) ?? 'rewards';
   const setActiveTab = (tab: Tab) => setParams({ tab }, { replace: true });
   const readyOrders = orders.filter(isOrderDone).length;
+  const newGifts = useNewGifts().length;
 
   const { canClaim, reward } = checkAndClaimDailyReward();
   const dailyStreak = getCurrentStreak();
@@ -72,6 +75,7 @@ export const DailyRewards = () => {
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'rewards', label: 'Награды', icon: 'nav.rewards' },
     { key: 'orders', label: readyOrders > 0 ? `Заказы: ${readyOrders}` : 'Заказы', icon: 'status.quest' },
+    { key: 'friends', label: newGifts > 0 ? `Друзья: ${newGifts}` : 'Друзья', icon: 'nav.profile' },
     { key: 'achievements', label: 'Достижения', icon: 'status.quality' },
   ];
 
@@ -288,6 +292,18 @@ export const DailyRewards = () => {
               transition={{ duration: 0.2 }}
             >
               <OrderList />
+            </motion.div>
+          )}
+
+          {activeTab === 'friends' && (
+            <motion.div
+              key="friends"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              <FriendList />
             </motion.div>
           )}
 

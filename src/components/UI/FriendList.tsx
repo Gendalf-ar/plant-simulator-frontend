@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import type { Friend, Gift } from '../../api/friendsApi';
+import { openTelegramLink } from '../../api/http';
+import { useNotification } from '../../hooks/useNotification';
+import { useCloudStore } from '../../store/cloudStore';
+import { useFriendsStore, useNewGifts } from '../../store/friendsStore';
+import { useGameStore } from '../../store/gameStore';
+import { Button } from './Button';
+import { Card } from './Card';
+import { Icon } from './Icon';
+
+const INVITE_TEXT = 'Давай выращивать сад вместе! По этой ссылке тебя ждёт подарок – 100 монет.';
+
+const GiftCard = ({ gift }: { gift: Gift }) => {
+  const receiveGift = useGameStore((s) => s.receiveGift);
+  const { success } = useNotification();
+  const handleReceive = () => {
+    if (receiveGift(gift.id, gift.coins)) success(`Подарок получен: +${gift.coins} монет`);
+  };
+
+  return (
+    <Card className="border-l-4 border-green-500 flex items-center gap-3">
+      <Icon name="nav.rewards" size="lg" />
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-surface-800 dark:text-surface-100">+{gift.coins} монет</p>
+        <p className="text-xs text-surface-600 dark:text-surface-300 break-words">
+          {gift.kind === 'welcome' ? `Вы пришли по приглашению. Вас позвал игрок ${gift.friendName}` : `${gift.friendName}: первый урожай собран`}
+        </p>
+      </div>
+      <Button size="sm" variant="success" onClick={handleReceive}>Забрать</Button>
+    </Card>
+  );
+};
+
+const FriendRow = ({ friend }: { friend: Friend }) => {
+  const remove = useFriendsStore((s) => s.remove);
+  const { error } = useNotification();
+  const [confirming, setConfirming] = useState(false);
+  const handleRemove = async () => {
+    if (!(await remove(friend.id))) error('Нет связи с сервером, попробуйте позже');
+  };
+
+  return (
+    <li className="flex items-center gap-3 py-2 border-b border-surface-100 dark:border-surface-700 last:border-0">
+      <span className="w-9 h-9 shrink-0 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 font-bold flex items-center justify-center" aria-hidden="true">
+        {[...friend.name][0]?.toUpperCase()}
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="font-medium text-surface-800 dark:text-surface-100 truncate">{friend.name}</p>
+        <p className="text-xs text-surface-500 dark:text-surface-400">
+          {friend.level === null ? 'Ещё не заходил в игру' : `Уровень ${friend.level}, урожаев: ${friend.harvests}`}
+        </p>
+      </div>
+      {confirming ? (
+        <span className="flex gap-2">
+          <Button size="sm" variant="danger" onClick={handleRemove}>Удалить</Button>
+          <Button size="sm" variant="outline" onClick={() => setConfirming(false)}>Нет</Button>
+        </span>
+      ) : (
+        <button type="button" className="text-xs text-surface-500 dark:text-surface-400 underline underline-offset-2 py-2" onClick={() => setConfirming(true)}>
+          Удалить
+        </button>
+      )}
+    </li>
+  );
+};
+
+const InviteCard = ({ url }: { url: string | null }) => {
+  const { success, error } = useNotification();
+  const share = () => openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url!)}&text=${encodeURIComponent(INVITE_TEXT)}`);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url!);
+      success('Ссылка скопирована');
+    } catch {
+      error('Не удалось скопировать ссылку');
+    }
+  };
+
+  return (
+    <Card>
+      <p className="font-semibold text-surface-800 dark:text-surface-100">Позовите друга</p>
+      <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">
+        Новый игрок получит 100 монет сразу, а вы – 100 монет, когда он соберёт первый урожай. Подарки приходят за первых 20 друзей.
+      </p>
+      <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">Друзья видят имя, уровень и число урожаев друг друга.</p>
+      {url ? (
+        <div className="flex gap-2 mt-3">
+          <Button className="flex-1" onClick={share}>Пригласить</Button>
+          <Button variant="outline" onClick={copy}>Скопировать ссылку</Button>
+        </div>
+      ) : (
+        <p className="text-sm text-surface-500 dark:text-surface-400 mt-3">Приглашения временно недоступны: бот не на связи.</p>
+      )}
+    </Card>
+  );
+};
+
+/** Приглашение, подарки и друзья игрока */
+export const FriendList = () => {
+  const { info, failed, refresh } = useFriendsStore();
+  const isOff = useCloudStore((s) => s.status === 'off');
+  const gifts = useNewGifts();
+  useEffect(() => void refresh(), [refresh]);
+
+  if (isOff) {
+    return <Card><p className="text-sm text-surface-600 dark:text-surface-300">Друзья доступны, когда игра открыта в Telegram.</p></Card>;
+  }
+  if (!info) {
+    return (
+      <Card className="text-center">
+        <p className="text-sm text-surface-600 dark:text-surface-300">{failed ? 'Нет связи с сервером.' : 'Загружаем друзей…'}</p>
+        {failed && <Button size="sm" className="mt-2" onClick={() => void refresh()}>Повторить</Button>}
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {gifts.map((gift) => <GiftCard key={gift.id} gift={gift} />)}
+      <InviteCard url={info.inviteUrl} />
+      <Card>
+        <p className="font-semibold text-surface-800 dark:text-surface-100">Друзья: {info.friends.length}</p>
+        {info.friends.length > 0 ? (
+          <ul>{info.friends.map((friend) => <FriendRow key={friend.id} friend={friend} />)}</ul>
+        ) : (
+          <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">Здесь появятся те, кто откроет вашу ссылку.</p>
+        )}
+      </Card>
+    </div>
+  );
+};

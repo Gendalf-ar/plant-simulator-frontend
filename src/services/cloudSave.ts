@@ -1,7 +1,9 @@
-import { getInitData, getTelegramUserId, loadSave, LoginExpiredError, storeSave } from '../api/saveApi';
+import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
+import { loadSave, storeSave } from '../api/saveApi';
 import type { SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
 import type { ProgressSummary } from '../store/cloudStore';
+import { useFriendsStore } from '../store/friendsStore';
 import { useGameStore } from '../store/gameStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useHistoryStore } from '../store/historyStore';
@@ -213,6 +215,8 @@ export const startCloudSave = () => {
   const showGame = () => setCloud({ ready: true });
   setTimeout(showGame, START_TIMEOUT_MS);
   void check().then(showGame);
+  const refreshFriends = () => void useFriendsStore.getState().refresh();
+  refreshFriends();
 
   useGameStore.subscribe(() => {
     if (saveTimer === undefined && useCloudStore.getState().status === 'saved' && localFingerprint() !== meta.fingerprint) {
@@ -225,8 +229,12 @@ export const startCloudSave = () => {
     if (!document.hidden && touched && useCloudStore.getState().status === 'saved') void save();
   }, PERIODIC_SAVE_MS);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) void check();
-    else if (useCloudStore.getState().status !== 'loading') void save();
+    if (!document.hidden) {
+      void check();
+      refreshFriends();
+    } else if (useCloudStore.getState().status !== 'loading') {
+      void save();
+    }
   });
   window.addEventListener('online', () => void check());
 };
