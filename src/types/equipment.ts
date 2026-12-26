@@ -80,6 +80,10 @@ export interface Automation {
   id: string;
   name: string;
   type: 'water' | 'fertilizer';
+  /** Бак, из которого поливаются растения */
+  tankLiters: number;
+  /** Бак наполняется сам */
+  autoRefill?: boolean;
   price: number;
   requiredLevel: number;
 }
@@ -88,6 +92,10 @@ export interface Cooler {
   id: string;
   name: string;
   coolingPower: number;
+  /** В холод греет комнату до той же температуры */
+  heats?: boolean;
+  /** Ровная температура ускоряет рост */
+  bonusGrowth?: number;
   price: number;
   requiredLevel: number;
 }
@@ -104,6 +112,8 @@ export interface CO2Generator {
 
 export interface Timer {
   id: string;
+  /** Больше не продаётся: работал так же, как механический */
+  retired?: boolean;
   name: string;
   price: number;
   requiredLevel: number;
@@ -120,6 +130,8 @@ export interface Sensor {
 
 export interface ClimateController {
   id: string;
+  /** Сам подбирает климат под растения */
+  autoTargets?: boolean;
   name: string;
   price: number;
   requiredLevel: number;

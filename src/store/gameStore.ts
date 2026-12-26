@@ -21,7 +21,7 @@ import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { updateRosinAchievements, withNewAchievements } from '../utils/rosinAchievements';
-import { getEquipSlot } from '../utils/equipSlot';
+import { getEquipSlot, getTankLiters, SLOT_KEYS } from '../utils/equipSlot';
 import { TUTORIAL_STEPS } from '../data/tutorial';
 import type { TutorialStep } from '../data/tutorial';
 import { getSeasonAfter } from '../utils/weather';
@@ -565,32 +565,7 @@ export const useGameStore = create<GameState>()(
       },
 
       equipItem: (type, id) => {
-        const keyMap: Record<string, string> = {
-          'pot': 'potId',
-          'light': 'lightId',
-          'substrate': 'substrateId',
-          'box': 'boxId',
-          'exhaust': 'exhaustId',
-          'fan': 'fanId',
-          'auto-water': 'autoWaterId',
-          'auto-fertilizer': 'autoFertilizerId',
-          'cooler': 'coolerId',
-          'co2': 'co2GeneratorId',
-          'timer': 'timerId',
-          'sensor-co2': 'sensorCo2Id',
-          'sensor-temp': 'sensorTempId',
-          'sensor-humidity': 'sensorHumidityId',
-          'sensor-substrate': 'sensorSubstrateId',
-          'sensor': 'sensorCo2Id',
-          'climate': 'climateControllerId',
-          'humidifier': 'humidifierId',
-          'variable-exhaust': 'variableExhaustId',
-          'ph-meter': 'phMeterId',
-          'tds-meter': 'tdsMeterId',
-          'auto-ph-meter': 'autoPHMeterId',
-          'auto-tds-meter': 'autoTDSMeterId',
-        };
-        const key = keyMap[type];
+        const key = SLOT_KEYS[type];
         if (!key) return;
         set((state) => {
           let co2Remaining = state.selectedEquipment.co2Remaining;
@@ -605,7 +580,8 @@ export const useGameStore = create<GameState>()(
           let newTankCapacity = state.selectedEquipment.tankCapacity;
           let newTankWater = state.selectedEquipment.tankWater;
           if (type === 'auto-water' || type === 'auto-fertilizer') {
-            newTankCapacity = 10;
+            // Второе устройство автоматики могло уже дать бак побольше
+            newTankCapacity = getTankLiters(id, type === 'auto-water' ? state.selectedEquipment.autoFertilizerId : state.selectedEquipment.autoWaterId);
             if (newTankWater > newTankCapacity) {
               newTankWater = newTankCapacity;
             }
@@ -627,32 +603,7 @@ export const useGameStore = create<GameState>()(
       },
 
       unequipItem: (type) => {
-        const keyMap: Record<string, string> = {
-          'pot': 'potId',
-          'light': 'lightId',
-          'substrate': 'substrateId',
-          'box': 'boxId',
-          'exhaust': 'exhaustId',
-          'fan': 'fanId',
-          'auto-water': 'autoWaterId',
-          'auto-fertilizer': 'autoFertilizerId',
-          'cooler': 'coolerId',
-          'co2': 'co2GeneratorId',
-          'timer': 'timerId',
-          'sensor-co2': 'sensorCo2Id',
-          'sensor-temp': 'sensorTempId',
-          'sensor-humidity': 'sensorHumidityId',
-          'sensor-substrate': 'sensorSubstrateId',
-          'sensor': 'sensorCo2Id',
-          'climate': 'climateControllerId',
-          'humidifier': 'humidifierId',
-          'variable-exhaust': 'variableExhaustId',
-          'ph-meter': 'phMeterId',
-          'tds-meter': 'tdsMeterId',
-          'auto-ph-meter': 'autoPHMeterId',
-          'auto-tds-meter': 'autoTDSMeterId',
-        };
-        const key = keyMap[type];
+        const key = SLOT_KEYS[type];
         if (!key) {
           console.warn(`[unequipItem] Неизвестный тип: ${type}`);
           return;
@@ -663,7 +614,7 @@ export const useGameStore = create<GameState>()(
           if (type === 'auto-water' || type === 'auto-fertilizer') {
             // Большой бак остаётся, пока экипировано второе устройство автоматики
             const other = type === 'auto-water' ? state.selectedEquipment.autoFertilizerId : state.selectedEquipment.autoWaterId;
-            newTankCapacity = other ? 10 : 5;
+            newTankCapacity = getTankLiters(other);
             if (newTankWater > newTankCapacity) {
               newTankWater = newTankCapacity;
             }
@@ -1017,6 +968,9 @@ export const useGameStore = create<GameState>()(
           bonus.growthMultiplier *= (fan.bonusGrowth || 1);
           bonus.healthBonus += (fan.bonusHealth || 0);
         }
+
+        const { coolerId, coolerMode } = selectedEquipment;
+        if ((coolerMode ?? 'on') === 'on') bonus.growthMultiplier *= EQUIPMENT_SHOP.coolers.find((c) => c.id === coolerId)?.bonusGrowth ?? 1;
 
         return bonus;
       },

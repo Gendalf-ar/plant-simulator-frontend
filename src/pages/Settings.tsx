@@ -6,6 +6,8 @@ import { useUIStore } from '../store/uiStore';
 import type { Section } from '../store/uiStore';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
+import { usePlantStore } from '../store/plantStore';
+import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { readMeter } from '../utils/sensors';
 
@@ -99,6 +101,9 @@ export const Settings = () => {
   const targetCo2 = selectedEquipment.targetCo2 ?? '';
 
   const climateItem = getEquippedItem(selectedEquipment.climateControllerId);
+  const plants = usePlantStore((state) => state.plants);
+  const autoTargets = getClimateTargets(selectedEquipment, plants);
+  const isAutoClimate = hasAutoTargets(selectedEquipment.climateControllerId);
   const targetTemp = selectedEquipment.targetTemperature ?? '';
   const targetHum = selectedEquipment.targetHumidity ?? '';
 
@@ -449,6 +454,13 @@ export const Settings = () => {
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="climate" icon="equipment.climate" label={climateItem.name} />
                 <SectionContent section="climate">
+                  {isAutoClimate && (
+                    <p className="mb-3 rounded-xl bg-primary-50 dark:bg-primary-900/30 p-2 text-sm text-primary-800 dark:text-primary-200">
+                      {autoTargets.isAuto
+                        ? `Подобрано под ваши растения: ${autoTargets.temperature} °C, влажность ${autoTargets.humidity}%, CO₂ ${autoTargets.co2} ppm. Значения ниже понадобятся, когда сад пуст.`
+                        : 'Когда в саду появятся растения, контроллер сам подберёт для них климат.'}
+                    </p>
+                  )}
                   <div className="mb-3">
                     <label className="text-sm text-surface-600 dark:text-surface-300">Целевая температура (°C)</label>
                     <input
@@ -759,7 +771,8 @@ export const Settings = () => {
                       <span className="text-xs text-surface-400">°C</span>
                     </div>
                     <p className="text-xs text-surface-400 mt-1">
-                      Кондиционер будет охлаждать комнату до этой температуры.
+                      {coolerData.heats ? 'Сплит-система держит эту температуру: охлаждает в жару и греет в холод.' : 'Кондиционер будет охлаждать комнату до этой температуры.'}
+                      {autoTargets.isAuto && ` Сейчас её задаёт климат-контроль: ${autoTargets.temperature} °C.`}
                       <br />
                       Текущая температура снаружи: {externalTemperature?.toFixed(1) ?? '--'}°C
                     </p>

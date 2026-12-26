@@ -9,4 +9,26 @@ export const ventilations: Ventilation[] = [
   { id: 'vent-fan-small', name: 'Вентилятор малый', type: 'fan', power: 50, noiseLevel: 25, bonusHealth: 3, bonusGrowth: 1.02, price: 2000, requiredLevel: 2 },
   { id: 'vent-fan-medium', name: 'Вентилятор средний', type: 'fan', power: 100, noiseLevel: 35, bonusHealth: 6, bonusGrowth: 1.05, price: 3500, requiredLevel: 4 },
   { id: 'vent-fan-large', name: 'Вентилятор мощный', type: 'fan', power: 200, noiseLevel: 45, bonusHealth: 10, bonusGrowth: 1.1, price: 6000, requiredLevel: 7 },
+  {
+    id: 'vent-fan-orbit',
+    name: 'Вентилятор с поворотом',
+    type: 'fan',
+    power: 200,
+    noiseLevel: 40,
+    bonusHealth: 13,
+    bonusGrowth: 1.13,
+    price: 15000,
+    requiredLevel: 14
+  },
+  {
+    id: 'vent-exhaust-carbon',
+    name: 'Вытяжка с угольным фильтром',
+    type: 'exhaust',
+    power: 400,
+    noiseLevel: 35,
+    bonusHealth: 20,
+    bonusGrowth: 1.25,
+    price: 28000,
+    requiredLevel: 17
+  },
 ];

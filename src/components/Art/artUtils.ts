@@ -64,6 +64,7 @@ export type SubstrateKind = { color: string; grain: string; size: number };
 const SUBSTRATES: Record<string, SubstrateKind> = {
   'substrate-soil-universal': { color: '#6b4527', grain: '#8c6240', size: 1.3 },
   'substrate-soil-rich': { color: '#442a18', grain: '#6d4a2e', size: 1.4 },
+  'substrate-soil-living': { color: '#33241a', grain: '#7fa05a', size: 1.6 },
   'substrate-coconut': { color: '#8f5d37', grain: '#b98554', size: 1.2 },
   'substrate-perlite': { color: '#d9d6cb', grain: '#ffffff', size: 2 },
   'substrate-vermiculite': { color: '#b98f49', grain: '#e2c27b', size: 1.8 },
@@ -79,6 +80,8 @@ export type PotSpec = { top: number; bottom: number; height: number; color: stri
 const POTS: Record<string, PotSpec> = {
   'pot-small': { top: 33, bottom: 23, height: 40, color: '#d0703f', rim: '#e9925f', fabric: false },
   'pot-medium': { top: 40, bottom: 28, height: 46, color: '#3a9aa0', rim: '#6cc4c4', fabric: false },
+  'pot-xl': { top: 50, bottom: 45, height: 54, color: '#5b7a4e', rim: '#86a876', fabric: true },
+  'pot-air': { top: 49, bottom: 40, height: 54, color: '#33507d', rim: '#f0a63c', fabric: false },
   'pot-large': { top: 47, bottom: 41, height: 50, color: '#566079', rim: '#76819b', fabric: true },
 };
 

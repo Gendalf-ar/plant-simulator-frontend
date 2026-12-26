@@ -87,4 +87,16 @@ export const boxes: Box[] = [
     price: 40000,
     requiredLevel: 16,
   },
+  {
+    id: 'box-greenhouse-orangery',
+    name: 'Оранжерея (4000л)',
+    type: 'greenhouse',
+    climateControl: true,
+    protection: 90,
+    volume: 4000,
+    plantSlots: 20,
+    insulation: 0.9,
+    price: 140000,
+    requiredLevel: 22,
+  },
 ];

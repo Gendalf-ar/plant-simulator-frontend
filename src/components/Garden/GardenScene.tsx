@@ -6,6 +6,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { findStrain } from '../../config/seeds/registry';
 import { isLightCurrentlyOn } from '../../utils/lighting';
+import { getClimateTargets } from '../../utils/climateTargets';
 import { getWeather } from '../../utils/weather';
 import { getPot, mix } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
@@ -75,13 +76,14 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn }: GardenSceneProps) => {
   // Вентиляция, климат, полив
   const hasExhaust = !!eq.exhaustId || !!eq.variableExhaustId;
   const exhaustSpeed = eq.variableExhaustId && !eq.exhaustId ? (eq.exhaustCurrentPower ?? 0) / 100 : 0.8;
+  const { humidity: targetHumidity } = getClimateTargets(eq, plants);
   const humidifier = inventory.find((i) => i.id === eq.humidifierId)?.equipment;
   const humidifierCapacity = humidifier && 'capacity' in humidifier ? Number(humidifier.capacity) : 3;
   const humidifierWater = eq.humidifierWater ?? 0;
   const humidifierOn = humidifierWater > 0 && (
     eq.humidifierMode === 'on'
     || (eq.humidifierMode === 'auto' && !!eq.climateControllerId && !!eq.sensorHumidityId
-      && eq.targetHumidity !== null && climate.humidity < eq.targetHumidity)
+      && targetHumidity !== null && climate.humidity < targetHumidity)
   );
   const hasTank = !!eq.autoWaterId || !!eq.autoFertilizerId;
   const sensorLines = [

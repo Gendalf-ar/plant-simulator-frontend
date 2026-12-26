@@ -8,6 +8,7 @@ import { isLightCurrentlyOn } from './lighting';
 import { applyWatering } from './watering';
 import { npkLevelScore, rangeScore } from './conditions';
 import { getGrowthSpeed } from './growthTime';
+import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
@@ -60,6 +61,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const protectionFactor = 1 - (boxProtection / 100) * 0.5;
   const driftFactor = (1 - boxInsulation) * protectionFactor;
 
+  const targets = getClimateTargets(selectedEquipment, plants.filter((p) => p.plantId !== 'virtual'));
+
   // ---- 3. Внешняя температура и кондиционер ----
   const weather = getWeather(season, day);
   const now = new Date();
@@ -78,12 +81,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const coolerItem = inventory.find(item => item.id === coolerId && item.type === 'equipment');
     if (coolerItem && coolerItem.equipment && 'coolingPower' in coolerItem.equipment) {
       const cooler = coolerItem.equipment as Cooler;
-      const target = selectedEquipment.coolerTargetTemp ?? 25;
+      const target = (targets.isAuto ? targets.temperature : null) ?? selectedEquipment.coolerTargetTemp ?? 25;
       const diff = roomTemp - target;
       if (diff > 0) {
         const coolingRate = cooler.coolingPower * 0.015;
         const delta = Math.min(diff, coolingRate);
         roomTemp = roomTemp - delta;
+      } else if (cooler.heats) {
+        roomTemp = Math.min(target, roomTemp + cooler.coolingPower * 0.015);
       }
     }
   }
@@ -105,9 +110,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const variableExhaustId = selectedEquipment.variableExhaustId;
   const climateControllerId = selectedEquipment.climateControllerId;
   const humidifierId = selectedEquipment.humidifierId;
-  const targetTemperature = selectedEquipment.targetTemperature;
-  const targetHumidity = selectedEquipment.targetHumidity;
-  const targetCo2 = selectedEquipment.targetCo2;
+  const targetTemperature = targets.temperature;
+  const targetHumidity = targets.humidity;
+  const targetCo2 = targets.co2;
   const exhaustManualSpeed = selectedEquipment.exhaustManualSpeed ?? null;
   const co2Remaining = selectedEquipment.co2Remaining ?? 0;
   const autoWaterMode = selectedEquipment.autoWaterMode || 'timer';
@@ -399,6 +404,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 16. Если растений нет, дальше не идём ----
   if (realPlants.length === 0) {
     return plants;
+  }
+
+  // ---- 16а. Бак с подводкой сам набирает воду, когда она кончается ----
+  const { tankWater: waterLeft, tankCapacity } = useGameStore.getState().selectedEquipment;
+  if (autoWaterId && autoWaterEnabled && waterLeft < tankCapacity * 0.2 && EQUIPMENT_SHOP.automations.find((a) => a.id === autoWaterId)?.autoRefill) {
+    useGameStore.getState().refillTank();
   }
 
   // ---- 17. Автодозатор удобрений и pH (только если есть растения) ----

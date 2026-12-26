@@ -22,6 +22,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   co2Boost: ['CO₂', (v) => `+${v} ppm`],
   durationHours: ['Работает', (v) => `${v} ч`],
   capacity: ['Бак', (v) => `${v} л`],
+  tankLiters: ['Бак', (v) => `${v} л`],
   minPower: ['Мощность от', plain],
   maxPower: ['Мощность до', plain],
   maxTons: ['Усилие', (v) => `${v} т`],
@@ -40,6 +41,9 @@ const FLAGS: Record<string, string> = {
   dimmable: 'Регулировка яркости',
   speedControl: 'Регулировка скорости',
   climateControl: 'Держит климат',
+  heats: 'Греет в холод',
+  autoTargets: 'Сам подбирает климат',
+  autoRefill: 'Сам набирает воду',
 };
 
 const SPECTRUM: Record<string, string> = { veg: 'для роста', flower: 'для цветения', full: 'полный' };

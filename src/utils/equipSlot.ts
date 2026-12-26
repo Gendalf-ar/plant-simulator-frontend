@@ -1,4 +1,5 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { MANUAL_TANK_LITERS } from '../config/equipment/automations';
 
 const sensorSlots: Record<string, string> = {
   co2: 'sensor-co2',
@@ -33,3 +34,34 @@ export const getEquipSlot = (id: string): string | null => slots.get(id) ?? null
 
 export const getRequiredEquipmentLevel = (id: string): number =>
   Object.values(EQUIPMENT_SHOP).flat().find((item) => item.id === id)?.requiredLevel ?? 1;
+
+/** Где в настройках сада записан предмет каждого слота */
+export const SLOT_KEYS: Record<string, string> = {
+  'pot': 'potId',
+  'light': 'lightId',
+  'substrate': 'substrateId',
+  'box': 'boxId',
+  'exhaust': 'exhaustId',
+  'fan': 'fanId',
+  'auto-water': 'autoWaterId',
+  'auto-fertilizer': 'autoFertilizerId',
+  'cooler': 'coolerId',
+  'co2': 'co2GeneratorId',
+  'timer': 'timerId',
+  'sensor-co2': 'sensorCo2Id',
+  'sensor-temp': 'sensorTempId',
+  'sensor-humidity': 'sensorHumidityId',
+  'sensor-substrate': 'sensorSubstrateId',
+  'sensor': 'sensorCo2Id',
+  'climate': 'climateControllerId',
+  'humidifier': 'humidifierId',
+  'variable-exhaust': 'variableExhaustId',
+  'ph-meter': 'phMeterId',
+  'tds-meter': 'tdsMeterId',
+  'auto-ph-meter': 'autoPHMeterId',
+  'auto-tds-meter': 'autoTDSMeterId',
+};
+
+/** Объём бака при выбранной автоматике */
+export const getTankLiters = (...automationIds: (string | null)[]): number =>
+  Math.max(MANUAL_TANK_LITERS, ...EQUIPMENT_SHOP.automations.filter((a) => automationIds.includes(a.id)).map((a) => a.tankLiters));

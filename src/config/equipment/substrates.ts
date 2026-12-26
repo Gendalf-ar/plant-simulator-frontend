@@ -71,4 +71,14 @@ export const substrates: Substrate[] = [
     requiredLevel: 3,
     cec: 40,
   },
+  {
+    id: 'substrate-soil-living',
+    name: 'Живая земля',
+    nutritionBonus: 1.8,
+    waterRetention: 0.9,
+    initialNPK: { n: 85, p: 75, k: 75 },
+    price: 1500,
+    requiredLevel: 11,
+    cec: 45,
+  },
 ];

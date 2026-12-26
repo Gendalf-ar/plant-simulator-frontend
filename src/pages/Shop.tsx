@@ -5,6 +5,7 @@ import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
 import { PlantVariety } from '../types/plant';
 import { DecorLink } from '../components/Decor/DecorLink';
+import { CompareLine } from '../components/Shop/CompareLine';
 import { DayShop } from '../components/Shop/DayShop';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { getEquipmentImage, seedImages } from '../data/imagePaths';
@@ -246,10 +247,10 @@ export const Shop = () => {
                         <Icon name={fallbackIcon} size="lg" />
                       )}
                       </div>
-                      <div className="flex-1">
+                      <div className="min-w-0 flex-1">
                         <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-bold leading-tight text-surface-800 flex items-center gap-1">
+                          <div className="min-w-0 [overflow-wrap:anywhere]">
+                            <p className="font-bold leading-tight text-surface-800 flex flex-wrap items-center gap-1">
                               {item.name}
                               {isLocked && (
                                 <span className="text-xs text-red-500" title={`Доступно с ${requiredLevel} уровня`}>
@@ -292,6 +293,7 @@ export const Shop = () => {
                     </div>
 
                     {strain && <StrainBadges strain={strain} />}
+                    {item.type === 'equipment' && <CompareLine itemId={item.id} />}
 
                     <div className="mt-2 flex justify-end">
                       <button
