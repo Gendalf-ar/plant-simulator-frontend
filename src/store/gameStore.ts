@@ -13,6 +13,7 @@ import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
+import { updateRosinAchievements, withNewAchievements } from '../utils/rosinAchievements';
 import { getEquipSlot } from '../utils/equipSlot';
 import { TUTORIAL_STEPS } from '../data/tutorial';
 import type { TutorialStep } from '../data/tutorial';
@@ -1499,6 +1500,11 @@ export const useGameStore = create<GameState>()(
     {
       name: 'game-storage',
       version: 4,
+      // Новые достижения появляются и у тех, кто играл раньше
+      merge: (saved, current) => {
+        const state = { ...current, ...(saved as Partial<GameState>) };
+        return { ...state, achievements: updateRosinAchievements(withNewAchievements(state.achievements), state) };
+      },
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
       migrate: (saved, version) => {
         const state = withStarterKit(saved as GameState);

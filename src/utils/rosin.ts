@@ -84,6 +84,9 @@ export const START_SETTINGS: Record<RawKind, { temperature: number; seconds: num
   hash: { temperature: 80, seconds: 70, tonsPerGram: 0.45, micron: 25 },
   live: { temperature: 75, seconds: 60, tonsPerGram: 0.45, micron: 25 },
 };
+export const MICRONS: Micron[] = [25, 50, 75, 120];
+export const formatPressTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 export const MAX_BATCHES = 30;
 export const MAX_JARS = 40;
 

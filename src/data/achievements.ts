@@ -1,6 +1,9 @@
 // src/data/achievements.ts
 
+import { SEED_STRAINS } from '../config/seeds';
 import type { Achievement } from '../types/game';
+
+const WEED_STRAINS = SEED_STRAINS.filter((s) => s.category === 'weed').length;
 
 export const ACHIEVEMENTS: Achievement[] = [
   // Посадка
@@ -166,5 +169,66 @@ export const ACHIEVEMENTS: Achievement[] = [
     claimed: false,
     reward: { coins: 500, exp: 50 },
     icon: 'status.quality',
+  },
+  // Розин. Прогресс считается в utils/rosinAchievements.ts
+  {
+    id: 'rosin_first',
+    name: 'Первая капля',
+    description: 'Отжать первый розин',
+    category: 'rosin',
+    condition: 1,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 200, exp: 20 },
+    icon: 'action.press',
+  },
+  {
+    id: 'rosin_quality',
+    name: 'Чистое золото',
+    description: 'Отжать розин качеством 90% и выше',
+    category: 'rosin',
+    condition: 90,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 700, exp: 60 },
+    icon: 'action.press',
+  },
+  {
+    id: 'rosin_live',
+    name: 'Свежая заморозка',
+    description: 'Отжать первый лайв розин',
+    category: 'rosin',
+    condition: 1,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 1500, exp: 100 },
+    icon: 'action.press',
+  },
+  {
+    id: 'rosin_grams',
+    name: 'Сто граммов',
+    description: 'Получить 100 граммов розина за всё время',
+    category: 'rosin',
+    condition: 100,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 2500, exp: 150 },
+    icon: 'action.press',
+  },
+  {
+    id: 'rosin_strains',
+    name: 'Полная палитра',
+    description: 'Отжать розин из каждого сорта конопли',
+    category: 'rosin',
+    condition: WEED_STRAINS,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 3000, exp: 200 },
+    icon: 'action.press',
   },
 ];

@@ -5,6 +5,8 @@ import {
 } from '../utils/rosin';
 import { calculatePrep, PREP } from '../utils/extraction';
 import type { PrepNote, PrepResult } from '../utils/extraction';
+import { updateRosinAchievements } from '../utils/rosinAchievements';
+import type { Achievement } from '../types/game';
 import { ICE } from '../config/equipment/extraction';
 import type { PrepKind, PressNote, PressResult, PressSettings, RawBatch, RosinJar } from '../utils/rosin';
 
@@ -50,6 +52,7 @@ export interface ProcessingState {
 
 interface Owner extends ProcessingState {
   inventory: { id: string; quantity: number }[];
+  achievements: Achievement[];
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
 }
@@ -190,6 +193,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
           bestQuality: Math.max(rosinStats.bestQuality, result.quality),
         },
       });
+      set({ achievements: updateRosinAchievements(get().achievements, get()) });
       get().addExperience(result.exp);
       return { ...result, isBest };
     },

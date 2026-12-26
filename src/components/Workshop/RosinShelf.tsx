@@ -1,5 +1,6 @@
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
+import { ContestLink } from '../Contest/ContestLink';
 import { Button, Card } from '../UI';
 import { getKind, getStrainName, ROSIN_NAMES } from '../../utils/rosin';
 
@@ -28,6 +29,7 @@ export const RosinShelf = () => {
 
   return (
     <div className="space-y-3">
+      <ContestLink />
       {rosinStats.presses > 0 && (
         <p className="text-sm text-surface-600 dark:text-surface-300 tabular-nums">
           Отжимов: {rosinStats.presses}, розина: {rosinStats.grams.toLocaleString('ru-RU')} г, лучшее качество: {rosinStats.bestQuality}%

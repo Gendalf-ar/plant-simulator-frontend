@@ -6,6 +6,7 @@ import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
 import { OrderList } from '../components/UI/OrderList';
 import { FriendList } from '../components/UI/FriendList';
+import { ContestLink } from '../components/Contest/ContestLink';
 import { ChannelTasks } from '../components/UI/ChannelTasks';
 import { useNewGifts } from '../store/friendsStore';
 import { isOrderDone } from '../data/orders';
@@ -171,6 +172,7 @@ export const DailyRewards = () => {
                 </Card>
               </motion.div>
 
+              <ContestLink />
               <ChannelTasks />
 
               <motion.div
@@ -359,7 +361,7 @@ export const DailyRewards = () => {
                                 />
                               </div>
                               <span className="text-xs text-surface-500">
-                                {ach.current}/{ach.condition}
+                                {ach.current.toLocaleString('ru-RU')}/{ach.condition}
                               </span>
                             </div>
                             <div className="flex items-center justify-between mt-1">

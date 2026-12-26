@@ -1,0 +1,28 @@
+import { ACHIEVEMENTS } from '../data/achievements';
+import type { ProcessingState } from '../store/processing';
+import type { Achievement } from '../types/game';
+
+type RosinProgress = Pick<ProcessingState, 'rosinStats' | 'pressNotes'>;
+
+/** Сколько сделано для каждого достижения. Всё считается из мастерской, поэтому прошлые отжимы тоже идут в зачёт */
+const PROGRESS: Record<string, (state: RosinProgress) => number> = {
+  rosin_first: ({ rosinStats }) => rosinStats.presses,
+  rosin_live: ({ pressNotes }) => pressNotes.filter((n) => n.kind === 'live').length,
+  rosin_quality: ({ rosinStats }) => rosinStats.bestQuality,
+  rosin_strains: ({ pressNotes }) => new Set(pressNotes.map((n) => n.strainId)).size,
+  rosin_grams: ({ rosinStats }) => rosinStats.grams,
+};
+
+export const updateRosinAchievements = (achievements: Achievement[], state: RosinProgress): Achievement[] =>
+  achievements.map((ach) => {
+    const progress = PROGRESS[ach.id];
+    if (!progress || ach.completed) return ach;
+    const current = Math.min(ach.condition, progress(state));
+    return { ...ach, current, completed: current >= ach.condition };
+  });
+
+/** Добавляет в старое сохранение достижения, которых тогда ещё не было */
+export const withNewAchievements = (saved: Achievement[]): Achievement[] => [
+  ...saved,
+  ...ACHIEVEMENTS.filter((ach) => !saved.some((s) => s.id === ach.id)),
+];

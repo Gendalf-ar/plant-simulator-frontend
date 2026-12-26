@@ -4,7 +4,7 @@ import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { useNow } from '../../hooks/useNow';
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
-import { canPress, describeBatch, getKind, getPressLoad, isDry, LIMITS, MAX_JARS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
+import { canPress, describeBatch, formatPressTime, getKind, getPressLoad, isDry, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
 import { PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
@@ -12,10 +12,8 @@ import { BatchSelect, Missing, Slider } from './parts';
 
 const HEAT_MS = 1200;
 const PRESS_MS = 2600;
-const MICRONS: PressSettings['micron'][] = [25, 50, 75, 120];
 
 const toStep = (tons: number) => Math.max(LIMITS.tons.min, Math.round(tons / LIMITS.tons.step) / 10);
-const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 const ResultCard = ({ kind, result }: { kind: RawKind; result: PressResult }) => (
   <Card className="border-l-4 border-amber-400">
@@ -135,14 +133,14 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
             {note && (
               <div className="flex items-center gap-2 rounded-xl bg-surface-50 dark:bg-surface-700 p-3 text-xs text-surface-600 dark:text-surface-200">
                 <p className="flex-1 tabular-nums">
-                  Журнал: {note.temperature} °C, {formatTime(note.seconds)}, {note.tons.toLocaleString('ru-RU')} т на {note.load.toLocaleString('ru-RU')} г, {note.micron} мкм. Качество {note.quality}%, выход {note.yieldPercent.toLocaleString('ru-RU')}%
+                  Журнал: {note.temperature} °C, {formatPressTime(note.seconds)}, {note.tons.toLocaleString('ru-RU')} т на {note.load.toLocaleString('ru-RU')} г, {note.micron} мкм. Качество {note.quality}%, выход {note.yieldPercent.toLocaleString('ru-RU')}%
                 </p>
                 <Button size="sm" variant="outline" disabled={busy} onClick={applyNote}>Повторить</Button>
               </div>
             )}
             <Slider label="Порция" text={`${load.toLocaleString('ru-RU')} г`} value={load} {...portion} disabled={busy} onChange={setGrams} />
             <Slider label="Температура" text={`${settings.temperature} °C`} value={settings.temperature} {...LIMITS.temperature} disabled={busy} onChange={(temperature) => change({ temperature })} />
-            <Slider label="Время" text={formatTime(settings.seconds)} value={settings.seconds} {...LIMITS.seconds} disabled={busy} onChange={(seconds) => change({ seconds })} />
+            <Slider label="Время" text={formatPressTime(settings.seconds)} value={settings.seconds} {...LIMITS.seconds} disabled={busy} onChange={(seconds) => change({ seconds })} />
             <Slider label="Давление" text={`${tons.toLocaleString('ru-RU')} т`} value={tons} {...LIMITS.tons} max={press.maxTons} disabled={busy} onChange={(value) => change({ tons: value })} />
             <fieldset disabled={busy}>
               <legend className="text-sm text-surface-700 dark:text-surface-200">Мешок, мкм</legend>

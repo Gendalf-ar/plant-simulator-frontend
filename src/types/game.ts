@@ -9,7 +9,8 @@ export type AchievementCategory =
   | 'strain'
   | 'treatment'
   | 'equipment'
-  | 'level';
+  | 'level'
+  | 'rosin';
 
 export interface Achievement {
   id: string;
