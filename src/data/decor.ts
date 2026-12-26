@@ -24,7 +24,17 @@ export const DECOR_KINDS: { kind: DecorKind; label: string; scene: 'outdoor' | '
   { kind: 'rug', label: 'Ковры', scene: 'room' },
 ];
 
-/** Украшения не дают никаких бонусов: они только для красоты */
+/** За каждые пять разных украшений качество урожая растёт на 1%, но не больше чем на 5% */
+const DECOR_PER_BONUS = 5;
+const MAX_DECOR_BONUS = 5;
+
+/** Сколько процентов качества добавляют собранные украшения. Стоять в саду им не обязательно */
+export const getDecorBonus = (owned: string[]): number => Math.min(MAX_DECOR_BONUS, Math.floor(owned.length / DECOR_PER_BONUS));
+
+/** Сколько украшений осталось до следующего процента. 0 – бонус уже наибольший */
+export const getDecorsToNextBonus = (owned: string[]): number =>
+  getDecorBonus(owned) >= MAX_DECOR_BONUS ? 0 : DECOR_PER_BONUS - (owned.length % DECOR_PER_BONUS);
+
 export const DECOR: DecorItem[] = [
   { id: 'figure-mushrooms', kind: 'figure', name: 'Мухоморы', price: 300, level: 1 },
   { id: 'figure-gnome', kind: 'figure', name: 'Садовый гном', price: 600, level: 1 },

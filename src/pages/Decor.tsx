@@ -4,7 +4,7 @@ import { DecorPicture } from '../components/Decor/DecorPicture';
 import GardenScene from '../components/Garden/GardenScene';
 import { Button, Icon, TabBar } from '../components/UI';
 import { EQUIPMENT_SHOP } from '../config/equipment';
-import { DECOR, DECOR_KINDS, findDecor, getDecorPlaces } from '../data/decor';
+import { DECOR, DECOR_KINDS, findDecor, getDecorBonus, getDecorPlaces, getDecorsToNextBonus } from '../data/decor';
 import type { DecorKind, DecorPlace } from '../data/decor';
 import { useNotification } from '../hooks/useNotification';
 import { withDecor } from '../store/decor';
@@ -32,6 +32,9 @@ export const Decor = () => {
   const isOwned = !!item && decorOwned.includes(item.id);
   const isPlaced = !!item && decor[place] === item.id;
 
+  const bonus = getDecorBonus(decorOwned);
+  const toNext = getDecorsToNextBonus(decorOwned);
+
   const act = () => {
     if (!item) return;
     if (isPlaced) clearDecor(place);
@@ -56,6 +59,11 @@ export const Decor = () => {
             <Icon name="common.coins" size="md" className="-my-1" /> {profile.coins}
           </span>
         </div>
+
+        <p className="mb-3 text-sm text-surface-700 dark:text-surface-200">
+          <b>{bonus > 0 ? `Качество урожая +${bonus}%.` : 'Каждые 5 украшений дают +1% к качеству урожая.'}</b>{' '}
+          {toNext > 0 ? `До следующего процента украшений: ${toNext}. Считаются все собранные, даже если они не стоят в саду.` : 'Это самый большой бонус за украшения.'}
+        </p>
 
         <div className="sticky top-0 z-20 rounded-2xl bg-white dark:bg-surface-800 shadow-card">
           <div inert>

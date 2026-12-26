@@ -7,9 +7,9 @@ import { findStrain } from '../config/seeds/registry';
 
 /**
  * Рассчитывает качество урожая (0–100) на основе средних отклонений
- * от идеальных условий за весь цикл роста.
+ * от идеальных условий за весь цикл роста. bonus – прибавка в процентах, например за украшения.
  */
-export const calculateQuality = (plant: PlantState): number => {
+export const calculateQuality = (plant: PlantState, bonus = 0): number => {
   if (!plant) return 0;
 
   const strain = findStrain(plant.strainId);
@@ -31,5 +31,5 @@ export const calculateQuality = (plant: PlantState): number => {
   const diseasePenalty = plant.diseases.length * 0.1;
   const finalScore = Math.max(0, avg * healthFactor - diseasePenalty - 0.25 * getBurn(plant.salts));
 
-  return Math.min(100, Math.max(0, Math.round(finalScore * 100)));
+  return Math.min(100, Math.max(0, Math.round(finalScore * 100) + bonus));
 };

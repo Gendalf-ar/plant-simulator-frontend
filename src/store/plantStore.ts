@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
 import type { Substrate } from '../types/equipment';
 import { useGameStore } from './gameStore';
+import { getDecorBonus } from '../data/decor';
 import { calculateQuality } from '../utils/qualityCalculator';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { canCross } from '../config/seeds/breeding';
@@ -349,7 +350,7 @@ export const usePlantStore = create<PlantStore>()(
         if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
 
         const game = useGameStore.getState();
-        const quality = calculateQuality(plant);
+        const quality = calculateQuality(plant, getDecorBonus(game.decorOwned));
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
