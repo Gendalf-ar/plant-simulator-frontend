@@ -8,7 +8,17 @@ const STAGES = { seed: 0.04, sprout: 0.08, veg: 0.33, flowering: 0.33, fruiting:
 export const FLOWERING_DELAY_DAYS = 2;
 
 /** Быстрые сорта прожорливее: за короткую жизнь они тоже успевают попросить ухода */
-const BASE_APPETITE: Record<SeedConfig['growth'], number> = { 20: 4, 60: 2, 180: 1.3, 480: 1, 1440: 0.8 };
+const BASE_APPETITE = [[20, 4], [60, 2], [180, 1.3], [480, 1], [1440, 0.8]];
+
+/** У сортов игрока время роста бывает любым, поэтому между точками считаем среднее */
+const getBaseAppetite = (growth: number): number => {
+  const next = BASE_APPETITE.findIndex(([minutes]) => growth <= minutes);
+  if (next === 0) return BASE_APPETITE[0][1];
+  const [toMinutes, to] = BASE_APPETITE.at(next)!;
+  const [fromMinutes, from] = BASE_APPETITE.at(next === -1 ? -2 : next - 1)!;
+  const share = Math.min(1, Math.log(growth / fromMinutes) / Math.log(toMinutes / fromMinutes));
+  return from + (to - from) * share;
+};
 
 /** Монеты за час роста у часового сорта первого уровня */
 const COINS_PER_HOUR = 130;
@@ -32,7 +42,7 @@ export const buildStrain = (config: SeedConfig): SeedStrain => {
     growthMinutes,
     price: Math.max(10, Math.round((coins * SEED_PRICE_SHARE) / 5) * 5),
     harvest: { coins, exp: EXP_PER_HOUR * hours ** EXP_TIME_POWER },
-    appetite: BASE_APPETITE[config.growth] * effects.appetite,
+    appetite: getBaseAppetite(config.growth) * effects.appetite,
     stress: effects.stress,
     seedDurationDays: days * STAGES.seed,
     sproutDurationDays: days * STAGES.sprout,

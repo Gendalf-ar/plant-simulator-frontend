@@ -11,6 +11,9 @@ interface StoredState<T> {
 export interface GameProgress {
   profile: { coins: number; experience: number; level: number; totalHarvests: number };
   inventory: { id: string; type: string; quantity: number }[];
+  /** Нет в сохранениях, сделанных до появления скрещивания */
+  ownStrains?: { id: string; name: string; note: string }[];
+  pollen?: Record<string, number>;
 }
 
 export interface SaveData {

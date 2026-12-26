@@ -1,7 +1,7 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { FREE_RACK } from '../config/equipment/presses';
 import { getTraitEffects } from '../config/seeds/genetics';
-import { SEED_STRAINS } from '../config/seeds';
+import { findStrain } from '../config/seeds/registry';
 import type { SeedStrain } from '../config/seeds/types';
 import type { Press, PressBag } from '../types/equipment';
 
@@ -108,7 +108,7 @@ export const hash = (text: string): number => {
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 };
 
-const getResin = (strainId: string): number => SEED_STRAINS.find((s) => s.id === strainId)?.resin ?? 3;
+const getResin = (strainId: string): number => findStrain(strainId)?.resin ?? 3;
 /** Розин смолистых сортов ценится выше */
 const getResinPrice = (strainId: string, boost: number): number => 1 + 0.05 * (getResin(strainId) + boost - 3);
 
@@ -242,7 +242,7 @@ export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'qual
 export const getPlateHeat = (press: Press, temperature: number, random = Math.random()): number =>
   temperature + (random * 2 - 1) * press.tempError;
 
-export const getStrainName = (id: string): string => SEED_STRAINS.find((s) => s.id === id)?.name ?? 'Неизвестный сорт';
+export const getStrainName = (id: string): string => findStrain(id)?.name ?? 'Неизвестный сорт';
 
 export const KIND_NAMES: Record<RawKind, string> = {
   flower: 'Сухие цветы', frozen: 'Замороженные цветы', sift: 'Сифт', hash: 'Бабл хэш', live: 'Лайв хэш',

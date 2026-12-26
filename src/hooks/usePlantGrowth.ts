@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useNotificationStore } from '../store/notificationStore';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
 import { usePlantStore } from '../store/plantStore';
 import { isAsleep } from '../utils/plantNeeds';
 import { updatePlants } from '../utils/growthCalculator';
@@ -25,7 +25,7 @@ export const usePlantGrowth = () => {
 
       updated.forEach((p, i) => {
         if (!isAsleep(p) || isAsleep(currentPlants[i])) return;
-        const name = SEED_STRAINS.find((s) => s.id === p.strainId)?.name ?? 'Растение';
+        const name = findStrain(p.strainId)?.name ?? 'Растение';
         useNotificationStore.getState().show(`${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
       });
 

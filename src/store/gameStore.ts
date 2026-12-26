@@ -9,6 +9,9 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 import { ICE } from '../config/equipment/extraction';
 import { createProcessing } from './processing';
 import type { ProcessingState } from './processing';
+import { createBreeding } from './breeding';
+import type { BreedingState } from './breeding';
+import { findStrain, setOwnStrains } from '../config/seeds/registry';
 import { createDaily, fillDailyState } from './daily';
 import type { DailyState } from './daily';
 import { usePlantStore } from './plantStore';
@@ -47,7 +50,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState {
+interface GameState extends ProcessingState, DailyState, BreedingState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -256,6 +259,7 @@ export const useGameStore = create<GameState>()(
     (set, get) => withStarterKit<GameState>({
       ...createProcessing<GameState>(set, get),
       ...createDaily<GameState>(set, get),
+      ...createBreeding<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -423,7 +427,7 @@ export const useGameStore = create<GameState>()(
 
       // Добавляет семя в инвентарь бесплатно (подарки и награды)
       addSeed: (strainId) => {
-        const strain = SEED_STRAINS.find(s => s.id === strainId);
+        const strain = findStrain(strainId);
         if (!strain) return false;
         set((state) => {
           const existing = state.inventory.find(
@@ -1486,3 +1490,8 @@ export const useGameStore = create<GameState>()(
     }
   )
 );
+
+setOwnStrains(useGameStore.getState().ownStrains);
+useGameStore.subscribe((state, before) => {
+  if (state.ownStrains !== before.ownStrains) setOwnStrains(state.ownStrains);
+});

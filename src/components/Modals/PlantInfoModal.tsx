@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { PlantState } from '../../types/plant';
-import { SEED_STRAINS } from '../../data/seedData';
+import { findStrain } from '../../config/seeds/registry';
 import { Icon, Button } from '../UI';
 import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import { useNotification } from '../../hooks/useNotification';
+import { BreedingBlock } from '../Breeding/BreedingBlock';
 import { BoosterList } from '../Plant/BoosterList';
 import PlantDisplay from '../Plant/PlantDisplay';
 import { stageLabels } from '../../data/stageLabels';
@@ -36,7 +37,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
 
   if (!plant) return null;
 
-  const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+  const strain = findStrain(plant.strainId);
   const daysSincePlanted = Math.floor((Date.now() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
@@ -298,6 +299,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           )}
 
           <BoosterList plant={plant} />
+          <BreedingBlock key={plant.plantId} plant={plant} />
 
           {/* Блок полива и бака */}
           <div className="border-t border-gray-200 dark:border-surface-700 pt-4 mt-2">

@@ -43,6 +43,10 @@ export interface PlantState {
   quality: number | null;
   /** Внесённые особые удобрения: 1 – вовремя, меньше – не вовремя */
   boosters?: Partial<Record<BoosterKind, number>>;
+  /** С цветов уже собрали пыльцу */
+  pollenTaken?: boolean;
+  /** Чьей пыльцой опылено и как назвать потомков */
+  pollinated?: { fatherId: string; name: string };
   photoperiod: number;
   humidifierWater: number;
   lastAutoWaterTime: number;

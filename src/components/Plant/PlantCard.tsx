@@ -1,7 +1,7 @@
 // src/components/Plant/PlantCard.tsx
 
 import type { PlantState } from '../../types/plant';
-import { SEED_STRAINS } from '../../data/seedData';
+import { findStrain } from '../../config/seeds/registry';
 import { Icon, ProgressBar, Button } from '../UI';
 import { PlantArt } from '../Art/PlantArt';
 import { useGameStore } from '../../store/gameStore';
@@ -34,7 +34,7 @@ const stageLabels: Record<string, string> = {
 export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantCardProps) => {
   const removePlant = usePlantStore((s) => s.removePlant);
   const { water, feed } = usePlantCare();
-  const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+  const strain = findStrain(plant.strainId);
   const stageLabel = stageLabels[plant.stage] || plant.stage;
 
   const ideal = strain?.idealConditions;

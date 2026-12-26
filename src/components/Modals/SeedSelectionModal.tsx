@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
-import { SEED_STRAINS } from '../../data/seedData';
+import { getAllStrains } from '../../config/seeds/registry';
 import { StrainPicture } from '../Art/StrainPicture';
 import { Button, Icon } from '../UI';
 import { StrainBadges } from '../UI/StrainTraits';
@@ -17,7 +17,7 @@ interface SeedSelectionModalProps {
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
   const { inventory } = useGameStore();
   const { selectedStrainId, setSelectedStrainId } = usePlantStore();
-  const availableStrains = SEED_STRAINS.filter((strain) => {
+  const availableStrains = getAllStrains().filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
     return item && item.quantity > 0;
   });

@@ -1,15 +1,8 @@
-import type { FruitColor, TraitKey } from '../../config/seeds/genetics';
+import type { FruitColor } from '../../config/seeds/genetics';
 import { expressColor, expressTrait } from '../../config/seeds/genetics';
 import { HABIT_NAMES } from '../../config/seeds/look';
+import { TRAITS } from '../../data/traits';
 import type { SeedStrain } from '../../config/seeds/types';
-
-const TRAITS: { key: TraitKey; label: string; strong: string; weak: string }[] = [
-  { key: 'speed', label: 'Скорость роста', strong: 'Быстрый', weak: 'Медленный' },
-  { key: 'yield', label: 'Урожайность', strong: 'Урожайный', weak: 'Мало плодов' },
-  { key: 'price', label: 'Ценность плодов', strong: 'Дорогие плоды', weak: 'Дешёвые плоды' },
-  { key: 'hardiness', label: 'Выносливость', strong: 'Выносливый', weak: 'Капризный' },
-  { key: 'thrift', label: 'Экономность', strong: 'Экономный', weak: 'Прожорливый' },
-];
 
 const COLORS: Record<FruitColor, string> = {
   red: 'красная', purple: 'фиолетовая', green: 'зелёная', orange: 'оранжевая', yellow: 'жёлтая', pink: 'розовая', white: 'белая',
@@ -22,7 +15,7 @@ export const StrainBadges = ({ strain }: { strain: SeedStrain }) => {
     if (value >= 4) return [{ text: strong, className: 'bg-green-100 text-green-900' }];
     return value <= 2 ? [{ text: weak, className: 'bg-amber-100 text-amber-900' }] : [];
   });
-  if ((strain.resin ?? 0) >= 4) badges.push({ text: strain.resin === 5 ? 'Очень смолистый' : 'Смолистый', className: 'bg-green-100 text-green-900' });
+  if ((strain.resin ?? 0) >= 4) badges.push({ text: strain.resin! > 4.5 ? 'Очень смолистый' : 'Смолистый', className: 'bg-green-100 text-green-900' });
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
       {badges.map(({ text, className }) => (
@@ -37,7 +30,7 @@ export const StrainTraits = ({ strain }: { strain: SeedStrain }) => (
   <dl className="space-y-1">
     {[
       ...TRAITS.map(({ key, label }) => ({ label, value: Math.round(expressTrait(strain.genes[key])) })),
-      ...(strain.resin ? [{ label: 'Смолистость', value: strain.resin }] : []),
+      ...(strain.resin ? [{ label: 'Смолистость', value: Math.round(strain.resin) }] : []),
     ].map(({ label, value }) => {
       return (
         <div key={label} className="flex items-center justify-between gap-3">

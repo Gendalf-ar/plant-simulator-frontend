@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { EQUIPMENT_SHOP } from '../../config/equipment';
-import { SEED_STRAINS } from '../../data/seedData';
+import { findStrain } from '../../config/seeds/registry';
 import { isLightCurrentlyOn } from '../../utils/lighting';
 import { getWeather } from '../../utils/weather';
 import { getPot, mix } from '../Art/artUtils';
@@ -226,7 +226,7 @@ const GardenScene = ({ onPlantClick, onNeed }: GardenSceneProps) => {
           <ScenePlant
             key={plant.plantId}
             plant={plant}
-            name={SEED_STRAINS.find((s) => s.id === plant.strainId)?.name ?? 'Растение'}
+            name={findStrain(plant.strainId)?.name ?? 'Растение'}
             x={left + 8 + slot * (i + 0.5)}
             floor={FLOOR - (visible.length > 3 && i % 2 ? 12 : 0)}
             scale={scale}

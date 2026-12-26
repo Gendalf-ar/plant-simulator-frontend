@@ -163,6 +163,12 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
             <Icon name="status.album" size="sm" /> {result.albumNews === 'new' ? 'Новый сорт в альбоме!' : 'Рекорд качества для этого сорта!'}
           </p>
         )}
+        {result.seeds.length > 0 && (
+          <div className="mt-2 text-sm text-surface-700 dark:text-surface-200">
+            <p className="font-medium"><Icon name="plant.seed" size="sm" /> Семена в банке семян:</p>
+            {result.seeds.map((s) => <p key={s.id}>{s.name}: {s.count} шт.</p>)}
+          </div>
+        )}
         {result.order && (
           <p className="mt-3 rounded-lg bg-amber-50 dark:bg-surface-700 px-3 py-2 text-sm font-medium text-surface-700 dark:text-surface-200">
             <Icon name="status.quest" size="sm" /> {result.order.customer}: {result.order.delivered} из {result.order.count}.

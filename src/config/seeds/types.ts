@@ -1,5 +1,6 @@
 import { PlantVariety } from '../../types/plant';
-import type { Allele, Genes } from './genetics';
+import type { OwnStrain } from './breeding';
+import type { Genes } from './genetics';
 
 /** Вид куста: индика низкая с широкими листьями, сатива высокая с узкими */
 export type Habit = 'indica' | 'sativa' | 'hybrid';
@@ -11,14 +12,14 @@ export interface SeedConfig {
   category: PlantVariety;
   description: string;
   /** Обычное время роста в минутах. Точное зависит ещё и от гена скорости */
-  growth: 20 | 60 | 180 | 480 | 1440;
+  growth: number;
   genes: Genes;
   isAutoflower?: boolean;
   thcContent?: string;
   /** Только у конопли */
   habit?: Habit;
   /** Смолистость: от неё зависят выход и цена розина. Только у конопли */
-  resin?: Allele;
+  resin?: number;
   requiredLevel: number;
   idealConditions: {
     tempMin: number; tempMax: number;
@@ -33,6 +34,8 @@ export interface SeedConfig {
 }
 
 export interface SeedStrain extends SeedConfig {
+  /** Есть только у сортов, которые вывел игрок */
+  own?: OwnStrain;
   price: number;
   growthMinutes: number;
   /** Награда за урожай обычного качества без надбавок */

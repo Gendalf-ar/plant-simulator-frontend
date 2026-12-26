@@ -12,7 +12,7 @@ import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { getBoost } from './boosters';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
 import { getOutdoorTemperature, getWeather } from './weather';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
@@ -529,7 +529,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       };
     }
 
-    const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+    const strain = findStrain(plant.strainId);
     if (!strain) return plant;
 
     // Возраст накапливается по тикам, чтобы смена оборудования влияла только на будущий рост.

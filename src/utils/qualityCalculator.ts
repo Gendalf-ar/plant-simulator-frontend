@@ -3,7 +3,7 @@
 import type { PlantState } from '../types/plant';
 import { IDEAL_CONDITIONS } from './constants';
 import { npkLevelScore } from './conditions';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
 
 /**
  * Рассчитывает качество урожая (0–100) на основе средних отклонений
@@ -12,7 +12,7 @@ import { SEED_STRAINS } from '../data/seedData';
 export const calculateQuality = (plant: PlantState): number => {
   if (!plant) return 0;
 
-  const strain = SEED_STRAINS.find((s) => s.id === plant.strainId);
+  const strain = findStrain(plant.strainId);
   const ideal = strain?.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
   if (!ideal) return 0;
 

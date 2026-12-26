@@ -5,12 +5,15 @@ import type { Substrate } from '../types/equipment';
 import { useGameStore } from './gameStore';
 import { calculateQuality } from '../utils/qualityCalculator';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import { canCross } from '../config/seeds/breeding';
+import { MAX_OWN_STRAINS } from './breeding';
+import type { SeedLot } from './breeding';
 import type { AlbumNews } from './daily';
 import { getHarvestReward } from '../utils/harvestReward';
 import type { HarvestReward } from '../utils/harvestReward';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feeding';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
 import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
@@ -27,6 +30,8 @@ export interface HarvestResult extends HarvestReward {
   strainId: string;
   quality: number;
   rareSeed: boolean;
+  /** Семена от опыления */
+  seeds: SeedLot[];
   /** Новый сорт в альбоме или рекорд качества */
   albumNews: AlbumNews;
   /** Урожай продан с сезонной надбавкой */
@@ -47,6 +52,7 @@ interface HarvestPreview {
   grams: number;
   /** Прибавка к смолистости от удобрения */
   resinBoost: number;
+  isPollinated: boolean;
 }
 
 interface PlantStore {
@@ -64,6 +70,10 @@ interface PlantStore {
   fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
   /** Вносит особое удобрение из запаса */
   boostPlant: (plantId: string, boosterId: string) => boolean;
+  /** Собирает порцию пыльцы с цветущего растения */
+  collectPollen: (plantId: string) => boolean;
+  /** Опыляет цветущее растение. Семена появятся вместе с урожаем */
+  pollinatePlant: (plantId: string, fatherId: string, name: string) => boolean;
   /** Свободный горшок для посадки: сначала экипированный, потом любой другой */
   getFreePotId: () => string | null;
   removePlant: (plantId: string) => void;
@@ -73,11 +83,16 @@ interface PlantStore {
   cureDisease: (plantId: string, disease: string) => void;
 }
 
+/** Растение тратит силы на семена, поэтому урожая меньше */
+export const POLLINATED_CROP = 0.4;
+/** С этого уровня открывается скрещивание */
+export const BREEDING_LEVEL = 3;
+
 const generatePlantId = () => 'plant_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 
 /** Сорта стали расти разное время. Посаженное раньше не должно зреть дольше, чем посаженное сейчас */
 const speedUpOldPlant = (plant: PlantState): PlantState => {
-  const strain = SEED_STRAINS.find((s) => s.id === plant.strainId);
+  const strain = findStrain(plant.strainId);
   if (!strain) return plant;
   const { time, stages } = SIMULATION;
   const seed = plant.seedDurationDays ?? stages.defaultSeedDuration;
@@ -146,7 +161,7 @@ export const usePlantStore = create<PlantStore>()(
 
         let foundSeedItem = null;
         if (seedCount === 0) {
-          const strain = SEED_STRAINS.find(s => s.id === finalStrainId);
+          const strain = findStrain(finalStrainId);
           if (strain) {
             const item = gameStore.inventory.find(i => 
               i.type === 'seed' && i.name.toLowerCase() === strain.name.toLowerCase()
@@ -170,7 +185,7 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
-        const strain = SEED_STRAINS.find(s => s.id === finalStrainId);
+        const strain = findStrain(finalStrainId);
         if (!strain) {
           console.warn('[plantSeed] Сорт не найден');
           return false;
@@ -326,19 +341,21 @@ export const usePlantStore = create<PlantStore>()(
 
       previewHarvest: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
-        const strain = SEED_STRAINS.find((s) => s.id === plant?.strainId);
+        const strain = findStrain(plant?.strainId);
         if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
 
         const game = useGameStore.getState();
         const quality = calculateQuality(plant);
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
-        const crop = 1 + getBoost(plant, 'bloom');
+        const isPollinated = plant.pollinated !== undefined;
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1);
         return {
           strain, quality, inSeason,
           reward: { ...reward, coins: Math.round(reward.coins * crop) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
+          isPollinated,
         };
       },
 
@@ -368,7 +385,10 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
-        const albumNews = game.recordHarvest(strain.id, quality);
+        const news = game.recordHarvest(strain.id, quality);
+        // В альбоме только сорта из магазина, а свои лежат в банке семян
+        const albumNews = strain.own && news === 'new' ? null : news;
+        const seeds = plant.pollinated ? game.createSeeds(strain.id, plant.pollinated.fatherId, plant.pollinated.name, quality) : [];
         const order = game.deliverHarvest(strain, quality);
         game.completeTutorialStep('harvest');
 
@@ -382,6 +402,7 @@ export const usePlantStore = create<PlantStore>()(
           strainId: strain.id,
           quality,
           rareSeed,
+          seeds,
           albumNews,
           inSeason,
           order,
@@ -466,6 +487,28 @@ export const usePlantStore = create<PlantStore>()(
         }));
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? applyBooster(booster.kind, p) : p)) }));
         game.updateQuestProgress('fertilize');
+        return true;
+      },
+
+      collectPollen: (plantId) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        const game = useGameStore.getState();
+        if (!plant || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || game.profile.level < BREEDING_LEVEL) return false;
+        if (!game.addPollen(plant.strainId)) return false;
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollenTaken: true } : p)) }));
+        return true;
+      },
+
+      pollinatePlant: (plantId, fatherId, name) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        const mother = findStrain(plant?.strainId);
+        const father = findStrain(fatherId);
+        const game = useGameStore.getState();
+        if (!plant || !mother || !father || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated) return false;
+        if (!canCross(mother, father) || game.profile.level < BREEDING_LEVEL || game.ownStrains.length >= MAX_OWN_STRAINS) return false;
+        // Своей пыльцы у растения достаточно
+        if (fatherId !== plant.strainId && !game.usePollen(fatherId)) return false;
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollinated: { fatherId, name } } : p)) }));
         return true;
       },
 

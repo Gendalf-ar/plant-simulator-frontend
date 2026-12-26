@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import type { PlantState } from '../../types/plant';
-import { SEED_STRAINS } from '../../data/seedData';
+import { findStrain } from '../../config/seeds/registry';
 import { Icon, Button } from '../UI';
 import PlantDisplay from '../Plant/PlantDisplay';
 
@@ -18,7 +18,7 @@ export const PlantDetailModal = ({ plants, initialIndex, onClose }: PlantDetailM
   const currentPlant = plants[currentIndex];
   const total = plants.length;
 
-  const strain = currentPlant ? SEED_STRAINS.find(s => s.id === currentPlant.strainId) : null;
+  const strain = currentPlant ? findStrain(currentPlant.strainId) : null;
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev > 0 ? prev - 1 : total - 1));

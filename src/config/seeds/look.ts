@@ -1,6 +1,6 @@
-import { SEED_STRAINS } from '.';
 import { expressColor } from './genetics';
 import type { FruitColor } from './genetics';
+import { findStrain } from './registry';
 import type { Habit } from './types';
 
 export const FRUIT_COLORS: Record<FruitColor, string> = {
@@ -15,9 +15,8 @@ export interface StrainLook {
   habit?: Habit;
 }
 
-const LOOKS = new Map<string, StrainLook>(
-  SEED_STRAINS.map((s) => [s.id, { variety: s.category, color: FRUIT_COLORS[expressColor(s.genes.color)], habit: s.habit }]),
-);
-
 /** Цвет плодов и форма куста. undefined – сорт неизвестен */
-export const getStrainLook = (strainId?: string): StrainLook | undefined => LOOKS.get(strainId ?? '');
+export const getStrainLook = (strainId?: string): StrainLook | undefined => {
+  const strain = findStrain(strainId);
+  return strain && { variety: strain.category, color: FRUIT_COLORS[expressColor(strain.genes.color)], habit: strain.habit };
+};

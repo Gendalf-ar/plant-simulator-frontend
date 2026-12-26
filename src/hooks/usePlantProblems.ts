@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
 import { PlantStage } from '../types/plant';
 import { isAsleep } from '../utils/plantNeeds';
 import { NPK_ENOUGH } from '../utils/conditions';
@@ -35,7 +35,7 @@ export const usePlantProblems = () => {
     const problems: PlantProblem[] = [];
 
     for (const plant of plants) {
-      const strain = SEED_STRAINS.find(s => s.id === plant.strainId);
+      const strain = findStrain(plant.strainId);
       const plantName = strain?.name || 'Неизвестное растение';
       const ideal = strain?.idealConditions;
 

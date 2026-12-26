@@ -7,19 +7,22 @@ import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { SEED_STRAINS } from '../data/seedData';
+import { Link } from 'react-router-dom';
+import { SeedBankLink } from '../components/Breeding/SeedBankLink';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSpareQuantity, profile } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSpareQuantity, profile, ownStrains } = useGameStore();
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const playerLevel = profile.level;
+  const isOwnStrain = (id: string) => ownStrains.some((s) => s.id === id);
 
   const isEquipped = (id: string) => {
     return Object.values(selectedEquipment).some(value => value === id);
@@ -132,7 +135,7 @@ export const Inventory = () => {
               </span>
             )}
           </div>
-          <p className="font-bold text-xs text-center mt-2 text-surface-800 dark:text-surface-100 line-clamp-2">
+          <p className="font-bold text-xs text-center mt-2 text-surface-800 dark:text-surface-100 line-clamp-3">
             {item.name}
           </p>
           <p className="text-xs text-surface-500 dark:text-surface-400">
@@ -152,7 +155,9 @@ export const Inventory = () => {
                 </Button>
               </motion.div>
             )}
-            {(!isEquippedItem || getSpareQuantity(item.id) > 0) && (
+            {isOwnStrain(item.id) ? (
+              <Link to="/seeds" className="flex-1 py-1 text-center text-xs underline text-surface-600 dark:text-surface-300">Карточка</Link>
+            ) : (!isEquippedItem || getSpareQuantity(item.id) > 0) && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"
@@ -193,7 +198,7 @@ export const Inventory = () => {
           </span>
         </motion.div>
 
-        <div className="mb-4"><WorkshopLink always /></div>
+        <div className="mb-4"><WorkshopLink always /><SeedBankLink /></div>
 
         {inventory.length === 0 ? (
           <motion.p
