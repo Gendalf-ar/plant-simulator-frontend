@@ -255,6 +255,16 @@ export interface WashBag {
 
 export type Ice = PressSupply;
 
+export interface Freezer {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  /** Сколько урожаев хранится одновременно */
+  freezerPlaces: number;
+}
+
 export interface DryingRack {
   id: string;
   name: string;
@@ -270,6 +280,7 @@ export type Equipment =
   | Press
   | PressBag
   | PressPaper
+  | Freezer
   | Separator
   | WashBag
   | Ice

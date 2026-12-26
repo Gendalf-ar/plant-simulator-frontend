@@ -5,10 +5,12 @@ import { SEED_STRAINS } from '../config/seeds';
 import type { SeedStrain } from '../config/seeds/types';
 import type { Press, PressBag } from '../types/equipment';
 
-/** Сухие цветы, сифт или бабл хэш */
-export type RawKind = 'flower' | 'sift' | 'hash';
-/** Что можно получить из сухих цветов без пресса */
-export type PrepKind = Exclude<RawKind, 'flower'>;
+/** Сухие и замороженные цветы, сифт, бабл хэш и лайв хэш */
+export type RawKind = 'flower' | 'frozen' | 'sift' | 'hash' | 'live';
+/** Что получают из цветов без пресса. Лайв хэш – из замороженных */
+export type PrepKind = Exclude<RawKind, 'flower' | 'frozen'>;
+/** Как сохранить урожай для мастерской */
+export type KeepMethod = 'dry' | 'freeze';
 export type Micron = PressBag['micron'];
 
 /** Сырьё в мастерской */
@@ -74,6 +76,14 @@ export const LIMITS = {
   seconds: { min: 30, max: 240, step: 5 },
   tons: { min: 0.1, step: 0.1 },
 } as const;
+/** С чего начинает новичок. Это середина для всех сортов, точные настройки он подбирает сам */
+export const START_SETTINGS: Record<RawKind, { temperature: number; seconds: number; tonsPerGram: number; micron: Micron }> = {
+  flower: { temperature: 90, seconds: 105, tonsPerGram: 0.27, micron: 75 },
+  frozen: { temperature: 90, seconds: 105, tonsPerGram: 0.27, micron: 75 },
+  sift: { temperature: 85, seconds: 70, tonsPerGram: 0.45, micron: 25 },
+  hash: { temperature: 80, seconds: 70, tonsPerGram: 0.45, micron: 25 },
+  live: { temperature: 75, seconds: 60, tonsPerGram: 0.45, micron: 25 },
+};
 export const MAX_BATCHES = 30;
 export const MAX_JARS = 40;
 
@@ -101,19 +111,32 @@ const getFlowerSpot = (strainId: string) => ({
   yieldPercent: 17 + hash(`${strainId}:yield`) * 5,
 });
 
+/** Чем отжим трихом отличается от отжима цветов того же сорта */
+const CONCENTRATES = {
+  sift: { cooler: 6, time: 0.7, yieldPercent: 52 },
+  hash: { cooler: 10, time: 0.7, yieldPercent: 66 },
+  live: { cooler: 16, time: 0.6, yieldPercent: 70 },
+};
+
 export const getSweetSpot = (strainId: string, kind: RawKind = 'flower') => {
   const spot = getFlowerSpot(strainId);
-  if (kind === 'flower') return spot;
+  if (kind === 'flower' || kind === 'frozen') return spot;
+  const change = CONCENTRATES[kind];
   // Чистые трихомы плавятся легче и отдают почти всё, но лежат тонким слоем
   return {
-    temperature: spot.temperature - (kind === 'hash' ? 10 : 6),
-    seconds: Math.round(spot.seconds * 0.7),
+    temperature: spot.temperature - change.cooler,
+    seconds: Math.round(spot.seconds * change.time),
     tonsPerGram: spot.tonsPerGram * 2,
-    yieldPercent: (kind === 'hash' ? 66 : 52) + (spot.yieldPercent - 17) * 2,
+    yieldPercent: change.yieldPercent + (spot.yieldPercent - 17) * 2,
   };
 };
 
 export const getKind = (item: { kind?: RawKind }): RawKind => item.kind ?? 'flower';
+/** Мороженые цветы полны воды: сначала их стирают */
+export const canPress = (batch: Pick<RawBatch, 'kind'>): boolean => getKind(batch) !== 'frozen';
+
+/** Во столько раз свежие цветы тяжелее сухих */
+export const FROZEN_WEIGHT = 4;
 
 /** Наименьшая и наибольшая порция для пресса. Сифта и хэша нужно вдвое меньше, чем цветов */
 export const getPressLoad = (press: Press, batch: Pick<RawBatch, 'kind' | 'grams'>) => {
@@ -126,12 +149,16 @@ export const getPressLoad = (press: Press, batch: Pick<RawBatch, 'kind' | 'grams
 export const getHarvestGrams = (strain: SeedStrain, quality: number): number =>
   Math.max(5, Math.round(30 * (strain.growth / 480) ** 0.4 * getTraitEffects(strain.genes).crop * (0.4 + 0.6 * (quality / 100))));
 
-export const getDryValue = (batch: RawBatch): number => Math.round(batch.value * DRY_BONUS);
+export const getDryValue = (batch: RawBatch): number => Math.round(batch.value * (getKind(batch) === 'frozen' ? 1 : DRY_BONUS));
 export const isDry = (batch: RawBatch, nowMs: number): boolean => batch.readyAt <= nowMs;
 
 /** Лучшая сушилка из инвентаря или верёвка */
 export const getRack = (inventory: { id: string; quantity: number }[]) =>
   EQUIPMENT_SHOP.dryingRacks.find((rack) => inventory.some((i) => i.id === rack.id && i.quantity > 0)) ?? FREE_RACK;
+
+/** Лучшая морозилка из инвентаря */
+export const getFreezer = (inventory: { id: string; quantity: number }[]) =>
+  [...EQUIPMENT_SHOP.freezers].reverse().find((freezer) => inventory.some((i) => i.id === freezer.id && i.quantity > 0)) ?? null;
 
 // Чем мельче сетка, тем чище розин и тем меньше его проходит
 const FLOWER_BAGS: Record<Micron, { yield: number; quality: number }> = {
@@ -204,7 +231,11 @@ export const getPlateHeat = (press: Press, temperature: number, random = Math.ra
 
 export const getStrainName = (id: string): string => SEED_STRAINS.find((s) => s.id === id)?.name ?? 'Неизвестный сорт';
 
-export const KIND_NAMES: Record<RawKind, string> = { flower: 'Сухие цветы', sift: 'Сифт', hash: 'Бабл хэш' };
-export const ROSIN_NAMES: Record<RawKind, string> = { flower: 'Розин из цветов', sift: 'Розин из сифта', hash: 'Хэш-розин' };
+export const KIND_NAMES: Record<RawKind, string> = {
+  flower: 'Сухие цветы', frozen: 'Замороженные цветы', sift: 'Сифт', hash: 'Бабл хэш', live: 'Лайв хэш',
+};
+export const ROSIN_NAMES: Record<RawKind, string> = {
+  flower: 'Розин из цветов', frozen: 'Розин', sift: 'Розин из сифта', hash: 'Хэш-розин', live: 'Лайв розин',
+};
 
 export const describeBatch = (batch: RawBatch): string => `${KIND_NAMES[getKind(batch)]}${batch.micron ? ` ${batch.micron} мкм` : ''}`;

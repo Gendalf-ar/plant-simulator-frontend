@@ -25,6 +25,7 @@ import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherCard } from '../components/Garden/WeatherCard';
+import type { KeepMethod } from '../utils/rosin';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
@@ -51,9 +52,9 @@ export const Garden = () => {
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
 
-  const collect = (plantId: string, dry: boolean) => {
+  const collect = (plantId: string, keep?: KeepMethod) => {
     setChoosingId(null);
-    const result = harvest(plantId, dry);
+    const result = harvest(plantId, keep);
     if (!result) return;
     setSelectedPlantId(null);
     setHarvested(result);
@@ -63,7 +64,7 @@ export const Garden = () => {
     const preview = previewHarvest(plantId);
     if (!preview) return;
     if (preview.strain.category === PlantVariety.WEED) setChoosingId(plantId);
-    else collect(plantId, false);
+    else collect(plantId);
   };
 
   const handleNeed = (plant: PlantState, need: PlantNeed) => {
@@ -256,7 +257,7 @@ export const Garden = () => {
           />
         )}
       </div>
-      {choosingId && <HarvestChoice plantId={choosingId} onChoose={(dry) => collect(choosingId, dry)} onClose={() => setChoosingId(null)} />}
+      {choosingId && <HarvestChoice plantId={choosingId} onChoose={(keep) => collect(choosingId, keep)} onClose={() => setChoosingId(null)} />}
       {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}
       {coinTarget && (
         <CoinFlight target={coinTarget} onDone={() => { setCoinTarget(null); setHarvested(null); }} />

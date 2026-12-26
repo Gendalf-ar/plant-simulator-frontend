@@ -19,6 +19,7 @@ import { tdsMeters } from './tdsMeters';
 import { autoPHMeters } from './autoPHMeters';
 import { autoTDSMeters } from './autoTDSMeters';
 import { extraction } from './extraction';
+import { freezers } from './freezers';
 import { dryingRacks, presses, pressSupplies } from './presses';
 
 export const EQUIPMENT_SHOP = {
@@ -45,6 +46,7 @@ export const EQUIPMENT_SHOP = {
   presses,
   pressSupplies,
   dryingRacks,
+  freezers,
   extraction,
 };
 

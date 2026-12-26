@@ -10,7 +10,8 @@ import type { HarvestReward } from '../utils/harvestReward';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feeding';
 import { SEED_STRAINS } from '../data/seedData';
-import { getHarvestGrams } from '../utils/rosin';
+import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
+import type { KeepMethod } from '../utils/rosin';
 import { applyWatering } from '../utils/watering';
 import { SIMULATION } from '../config/simulation';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
@@ -29,8 +30,8 @@ export interface HarvestResult extends HarvestReward {
   order: CustomerOrder | null;
   /** Новый уровень, если урожай его поднял */
   newLevel: number | null;
-  /** Граммы, повешенные сушиться вместо продажи */
-  driedGrams: number | null;
+  /** Урожай не продан, а отправлен в мастерскую */
+  kept: { how: KeepMethod; grams: number } | null;
 }
 
 interface HarvestPreview {
@@ -47,8 +48,8 @@ interface PlantStore {
   setSelectedStrainId: (strainId: string) => void;
   plantSeed: (plantedAtDay: number, strainId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
-  /** Собирает спелый урожай. dry – не продавать, а повесить сушиться. null, если собирать рано или сушить негде */
-  harvest: (plantId: string, dry?: boolean) => HarvestResult | null;
+  /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
+  harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
   /** Что даст спелое растение, если собрать его сейчас */
   previewHarvest: (plantId: string) => HarvestPreview | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
@@ -326,7 +327,7 @@ export const usePlantStore = create<PlantStore>()(
         return { strain, quality, reward, inSeason, grams: getHarvestGrams(strain, quality) };
       },
 
-      harvest: (plantId, dry = false) => {
+      harvest: (plantId, keep) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
@@ -334,14 +335,17 @@ export const usePlantStore = create<PlantStore>()(
 
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
-        if (dry && (strain.category !== PlantVariety.WEED || !game.dryHarvest({ strainId: strain.id, quality, grams, value: reward.coins }))) return null;
+        if (keep) {
+          const store = keep === 'dry' ? game.dryHarvest : game.freezeHarvest;
+          if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins })) return null;
+        }
 
         // Редкое семя дают только за долгий урожай, иначе скороспелки приносили бы его каждые 17 минут
         const rareSeed = quality > 90 && strain.growth >= 480 && Math.random() < 0.2;
         if (rareSeed) game.addSeed('weed-blue-dream');
 
         set((state) => ({ plants: state.plants.filter((p) => p.plantId !== plantId) }));
-        if (!dry) game.addCoins(reward.coins);
+        if (!keep) game.addCoins(reward.coins);
         game.addExperience(reward.exp);
         useGameStore.setState((state) => ({
           profile: { ...state.profile, totalHarvests: state.profile.totalHarvests + 1 },
@@ -354,9 +358,9 @@ export const usePlantStore = create<PlantStore>()(
 
         const level = useGameStore.getState().profile.level;
         return {
-          coins: dry ? 0 : reward.coins,
+          coins: keep ? 0 : reward.coins,
           exp: reward.exp,
-          driedGrams: dry ? grams : null,
+          kept: keep ? { how: keep, grams: keep === 'freeze' ? grams * FROZEN_WEIGHT : grams } : null,
           name: strain.name,
           variety: plant.variety,
           quality,

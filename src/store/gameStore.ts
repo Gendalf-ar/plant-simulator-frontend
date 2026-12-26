@@ -483,6 +483,7 @@ export const useGameStore = create<GameState>()(
           'pressSupply': EQUIPMENT_SHOP.pressSupplies,
           'drying': EQUIPMENT_SHOP.dryingRacks,
           'extraction': EQUIPMENT_SHOP.extraction,
+          'freezer': EQUIPMENT_SHOP.freezers,
         };
 
         const items = shopMap[type];

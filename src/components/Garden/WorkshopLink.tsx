@@ -11,10 +11,13 @@ export const WorkshopLink = ({ always = false }: { always?: boolean }) => {
   const hasPress = inventory.some((i) => i.id === 'press-neo' || i.id === 'press-basilisk');
   if (!always && !batches.length && !rosin.length && !hasPress) return null;
 
-  const dry = batches.filter((b) => isDry(b, now)).length;
+  const frozen = batches.filter((b) => b.kind === 'frozen').length;
+  const dry = batches.filter((b) => isDry(b, now)).length - frozen;
+  const drying = batches.length - dry - frozen;
   const parts = [
-    dry > 0 && `высохло: ${dry}`,
-    batches.length > dry && `сохнет: ${batches.length - dry}`,
+    dry > 0 && `готово: ${dry}`,
+    drying > 0 && `сохнет: ${drying}`,
+    frozen > 0 && `в морозилке: ${frozen}`,
     rosin.length > 0 && `банок розина: ${rosin.length}`,
   ].filter(Boolean).join(', ');
 

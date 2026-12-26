@@ -4,7 +4,7 @@ import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { useNow } from '../../hooks/useNow';
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
-import { describeBatch, getKind, getPressLoad, isDry, LIMITS, MAX_JARS, ROSIN_NAMES } from '../../utils/rosin';
+import { canPress, describeBatch, getKind, getPressLoad, isDry, LIMITS, MAX_JARS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
 import { PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
@@ -14,6 +14,7 @@ const HEAT_MS = 1200;
 const PRESS_MS = 2600;
 const MICRONS: PressSettings['micron'][] = [25, 50, 75, 120];
 
+const toStep = (tons: number) => Math.max(LIMITS.tons.min, Math.round(tons / LIMITS.tons.step) / 10);
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 const ResultCard = ({ kind, result }: { kind: RawKind; result: PressResult }) => (
@@ -36,20 +37,26 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
   const now = useNow();
   const owned = EQUIPMENT_SHOP.presses.filter((p) => inventory.some((i) => i.id === p.id && i.quantity > 0));
   const [pressId, setPressId] = useState<string | null>(null);
-  const [settings, setSettings] = useState<PressSettings>({ temperature: 90, seconds: 90, tons: 2, micron: 75 });
+  /** Что игрок выбрал сам, отдельно для каждого вида сырья */
+  const [chosen, setChosen] = useState<Partial<Record<RawKind, Partial<PressSettings>>>>({});
   const [grams, setGrams] = useState(10);
   const [phase, setPhase] = useState<'idle' | 'heat' | 'press'>('idle');
   const figureRef = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<{ kind: RawKind; data: PressResult } | null>(null);
 
   const press = owned.find((p) => p.id === pressId) ?? owned[owned.length - 1];
-  const dry = batches.filter((b) => isDry(b, now));
+  const dry = batches.filter((b) => canPress(b) && isDry(b, now));
   const batch = dry.find((b) => b.id === batchId) ?? dry[0];
   const count = (id: string) => inventory.find((i) => i.id === id)?.quantity ?? 0;
 
   const portion = batch && press ? getPressLoad(press, batch) : { min: 0, max: 0, step: 1 };
   const load = Math.min(portion.max, Math.max(portion.min, grams));
-  const tons = press ? Math.min(press.maxTons, settings.tons) : settings.tons;
+  const kind = batch ? getKind(batch) : 'flower';
+  const initial = START_SETTINGS[kind];
+  const settings: PressSettings = {
+    temperature: initial.temperature, seconds: initial.seconds, micron: initial.micron, tons: toStep(load * initial.tonsPerGram), ...chosen[kind],
+  };
+  const tons = Math.min(press?.maxTons ?? Infinity, settings.tons);
   const busy = phase !== 'idle';
 
   useEffect(() => {
@@ -58,7 +65,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
       if (phase === 'heat') return setPhase('press');
       // Отжим засчитывается в конце: если уйти со страницы раньше, сырьё останется целым
       const done = pressBatch({ ...settings, tons, load, batchId: batch.id, pressId: press.id });
-      if (done) setResult({ kind: getKind(batch), data: done });
+      if (done) setResult({ kind, data: done });
       else error('Отжать не получилось: проверьте мешки и бумагу');
       setPhase('idle');
     }, phase === 'heat' ? HEAT_MS : PRESS_MS);
@@ -69,15 +76,15 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
 
   if (!press) return <Missing text="Для розина нужен пресс. Первый, Extraction Point NEO, продаётся с 5 уровня." />;
 
-  const change = (values: Partial<PressSettings>) => setSettings((old) => ({ ...old, ...values }));
-  const note = batch && pressNotes.find((n) => n.strainId === batch.strainId && getKind(n) === getKind(batch));
+  const change = (values: Partial<PressSettings>) => setChosen((old) => ({ ...old, [kind]: { ...old[kind], ...values } }));
+  const note = batch && pressNotes.find((n) => n.strainId === batch.strainId && getKind(n) === kind);
   const applyNote = () => {
     if (!note) return;
     const newLoad = Math.min(portion.max, Math.max(portion.min, note.load));
     setGrams(newLoad);
     // Для порции другого размера давление меняем так же
-    const scaled = Math.round((note.tons * (newLoad / note.load)) / LIMITS.tons.step) * LIMITS.tons.step;
-    change({ temperature: note.temperature, seconds: note.seconds, micron: note.micron, tons: Math.min(press.maxTons, Math.max(LIMITS.tons.min, scaled)) });
+    const scaled = toStep(note.tons * (newLoad / note.load));
+    change({ temperature: note.temperature, seconds: note.seconds, micron: note.micron, tons: Math.min(press.maxTons, scaled) });
   };
 
   const start = () => {
@@ -120,9 +127,9 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
         <Card>
           <div className="space-y-3">
             <BatchSelect batches={dry} describe={describeBatch} value={batch.id} disabled={busy} onChange={(id) => { onBatch(id); setResult(null); }} />
-            {!note && getKind(batch) !== 'flower' && (
+            {!note && kind !== 'flower' && (
               <p className="rounded-xl bg-surface-50 dark:bg-surface-700 p-3 text-xs text-surface-600 dark:text-surface-200">
-                Сифт и хэш нежнее цветов: начните с температуры, времени и давления поменьше и с мелкого мешка.
+                Сифт и хэш нежнее цветов, поэтому настройки уже мягче. Точные для сорта подберите пробами.
               </p>
             )}
             {note && (

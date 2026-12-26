@@ -1,9 +1,9 @@
 import type { StoreApi } from 'zustand';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import {
-  calculatePress, getDryValue, getKind, getPlateHeat, getPressLoad, getRack, isDry, LIMITS, MAX_BATCHES, MAX_JARS,
+  calculatePress, canPress, FROZEN_WEIGHT, getDryValue, getFreezer, getKind, getPlateHeat, getPressLoad, getRack, isDry, LIMITS, MAX_BATCHES, MAX_JARS,
 } from '../utils/rosin';
-import { calculatePrep, PREP, PREP_LOAD_MIN } from '../utils/extraction';
+import { calculatePrep, PREP } from '../utils/extraction';
 import type { PrepNote, PrepResult } from '../utils/extraction';
 import { ICE } from '../config/equipment/extraction';
 import type { PrepKind, PressNote, PressResult, PressSettings, RawBatch, RosinJar } from '../utils/rosin';
@@ -21,6 +21,9 @@ export interface PrepOrder {
   minutes: number;
 }
 
+/** grams – вес после сушки */
+type FreshHarvest = Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value'>;
+
 /** Переработка: сушка, пресс и готовый розин. Часть игрового хранилища, поэтому сохраняется вместе с ним */
 export interface ProcessingState {
   batches: RawBatch[];
@@ -32,10 +35,13 @@ export interface ProcessingState {
   rosinStats: { presses: number; grams: number; bestQuality: number };
   /** Почему урожай нельзя повесить сушиться. null – можно */
   getDryingProblem: () => string | null;
-  dryHarvest: (harvest: Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value'>) => boolean;
-  /** Продаёт сухие цветы и возвращает выручку */
+  dryHarvest: (harvest: FreshHarvest) => boolean;
+  /** Почему урожай нельзя заморозить. null – можно */
+  getFreezingProblem: () => string | null;
+  freezeHarvest: (harvest: FreshHarvest) => boolean;
+  /** Продаёт сырьё и возвращает выручку */
   sellBatch: (id: string) => number;
-  /** Просеивает цветы в сифт или стирает их в бабл хэш */
+  /** Просеивает цветы в сифт или стирает их в хэш */
   prepareBatch: (kind: PrepKind, order: PrepOrder) => PrepResult | null;
   pressBatch: (order: PressOrder) => PressResult | null;
   /** Продаёт банку, без номера – все */
@@ -95,6 +101,20 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       return true;
     },
 
+    getFreezingProblem: () => {
+      const { batches, inventory } = get();
+      const freezer = getFreezer(inventory);
+      if (!freezer) return 'Нужна морозилка, она продаётся с 10 уровня';
+      if (batches.length >= MAX_BATCHES) return 'Склад полон: продайте или переработайте сырьё';
+      return batches.filter((b) => b.kind === 'frozen').length >= freezer.freezerPlaces ? 'В морозилке нет места' : null;
+    },
+
+    freezeHarvest: (harvest) => {
+      if (get().getFreezingProblem()) return false;
+      set({ batches: [...get().batches, { ...harvest, grams: harvest.grams * FROZEN_WEIGHT, kind: 'frozen', id: createId('frozen'), readyAt: Date.now() }] });
+      return true;
+    },
+
     sellBatch: (id) => {
       const batch = get().batches.find((b) => b.id === id);
       if (!batch || !isDry(batch, Date.now())) return 0;
@@ -106,12 +126,12 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
 
     prepareBatch: (kind, { batchId, load, minutes }) => {
       const { batches, prepNotes, inventory } = get();
-      const { toolId, minutes: limits, dryingMinutes } = PREP[kind];
+      const { toolId, source, minLoad, maxLoad, minutes: limits, dryingMinutes } = PREP[kind];
+      const washing = kind !== 'sift';
       const batch = batches.find((b) => b.id === batchId);
-      const tool = EQUIPMENT_SHOP.extraction.find((item) => item.id === toolId);
-      if (!batch || !tool || !('loadGrams' in tool) || getKind(batch) !== 'flower' || !isDry(batch, Date.now())) return null;
-      if (!has(toolId) || (kind === 'hash' && !has(ICE.id))) return null;
-      if (!isBetween(load, Math.min(PREP_LOAD_MIN, batch.grams), Math.min(tool.loadGrams, batch.grams)) || !isBetween(minutes, limits.min, limits.max)) return null;
+      if (!batch || getKind(batch) !== source || !isDry(batch, Date.now())) return null;
+      if (!has(toolId) || (washing && !has(ICE.id))) return null;
+      if (!isBetween(load, Math.min(minLoad, batch.grams), Math.min(maxLoad, batch.grams)) || !isBetween(minutes, limits.min, limits.max)) return null;
 
       const bags = EQUIPMENT_SHOP.extraction.flatMap((item) => ('micron' in item && has(item.id) ? [item.micron] : []));
       const result = calculatePrep(kind, batch, load, minutes, bags);
@@ -122,7 +142,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const isBest = result.score > (prepNotes.find((n) => n.strainId === batch.strainId && n.kind === kind)?.score ?? 0);
       set({
         batches: next,
-        inventory: kind === 'hash'
+        inventory: washing
           ? inventory.map((i) => (i.id === ICE.id ? { ...i, quantity: i.quantity - 1 } : i)).filter((i) => i.quantity > 0)
           : inventory,
         prepNotes: isBest
@@ -138,7 +158,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const batch = batches.find((b) => b.id === batchId);
       const press = EQUIPMENT_SHOP.presses.find((p) => p.id === pressId);
       const bagId = `press-bag-${settings.micron}`;
-      if (!batch || !press || !isDry(batch, Date.now()) || rosin.length >= MAX_JARS) return null;
+      if (!batch || !press || !canPress(batch) || !isDry(batch, Date.now()) || rosin.length >= MAX_JARS) return null;
       if (!has(press.id) || !has(bagId) || !has('press-paper')) return null;
       const { temperature, seconds, tons } = LIMITS;
       const portion = getPressLoad(press, batch);

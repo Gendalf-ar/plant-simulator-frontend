@@ -30,6 +30,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   micron: ['Сетка', (v) => `${v} мкм`],
   packSize: ['В упаковке', (v) => `${v} шт.`],
   dryingPlaces: ['Сохнет сразу', plain],
+  freezerPlaces: ['Помещается урожаев', plain],
   dryingMinutes: ['Время сушки', (v) => `${v} мин`],
   // У датчиков точность – доля, у приборов для воды – погрешность в единицах измерения
   accuracy: ['Точность', (v) => `±${v}`],

@@ -79,6 +79,8 @@ const equipmentFamilies: [prefix: string, image: string][] = [
   ['wash-machine', '/images/equipment/items/wash-machine.svg'],
   ['wash-ice', '/images/equipment/items/wash-ice.svg'],
   ...([25, 50, 75, 120] as const).map((m): [string, string] => [`wash-bag-${m}`, `/images/equipment/items/wash-bag-${m}.svg`]),
+  ['freezer-small', '/images/equipment/items/freezer-small.svg'],
+  ['freezer-chest', '/images/equipment/items/freezer-chest.svg'],
   ['drying-net', '/images/equipment/items/drying-net.svg'],
   ['ph-meter', '/images/equipment/items/meter-ph.svg'],
   ['ph-up', '/images/equipment/items/ph-up.svg'],
