@@ -1,6 +1,7 @@
 // src/pages/Shop.tsx - исправленная версия
 import { formatCoins } from '../utils/formatCoins';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
@@ -44,7 +45,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'TDS-датчики авто': 'autoTDSMeter',
   'Сушка': 'drying',
   'Прессы для розина': 'press',
-  'Мешки и бумага': 'pressSupply',
+  'Бумага и мешки': 'pressSupply',
   'Сифт и бабл хэш': 'extraction',
   'Морозилки': 'freezer',
 };
@@ -57,9 +58,12 @@ export const Shop = () => {
   const completeTutorialStep = useGameStore((s) => s.completeTutorialStep);
   useEffect(() => completeTutorialStep('shop'), [completeTutorialStep]);
 
-  const [page, setPage] = useState<Page>('root');
+  // Из мастерской приходят сразу в нужный раздел: /shop?category=pressSupplies
+  const [params] = useSearchParams();
+  const [startCategory] = useState(() => shopService.getEquipmentCategories().find((c) => c.key === params.get('category'))?.label ?? null);
+  const [page, setPage] = useState<Page>(startCategory ? 'equipment-list' : 'root');
   const [selectedVariety, setSelectedVariety] = useState<PlantVariety | null>(null);
-  const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<string | null>(null);
+  const [selectedEquipmentCategory, setSelectedEquipmentCategory] = useState<string | null>(startCategory);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 
   const playerLevel = profile.level;
@@ -131,6 +135,8 @@ export const Shop = () => {
     title = selectedEquipmentCategory;
     showBack = true;
     items = shopService.getByCategory(selectedEquipmentCategory);
+    // Без бумаги и мешков пресс не работает, поэтому показываем их сразу под прессами
+    if (selectedEquipmentCategory === 'Прессы для розина') items = [...items, ...shopService.getByCategory('Бумага и мешки')];
   }
 
   return (

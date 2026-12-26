@@ -63,7 +63,7 @@ export const ContestBench = ({ info }: { info: ContestInfo }) => {
   }, []);
 
   const press = EQUIPMENT_SHOP.presses.filter((p) => inventory.some((i) => i.id === p.id && i.quantity > 0)).at(-1);
-  if (!press) return <Missing text="Для турнира нужен свой пресс. Подойдёт любой, первый продаётся с 5 уровня." />;
+  if (!press) return <Missing category="presses" text="Для турнира нужен свой пресс. Подойдёт любой, первый продаётся с 5 уровня." />;
 
   const { temperature, seconds, tons, micron } = settings;
   const isRepeat = info.attempts.some((a) => a.temperature === temperature && a.seconds === seconds && a.tons === tons && a.micron === micron);

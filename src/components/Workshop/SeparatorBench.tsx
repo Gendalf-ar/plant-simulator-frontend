@@ -116,7 +116,7 @@ export const SeparatorBench = ({ batchId, onBatch, onPress }: { batchId: string 
         <p className="text-center text-xs text-surface-500 dark:text-surface-400">{about}</p>
       </Card>
 
-      {!count(tool.id) ? <Missing text={missing} /> : (
+      {!count(tool.id) ? <Missing category="extraction" text={missing} /> : (
         <>
           {result && !working && <ResultCard kind={result.kind} result={result.data} onPress={() => onPress(batches.find((b) => b.kind === result.kind && b.strainId === result.strainId)?.id ?? null)} />}
           {!batch ? (
@@ -148,7 +148,7 @@ export const SeparatorBench = ({ batchId, onBatch, onPress }: { batchId: string 
                 <Button size="lg" className="w-full" disabled={working || problem !== null} onClick={start}>{working ? workingText : action}</Button>
                 {(problem || washing) && (
                   <p className="text-center text-xs text-surface-500 dark:text-surface-400">
-                    {problem ? <>{problem}. <Link to="/shop" className="underline">В магазин</Link></> : `Уйдёт одно ведёрко льда. Осталось: ${count(ICE.id)}. Мешки не тратятся.`}
+                    {problem ? <>{problem}. <Link to="/shop?category=extraction" className="underline">В магазин</Link></> : `Уйдёт одно ведёрко льда. Осталось: ${count(ICE.id)}. Мешки не тратятся.`}
                   </p>
                 )}
               </div>

@@ -21,10 +21,11 @@ export const Slider = ({ label, text, onChange, ...input }: SliderProps) => (
   </label>
 );
 
-export const Missing = ({ text }: { text: string }) => (
+/** category – раздел магазина, где продаётся недостающее */
+export const Missing = ({ text, category }: { text: string; category: string }) => (
   <Card className="text-center">
     <p className="text-sm text-surface-600 dark:text-surface-300">{text}</p>
-    <Link to="/shop" className="btn text-sm px-4 py-2.5 rounded-2xl mt-3">В магазин</Link>
+    <Link to={`/shop?category=${category}`} className="btn text-sm px-4 py-2.5 rounded-2xl mt-3">В магазин</Link>
   </Card>
 );
 

@@ -72,7 +72,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  if (!press) return <Missing text="Для розина нужен пресс. Первый, Extraction Point NEO, продаётся с 5 уровня." />;
+  if (!press) return <Missing category="presses" text="Для розина нужен пресс. Первый, Extraction Point NEO, продаётся с 5 уровня." />;
 
   const change = (values: Partial<PressSettings>) => setChosen((old) => ({ ...old, [kind]: { ...old[kind], ...values } }));
   const note = batch && pressNotes.find((n) => n.strainId === batch.strainId && getKind(n) === kind);
@@ -163,7 +163,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
               {phase === 'heat' ? 'Плиты греются…' : phase === 'press' ? 'Отжимаем…' : 'Отжать'}
             </Button>
             <p className="text-center text-xs text-surface-500 dark:text-surface-400">
-              {problem ? <>{problem}. <Link to={rosin.length >= MAX_JARS ? '/workshop?tab=rosin' : '/shop'} className="underline">{rosin.length >= MAX_JARS ? 'К розину' : 'В магазин'}</Link></> : `Уйдёт один мешок и лист бумаги. Бумаги осталось: ${paper}`}
+              {problem ? <>{problem}. <Link to={rosin.length >= MAX_JARS ? '/workshop?tab=rosin' : '/shop?category=pressSupplies'} className="underline">{rosin.length >= MAX_JARS ? 'К розину' : 'В магазин'}</Link></> : `Уйдёт один мешок и лист бумаги. Бумаги осталось: ${paper}`}
             </p>
           </div>
         </Card>
