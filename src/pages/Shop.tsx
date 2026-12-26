@@ -4,6 +4,7 @@ import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
 import { PlantVariety } from '../types/plant';
+import { DayShop } from '../components/Shop/DayShop';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
@@ -149,6 +150,7 @@ export const Shop = () => {
 
         {/* Основной контент (без изменений) */}
         <div className="space-y-3">
+          {page === 'root' && <DayShop />}
           {page === 'root' && (
             <div className="grid grid-cols-3 gap-3">
               <div

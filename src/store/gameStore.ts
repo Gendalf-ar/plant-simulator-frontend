@@ -9,6 +9,8 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 import { ICE } from '../config/equipment/extraction';
 import { createProcessing } from './processing';
 import type { ProcessingState } from './processing';
+import { createDaily, fillDailyState } from './daily';
+import type { DailyState } from './daily';
 import { usePlantStore } from './plantStore';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
@@ -45,7 +47,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState {
+interface GameState extends ProcessingState, DailyState {
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -126,8 +128,6 @@ interface GameState extends ProcessingState {
   season: Season;
   day: number;
   lastSyncTime: number;
-  dailyStreak: number;
-  lastDailyRewardDate: string;
   dailyQuests: DailyQuest[];
   questsDate: string;
   externalTemperature: number;
@@ -148,9 +148,10 @@ interface GameState extends ProcessingState {
   // Методы
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
-  buySeed: (strainId: string) => boolean;
+  /** price – цена со скидкой, без неё берётся обычная */
+  buySeed: (strainId: string, price?: number) => boolean;
   addSeed: (strainId: string) => boolean;
-  buyEquipment: (type: string, id: string) => boolean;
+  buyEquipment: (type: string, id: string, price?: number) => boolean;
   equipItem: (type: string, id: string) => void;
   unequipItem: (type: string) => void;
   setTimerHours: (onHour: number, offHour: number) => void;
@@ -184,13 +185,10 @@ interface GameState extends ProcessingState {
   useTreatment: (id: string) => boolean;
   advanceDay: () => void;
   syncDay: () => void;
-  checkAndClaimDailyReward: () => { canClaim: boolean; reward: { coins: number; exp: number; streak: number; extra?: string } | null };
-  claimDailyReward: () => void;
   generateDailyQuests: () => void;
   updateQuestProgress: (type: QuestType, amount?: number) => void;
   claimQuestReward: (questId: string) => boolean;
   getTodayDate: () => string;
-  getCurrentStreak: () => number;
   getSeedCount: (strainId: string) => number;
   useSeed: (strainId: string) => boolean;
   setExternalTemperature: (temp: number) => void;
@@ -257,6 +255,7 @@ export const useGameStore = create<GameState>()(
   persist(
     (set, get) => withStarterKit<GameState>({
       ...createProcessing<GameState>(set, get),
+      ...createDaily<GameState>(set, get),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
@@ -337,8 +336,6 @@ export const useGameStore = create<GameState>()(
       season: 'spring',
       day: 1,
       lastSyncTime: Date.now() / 1000,
-      dailyStreak: 0,
-      lastDailyRewardDate: '',
       dailyQuests: [],
       questsDate: '',
       externalTemperature: 20,
@@ -412,13 +409,13 @@ export const useGameStore = create<GameState>()(
           };
         }),
 
-      buySeed: (strainId) => {
+      buySeed: (strainId, salePrice) => {
         const strain = SEED_STRAINS.find(s => s.id === strainId);
         if (!strain) return false;
-        const { coins } = get().profile;
-        if (coins < strain.price) return false;
+        const price = salePrice ?? strain.price;
+        if (get().profile.coins < price) return false;
         set((state) => ({
-          profile: { ...state.profile, coins: state.profile.coins - strain.price }
+          profile: { ...state.profile, coins: state.profile.coins - price }
         }));
         get().addSeed(strainId);
         return true;
@@ -458,7 +455,7 @@ export const useGameStore = create<GameState>()(
       },
 
       // 🔥 ИСПРАВЛЕННЫЙ buyEquipment – для лечения сохраняется equipment
-      buyEquipment: (type, id) => {
+      buyEquipment: (type, id, salePrice) => {
         const shopMap: Record<string, any[]> = {
           'pot': EQUIPMENT_SHOP.pots,
           'light': EQUIPMENT_SHOP.lights,
@@ -499,11 +496,11 @@ export const useGameStore = create<GameState>()(
           return false;
         }
 
-        const { coins } = get().profile;
-        if (coins < item.price) return false;
+        const price = salePrice ?? item.price;
+        if (get().profile.coins < price) return false;
 
         set((state) => ({
-          profile: { ...state.profile, coins: state.profile.coins - item.price }
+          profile: { ...state.profile, coins: state.profile.coins - price }
         }));
 
         let invType: InventoryItem['type'];
@@ -1166,51 +1163,6 @@ export const useGameStore = create<GameState>()(
         return now.toISOString().split('T')[0];
       },
 
-      // Серия живёт, только если награду забрали сегодня или вчера
-      getCurrentStreak: () => {
-        const { dailyStreak, lastDailyRewardDate } = get();
-        const today = get().getTodayDate();
-        const yesterday = new Date(Date.parse(today) - 24 * 3600 * 1000).toISOString().split('T')[0];
-        return lastDailyRewardDate === today || lastDailyRewardDate === yesterday ? dailyStreak : 0;
-      },
-
-      checkAndClaimDailyReward: () => {
-        const today = get().getTodayDate();
-        const lastDate = get().lastDailyRewardDate;
-        const streak = get().getCurrentStreak();
-        const canClaim = lastDate !== today;
-        if (!canClaim) return { canClaim: false, reward: null };
-        const day = streak + 1;
-        let coins = 0, exp = 0, extra = '';
-        if (day === 1) { coins = 50; exp = 10; }
-        else if (day === 2) { coins = 75; exp = 15; }
-        else if (day === 3) { coins = 100; exp = 20; }
-        else if (day === 4) { coins = 150; exp = 25; }
-        else if (day === 5) { coins = 200; exp = 30; extra = 'Редкое семя'; }
-        else if (day === 6) { coins = 250; exp = 35; }
-        else if (day >= 7) { coins = 500; exp = 50; extra = 'Достижение "Неделя в игре"'; }
-        else { coins = 50; exp = 10; }
-        return { canClaim: true, reward: { coins, exp, streak: day, extra } };
-      },
-
-      claimDailyReward: () => {
-        const result = get().checkAndClaimDailyReward();
-        if (!result.canClaim || !result.reward) return;
-        const { coins, exp, streak, extra } = result.reward;
-        get().addCoins(coins);
-        get().addExperience(exp);
-        set({
-          dailyStreak: streak,
-          lastDailyRewardDate: get().getTodayDate(),
-        });
-        if (streak === 5) {
-          const rareStrainId = 'weed-blue-dream';
-          get().addSeed(rareStrainId);
-        }
-        get().generateDailyQuests();
-        console.log(`🎁 Ежедневная награда получена! День ${streak}, +${coins} монет, +${exp} опыта. ${extra || ''}`);
-      },
-
       // Новые задания появляются раз в день
       generateDailyQuests: () => {
         if (get().questsDate === get().getTodayDate()) return;
@@ -1502,7 +1454,8 @@ export const useGameStore = create<GameState>()(
       version: 4,
       // Новые достижения появляются и у тех, кто играл раньше
       merge: (saved, current) => {
-        const state = { ...current, ...(saved as Partial<GameState>) };
+        const old = (saved ?? {}) as Partial<GameState>;
+        const state = { ...current, ...old, ...fillDailyState(old) };
         return { ...state, achievements: updateRosinAchievements(withNewAchievements(state.achievements), state) };
       },
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива

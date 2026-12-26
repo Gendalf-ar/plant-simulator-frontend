@@ -6,6 +6,8 @@ import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
 import { OrderList } from '../components/UI/OrderList';
 import { FriendList } from '../components/UI/FriendList';
+import { AlbumLink } from '../components/Rewards/AlbumLink';
+import { CalendarCard } from '../components/Rewards/CalendarCard';
 import { ContestLink } from '../components/Contest/ContestLink';
 import { ChannelTasks } from '../components/UI/ChannelTasks';
 import { useNewGifts } from '../store/friendsStore';
@@ -16,10 +18,7 @@ type Tab = 'orders' | 'friends' | 'rewards' | 'achievements';
 
 export const DailyRewards = () => {
   const {
-    getCurrentStreak,
     dailyQuests,
-    checkAndClaimDailyReward,
-    claimDailyReward,
     claimQuestReward,
     achievements,
     claimAchievement,
@@ -33,18 +32,6 @@ export const DailyRewards = () => {
   const setActiveTab = (tab: Tab) => setParams({ tab }, { replace: true });
   const readyOrders = orders.filter(isOrderDone).length;
   const newGifts = useNewGifts().length;
-
-  const { canClaim, reward } = checkAndClaimDailyReward();
-  const dailyStreak = getCurrentStreak();
-
-  const handleClaimDaily = () => {
-    if (canClaim && reward) {
-      claimDailyReward();
-      success(`Получено ${reward.coins} монет и ${reward.exp} опыта!`);
-    } else {
-      error('Награда уже получена сегодня');
-    }
-  };
 
   const handleClaimQuest = (questId: string) => {
     const successClaim = claimQuestReward(questId);
@@ -63,16 +50,6 @@ export const DailyRewards = () => {
       error('Не удалось получить награду');
     }
   };
-
-  const calendarDays = [
-    { day: 1, coins: 50, exp: 10 },
-    { day: 2, coins: 75, exp: 15 },
-    { day: 3, coins: 100, exp: 20 },
-    { day: 4, coins: 150, exp: 25 },
-    { day: 5, coins: 200, exp: 30, extra: 'Редкое семя' },
-    { day: 6, coins: 250, exp: 35 },
-    { day: 7, coins: 500, exp: 50, extra: 'Достижение' },
-  ];
 
   const tabs: { key: Tab; label: string; icon: string }[] = [
     { key: 'rewards', label: 'Награды', icon: 'nav.rewards' },
@@ -126,95 +103,10 @@ export const DailyRewards = () => {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.1 }}
-              >
-                <Card className="mb-4">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-surface-500">Дней подряд</p>
-                      <p className="text-3xl font-bold text-primary-600">
-                        <Icon name="status.streak" size="lg" className="mr-1" />
-                        {dailyStreak}
-                      </p>
-                    </div>
-                    <div>
-                      {canClaim ? (
-                        <motion.div whileTap={{ scale: 0.9 }}>
-                          <Button onClick={handleClaimDaily} variant="success">
-                            Забрать награду
-                          </Button>
-                        </motion.div>
-                      ) : (
-                        <p className="text-sm text-surface-400">Награда получена сегодня</p>
-                      )}
-                    </div>
-                  </div>
-                  {reward && canClaim && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-2 text-sm text-surface-600"
-                    >
-                      <p>
-                        <Icon name="common.coins" size="sm" /> +{reward.coins} монет,{' '}
-                        <Icon name="status.quality" size="sm" /> +{reward.exp} опыта
-                      </p>
-                      {reward.extra && (
-                        <p className="text-primary-600 font-medium">
-                          <Icon name="plant.seed" size="sm" /> {reward.extra}
-                        </p>
-                      )}
-                    </motion.div>
-                  )}
-                </Card>
-              </motion.div>
-
+              <CalendarCard />
+              <AlbumLink />
               <ContestLink />
               <ChannelTasks />
-
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <Card className="mb-4">
-                  <h2 className="font-semibold text-surface-800 mb-3 flex items-center gap-2">
-                    <Icon name="status.calendar" size="sm" /> Календарь наград
-                  </h2>
-                  <div className="grid grid-cols-4 gap-2">
-                    {calendarDays.map((day, index) => {
-                      const isActive = day.day <= dailyStreak;
-                      const isToday = day.day === dailyStreak + 1 && canClaim;
-                      return (
-                        <motion.div
-                          key={day.day}
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.3 + index * 0.05 }}
-                          className={`flex flex-col items-center text-center px-1 py-2 rounded-xl text-xs font-medium transition ${day.day === 7 ? 'col-span-2' : ''} ${
-                            isActive
-                              ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                              : isToday
-                              ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400'
-                              : 'bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-300'
-                          }`}
-                        >
-                          <div className="text-[11px] font-bold">День {day.day}</div>
-                          <Icon name={isActive ? 'common.success' : day.extra ? 'ui.rewards' : 'common.coins'} size="lg" className="my-1" />
-                          <div className="text-xs font-bold tabular-nums">+{day.coins}</div>
-                          <div className="text-[10px]">{day.exp} опыта</div>
-                          {day.extra && (
-                            <div className="text-[10px] leading-tight font-bold text-primary-700 dark:text-primary-300">{day.extra}</div>
-                          )}
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </Card>
-              </motion.div>
 
               <motion.div
                 initial={{ opacity: 0, y: 10 }}

@@ -143,9 +143,10 @@ const Flower = ({ petals, color, center, size, pointed = false }: { petals: numb
 );
 
 /** Плод, висящий вниз из точки 0,0. ripe: 0 – зелёный, 1 – спелый */
-const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
+/** ripeColor – цвет спелого плода, если он отличается от обычного */
+const Fruit = ({ kind, ripe, ripeColor }: { kind: LeafKind; ripe: number; ripeColor?: string }) => {
   if (kind === 'tomato') {
-    const color = ripe < 0.5 ? mix('#8fbf4d', '#f0a13a', ripe * 2) : mix('#f0a13a', '#e0352b', ripe * 2 - 1);
+    const color = ripe < 0.5 ? mix('#8fbf4d', '#f0a13a', ripe * 2) : mix('#f0a13a', ripeColor ?? '#e0352b', ripe * 2 - 1);
     return (
       <>
         <path d="M 0 -6 L 0 2" stroke="#3d7a33" strokeWidth={2} />
@@ -159,7 +160,7 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
     );
   }
   if (kind === 'pepper') {
-    const color = ripe < 0.5 ? mix('#5da63f', '#f2a029', ripe * 2) : mix('#f2a029', '#d8281f', ripe * 2 - 1);
+    const color = ripe < 0.5 ? mix('#5da63f', '#f2a029', ripe * 2) : mix('#f2a029', ripeColor ?? '#d8281f', ripe * 2 - 1);
     return (
       <>
         <path d="M 0 -5 Q 2 -2 0 2" stroke="#3d7a33" strokeWidth={2.6} fill="none" />
@@ -173,7 +174,7 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
   return (
     <>
       <path d="M 0 -5 L 0 3" stroke="#5d8f3c" strokeWidth={2.2} />
-      <path d="M -5 2 C -9 12 -9 30 -3 39 Q 0 42 3 39 C 9 30 9 12 5 2 Q 0 -1 -5 2 Z" fill={mix('#a9cf5c', '#357f33', ripe)} stroke={ink(mix('#a9cf5c', '#357f33', ripe))} strokeWidth={1.4} />
+      <path d="M -5 2 C -9 12 -9 30 -3 39 Q 0 42 3 39 C 9 30 9 12 5 2 Q 0 -1 -5 2 Z" fill={mix('#a9cf5c', ripeColor ?? '#357f33', ripe)} stroke={ink(mix('#a9cf5c', ripeColor ?? '#357f33', ripe))} strokeWidth={1.4} />
       <path d="M -3 6 Q -6 20 -2.5 35 M 2 5 Q 4.5 20 1.5 36" stroke="#dcefa4" strokeWidth={1.1} fill="none" opacity={0.6} />
       {[[-5, 14], [5, 19], [-5, 27], [1, 12], [0, 24], [4, 30]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={0.9} fill="#e9f5c0" />)}
       {ripe < 0.4 && <g transform="translate(0 41)"><Flower petals={5} color="#f7cf3c" center="#e59a1b" size={5} /></g>}
@@ -182,18 +183,18 @@ const Fruit = ({ kind, ripe }: { kind: LeafKind; ripe: number }) => {
 };
 
 /** Плод кактуса, растёт вверх из 0,0 */
-const CactusFruit = ({ ripe }: { ripe: number }) => (
+const CactusFruit = ({ ripe, ripeColor = '#cf2f63' }: { ripe: number; ripeColor?: string }) => (
   <>
-    <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', '#cf2f63', ripe * 1.2)} stroke={ink(mix('#8fbf6a', '#cf2f63', ripe * 1.2))} strokeWidth={1.4} />
+    <ellipse cy={-8} rx={6} ry={9} fill={mix('#8fbf6a', ripeColor, Math.min(1, ripe * 1.2))} stroke={ink(mix('#8fbf6a', ripeColor, Math.min(1, ripe * 1.2)))} strokeWidth={1.4} />
     <ellipse cy={-15.5} rx={3.6} ry={1.6} fill="#8d2348" stroke="#5e1a34" strokeWidth={0.9} />
     <ellipse cx={-2.2} cy={-9} rx={1.3} ry={3} fill="#fff" opacity={0.5} />
   </>
 );
 
 /** Соцветие конопли, растёт вверх из 0,0 */
-const Bud = ({ height, width, ripe, leaf, seed }: { height: number; width: number; ripe: number; leaf: string; seed: number }) => {
+const Bud = ({ height, width, ripe, leaf, seed, ripeColor = '#8d9a55' }: { height: number; width: number; ripe: number; leaf: string; seed: number; ripeColor?: string }) => {
   const rows = Math.max(3, Math.round(height / 7));
-  const base = mix('#9ac65a', '#8d9a55', ripe);
+  const base = mix('#9ac65a', ripeColor, ripe);
   const hair = mix('#fff3d6', '#dd7a22', ripe);
   const items: ReactNode[] = [];
   for (let r = 0; r < rows; r++) {
@@ -477,9 +478,9 @@ export const PlantFigure = memo(({
 PlantFigure.displayName = 'PlantFigure';
 
 /** Один спелый плод сорта, центр примерно в 0,0 */
-export const HarvestFruit = ({ variety }: { variety: string }) => {
-  if (variety === 'weed') return <g transform="translate(0 14)"><Bud height={26} width={11} ripe={0.8} leaf="#4c9a48" seed={3} /></g>;
-  if (variety === 'cactus') return <g transform="translate(0 13) scale(1.5)"><CactusFruit ripe={1} /></g>;
+export const HarvestFruit = ({ variety, color }: { variety: string; color?: string }) => {
+  if (variety === 'weed') return <g transform="translate(0 14)"><Bud height={26} width={11} ripe={0.8} leaf="#4c9a48" seed={3} ripeColor={color} /></g>;
+  if (variety === 'cactus') return <g transform="translate(0 13) scale(1.5)"><CactusFruit ripe={1} ripeColor={color} /></g>;
   const kind: LeafKind = variety in SPECS ? (variety as LeafKind) : 'tomato';
-  return <g transform={`translate(0 ${kind === 'tomato' ? -11 : -18})`}><Fruit kind={kind} ripe={1} /></g>;
+  return <g transform={`translate(0 ${kind === 'tomato' ? -11 : -18})`}><Fruit kind={kind} ripe={1} ripeColor={color} /></g>;
 };

@@ -10,6 +10,7 @@ import { Shop } from './pages/Shop';
 import { Inventory } from './pages/Inventory';
 import { Settings } from './pages/Settings';
 import { DailyRewards } from './pages/DailyRewards';
+import { Album } from './pages/Album';
 import { Contest } from './pages/Contest';
 import { Workshop } from './pages/Workshop';
 import { ManageAds } from './pages/ManageAds';
@@ -48,6 +49,7 @@ function App() {
             <Route path="/rewards" element={<DailyRewards />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/workshop" element={<Workshop />} />
+            <Route path="/album" element={<Album />} />
             <Route path="/contest" element={<Contest />} />
             <Route path="/ads" element={<ManageAds />} />
           </Routes>

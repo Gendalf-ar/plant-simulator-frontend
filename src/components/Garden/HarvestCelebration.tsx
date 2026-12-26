@@ -157,6 +157,11 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         {result.inSeason && !result.kept && (
           <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">Урожай в сезоне: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
         )}
+        {result.albumNews && (
+          <p className="mt-2 text-sm font-medium text-surface-700 dark:text-surface-200">
+            <Icon name="status.album" size="sm" /> {result.albumNews === 'new' ? 'Новый сорт в альбоме!' : 'Рекорд качества для этого сорта!'}
+          </p>
+        )}
         {result.order && (
           <p className="mt-3 rounded-lg bg-amber-50 dark:bg-surface-700 px-3 py-2 text-sm font-medium text-surface-700 dark:text-surface-200">
             <Icon name="status.quest" size="sm" /> {result.order.customer}: {result.order.delivered} из {result.order.count}.

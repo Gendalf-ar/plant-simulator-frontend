@@ -5,6 +5,7 @@ import type { Substrate } from '../types/equipment';
 import { useGameStore } from './gameStore';
 import { calculateQuality } from '../utils/qualityCalculator';
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import type { AlbumNews } from './daily';
 import { getHarvestReward } from '../utils/harvestReward';
 import type { HarvestReward } from '../utils/harvestReward';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
@@ -24,6 +25,8 @@ export interface HarvestResult extends HarvestReward {
   variety: string;
   quality: number;
   rareSeed: boolean;
+  /** Новый сорт в альбоме или рекорд качества */
+  albumNews: AlbumNews;
   /** Урожай продан с сезонной надбавкой */
   inSeason: boolean;
   /** Заказ, в который засчитан урожай */
@@ -353,6 +356,7 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
+        const albumNews = game.recordHarvest(strain.id, quality);
         const order = game.deliverHarvest(strain, quality);
         game.completeTutorialStep('harvest');
 
@@ -365,6 +369,7 @@ export const usePlantStore = create<PlantStore>()(
           variety: plant.variety,
           quality,
           rareSeed,
+          albumNews,
           inSeason,
           order,
           newLevel: level > levelBefore ? level : null,

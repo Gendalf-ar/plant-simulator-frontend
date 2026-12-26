@@ -49,6 +49,7 @@ export type IconName =
   | 'status.nutrition'
   | 'status.quality'
   | 'status.cup'
+  | 'status.album'
   | 'action.press'
   | 'status.streak'
   | 'status.calendar'
@@ -133,6 +134,7 @@ export const ICONS: Record<IconName, string> = {
   'status.nutrition': '/icons/status/nutrition.svg',
   'status.quality': '/icons/status/quality.svg',
   'status.cup': '/icons/status/cup.svg',
+  'status.album': '/icons/status/album.svg',
   'action.press': '/images/equipment/items/press-neo.svg',
   'status.streak': '/icons/status/streak.svg',
   'status.calendar': '/icons/status/calendar.svg',
@@ -217,6 +219,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'status.nutrition': '🧪',
   'status.quality': '⭐',
   'status.cup': '🏆',
+  'status.album': '📗',
   'action.press': '🍯',
   'status.streak': '🔥',
   'status.calendar': '📅',
