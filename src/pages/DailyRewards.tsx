@@ -6,6 +6,7 @@ import { useGameStore } from '../store/gameStore';
 import { Card, Button, TabBar, Icon } from '../components/UI';
 import { OrderList } from '../components/UI/OrderList';
 import { FriendList } from '../components/UI/FriendList';
+import { ChannelTasks } from '../components/UI/ChannelTasks';
 import { useNewGifts } from '../store/friendsStore';
 import { isOrderDone } from '../data/orders';
 import { useNotification } from '../hooks/useNotification';
@@ -169,6 +170,8 @@ export const DailyRewards = () => {
                   )}
                 </Card>
               </motion.div>
+
+              <ChannelTasks />
 
               <motion.div
                 initial={{ opacity: 0, y: 10 }}

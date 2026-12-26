@@ -6,10 +6,13 @@ import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
 import { CloudStatusCard } from '../components/UI/CloudStatusCard';
 import { getLevelStart } from '../utils/levels';
+import { Link } from 'react-router-dom';
+import { useAdsStore } from '../store/adsStore';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
   const { profile, season, day } = useGameStore();
+  const isOwner = useAdsStore((s) => s.isOwner);
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   const userName = tgUser?.first_name || tgUser?.username || 'Игрок';
@@ -109,6 +112,7 @@ export const Profile = () => {
         </motion.div>
 
         <div className="mt-4 space-y-4">
+          {isOwner && <Link to="/ads" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление рекламой</Link>}
           <CloudStatusCard />
           <PrivacyCard />
         </div>

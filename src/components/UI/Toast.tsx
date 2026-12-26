@@ -32,11 +32,11 @@ export const Toast = () => {
     <AnimatePresence>
       {visible && message && (
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, x: '-50%', y: -20 }}
+          animate={{ opacity: 1, x: '-50%', y: 0 }}
+          exit={{ opacity: 0, x: '-50%', y: -20 }}
           transition={{ duration: 0.25 }}
-          className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-max pl-3 pr-4 py-2.5 rounded-2xl shadow-elevated text-white flex items-center gap-2 ${config.bg}`}
+          className={`fixed top-4 left-1/2 z-50 w-max pl-3 pr-4 py-2.5 rounded-2xl shadow-elevated text-white flex items-center gap-2 ${config.bg}`}
           style={{ maxWidth: '90vw' }}
         >
           <Icon name={config.icon as any} size="sm" className="flex-shrink-0" />

@@ -10,7 +10,9 @@ import { Shop } from './pages/Shop';
 import { Inventory } from './pages/Inventory';
 import { Settings } from './pages/Settings';
 import { DailyRewards } from './pages/DailyRewards';
+import { ManageAds } from './pages/ManageAds';
 import { Profile } from './pages/Profile';
+import { AdBanner } from './components/Ads/AdBanner';
 import { CloudGate } from './components/Layout/CloudGate';
 import { MainLayout } from './components/Layout/MainLayout';
 
@@ -43,8 +45,10 @@ function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/rewards" element={<DailyRewards />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/ads" element={<ManageAds />} />
           </Routes>
         </MainLayout>
+        <AdBanner />
       </BrowserRouter>
       <Toast />
     </CloudGate>

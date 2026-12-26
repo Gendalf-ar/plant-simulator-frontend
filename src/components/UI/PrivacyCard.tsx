@@ -25,7 +25,7 @@ export const PrivacyCard = () => {
       <details>
         <summary className="font-medium text-surface-800 dark:text-surface-100 cursor-pointer py-1">Мои данные</summary>
         <div className="mt-2 space-y-2 text-sm text-surface-600 dark:text-surface-300">
-          <p>На сервере хранятся номер и имя из Telegram, ваш сад, список друзей и время напоминаний. Телефон, переписку и контакты игра не видит.</p>
+          <p>На сервере хранятся номер и имя из Telegram, ваш сад, список друзей, время напоминаний, первый и последний день в игре и отметка о награде за подписку. Телефон, переписку и контакты игра не видит.</p>
           {confirming ? (
             <div role="alert" className="space-y-2">
               <p className="font-semibold text-surface-800 dark:text-surface-100">
