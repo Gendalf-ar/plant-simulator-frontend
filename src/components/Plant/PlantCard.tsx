@@ -11,6 +11,8 @@ import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
+import { getMinutesToDemand } from '../../utils/weather';
+import { SEASON_BONUS } from '../../data/seasons';
 import { calculateComfortScore as comfortScore } from '../../utils/comfortScore';
 
 interface PlantCardProps {
@@ -65,6 +67,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
   const isRipe = isPlantRipe(plant);
   const need = getPlantNeed(plant);
   const minutesLeft = getMinutesToHarvest(plant);
+  const minutesToDemand = getMinutesToDemand(useGameStore((s) => s.season), useGameStore((s) => s.day), plant.variety);
   const timely = findTimelyBooster(plant, useGameStore((s) => s.inventory));
 
   const comfortColor = comfortScoreValue > 70 ? 'bg-primary-400' : comfortScoreValue > 40 ? 'bg-amber-400' : 'bg-red-500';
@@ -146,6 +149,10 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             ) : timely ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">
                 <Icon name="action.fertilize" size="sm" /> Пора внести: {timely.name}
+              </span>
+            ) : isRipe && minutesToDemand !== null ? (
+              <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium first-letter:uppercase inline-block">
+                {minutesToDemand === 0 && 'Сейчас '}цена +{Math.round((SEASON_BONUS - 1) * 100)}%{minutesToDemand > 0 && ` через ${formatMinutes(minutesToDemand)}`}
               </span>
             ) : <span />}
             {!isRipe && minutesLeft !== null && (

@@ -1,6 +1,11 @@
 import type { Season } from '../types/game';
 import type { IconName } from '../config/icons';
-import { SEASON_DAYS, SEASONS } from '../data/seasons';
+import type { SeedStrain } from '../config/seeds/types';
+import { isInSeason, SEASON_DAYS, SEASONS } from '../data/seasons';
+import type { PlantVariety } from '../types/plant';
+import { DAY_DURATION_SECONDS } from './constants';
+
+export const DAY_MINUTES = DAY_DURATION_SECONDS / 60;
 
 export type WeatherKind = 'sunny' | 'cloudy' | 'rain' | 'heat' | 'fog' | 'snow' | 'frost';
 
@@ -53,6 +58,18 @@ export const getTomorrowWeather = (season: Season, day: number): Weather =>
 
 /** Сколько игровых дней осталось до смены сезона */
 export const getDaysToNextSeason = (day: number): number => SEASON_DAYS - (day % SEASON_DAYS);
+
+/** Через сколько минут этот урожай подорожает. 0 – уже дороже, null – не в следующем сезоне */
+export const getMinutesToDemand = (season: Season, day: number, variety: PlantVariety): number | null => {
+  if (isInSeason(season, variety)) return 0;
+  const left = getDaysToNextSeason(day);
+  return isInSeason(getSeasonAfter(season, day, left), variety) ? left * DAY_MINUTES : null;
+};
+
+/** Успеет ли посаженное сейчас семя созреть в свой сезон. Для долгих сортов не угадать: скорость роста зависит от ухода */
+export const willRipenInSeason = (season: Season, day: number, { category, growthMinutes, floweringType }: SeedStrain): boolean =>
+  growthMinutes <= 180 && floweringType !== 'photoperiod'
+  && [0.9, 1.1].every((pace) => isInSeason(getSeasonAfter(season, day, Math.round((growthMinutes * pace) / DAY_MINUTES)), category));
 
 /** Температура вокруг бокса: зависит от сезона, времени суток и погоды */
 export const getOutdoorTemperature = (season: Season, day: number, hour: number): number => {

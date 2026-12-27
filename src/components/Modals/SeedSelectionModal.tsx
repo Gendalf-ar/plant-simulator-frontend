@@ -8,6 +8,8 @@ import { StrainPicture } from '../Art/StrainPicture';
 import { Button, Icon } from '../UI';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
+import { willRipenInSeason } from '../../utils/weather';
+import { SEASON_BONUS } from '../../data/seasons';
 
 interface SeedSelectionModalProps {
   onSelect: (strainId: string) => void;
@@ -15,7 +17,7 @@ interface SeedSelectionModalProps {
 }
 
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
-  const { inventory } = useGameStore();
+  const { inventory, season, day } = useGameStore();
   const { selectedStrainId, setSelectedStrainId } = usePlantStore();
   const availableStrains = getAllStrains().filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
@@ -87,6 +89,9 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
                   <div className="flex-1 min-w-0">
                     <p className="font-medium">{strain.name}</p>
                     <p className="text-xs text-gray-500">{count} шт. в инвентаре, растёт {formatGrowthTime(strain)}</p>
+                    {willRipenInSeason(season, day, strain) && (
+                      <p className="text-xs font-medium text-green-700 dark:text-green-400">Должен созреть в свой сезон: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
+                    )}
                     <StrainBadges strain={strain} />
                   </div>
                   <Icon

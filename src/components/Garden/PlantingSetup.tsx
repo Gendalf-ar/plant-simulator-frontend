@@ -25,7 +25,7 @@ export const PlantingSetup = () => {
   if (missing.length === 0 && hasSeeds && !potsBusy) return null;
 
   return (
-    <div className="mt-6 bg-white dark:bg-surface-800 rounded-xl shadow-card p-4">
+    <div className="mt-3 bg-white dark:bg-surface-800 rounded-xl shadow-card p-4">
       <h3 className="font-semibold text-surface-800 dark:text-surface-100 mb-3">Что нужно для посадки</h3>
       <div className="space-y-3">
         {missing.map(({ slot, label, image }) => {

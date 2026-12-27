@@ -113,6 +113,7 @@ export const Profile = () => {
         </motion.div>
 
         <div className="mt-4 space-y-4">
+          <Link to="/help" className="btn btn-secondary text-sm px-4 py-2.5 rounded-2xl w-full">Как играть</Link>
           {isOwner && <Link to="/ads" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление рекламой</Link>}
           {isOwner && <DevCard />}
           <CloudStatusCard />

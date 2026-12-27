@@ -20,6 +20,7 @@ import { WeekEvent } from './pages/WeekEvent';
 import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
 import { Profile } from './pages/Profile';
+import { Help } from './pages/Help';
 import { AdBanner } from './components/Ads/AdBanner';
 import { useFriendHelp } from './hooks/useFriendHelp';
 import { CloudGate } from './components/Layout/CloudGate';
@@ -63,6 +64,7 @@ function App() {
             <Route path="/friends/:id" element={<FriendVisit />} />
             <Route path="/seeds" element={<SeedBank />} />
             <Route path="/contest" element={<Contest />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/ads" element={<ManageAds />} />
           </Routes>
         </MainLayout>

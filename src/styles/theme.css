@@ -246,3 +246,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .btn, .chip, .shelf { transition: none; }
 }
+
+/* Страница лежит внутри общего фона: свой фон дал бы шов под подсказкой */
+.bg-gradient-green .bg-gradient-green {
+  background: none;
+}

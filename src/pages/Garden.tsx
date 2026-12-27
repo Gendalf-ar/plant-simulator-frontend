@@ -24,7 +24,8 @@ import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { TutorialCard } from '../components/Garden/TutorialCard';
-import { WeatherCard } from '../components/Garden/WeatherCard';
+import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
+import { Link } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
@@ -46,6 +47,7 @@ export const Garden = () => {
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [showSeedModal, setShowSeedModal] = useState(false);
+  const [showWeather, setShowWeather] = useState(false);
 
   const [harvested, setHarvested] = useState<HarvestResult | null>(null);
   const [coinTarget, setCoinTarget] = useState<DOMRect | null>(null);
@@ -86,9 +88,6 @@ export const Garden = () => {
   };
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
-
-  const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
-  const userInitial = tgUser?.first_name?.[0] || tgUser?.username?.[0] || '?';
 
   const hasPlants = displayPlants.length > 0;
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
@@ -142,7 +141,7 @@ export const Garden = () => {
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
             <h1 className="page-title">
-              <Icon name="ui.garden" size="lg" className="mr-2" /> Сад
+              <Icon name="ui.garden" size="lg" className="mr-2 hidden min-[400px]:inline-block" /> Сад
             </h1>
             <button
               onClick={() => setShowEquipmentModal(true)}
@@ -161,20 +160,12 @@ export const Garden = () => {
               <Icon name="common.coins" size="md" className="-my-1" />
               <CountUp value={profile.coins - pendingCoins} />
             </span>
-            <motion.span
-              key={remainingSlots}
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="text-sm font-bold text-surface-700 dark:text-surface-200 bg-white dark:bg-surface-800 px-2.5 py-1.5 rounded-full shadow-card flex items-center gap-1"
-            >
-              <Icon name="plant.seed" size="sm" />
-              {displayPlants.length}/{displayPlants.length + remainingSlots}
-            </motion.span>
-            <div className="w-9 h-9 rounded-full bg-primary-200 dark:bg-primary-800 ring-2 ring-white dark:ring-surface-700 flex items-center justify-center text-primary-800 dark:text-primary-200 font-semibold text-sm">
-              {userInitial}
-            </div>
+            <WeatherButton onClick={() => setShowWeather(true)} />
+            <Link to="/help" aria-label="Как играть" className="w-9 h-9 rounded-full bg-primary-200 dark:bg-primary-800 ring-2 ring-white dark:ring-surface-700 flex items-center justify-center text-primary-800 dark:text-primary-200 font-bold">?</Link>
           </div>
         </div>
+
+        {tutorialStep && <TutorialCard step={tutorialStep} />}
 
         {/* Бокс с растением */}
         <div className="relative">
@@ -184,15 +175,9 @@ export const Garden = () => {
           />
         </div>
 
-        {tutorialStep && <TutorialCard step={tutorialStep} />}
-        <WeatherCard />
-        {!tutorialStep && <EventLink className="mt-3" />}
-        {!tutorialStep && <OrdersLink />}
-        {!tutorialStep && <WorkshopLink />}
-
         {/* Список растений */}
         {hasPlants ? (
-          <div className="my-4 space-y-3">
+          <div className="mt-4 space-y-3">
             {displayPlants.map((plant, i) => (
               <motion.div
                 key={plant.plantId}
@@ -205,23 +190,19 @@ export const Garden = () => {
             ))}
           </div>
         ) : (
-          <div className="text-center my-8">
+          <div className="text-center mt-6">
             <p className="text-surface-500 text-lg">Пока нет растений</p>
             <p className="text-sm text-surface-400 mt-1">{canPlant ? 'Нажмите «Посадить семя»' : 'Подготовьте всё для посадки'}</p>
           </div>
         )}
 
-        {/* Информация о боксе */}
-        {renderBoxInfo()}
-        {!tutorialStep && <DecorLink />}
-
         {/* Кнопка посадки */}
         {remainingSlots === 0 ? (
-          <p className="mt-6 text-center text-sm text-surface-400">Свободных мест нет. Соберите урожай или купите бокс побольше</p>
+          <p className="mt-3 text-center text-sm text-surface-400">Свободных мест нет. Соберите урожай или купите бокс побольше</p>
         ) : (
           <>
             {canPlant && (
-              <div className="mt-6">
+              <div className="mt-3">
                 <Button onClick={() => setShowSeedModal(true)} size="lg" className={`w-full ${tutorialStep === 'plant' ? 'tutorial-target' : ''}`} variant="primary">
                   <Icon name="plant.seed" size="md" /> Посадить семя
                 </Button>
@@ -230,6 +211,14 @@ export const Garden = () => {
             <PlantingSetup />
           </>
         )}
+
+        {!tutorialStep && <EventLink className="mt-3" />}
+        {!tutorialStep && <OrdersLink />}
+        {!tutorialStep && <WorkshopLink />}
+
+        {/* Информация о боксе */}
+        <div className="mt-3">{renderBoxInfo()}</div>
+        {!tutorialStep && <DecorLink />}
 
         {/* Климат и рекомендации */}
         <div className="mt-4">
@@ -249,6 +238,7 @@ export const Garden = () => {
         {showEquipmentModal && (
           <EquipmentListModal onClose={() => setShowEquipmentModal(false)} />
         )}
+        {showWeather && <WeatherModal onClose={() => setShowWeather(false)} />}
         {showSeedModal && (
           <SeedSelectionModal
             onSelect={(strainId) => {

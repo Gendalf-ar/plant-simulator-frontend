@@ -61,12 +61,17 @@ interface InventoryItem {
 }
 
 interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState, MasteryState {
-  /** Пройденные шаги обучения */
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
+  /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
   skipTutorial: () => void;
+  /** Снова показывает первые шаги и подсказки в разделах */
+  restartTutorial: () => void;
+  /** Разделы, где подсказка уже прочитана */
+  seenHints: string[];
+  closeHint: (id: string) => void;
   profile: {
     coins: number;
     experience: number;
@@ -284,10 +289,15 @@ export const useGameStore = create<GameState>()(
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
         if (done.includes(step)) return;
+        // При повторе обучения урожай мог созреть раньше: уход ещё впереди
+        if (step === 'harvest' && !done.includes('water')) return;
         // Собранный урожай значит, что основы уже понятны
         set({ tutorialDone: step === 'harvest' ? [...TUTORIAL_STEPS] : [...done, step] });
       },
       skipTutorial: () => set({ tutorialDone: [...TUTORIAL_STEPS] }),
+      restartTutorial: () => set({ tutorialDone: [], seenHints: [] }),
+      seenHints: [],
+      closeHint: (id) => set((state) => (state.seenHints.includes(id) ? state : { seenHints: [...state.seenHints, id] })),
 
       profile: INITIAL_PROFILE,
       inventory: WELCOME_GIFT.map((item) => ({ ...item })),
