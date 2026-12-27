@@ -5,6 +5,9 @@ import { useNotification } from '../hooks/useNotification';
 import { useGameStore } from '../store/gameStore';
 import { formatCoins } from '../utils/formatCoins';
 
+/** Сколько следующих цен показать под кнопкой, чтобы было видно, как они растут */
+const PRICES_AHEAD = 3;
+
 /** Постоянные прибавки за монеты: куда вкладывать доход, когда оборудование уже куплено */
 export const MasteryPage = () => {
   const { mastery, buyMastery, profile } = useGameStore();
@@ -22,7 +25,7 @@ export const MasteryPage = () => {
           </span>
         </div>
         <p className="mb-4 text-sm text-surface-700 dark:text-surface-200">
-          {isOpen ? 'Прибавки остаются навсегда. Каждая следующая ступень дороже.' : `Откроется на ${MASTERY_LEVEL} уровне. Прибавки покупаются за монеты и остаются навсегда.`}
+          {isOpen ? 'Прибавки остаются навсегда. Каждая следующая ступень дороже.' : `Откроется на ${MASTERY_LEVEL} уровне. Прибавки покупаются за монеты и остаются навсегда. Каждая следующая ступень дороже.`}
         </p>
 
         <ul className="space-y-3">
@@ -30,6 +33,7 @@ export const MasteryPage = () => {
             const rank = mastery[id] ?? 0;
             const price = getMasteryPrice(rank);
             const isMax = rank >= MAX_RANK;
+            const ahead = Array.from({ length: Math.min(PRICES_AHEAD, MAX_RANK - rank - 1) }, (_, i) => formatCoins(getMasteryPrice(rank + 1 + i)));
             return (
               <li key={id}>
                 <Card>
@@ -43,6 +47,7 @@ export const MasteryPage = () => {
                   </p>
                   <div className="meter mt-2 h-2 w-full"><div className="bg-primary-500" style={{ width: `${(rank / MAX_RANK) * 100}%` }} /></div>
                   {isMax ? <p className="mt-3 text-sm font-bold text-primary-700 dark:text-primary-300">Освоено полностью</p> : (
+                    <>
                     <Button
                       size="sm"
                       className="mt-3"
@@ -51,6 +56,8 @@ export const MasteryPage = () => {
                     >
                       Улучшить за {formatCoins(price)}
                     </Button>
+                    {ahead.length > 0 && <p className="mt-2 text-xs tabular-nums text-surface-500 dark:text-surface-400">Дальше: {ahead.join(' → ')}</p>}
+                    </>
                   )}
                 </Card>
               </li>
