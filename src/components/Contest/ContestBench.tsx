@@ -5,12 +5,11 @@ import { useNotification } from '../../hooks/useNotification';
 import { useContestStore } from '../../store/contestStore';
 import { useGameStore } from '../../store/gameStore';
 import { formatPressTime, LIMITS, MICRONS, START_SETTINGS } from '../../utils/rosin';
-import { PressFigure } from '../Art/PressFigures';
+import { PRESS_MS, PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
 import { Slider } from '../UI/Slider';
 import { Missing } from '../Workshop/parts';
 
-const PRESS_MS = 2600;
 const TIPS: Record<ContestTip, string> = {
   cold: 'Главная ошибка: плиты холодноваты.',
   hot: 'Главная ошибка: слишком горячо.',
@@ -85,7 +84,7 @@ export const ContestBench = ({ info }: { info: ContestInfo }) => {
     <div ref={topRef} className="space-y-3 scroll-mt-4">
       <Card>
         <svg viewBox="-62 -62 124 124" className="w-full h-56" role="img" aria-label={press.name}>
-          <PressFigure id={press.id} hot={busy} closed={busy ? 1 : 0} screen={`${temperature}°`} />
+          <PressFigure id={press.id} hot={busy} loaded={busy || !!result} closed={busy} flow={busy || result ? 0.5 : 0} screen={`${temperature}°`} />
         </svg>
         <p className="text-center text-sm font-semibold text-surface-800 dark:text-surface-100">Осталось попыток: {info.attemptsLeft}</p>
       </Card>

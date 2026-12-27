@@ -4,15 +4,14 @@ import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { useNow } from '../../hooks/useNow';
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
-import { canPress, describeBatch, formatPressTime, getKind, getPressLoad, isDry, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
+import { calculatePress, canPress, describeBatch, formatPressTime, getKind, getPressLoad, getRosinFlow, isDry, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
-import { PressFigure } from '../Art/PressFigures';
+import { PRESS_MS, PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
 import { Slider } from '../UI/Slider';
 import { BatchSelect, Missing } from './parts';
 
 const HEAT_MS = 1200;
-const PRESS_MS = 2600;
 
 const toStep = (tons: number) => Math.max(LIMITS.tons.min, Math.round(tons / LIMITS.tons.step) / 10);
 
@@ -40,6 +39,8 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
   const [chosen, setChosen] = useState<Partial<Record<RawKind, Partial<PressSettings>>>>({});
   const [grams, setGrams] = useState(10);
   const [phase, setPhase] = useState<'idle' | 'heat' | 'press'>('idle');
+  /** Сколько розина течёт из-под плит на картинке */
+  const [flow, setFlow] = useState(0);
   const figureRef = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<{ kind: RawKind; data: PressResult } | null>(null);
 
@@ -61,11 +62,17 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
   useEffect(() => {
     if (phase === 'idle' || !batch || !press) return;
     const timer = setTimeout(() => {
-      if (phase === 'heat') return setPhase('press');
+      if (phase === 'heat') {
+        setFlow(getRosinFlow(press, calculatePress(batch, load, { ...settings, tons }, settings.temperature).grams));
+        return setPhase('press');
+      }
       // Отжим засчитывается в конце: если уйти со страницы раньше, сырьё останется целым
       const done = pressBatch({ ...settings, tons, load, batchId: batch.id, pressId: press.id });
       if (done) setResult({ kind, data: done });
-      else error('Отжать не получилось: проверьте мешки и бумагу');
+      else {
+        setFlow(0);
+        error('Отжать не получилось: проверьте мешки и бумагу');
+      }
       setPhase('idle');
     }, phase === 'heat' ? HEAT_MS : PRESS_MS);
     return () => clearTimeout(timer);
@@ -88,6 +95,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
 
   const start = () => {
     setResult(null);
+    setFlow(0);
     setPhase('heat');
     // Кнопка внизу, а пресс наверху: показываем игроку сам отжим
     figureRef.current?.scrollIntoView({ block: 'start' });
@@ -105,14 +113,14 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
         {owned.length > 1 && (
           <div className="chip-row mb-2">
             {owned.map((p) => (
-              <button key={p.id} type="button" disabled={busy} className={`chip ${p.id === press.id ? 'chip-active' : ''}`} onClick={() => setPressId(p.id)}>
+              <button key={p.id} type="button" disabled={busy} className={`chip ${p.id === press.id ? 'chip-active' : ''}`} onClick={() => { setPressId(p.id); setFlow(0); }}>
                 {p.name.replace('Extraction Point ', '')}
               </button>
             ))}
           </div>
         )}
         <svg viewBox="-62 -62 124 124" className="w-full h-64" role="img" aria-label={press.name}>
-          <PressFigure id={press.id} hot={busy} closed={phase === 'press' ? 1 : 0} screen={`${settings.temperature}°`} />
+          <PressFigure id={press.id} hot={busy} loaded={busy || flow > 0} closed={phase === 'press'} flow={flow} screen={`${settings.temperature}°`} />
         </svg>
         <p className="text-center font-semibold text-surface-800 dark:text-surface-100">{press.name}</p>
         <p className="text-center text-xs text-surface-500 dark:text-surface-400">{press.maxTons} т, плиты {press.plates}</p>

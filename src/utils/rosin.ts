@@ -238,6 +238,10 @@ export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'qual
   };
 };
 
+/** Доля 0..1: сколько розина вытекает из-под плит на картинке. 1 – самый большой отжим этого пресса */
+export const getRosinFlow = (press: Pick<Press, 'loadGrams'>, grams: number): number =>
+  grams > 0 ? clamp((grams / (press.loadGrams * 0.33)) ** 0.7, 0.08, 1) : 0;
+
 /** Плиты греются с погрешностью пресса */
 export const getPlateHeat = (press: Press, temperature: number, random = Math.random()): number =>
   temperature + (random * 2 - 1) * press.tempError;

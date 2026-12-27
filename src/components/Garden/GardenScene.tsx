@@ -218,7 +218,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
               />
             )}
             <g transform={`translate(200 ${ceiling - 4})`}>
-              <LampFigure type={lamp.type} on={lampOn} color={lampColor} />
+              <LampFigure id={lamp.id} on={lampOn} color={lampColor} />
             </g>
           </>
         )}
@@ -229,13 +229,13 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
 <path d="M -8 -10 V -30 H 8 V -10" fill="#c3ccda" stroke="#67748c" strokeWidth={1.2} />
             <path d="M -8 -26 H 8 M -8 -22 H 8 M -8 -18 H 8" stroke="#67748c" strokeWidth={1.1} opacity={0.7} />
             <path d="M -4.6 -29 V -14" stroke="#fff" strokeWidth={2} opacity={0.7} />
-            <FanFigure radius={15} speed={exhaustSpeed} />
+            <FanFigure duct radius={17} speed={exhaustSpeed} />
           </g>
         )}
         {eq.fanId && (
           <g transform={`translate(${right - 19} 128)`}>
             <path d="M 0 0 L 17 12" stroke="#4c5871" strokeWidth={5} strokeLinecap="round" />
-            <FanFigure radius={14} speed={0.9} />
+            <FanFigure radius={17} speed={0.9} />
           </g>
         )}
 
@@ -267,7 +267,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
         {/* Оборудование вокруг */}
         {eq.humidifierId && (
           <g transform={`translate(${left + 17} ${FLOOR + 4}) scale(0.85)`}>
-            <HumidifierFigure on={humidifierOn} level={Math.min(1, humidifierWater / humidifierCapacity)} />
+            <HumidifierFigure id={eq.humidifierId} on={humidifierOn} level={Math.min(1, humidifierWater / humidifierCapacity)} />
           </g>
         )}
         {eq.coolerId && <g transform="translate(6 44)"><CoolerFigure on={eq.coolerMode === 'on'} /></g>}
@@ -282,7 +282,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
         )}
         {eq.co2GeneratorId && (
           <g transform="translate(379 286)">
-            <Co2Figure bag={eq.co2GeneratorId === 'co2-bag'} on={eq.co2Mode !== 'off' && (eq.co2Remaining ?? 0) > 0} />
+            <Co2Figure id={eq.co2GeneratorId} on={eq.co2Mode !== 'off' && (eq.co2Remaining ?? 0) > 0} />
           </g>
         )}
         {/* Фигурки отодвигаются, если угол занят баком или баллоном */}

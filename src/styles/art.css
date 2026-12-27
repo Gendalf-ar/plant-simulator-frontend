@@ -8,6 +8,7 @@
 
 .art-sway { animation: art-sway 4.5s ease-in-out infinite; }
 .art-sway-slow { animation: art-sway-slow 7s ease-in-out infinite; }
+@keyframes press-flow { from { transform: scaleY(0); opacity: 0; } 10% { opacity: 1; } to { transform: scaleY(1); } }
 .art-spin { animation: art-spin 1s linear infinite; }
 .art-crawl { animation: art-crawl 5s ease-in-out infinite; }
 .art-glow { animation: art-glow 5s ease-in-out infinite; }

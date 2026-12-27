@@ -135,7 +135,7 @@ export const ICONS: Record<IconName, string> = {
   'status.quality': '/icons/status/quality.svg',
   'status.cup': '/icons/status/cup.svg',
   'status.album': '/icons/status/album.svg',
-  'action.press': '/images/equipment/items/press-neo.svg',
+  'action.press': '/images/equipment/real/press-neo.webp',
   'status.streak': '/icons/status/streak.svg',
   'status.calendar': '/icons/status/calendar.svg',
   'status.quest': '/icons/status/quest.svg',

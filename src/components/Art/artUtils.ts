@@ -77,14 +77,14 @@ const SUBSTRATES: Record<string, SubstrateKind> = {
 export const getSubstrate = (id?: string | null): SubstrateKind =>
   (id && SUBSTRATES[id]) || SUBSTRATES['substrate-soil-universal'];
 
-export type PotSpec = { top: number; bottom: number; height: number; color: string; rim: string; fabric: boolean };
+export type PotSpec = { id: string; top: number; bottom: number; height: number };
 
 const POTS: Record<string, PotSpec> = {
-  'pot-small': { top: 33, bottom: 23, height: 40, color: '#d0703f', rim: '#e9925f', fabric: false },
-  'pot-medium': { top: 40, bottom: 28, height: 46, color: '#3a9aa0', rim: '#6cc4c4', fabric: false },
-  'pot-xl': { top: 50, bottom: 45, height: 54, color: '#5b7a4e', rim: '#86a876', fabric: true },
-  'pot-air': { top: 49, bottom: 40, height: 54, color: '#33507d', rim: '#f0a63c', fabric: false },
-  'pot-large': { top: 47, bottom: 41, height: 50, color: '#566079', rim: '#76819b', fabric: true },
+  'pot-small': { id: 'pot-small', top: 33, bottom: 23, height: 40 },
+  'pot-medium': { id: 'pot-medium', top: 40, bottom: 28, height: 46 },
+  'pot-xl': { id: 'pot-xl', top: 50, bottom: 45, height: 54 },
+  'pot-air': { id: 'pot-air', top: 49, bottom: 40, height: 54 },
+  'pot-large': { id: 'pot-large', top: 47, bottom: 41, height: 50 },
 };
 
 export const getPot = (id?: string | null): PotSpec => (id && POTS[id]) || POTS['pot-small'];
