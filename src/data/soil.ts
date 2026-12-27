@@ -50,4 +50,8 @@ export const SOIL_TASTES: Record<PlantVariety, SoilTaste> = {
   [PlantVariety.CUCUMBER]: { air: [1, 2], hold: 25, recipe: 'mix-u5-t3-p1-k1', forWhom: 'огурцов' },
   [PlantVariety.WEED]: { air: [3, 4], hold: 19.5, recipe: 'mix-u4-t2-p3-k1', forWhom: 'канны' },
   [PlantVariety.CACTUS]: { air: [5, 7], hold: 8, recipe: 'mix-u4-p4-k2', forWhom: 'кактусов' },
+  [PlantVariety.STRAWBERRY]: { air: [2, 3], hold: 21.5, recipe: 'mix-u5-t2-p2-k1', forWhom: 'клубники' },
+  [PlantVariety.BASIL]: { air: [2, 3], hold: 21.5, recipe: 'mix-u5-t2-p2-k1', forWhom: 'базилика' },
+  [PlantVariety.MINT]: { air: [1, 2], hold: 25, recipe: 'mix-u5-t3-p1-k1', forWhom: 'мяты' },
+  [PlantVariety.SUNFLOWER]: { air: [2, 3], hold: 21.5, recipe: 'mix-u5-t2-p2-k1', forWhom: 'подсолнухов' },
 };

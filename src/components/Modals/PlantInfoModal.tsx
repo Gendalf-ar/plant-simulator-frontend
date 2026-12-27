@@ -1,5 +1,6 @@
 // src/components/Modals/PlantInfoModal.tsx
 
+import { CropLine } from '../Plant/CropLine';
 import { TrainingBlock } from '../Plant/TrainingBlock';
 import { getTrainingLook } from '../../utils/training';
 import { getNow } from '../../utils/clock';
@@ -22,7 +23,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { BreedingBlock } from '../Breeding/BreedingBlock';
 import { BoosterList } from '../Plant/BoosterList';
 import PlantDisplay from '../Plant/PlantDisplay';
-import { stageLabels } from '../../data/stageLabels';
+import { getStageLabel } from '../../data/stageLabels';
 import { DAY_DURATION_SECONDS } from '../../utils/constants';
 
 interface PlantInfoModalProps {
@@ -205,6 +206,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           <FeedPanel plant={plant} isHydro={!!system} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
+          <CropLine plant={plant} />
           <BloomLine plant={plant} />
           {!system && <SoilLine plant={plant} />}
 
@@ -216,7 +218,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             </div>
             <div>
               <span className="text-gray-500 dark:text-gray-400">Стадия:</span>
-              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{stageLabels[plant.stage]}</span>
+              <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{getStageLabel(plant.stage, plant.variety)}</span>
             </div>
             <div>
               <span className="text-gray-500 dark:text-gray-400">Прогресс:</span>

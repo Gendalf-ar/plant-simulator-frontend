@@ -128,6 +128,11 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
       >
         <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">Урожай собран!</h2>
         <p className="text-sm text-surface-500 dark:text-surface-400">{result.name}</p>
+        {result.wavesLeft > 0 && (
+          <p className="mt-1 text-sm font-medium text-primary-700 dark:text-primary-300">
+            Куст остался в горшке и даст ещё {result.wavesLeft === 1 ? 'один урожай' : 'два урожая'}
+          </p>
+        )}
 
         <Basket result={result} still={still} />
 

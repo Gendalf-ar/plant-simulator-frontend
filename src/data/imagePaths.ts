@@ -3,7 +3,7 @@ import { getSeedPacket } from '../components/Art/plantFrames';
 
 // ========== Пакеты семян по культурам ==========
 export const seedImages: Record<string, string> = Object.fromEntries(
-  ['tomato', 'pepper', 'cucumber', 'weed', 'cactus'].map((variety) => [variety, getSeedPacket(variety)]),
+  ['tomato', 'pepper', 'cucumber', 'weed', 'cactus', 'strawberry', 'basil', 'mint', 'sunflower'].map((variety) => [variety, getSeedPacket(variety)]),
 );
 
 // ========== Изображения оборудования ==========

@@ -6,6 +6,7 @@ import type { Fertilizer } from '../types/equipment';
 import { PlantVariety } from '../types/plant';
 import type { PlantStage, PlantState } from '../types/plant';
 import { POUR_GAIN } from './flooding';
+import { isHerb } from '../config/seeds/waves';
 import { npkLevelScore, rangeScore } from './conditions';
 
 export interface NPK { n: number; p: number; k: number }
@@ -52,9 +53,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 type Eater = Pick<PlantState, 'stage' | 'strainId' | 'substrateId'>;
 
-const getRatio = ({ stage, strainId }: Eater): NPK => {
-  const byStage = share(STAGES[stage].ratio);
-  const own = findStrain(strainId)?.idealConditions?.npk;
+/** Травы всю жизнь растят листья, поэтому и едят как растущий куст */
+const getMenu = ({ stage, strainId }: Eater) =>
+  STAGES[(stage === 'flowering' || stage === 'fruiting') && isHerb(findStrain(strainId)?.category) ? 'vegetative' : stage];
+
+const getRatio = (plant: Eater): NPK => {
+  const byStage = share(getMenu(plant).ratio);
+  const own = findStrain(plant.strainId)?.idealConditions?.npk;
   if (!own) return byStage;
   const byStrain = share(own);
   const mix = (el: keyof NPK) => byStage[el] * (1 - STRAIN_SHARE) + byStrain[el] * STRAIN_SHARE;
@@ -72,7 +77,7 @@ export const getDiet = (strainId?: string): number => (findStrain(strainId)?.cat
 
 /** Какой раствор нужен растению сейчас, ppm */
 export const getFeedPlan = (plant: Eater): NPK => {
-  const total = STAGES[plant.stage].ppm * getDiet(plant.strainId) * getSoilNeed(plant.substrateId);
+  const total = getMenu(plant).ppm * getDiet(plant.strainId) * getSoilNeed(plant.substrateId);
   const ratio = getRatio(plant);
   return { n: total * ratio.n, p: total * ratio.p, k: total * ratio.k };
 };

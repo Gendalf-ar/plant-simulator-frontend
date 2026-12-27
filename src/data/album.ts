@@ -27,6 +27,10 @@ const SET_COINS: Record<PlantVariety, { start: number; all: number }> = {
   [PlantVariety.PEPPER]: { start: 400, all: 3000 },
   [PlantVariety.CUCUMBER]: { start: 300, all: 2500 },
   [PlantVariety.CACTUS]: { start: 600, all: 4000 },
+  [PlantVariety.STRAWBERRY]: { start: 500, all: 3000 },
+  [PlantVariety.BASIL]: { start: 300, all: 2000 },
+  [PlantVariety.MINT]: { start: 400, all: 2000 },
+  [PlantVariety.SUNFLOWER]: { start: 600, all: 4000 },
   [PlantVariety.WEED]: { start: 1200, all: 15000 },
 };
 

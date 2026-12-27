@@ -30,7 +30,7 @@ export interface CustomerOrder {
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
-/** Покупатели заказывают овощи и кактусы */
+/** Покупатели заказывают всё, кроме канны */
 const ORDER_STRAINS = SEED_STRAINS.filter((s) => s.category !== PlantVariety.WEED);
 
 /** Скороспелые сорта дешёвые, поэтому на них приходят отдельные заказы */
@@ -42,7 +42,8 @@ export const getOrderTitle = (order: CustomerOrder): string => {
   if (order.strainId) return SEED_STRAINS.find((s) => s.id === order.strainId)?.name ?? 'Урожай';
   const name = VARIETY_NAMES[order.variety];
   const quick = SEED_STRAINS.find((s) => s.category === order.variety && isQuick(s));
-  return `${order.variety === 'weed' ? 'Любая' : 'Любые'} ${name}${quick ? `, кроме сорта «${quick.name}»` : ''}`;
+  const any = { weed: 'Любая', strawberry: 'Любая', mint: 'Любая', basil: 'Любой' }[order.variety as string] ?? 'Любые';
+  return `${any} ${name}${quick ? `, кроме сорта «${quick.name}»` : ''}`;
 };
 
 const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): CustomerOrder => {

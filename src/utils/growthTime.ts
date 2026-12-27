@@ -2,6 +2,7 @@ import type { Pot } from '../types/equipment';
 import type { PlantState } from '../types/plant';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { findStrain } from '../config/seeds/registry';
+import { isHerb } from '../config/seeds/waves';
 import { useGameStore } from '../store/gameStore';
 import { DAY_DURATION_SECONDS } from './constants';
 import { getBoost } from './boosters';
@@ -29,7 +30,7 @@ const getLampSpeed = (plant: PlantState): number => {
 
   const { lightSpectrumMode: mode } = selectedEquipment;
   const spectrum = mode && light.spectrumModes.includes(mode) ? mode : light.spectrumType;
-  const isBlooming = plant.stage === 'flowering' || plant.stage === 'fruiting';
+  const isBlooming = !isHerb(plant.variety) && (plant.stage === 'flowering' || plant.stage === 'fruiting');
   const spectrumSpeed = spectrum === 'full' ? 1 : (spectrum === 'flower') === isBlooming ? 1.04 : 0.96;
 
   const usesTimer = hours !== null && selectedEquipment.lightManualOverride === null;

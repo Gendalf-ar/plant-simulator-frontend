@@ -6,6 +6,10 @@ export enum PlantVariety {
   CUCUMBER = 'cucumber',
   WEED = 'weed',
   CACTUS = 'cactus',
+  STRAWBERRY = 'strawberry',
+  BASIL = 'basil',
+  MINT = 'mint',
+  SUNFLOWER = 'sunflower',
 }
 
 export type PlantStage = 'seed' | 'sprout' | 'vegetative' | 'flowering' | 'fruiting';
@@ -58,6 +62,8 @@ export interface PlantState {
   /** Уход за всю жизнь: поливы вручную, из них лишние, подкормки; дни с болезнью и с залитыми корнями; минуты сна */
   care?: PlantCare;
   training?: PlantTraining;
+  /** Сколько урожаев с этого куста уже собрано */
+  wavesDone?: number;
   /** Светло ли сейчас растению: от лампы или от солнца */
   isLit?: boolean;
   diseases: string[];

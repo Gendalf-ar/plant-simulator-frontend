@@ -2,6 +2,7 @@ import { boosters } from '../config/equipment/boosters';
 import type { Booster, BoosterKind } from '../types/equipment';
 import { PlantVariety } from '../types/plant';
 import type { PlantState } from '../types/plant';
+import { isHerb } from '../config/seeds/waves';
 import { isRipe } from './plantNeeds';
 
 /** Польза, внесённая вовремя */
@@ -28,7 +29,7 @@ const getStrength = (kind: BoosterKind, plant: PlantState): number => (getBooste
 /** Прибавка от уже внесённого удобрения. 0 – его не вносили */
 export const getBoost = (plant: Pick<PlantState, 'boosters'>, kind: BoosterKind): number => EFFECT[kind] * (plant.boosters?.[kind] ?? 0);
 
-export const suitsPlant = (kind: BoosterKind, plant: PlantState): boolean => kind !== 'resin' || plant.variety === PlantVariety.WEED;
+export const suitsPlant = (kind: BoosterKind, plant: PlantState): boolean => (kind !== 'resin' || plant.variety === PlantVariety.WEED) && (kind !== 'bloom' || !isHerb(plant.variety));
 
 /** Второй раз удобрение вносят, только если первый был не вовремя, а сейчас самое время */
 export const canBoost = (kind: BoosterKind, plant: PlantState): boolean =>

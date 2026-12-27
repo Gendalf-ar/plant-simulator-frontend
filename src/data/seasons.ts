@@ -12,10 +12,10 @@ export const SEASON_DAYS = 7;
 export const SEASON_BONUS = 1.25;
 
 export const SEASON_DEMAND: Record<Season, PlantVariety[]> = {
-  spring: [PlantVariety.CUCUMBER],
-  summer: [PlantVariety.TOMATO],
-  autumn: [PlantVariety.PEPPER, PlantVariety.WEED],
-  winter: [PlantVariety.CACTUS],
+  spring: [PlantVariety.CUCUMBER, PlantVariety.BASIL],
+  summer: [PlantVariety.TOMATO, PlantVariety.STRAWBERRY],
+  autumn: [PlantVariety.PEPPER, PlantVariety.WEED, PlantVariety.SUNFLOWER],
+  winter: [PlantVariety.CACTUS, PlantVariety.MINT],
 };
 
 export const VARIETY_NAMES: Record<PlantVariety, string> = {
@@ -24,6 +24,10 @@ export const VARIETY_NAMES: Record<PlantVariety, string> = {
   cucumber: 'огурцы',
   weed: 'канна',
   cactus: 'кактусы',
+  strawberry: 'клубника',
+  basil: 'базилик',
+  mint: 'мята',
+  sunflower: 'подсолнухи',
 };
 
 export const isInSeason = (season: Season, variety: PlantVariety): boolean => SEASON_DEMAND[season].includes(variety);

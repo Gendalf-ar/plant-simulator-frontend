@@ -1,5 +1,6 @@
 import type { FruitForm } from '../../config/seeds/forms';
 import type { FruitColor } from '../../config/seeds/genetics';
+import { isHerb } from '../../config/seeds/waves';
 import { getStrainLook } from '../../config/seeds/look';
 import { FLOOD_LIMIT, ROT_LIMIT } from '../../utils/flooding';
 import { PLANT_SHOTS } from './plantShots';
@@ -28,10 +29,12 @@ export interface PlantLook {
   tied?: boolean;
   /** Пасынки, которые пора убрать */
   shoots?: number;
+  /** Куст уже собирали: травы после этого отрастают заново */
+  cut?: boolean;
 }
 
-const KINDS = ['tomato', 'pepper', 'cucumber', 'weed', 'cactus'];
-const DEFAULT_COLORS: Record<string, FruitColor> = { tomato: 'red', pepper: 'red', cucumber: 'green', weed: 'green', cactus: 'pink' };
+const KINDS = ['tomato', 'pepper', 'cucumber', 'weed', 'cactus', 'strawberry', 'basil', 'mint', 'sunflower'];
+const DEFAULT_COLORS: Record<string, FruitColor> = { tomato: 'red', pepper: 'red', cucumber: 'green', weed: 'green', cactus: 'pink', strawberry: 'red', basil: 'green', mint: 'green', sunflower: 'yellow' };
 /** Размер куста на снимках роста: доля от взрослого */
 const GROWN = [0.36, 0.55, 0.77, 1];
 /** Прогресс всходов, при котором сделаны снимки */
@@ -41,7 +44,7 @@ const WILT_WATER = 20;
 
 /** Во сколько раз снимок на сцене больше, чем в кадре */
 const SEED_SCALE = 1.35;
-const BUSH_SCALE: Record<string, number> = { pepper: 1.2, weed: 0.9 };
+const BUSH_SCALE: Record<string, number> = { pepper: 1.2, weed: 0.9, strawberry: 1.25, basil: 1.15, mint: 1.1 };
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const getTop = (name: string) => -PLANT_SHOTS[name][1];
@@ -63,20 +66,25 @@ const SHOT_FORMS: Record<string, FruitForm[]> = {
   pepper: ['cone', 'chili', 'habanero'],
   cucumber: ['gherkin', 'lemon'],
   cactus: ['ball', 'tufts', 'barrel', 'star', 'leaf', 'cluster', 'pads'],
+  strawberry: ['wild'],
+  sunflower: ['teddy'],
 };
 
 /** Начало имени снимка: культура и, если нужно, форма */
 const getShape = (kind: string, form?: FruitForm) => (form && SHOT_FORMS[kind]?.includes(form) ? `${kind}-${form}` : kind);
 
-export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100, flood = 0 }: PlantLook): PlantFrame => {
+export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100, flood = 0, cut = false }: PlantLook): PlantFrame => {
   const p = clamp(progress / 100);
   const kind = getKind(variety);
   const cactus = kind === 'cactus';
+  const sunflower = kind === 'sunflower';
+  const herb = isHerb(kind);
   const look = getStrainLook(strainId);
   const color = look?.fruit ?? getDefaultColor(kind);
   const shape = getShape(kind, look?.form);
   // Форма меняет кактус целиком, а у овощей только плоды: куст общий
-  const bush = kind === 'weed' ? `weed-${look?.habit ?? 'hybrid'}` : cactus ? shape : kind;
+  const bush = kind === 'weed' ? `weed-${look?.habit ?? 'hybrid'}` : cactus || sunflower ? shape : kind === 'basil' && color === 'purple' ? 'basil-purple' : kind;
+  const young = herb ? bush : kind;
 
   if (stage === 'seed') {
     const base = `${kind}-s${p < 0.65 ? 1 : 2}`;
@@ -90,14 +98,15 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
 
   if (stage === 'sprout') {
     const late = p >= 0.5;
-    base = `${kind}-p${late ? 2 : 1}`;
-    scale = getSmoothScale(SPROUTED.map((_, i) => `${kind}-p${i + 1}`), SPROUTED, p, late ? 1 : 0);
+    base = `${young}-p${late ? 2 : 1}`;
+    scale = getSmoothScale(SPROUTED.map((_, i) => `${young}-p${i + 1}`), SPROUTED, p, late ? 1 : 0);
   } else if (stage === 'vegetative' && cactus && shape !== kind) {
     // Начинаем с высоты всходов, чтобы кактус не прыгнул
     const from = Math.max(0.36, getTop('cactus-p2') / getTop(base));
     scale *= from + (1 - from) * p;
-  } else if (stage === 'vegetative') {
-    const grown = 0.36 + p * 0.64;
+  } else if (stage === 'vegetative' || herb) {
+    // Травы набирают листья до самого сбора, а после срезки начинают с половины
+    const grown = !herb ? 0.36 + p * 0.64 : stage === 'vegetative' ? 0.36 + p * 0.3 : stage === 'fruiting' ? 0.86 + p * 0.14 : cut ? 0.45 + p * 0.41 : 0.66 + p * 0.2;
     const distance = (g: number) => Math.abs(Math.log(g / grown));
     const i = GROWN.reduce((best, g, k) => (distance(g) < distance(GROWN[best]) ? k : best), 0);
     base = `${bush}-v${i + 1}`;
@@ -106,6 +115,13 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
     if (stage === 'flowering') top.push({ name: `${bush}-l${p < 0.5 ? 1 : 2}-${color}`, opacity: 1, wilts: false });
     if (stage === 'fruiting') {
       top.push({ name: `${bush}-r2-raw`, opacity: 1, wilts: false }, { name: `${bush}-r2-${color}`, opacity: clamp(p * 1.2), wilts: false });
+    }
+  } else if (sunflower) {
+    // Голова снята отдельно: раскрывается, потом семена темнеют
+    if (stage === 'flowering') top.push({ name: `${bush}-l${p < 0.5 ? 1 : 2}-${color}`, opacity: 1, wilts: false });
+    else {
+      if (p < 0.75) top.push({ name: `${bush}-l2-${color}`, opacity: 1, wilts: false });
+      top.push({ name: `${bush}-r2-${color}`, opacity: clamp((p - 0.15) / 0.6), wilts: false });
     }
   } else if (stage === 'flowering') {
     base = `${bush}-l${p < 0.5 ? 1 : 2}`;

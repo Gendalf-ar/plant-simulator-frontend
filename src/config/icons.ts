@@ -21,6 +21,10 @@ export type IconName =
   | 'seed.cucumber'
   | 'seed.weed'
   | 'seed.cactus'
+  | 'seed.strawberry'
+  | 'seed.basil'
+  | 'seed.mint'
+  | 'seed.sunflower'
   // Стадии растений
   | 'plant.seed'
   | 'plant.sprout'
@@ -109,6 +113,10 @@ export const ICONS: Record<IconName, string> = {
   'seed.cucumber': '/icons/seeds/cucumber.svg',
   'seed.weed': '/icons/seeds/weed.svg',
   'seed.cactus': '/icons/seeds/cactus.svg',
+  'seed.strawberry': '/icons/seeds/strawberry.svg',
+  'seed.basil': '/icons/seeds/basil.svg',
+  'seed.mint': '/icons/seeds/mint.svg',
+  'seed.sunflower': '/icons/seeds/sunflower.svg',
 
   'plant.seed': '/icons/plants/seed.svg',
   'plant.sprout': '/icons/plants/sprout.svg',
@@ -197,6 +205,10 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'seed.cucumber': '🥒',
   'seed.weed': '🌿',
   'seed.cactus': '🌵',
+  'seed.strawberry': '🍓',
+  'seed.basil': '🌿',
+  'seed.mint': '🍃',
+  'seed.sunflower': '🌻',
 
   'plant.seed': '🌱',
   'plant.sprout': '🌱',
@@ -271,6 +283,10 @@ export const CATEGORY_ICON_KEY: Record<string, IconName> = {
   'Огурцы': 'seed.cucumber',
   'Канна': 'seed.weed',
   'Кактусы': 'seed.cactus',
+  'Клубника': 'seed.strawberry',
+  'Базилик': 'seed.basil',
+  'Мята': 'seed.mint',
+  'Подсолнухи': 'seed.sunflower',
   'Горшки': 'equipment.pot',
   'Освещение': 'equipment.light',
   'Субстраты': 'equipment.substrate',

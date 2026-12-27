@@ -1,5 +1,6 @@
 import { SIMULATION } from '../simulation';
 import { getTraitEffects } from './genetics';
+import { getWaves, WAVE_SHARE } from './waves';
 import type { SeedConfig, SeedStrain } from './types';
 
 // Доли времени роста: семя, росток, вегетация, цветение, плодоношение
@@ -37,11 +38,12 @@ export const buildStrain = (config: SeedConfig): SeedStrain => {
   const days = (growthMinutes * 60) / SIMULATION.time.dayDurationSeconds;
   const coins =
     COINS_PER_HOUR * hours ** COINS_TIME_POWER * (1 + COINS_PER_LEVEL * (config.requiredLevel - 1)) * effects.crop * effects.price;
+  const share = getWaves(config.category) > 1 ? WAVE_SHARE : 1;
   return {
     ...config,
     growthMinutes,
     price: Math.max(10, Math.round((coins * SEED_PRICE_SHARE) / 5) * 5),
-    harvest: { coins, exp: EXP_PER_HOUR * hours ** EXP_TIME_POWER },
+    harvest: { coins: coins * share, exp: EXP_PER_HOUR * hours ** EXP_TIME_POWER * share },
     appetite: getBaseAppetite(config.growth) * effects.appetite,
     stress: effects.stress,
     seedDurationDays: days * STAGES.seed,

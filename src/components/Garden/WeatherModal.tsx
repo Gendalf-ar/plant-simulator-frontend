@@ -59,7 +59,7 @@ export const WeatherModal = ({ onClose }: { onClose: () => void }) => {
               <li key={id} aria-current={i === 0 || undefined} className={`flex items-center gap-3 rounded-xl p-2.5 ${i === 0 ? 'bg-primary-50 dark:bg-primary-900/30' : ''}`}>
                 <Icon name={`season.${id}`} size="md" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold">{SEASON_NAMES[id]}: {SEASON_DEMAND[id].map((v) => VARIETY_NAMES[v]).join(' и ')}</span>
+                  <span className="block text-sm font-bold">{SEASON_NAMES[id]}: {SEASON_DEMAND[id].map((v) => VARIETY_NAMES[v]).join(', ')}</span>
                   <span className="block text-xs text-surface-600 dark:text-surface-300">
                     {i === 0 ? `Сейчас, ещё примерно ${formatMinutes(minutes)}` : `Примерно через ${formatMinutes(minutes + (i - 1) * SEASON_DAYS * DAY_MINUTES)}`}
                   </span>

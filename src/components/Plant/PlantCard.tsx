@@ -11,6 +11,7 @@ import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
 import { getTrainingLook } from '../../utils/training';
+import { getStageLabel } from '../../data/stageLabels';
 import { isDead } from '../../utils/flooding';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { getMinutesToDemand } from '../../utils/weather';
@@ -25,21 +26,11 @@ interface PlantCardProps {
   hint?: TutorialStep | null;
 }
 
-const stageLabels: Record<string, string> = {
-  seed: 'Семя',
-  sprout: 'Росток',
-  young: 'Молодое',
-  mature: 'Взрослое',
-  vegetative: 'Вегетация', // 🔥 добавлено
-  flowering: 'Цветение',
-  fruiting: 'Плодоношение',
-};
-
 export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantCardProps) => {
   const removePlant = usePlantStore((s) => s.removePlant);
   const { water, feed } = usePlantCare();
   const strain = findStrain(plant.strainId);
-  const stageLabel = stageLabels[plant.stage] || plant.stage;
+  const stageLabel = getStageLabel(plant.stage, plant.variety);
 
   const ideal = strain?.idealConditions;
 

@@ -7,7 +7,7 @@ import GardenScene from '../components/Garden/GardenScene';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { Avatar } from '../components/UI/Avatar';
 import { findStrain } from '../config/seeds/registry';
-import { stageLabels } from '../data/stageLabels';
+import { getStageLabel } from '../data/stageLabels';
 import { useNotification } from '../hooks/useNotification';
 import { useFriendsStore } from '../store/friendsStore';
 import { buildGardenView } from '../utils/gardenView';
@@ -92,7 +92,7 @@ export const FriendVisit = () => {
                   {garden.plants.map((plant, i) => (
                     <li key={i} className="flex justify-between gap-3 border-b border-surface-100 py-2 text-sm last:border-0 dark:border-surface-700">
                       <span className="min-w-0 break-words font-medium text-surface-800 dark:text-surface-100">{plant.ownName ?? findStrain(plant.strainId)?.name ?? 'Растение'}</span>
-                      <span className="shrink-0 text-surface-500 dark:text-surface-400">{stageLabels[plant.stage]}</span>
+                      <span className="shrink-0 text-surface-500 dark:text-surface-400">{getStageLabel(plant.stage, plant.variety)}</span>
                     </li>
                   ))}
                 </ul>

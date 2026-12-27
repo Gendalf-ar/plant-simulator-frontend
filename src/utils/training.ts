@@ -84,5 +84,5 @@ export const removeShoots = (plant: PlantState): PlantState => {
 
 /** Что на рисунке: прищипанный куст ниже и шире, подвязанный – ещё шире */
 export const getTrainingLook = (plant: PlantState) => ({
-  tops: plant.training?.tops ?? 0, tied: !!plant.training?.tied, shoots: getShoots(plant).count,
+  tops: plant.training?.tops ?? 0, tied: !!plant.training?.tied, shoots: getShoots(plant).count, cut: !!plant.wavesDone,
 });

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
 import { PlantArt } from '../Art/PlantArt';
 import { useGameStore } from '../../store/gameStore';
-import { stageLabels } from '../../data/stageLabels';
+import { getStageLabel } from '../../data/stageLabels';
 
 interface PlantDisplayProps {
   stage: PlantStage;
@@ -128,7 +128,7 @@ export const PlantDisplay = ({
   const [showHint, setShowHint] = useState(false);
   const level = useGameStore((state) => state.profile.level);
 
-  const label = stageLabels[stage] || '';
+  const label = getStageLabel(stage, variety);
   const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel, flood) : null;
   const symptom = symptomKey ? symptomDescriptions[symptomKey] : null;
 

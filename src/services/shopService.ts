@@ -11,6 +11,10 @@ const categoryNames: Record<PlantVariety, string> = {
   [PlantVariety.CUCUMBER]: 'Огурцы',
   [PlantVariety.WEED]: 'Канна',
   [PlantVariety.CACTUS]: 'Кактусы',
+  [PlantVariety.STRAWBERRY]: 'Клубника',
+  [PlantVariety.BASIL]: 'Базилик',
+  [PlantVariety.MINT]: 'Мята',
+  [PlantVariety.SUNFLOWER]: 'Подсолнухи',
 };
 
 export const varietyMeta: Record<PlantVariety, { iconKey: IconName; color: string }> = {
@@ -19,6 +23,10 @@ export const varietyMeta: Record<PlantVariety, { iconKey: IconName; color: strin
   [PlantVariety.CUCUMBER]: { iconKey: 'seed.cucumber', color: 'bg-green-100' },
   [PlantVariety.WEED]: { iconKey: 'seed.weed', color: 'bg-purple-100' },
   [PlantVariety.CACTUS]: { iconKey: 'seed.cactus', color: 'bg-yellow-100' },
+  [PlantVariety.STRAWBERRY]: { iconKey: 'seed.strawberry', color: 'bg-red-100' },
+  [PlantVariety.BASIL]: { iconKey: 'seed.basil', color: 'bg-green-100' },
+  [PlantVariety.MINT]: { iconKey: 'seed.mint', color: 'bg-green-100' },
+  [PlantVariety.SUNFLOWER]: { iconKey: 'seed.sunflower', color: 'bg-yellow-100' },
 };
 
 const equipmentCategories = [

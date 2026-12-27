@@ -27,10 +27,13 @@ import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
 import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
 import { addCare } from '../utils/diary';
+import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
+import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
 import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
+import type { Pot } from '../types/equipment';
 import type { CustomerOrder } from '../data/orders';
 import type { SeedStrain } from '../config/seeds/types';
 import { PlantVariety } from '../types/plant';
@@ -55,6 +58,8 @@ export interface HarvestResult extends HarvestReward {
   kept: { how: KeepMethod; grams: number } | null;
   /** Из чего сложилось качество */
   report: QualityReport;
+  /** Куст остался в горшке: сколько урожаев он ещё даст */
+  wavesLeft: number;
   /** Растение в момент сбора: по нему рисуется дневник */
   plant: PlantState;
 }
@@ -121,7 +126,7 @@ const generatePlantId = () => 'plant_' + getNow() + '_' + Math.random().toString
 /** Сорта стали расти разное время. Посаженное раньше не должно зреть дольше, чем посаженное сейчас */
 const speedUpOldPlant = (plant: PlantState): PlantState => {
   const strain = findStrain(plant.strainId);
-  if (!strain) return plant;
+  if (!strain || plant.wavesDone) return plant;
   const { time, stages } = SIMULATION;
   const seed = plant.seedDurationDays ?? stages.defaultSeedDuration;
   const sprout = plant.sproutDurationDays ?? stages.defaultSproutDuration;
@@ -386,7 +391,8 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant);
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant)
+          * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
           strain, quality, inSeason,
           reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * getMasteryBonus(game.mastery, 'science')) },
@@ -413,10 +419,11 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         // Редкое семя дают только за долгий урожай, иначе скороспелки приносили бы его каждые 17 минут
-        const rareSeed = quality > 90 && strain.growth >= 480 && Math.random() < 0.2;
+        const rareSeed = quality > 90 && strain.growth >= 480 && Math.random() < 0.2 * (getWaves(strain.category) > 1 ? WAVE_SHARE : 1);
         if (rareSeed) game.addSeed('weed-blue-dream');
 
-        set((state) => ({ plants: state.plants.filter((p) => p.plantId !== plantId) }));
+        const next = startNextWave(plant);
+        set((state) => ({ plants: state.plants.flatMap((p) => (p.plantId !== plantId ? [p] : next ? [next] : [])) }));
         if (!keep) game.addCoins(reward.coins);
         game.addExperience(reward.exp);
         useGameStore.setState((state) => ({
@@ -449,6 +456,7 @@ export const usePlantStore = create<PlantStore>()(
           order,
           newLevel: level > levelBefore ? level : null,
           report,
+          wavesLeft: next ? getWavesLeft(next) : 0,
           plant,
         };
       },
@@ -560,7 +568,7 @@ export const usePlantStore = create<PlantStore>()(
       collectPollen: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const game = useGameStore.getState();
-        if (!plant || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || game.profile.level < BREEDING_LEVEL) return false;
+        if (!plant || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || game.profile.level < BREEDING_LEVEL) return false;
         if (!game.addPollen(plant.strainId)) return false;
         game.trackEvent({ kind: 'pollen' });
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollenTaken: true } : p)) }));
@@ -572,7 +580,7 @@ export const usePlantStore = create<PlantStore>()(
         const mother = findStrain(plant?.strainId);
         const father = findStrain(fatherId);
         const game = useGameStore.getState();
-        if (!plant || !mother || !father || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated) return false;
+        if (!plant || !mother || !father || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated) return false;
         if (!canCross(mother, father) || game.profile.level < BREEDING_LEVEL || game.ownStrains.length >= MAX_OWN_STRAINS) return false;
         // Своей пыльцы у растения достаточно
         if (fatherId !== plant.strainId && !game.usePollen(fatherId)) return false;

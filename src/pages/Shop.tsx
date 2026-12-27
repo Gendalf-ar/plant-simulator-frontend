@@ -17,6 +17,7 @@ import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
 import { SeedPacket } from '../components/Art/SeedPacket';
 import { HABIT_NAMES } from '../config/seeds/look';
+import { getWaves } from '../config/seeds/waves';
 import { SEED_STRAINS } from '../data/seedData';
 import { StrainBadges, StrainTraits } from '../components/UI/StrainTraits';
 import { getEquipmentSpecs } from '../utils/equipmentSpecs';
@@ -284,7 +285,7 @@ export const Shop = () => {
                             </p>
                             {strain && (
                               <p className="text-xs text-primary-700">
-                                Растёт {formatGrowthTime(strain)}, урожай до {getHarvestReward(strain, 100, playerLevel).coins} монет
+                                Растёт {formatGrowthTime(strain)}, урожай до {getHarvestReward(strain, 100, playerLevel).coins} монет{getWaves(strain.category) > 1 && `, ${getWaves(strain.category)} сбора с куста`}
                               </p>
                             )}
                             {plantSlots && <p className="text-xs text-primary-700">Мест для растений: {plantSlots}</p>}

@@ -13,6 +13,10 @@ const NAMES: Record<PlantVariety, string> = {
   [PlantVariety.CUCUMBER]: 'Огурец',
   [PlantVariety.WEED]: 'Канна',
   [PlantVariety.CACTUS]: 'Кактус',
+  [PlantVariety.STRAWBERRY]: 'Клубника',
+  [PlantVariety.BASIL]: 'Базилик',
+  [PlantVariety.MINT]: 'Мята',
+  [PlantVariety.SUNFLOWER]: 'Подсолнух',
 };
 /** Тарелка светлая и в тёмной теме: чёрное семя кактуса должно быть видно */
 const PLATE = '#f7f4ea';
