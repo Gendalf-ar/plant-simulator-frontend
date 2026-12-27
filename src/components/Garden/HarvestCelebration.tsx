@@ -164,7 +164,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         </div>
 
         {result.kept && (
-          <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">{result.kept.grams} г {result.kept.how === 'freeze' ? 'убраны в морозилку' : 'повешены сушиться'}. Ищите их в «Мастерской»</p>
+          <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">{result.kept.how === 'pantry' ? `Порций в кладовой прибавилось: ${result.kept.grams}. Приготовьте из них что-нибудь на «Кухне»` : <>{result.kept.grams} г {result.kept.how === 'freeze' ? 'убраны в морозилку' : 'повешены сушиться'}. Ищите их в «Мастерской»</>}</p>
         )}
         {result.inSeason && !result.kept && (
           <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">Урожай в сезоне: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>

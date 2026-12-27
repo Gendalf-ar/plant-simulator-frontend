@@ -10,7 +10,7 @@ export type RawKind = 'flower' | 'frozen' | 'sift' | 'hash' | 'live';
 /** Что получают из цветов без пресса. Лайв хэш – из замороженных */
 export type PrepKind = Exclude<RawKind, 'flower' | 'frozen'>;
 /** Как сохранить урожай для мастерской */
-export type KeepMethod = 'dry' | 'freeze';
+export type KeepMethod = 'dry' | 'freeze' | 'pantry';
 export type Micron = PressBag['micron'];
 
 /** Сырьё в мастерской */

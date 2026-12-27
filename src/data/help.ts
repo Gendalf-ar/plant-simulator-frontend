@@ -2,13 +2,14 @@ import type { IconName } from '../config/icons';
 import { PH_MAX, PH_MIN } from '../utils/nutrition';
 import { formatMinutes } from '../utils/growthTime';
 import { DAY_MINUTES } from '../utils/weather';
+import { KITCHEN_LEVEL } from './recipes';
 import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
 import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
+  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -155,6 +156,18 @@ export const HELP_TOPICS: HelpTopic[] = [
     link: { to: '/workshop', label: 'В мастерскую' },
   },
   {
+    id: 'kitchen', title: 'Кухня и блюда', icon: 'ui.kitchen',
+    text: [
+      `Кухня открывается на ${KITCHEN_LEVEL} уровне. При сборе урожай можно продать или убрать в кладовую: там он не портится и не дешевеет.`,
+      'Блюдо дороже продуктов, из которых оно сделано. Салат, песто и лимонад готовят на столе, для остального нужны плита или сушилка.',
+      'Для каждого блюда подберите нагрев и время. Когда заберёте его, игра подскажет, что изменить, а лучшие настройки запомнит.',
+      'Готовое блюдо не подгорит: плита выключится сама и подождёт вас.',
+      'Кафе и соседи заказывают блюда и платят за них на 30–50% больше.',
+      'Почему так: выше 85 °C огурцы размякают, варенье густеет при 104 °C, а травы в сильном тепле теряют аромат.',
+    ],
+    link: { to: '/kitchen', label: 'На кухню' },
+  },
+  {
     id: 'breeding', title: 'Свои сорта', icon: 'plant.flowering',
     text: [
       'Соберите пыльцу с цветущего растения и опылите ею другое того же вида. Вместе с урожаем придут семена нового сорта.',
@@ -212,6 +225,7 @@ export const HINTS: Record<string, { title: string; text: string; topic: TopicId
   '/workshop': { title: 'Мастерская', text: 'Здесь лежит ваше сырьё. Сухие цветы можно продать, отжать на прессе или сначала сделать из них хэш.', topic: 'workshop' },
   '/workshop?hash': { title: 'Хэш', text: 'У каждого сорта своё лучшее время. Пробуйте разное: лучший результат запишется.', topic: 'workshop' },
   '/workshop?press': { title: 'Пресс', text: 'Для начала оставьте настройки как есть. После отжима появится совет, что изменить.', topic: 'workshop' },
+  '/kitchen': { title: 'Кухня', text: 'Уберите урожай в кладовую, когда будете его собирать, и приготовьте блюдо. Начните с салата: для него хватит стола.', topic: 'kitchen' },
   '/rarity': { title: 'Лавка редкостей', text: 'Жетоны приходят сами, когда вы играете. Копить можно сколько угодно.', topic: 'rarity' },
   '/soil': { title: 'Замесы земли', text: 'Выберите культуру, и готовый рецепт уже подобран. Доли можно менять: игра сразу покажет, стало ли лучше.', topic: 'soil' },
   '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца и сорта, которые вы вывели.', topic: 'breeding' },

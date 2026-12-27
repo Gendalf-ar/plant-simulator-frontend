@@ -64,6 +64,7 @@ const GEAR = [
   ...withType('press', EQUIPMENT_SHOP.presses),
   ...withType('drying', EQUIPMENT_SHOP.dryingRacks),
   ...withType('freezer', EQUIPMENT_SHOP.freezers),
+  ...withType('kitchen', EQUIPMENT_SHOP.kitchen),
   ...withType('extraction', EQUIPMENT_SHOP.extraction.filter((i) => i.id !== 'wash-ice')),
 ].filter((i) => !i.retired && i.price > 0);
 

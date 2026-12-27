@@ -34,14 +34,17 @@ const advance = (plant: PlantState, toEnd: boolean): PlantState => {
 export const growPlants = (toEnd: boolean) =>
   usePlantStore.setState(({ plants }) => ({ plants: plants.map((p) => advance(p, toEnd)) }));
 
-/** Заканчивает сушку и выдержку, приносит новые заказы */
+/** Заканчивает сушку, выдержку и готовку, приносит новые заказы */
 export const finishWaiting = () => {
   const now = getNow();
-  useGameStore.setState(({ batches }) => ({
+  useGameStore.setState(({ batches, cooking }) => ({
     nextOrdersAt: 0,
+    nextDishOrdersAt: 0,
+    cooking: cooking.map((c) => ({ ...c, readyAt: Math.min(c.readyAt, now) })),
     batches: batches.map((b) => ({ ...b, readyAt: Math.min(b.readyAt, now), ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now) } }) })),
   }));
   useGameStore.getState().refreshOrders();
+  useGameStore.getState().refreshDishOrders();
 };
 
 /** Снова открывает подарок календаря, задания и товары дня */

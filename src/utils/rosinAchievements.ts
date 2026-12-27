@@ -1,11 +1,16 @@
 import { ACHIEVEMENTS } from '../data/achievements';
+import { RECIPES } from '../data/recipes';
 import { buildOwnStrain, getStability } from '../config/seeds/breeding';
 import type { BreedingState } from '../store/breeding';
 import type { DecorState } from '../store/decor';
 import type { ProcessingState } from '../store/processing';
+import type { KitchenState } from '../store/kitchen';
 import type { Achievement } from '../types/game';
 
-type RosinProgress = Pick<ProcessingState, 'rosinStats' | 'pressNotes'> & Partial<Pick<BreedingState, 'ownStrains'>> & Partial<Pick<DecorState, 'decorOwned'>>;
+/** Блюда без нагрева всегда удаются, поэтому мастерство по ним не считают */
+const NO_SKILL = new Set(RECIPES.filter((r) => !r.heat).map((r) => r.id));
+
+type RosinProgress = Pick<ProcessingState, 'rosinStats' | 'pressNotes'> & Partial<Pick<BreedingState, 'ownStrains'>> & Partial<Pick<DecorState, 'decorOwned'>> & Partial<Pick<KitchenState, 'cookNotes'>>;
 
 /** Сколько сделано для каждого достижения. Всё считается из мастерской, поэтому прошлые отжимы тоже идут в зачёт */
 const PROGRESS: Record<string, (state: RosinProgress) => number> = {
@@ -16,6 +21,10 @@ const PROGRESS: Record<string, (state: RosinProgress) => number> = {
   rosin_grams: ({ rosinStats }) => rosinStats.grams,
   decor_first: ({ decorOwned = [] }) => decorOwned.length,
   decor_many: ({ decorOwned = [] }) => decorOwned.length,
+  cook_first: ({ cookNotes = [] }) => cookNotes.reduce((sum, n) => sum + n.cooked, 0),
+  cook_many: ({ cookNotes = [] }) => cookNotes.reduce((sum, n) => sum + n.cooked, 0),
+  cook_book: ({ cookNotes = [] }) => cookNotes.length,
+  cook_exact: ({ cookNotes = [] }) => cookNotes.filter((n) => n.skill >= 98 && !NO_SKILL.has(n.recipeId)).length,
   breed_first: ({ ownStrains = [] }) => ownStrains.length,
   breed_stable: ({ ownStrains = [] }) => Math.max(0, ...ownStrains.map((s) => getStability(buildOwnStrain(s)))),
 };

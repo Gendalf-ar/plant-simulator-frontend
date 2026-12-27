@@ -22,6 +22,7 @@ import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feedi
 import { findStrain } from '../config/seeds/registry';
 import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
+import { getPortions } from '../utils/cooking';
 import type { KeepMethod } from '../utils/rosin';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
@@ -54,7 +55,7 @@ export interface HarvestResult extends HarvestReward {
   order: CustomerOrder | null;
   /** Новый уровень, если урожай его поднял */
   newLevel: number | null;
-  /** Урожай не продан, а отправлен в мастерскую */
+  /** Урожай не продан, а отправлен в мастерскую или кладовую. У кладовой вместо граммов порции */
   kept: { how: KeepMethod; grams: number } | null;
   /** Из чего сложилось качество */
   report: QualityReport;
@@ -413,7 +414,9 @@ export const usePlantStore = create<PlantStore>()(
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
         const report = get().getQualityReport(plant);
-        if (keep) {
+        if (keep === 'pantry') {
+          if (!game.storeHarvest(strain.category, quality, reward.coins)) return null;
+        } else if (keep) {
           const store = keep === 'dry' ? game.dryHarvest : game.freezeHarvest;
           if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins, ...(resinBoost > 0 && { resinBoost }) })) return null;
         }
@@ -432,7 +435,7 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
-        game.trackEvent({ kind: 'harvest', variety: strain.category, strainId: strain.id, quality, isKept: !!keep });
+        game.trackEvent({ kind: 'harvest', variety: strain.category, strainId: strain.id, quality, isKept: !!keep && keep !== 'pantry' });
         const news = game.recordHarvest(strain.id, quality);
         // В альбоме только сорта из магазина, а свои лежат в банке семян
         const albumNews = strain.own && news === 'new' ? null : news;
@@ -444,7 +447,7 @@ export const usePlantStore = create<PlantStore>()(
         return {
           coins: keep ? 0 : reward.coins,
           exp: reward.exp,
-          kept: keep ? { how: keep, grams: keep === 'freeze' ? grams * FROZEN_WEIGHT : grams } : null,
+          kept: keep ? { how: keep, grams: keep === 'pantry' ? getPortions(strain.category) : keep === 'freeze' ? grams * FROZEN_WEIGHT : grams } : null,
           name: strain.name,
           variety: plant.variety,
           strainId: strain.id,

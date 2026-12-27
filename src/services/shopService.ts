@@ -60,6 +60,7 @@ const equipmentCategories = [
   { key: 'pressSupplies', label: 'Бумага и мешки', iconKey: 'ui.inventory' as IconName, color: 'bg-amber-100' },
   { key: 'freezers', label: 'Морозилки', iconKey: 'ui.settings' as IconName, color: 'bg-cyan-100' },
   { key: 'extraction', label: 'Сифт и бабл хэш', iconKey: 'ui.settings' as IconName, color: 'bg-sky-100' },
+  { key: 'kitchen', label: 'Кухня', iconKey: 'ui.settings' as IconName, color: 'bg-orange-100' },
 ];
 
 function seedToShopItem(seed: typeof SEED_STRAINS[0]): ShopItem {

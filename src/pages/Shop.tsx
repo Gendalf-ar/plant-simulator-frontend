@@ -54,6 +54,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'Бумага и мешки': 'pressSupply',
   'Сифт и бабл хэш': 'extraction',
   'Морозилки': 'freezer',
+  'Кухня': 'kitchen',
 };
 
 type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';

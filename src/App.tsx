@@ -13,6 +13,8 @@ import { DailyRewards } from './pages/DailyRewards';
 import { Album } from './pages/Album';
 import { Contest } from './pages/Contest';
 import { Workshop } from './pages/Workshop';
+import { ScrollToTop } from './components/ScrollToTop';
+import { Kitchen } from './pages/Kitchen';
 import { SeedBank } from './pages/SeedBank';
 import { Decor } from './pages/Decor';
 import { Games } from './pages/Games';
@@ -60,6 +62,7 @@ function App() {
       <AgeGate>
         <GameClock />
         <BrowserRouter>
+          <ScrollToTop />
           <MainLayout>
             <Routes>
               <Route path="/" element={<Garden />} />
@@ -69,6 +72,7 @@ function App() {
               <Route path="/rewards" element={<DailyRewards />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/workshop" element={<Workshop />} />
+              <Route path="/kitchen" element={<Kitchen />} />
               <Route path="/album" element={<Album />} />
               <Route path="/decor" element={<Decor />} />
               <Route path="/mastery" element={<MasteryPage />} />

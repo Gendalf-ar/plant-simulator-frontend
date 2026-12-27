@@ -29,6 +29,9 @@ import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
 import { Link } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
+import { KitchenLink } from '../components/Kitchen/KitchenLink';
+import { PantryChoice } from '../components/Kitchen/PantryChoice';
+import { isEdible, KITCHEN_LEVEL } from '../data/recipes';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
 import { DecorLink } from '../components/Decor/DecorLink';
@@ -43,7 +46,7 @@ import { useNotification } from '../hooks/useNotification';
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, inventory, profile } = useGameStore();
+  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem } = useGameStore();
   const { error, success } = useNotification();
   const { water, feed, flush } = usePlantCare();
   const tutorialStep = useTutorialStep();
@@ -59,9 +62,11 @@ export const Garden = () => {
   const reducedMotion = useReducedMotion();
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
+  const [pantryId, setPantryId] = useState<string | null>(null);
 
   const collect = (plantId: string, keep?: KeepMethod) => {
     setChoosingId(null);
+    setPantryId(null);
     const result = harvest(plantId, keep);
     if (!result) return;
     setSelectedPlantId(null);
@@ -71,8 +76,13 @@ export const Garden = () => {
   const handleHarvest = (plantId: string) => {
     const preview = previewHarvest(plantId);
     if (!preview) return;
-    if (preview.strain.category === PlantVariety.WEED) setChoosingId(plantId);
-    else collect(plantId);
+    const variety = preview.strain.category;
+    if (variety === PlantVariety.WEED) return setChoosingId(plantId);
+    const canCook = profile.level >= KITCHEN_LEVEL && isEdible(variety);
+    if (!canCook || pantryChoice[variety] === 'sell') collect(plantId);
+    // Места нет – спрашиваем снова, чтобы урожай не продался сам
+    else if (pantryChoice[variety] === 'keep' && !getPantryProblem(variety)) collect(plantId, 'pantry');
+    else setPantryId(plantId);
   };
 
   const handleNeed = (plant: PlantState, need: PlantNeed) => {
@@ -220,6 +230,7 @@ export const Garden = () => {
 
         {!tutorialStep && <EventLink className="mt-3" />}
         {!tutorialStep && <OrdersLink />}
+        {!tutorialStep && <KitchenLink />}
         {!tutorialStep && <WorkshopLink />}
 
         {/* Информация о боксе */}
@@ -261,6 +272,7 @@ export const Garden = () => {
         )}
       </div>
       {choosingId && <HarvestChoice plantId={choosingId} onChoose={(keep) => collect(choosingId, keep)} onClose={() => setChoosingId(null)} />}
+      {pantryId && <PantryChoice plantId={pantryId} onChoose={(keep) => collect(pantryId, keep)} onClose={() => setPantryId(null)} />}
       {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}
       {coinTarget && (
         <CoinFlight target={coinTarget} onDone={() => { setCoinTarget(null); setHarvested(null); }} />

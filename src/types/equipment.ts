@@ -366,7 +366,24 @@ export interface CuringJars {
   stepsPerAiring: number;
 }
 
+/** table – без нагрева, stove – плита и духовка, dryer – сушилка */
+export type KitchenStation = 'table' | 'stove' | 'dryer';
+
+export interface KitchenDevice {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  station: KitchenStation;
+  /** Сколько блюд готовится одновременно */
+  cookingPlaces: number;
+  /** Сколько одинаковых блюд помещается на одном месте */
+  dishesPerPlace: number;
+}
+
 export type Equipment =
+  | KitchenDevice
   | Press
   | PressBag
   | PressPaper

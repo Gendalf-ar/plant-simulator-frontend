@@ -22,6 +22,7 @@ export const GOALS: Goal[] = [
   { title: 'Поставьте лампу', text: 'С лампой растения быстрее растут.', to: '/shop?category=lights', isDone: (g) => !!g.selectedEquipment.lightId },
   { title: 'Поставьте автополив', text: 'Он польёт растения, пока вас нет.', to: '/shop?category=automations', isDone: (g) => !!g.selectedEquipment.autoWaterId },
   { title: 'Высушите или заморозьте канну', text: 'Выберите это, когда будете собирать урожай.', to: '/workshop', isDone: hasTraces },
+  { title: 'Приготовьте блюдо', text: 'Уберите урожай томатов и огурцов в кладовую и сделайте салат.', to: '/kitchen', isDone: (g) => g.cookNotes.length > 0 },
   { title: 'Отожмите розин', text: 'Понадобятся пресс, бумага и мешок.', to: '/workshop?tab=press', isDone: (g) => g.rosinStats.presses > 0 },
   { title: 'Выведите свой сорт', text: 'Скрестите два растения одного вида и дайте сорту имя.', to: '/seeds', isDone: (g) => g.ownStrains.length > 0 },
   { title: 'Украсьте сад', text: 'Украшения немного повышают качество урожая.', to: '/decor', isDone: (g) => g.decorOwned.length > 0 },

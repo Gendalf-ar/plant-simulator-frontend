@@ -19,6 +19,8 @@ import { createRarity } from './rarity';
 import { createSoil } from './soil';
 import type { SoilState } from './soil';
 import type { RarityState } from './rarity';
+import { createKitchen } from './kitchen';
+import type { KitchenState } from './kitchen';
 import { createGames } from './games';
 import { createJournal } from './journal';
 import type { JournalState } from './journal';
@@ -72,7 +74,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Игрок подтвердил, что ему есть 18 лет */
@@ -311,6 +313,7 @@ export const useGameStore = create<GameState>()(
       ...createSoil<GameState>(set, get),
       ...createMastery<GameState>(set, get),
       ...createGames<GameState>(set, get),
+      ...createKitchen<GameState>(set, get),
       ...createJournal<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
@@ -577,6 +580,7 @@ export const useGameStore = create<GameState>()(
           'drying': EQUIPMENT_SHOP.dryingRacks,
           'extraction': EQUIPMENT_SHOP.extraction,
           'freezer': EQUIPMENT_SHOP.freezers,
+          'kitchen': EQUIPMENT_SHOP.kitchen,
           'tool': EQUIPMENT_SHOP.tools,
         };
 
