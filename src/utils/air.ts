@@ -11,6 +11,19 @@ const getSaturation = (temperature: number): number => Math.exp((17.62 * tempera
 export const warmHumidity = (humidity: number, from: number, to: number): number =>
   (humidity * getSaturation(from)) / getSaturation(to);
 
+/** Дефицит влаги в воздухе (VPD), кПа: сколько пара воздух ещё может забрать у листьев и земли */
+export const getVpd = (temperature: number, humidity: number): number =>
+  0.6112 * getSaturation(temperature) * (1 - Math.min(100, humidity) / 100);
+
+/** Воздух, при котором растение пьёт обычно: тёплая комната днём, 26 °C и 55% */
+const USUAL_VPD = getVpd(26, 55);
+
+/** Во сколько раз быстрее обычного уходит вода. Жители сухих мест бережнее: они привыкли к такому воздуху */
+export const getThirst = (air: Pick<Air, 'temperature' | 'humidity'>, home: { tempMin: number; tempMax: number; humidityMin: number; humidityMax: number }): number => {
+  const homeVpd = getVpd((home.tempMin + home.tempMax) / 2, (home.humidityMin + home.humidityMax) / 2);
+  return Math.min(AIR.thirstMax, Math.max(AIR.thirstMin, getVpd(air.temperature, air.humidity) / Math.max(USUAL_VPD, homeVpd)));
+};
+
 interface Room { volume: number; insulation: number; isOpen: boolean }
 
 /** Какая доля воздуха меняется за секунду сама собой, через щели и клапаны. У открытого грунта стен нет */

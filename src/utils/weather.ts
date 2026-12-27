@@ -17,19 +17,17 @@ export interface Weather {
   temperature: number;
   /** Влажность воздуха снаружи, % */
   humidity: number;
-  /** Во сколько раз быстрее сохнет почва под открытым небом */
-  drying: number;
   hint: string;
 }
 
 const WEATHER: Record<WeatherKind, Omit<Weather, 'kind'>> = {
-  sunny: { name: 'Солнечно', icon: 'weather.sunny', temperature: 1, humidity: 55, drying: 1.1, hint: 'Обычный день, земля сохнет чуть быстрее' },
-  cloudy: { name: 'Облачно', icon: 'weather.cloudy', temperature: -0.5, humidity: 62, drying: 1, hint: 'Спокойный день, растениям хорошо' },
-  rain: { name: 'Дождь', icon: 'weather.rain', temperature: -2, humidity: 75, drying: 0.5, hint: 'Земля сохнет вдвое медленнее, воздух сырой' },
-  heat: { name: 'Жара', icon: 'weather.heat', temperature: 4, humidity: 40, drying: 1.7, hint: 'Земля сохнет намного быстрее, следите за поливом' },
-  fog: { name: 'Туман', icon: 'weather.fog', temperature: -1, humidity: 75, drying: 0.7, hint: 'Воздух сырой, поливать можно реже' },
-  snow: { name: 'Снег', icon: 'weather.snow', temperature: -1.5, humidity: 60, drying: 0.8, hint: 'Прохладно, поливать можно реже' },
-  frost: { name: 'Мороз', icon: 'weather.frost', temperature: -3, humidity: 45, drying: 0.9, hint: 'Холодно и сухо, в боксе с утеплением теплее' },
+  sunny: { name: 'Солнечно', icon: 'weather.sunny', temperature: 1, humidity: 55, hint: 'Обычный день, земля сохнет чуть быстрее' },
+  cloudy: { name: 'Облачно', icon: 'weather.cloudy', temperature: -0.5, humidity: 62, hint: 'Спокойный день, растениям хорошо' },
+  rain: { name: 'Дождь', icon: 'weather.rain', temperature: -2, humidity: 75, hint: 'Земля сохнет вдвое медленнее, воздух сырой' },
+  heat: { name: 'Жара', icon: 'weather.heat', temperature: 4, humidity: 40, hint: 'Земля сохнет намного быстрее, следите за поливом' },
+  fog: { name: 'Туман', icon: 'weather.fog', temperature: -1, humidity: 75, hint: 'Воздух сырой, поливать можно реже' },
+  snow: { name: 'Снег', icon: 'weather.snow', temperature: -1.5, humidity: 60, hint: 'Прохладно, поливать можно реже' },
+  frost: { name: 'Мороз', icon: 'weather.frost', temperature: -3, humidity: 45, hint: 'Холодно и сухо, в боксе с утеплением теплее' },
 };
 
 // Чем чаще вид погоды повторяется в списке, тем он вероятнее
@@ -80,7 +78,8 @@ export const getOutdoorTemperature = (season: Season, day: number, hour: number)
     autumn: 25,
   };
   const baseTemp = baseTempMap[season] || 20;
-  const hourOffset = (hour - 6) / 24 * 2 * Math.PI;
+  // Теплее всего в 15 часов, холоднее всего в 3 ночи
+  const hourOffset = (hour - 9) / 24 * 2 * Math.PI;
   const dailyVariation = 5 * Math.sin(hourOffset);
   const seed = day * 1000 + hour;
   const rand = ((Math.sin(seed) * 10000) % 1 + 1) % 1;

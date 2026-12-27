@@ -43,7 +43,6 @@ export interface Light {
   type: 'led' | 'hps' | 'fluorescent';
   power: number;
   lightEfficiency: number;
-  heatOutput: number;
   spectrumType: 'veg' | 'flower' | 'full';
   tier: number;
   dimmable: boolean;

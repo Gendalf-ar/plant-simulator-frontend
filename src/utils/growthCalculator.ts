@@ -6,9 +6,10 @@ import type { Cooler, CO2Generator, VariableExhaust, Humidifier, Pot } from '../
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurrentlyOn } from './lighting';
-import { addToLog, applyWatering, getBurn, getFeedScore } from './nutrition';
+import { addToLog, applyWatering, getBurn, getDiet, getFeedScore } from './nutrition';
 import { readSensor } from './sensors';
-import { rangeScore } from './conditions';
+import { getMoldHumidity, getPestHumidity, rangeScore } from './conditions';
+import { addClimate } from './climateLog';
 import { getGrowthSpeed } from './growthTime';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -20,7 +21,7 @@ import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
 import { FLOWERING_DELAY_DAYS } from '../config/seeds/build';
 import { getOutdoorTemperature, getWeather } from './weather';
-import { getExhaustExchange, getLeak, getWallLoss, stepAir, warmHumidity } from './air';
+import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumidity } from './air';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
 const dailyDrain = SIMULATION.dailyDrain;
@@ -117,6 +118,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 4. Состояние света ----
   const lightOn = isLightCurrentlyOn(selectedEquipment);
   const lightId = selectedEquipment.lightId;
+  // Без лампы и с погашенной лампой растения живут при дневном свете
+  const isDay = lightOn || (!getLightHours(selectedEquipment) && getDaylight(hour));
 
   // ---- 5. Получение настроек оборудования ----
   const exhaustId = selectedEquipment.exhaustId;
@@ -157,13 +160,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const irIntensity = selectedEquipment.irIntensity ?? 0;
 
   // ---- 7. Влияние лампы на температуру ----
-  let lightHeat = 0;
+  let lampHeat = 0;
   if (lightId && lightOn) {
     const light = EQUIPMENT_SHOP.lights.find((l) => l.id === lightId);
     if (light) {
       const dimLevel = selectedEquipment.lightDimLevel ?? 100;
       const dimFactor = dimLevel / 100;
-      lightHeat = light.heatOutput * dimFactor;
+      lampHeat = light.power * dimFactor * air.lampHeatPerWatt;
     }
   }
 
@@ -171,8 +174,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const light = EQUIPMENT_SHOP.lights.find(l => l.id === lightId);
     if (light && light.hasIR && light.irIntensity && light.irIntensity > 0) {
       const factor = Math.min(1, irIntensity / light.irIntensity);
-      const extraHeat = factor * 0.02;
-      lightHeat += extraHeat;
+      lampHeat += factor * air.infraredHeat;
     }
   }
 
@@ -310,7 +312,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       let shouldRun = false;
       if (co2Mode === 'on') {
         if (newCo2Remaining > 0) shouldRun = true;
-      } else if (co2Mode === 'auto') {
+      } else if (co2Mode === 'auto' && isDay) {
+        // В темноте растения CO₂ не берут, поэтому автоматика закрывает газ на ночь
         if (hasCo2Sensor && climateControllerId && targetCo2 !== null) {
           if (commonCo2 < targetCo2 && newCo2Remaining > 0) shouldRun = true;
         } else {
@@ -322,7 +325,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         // Автоматика закрывает клапан у цели, а в ручном режиме газ идёт без остановки
         co2Boost = gen.co2Boost * volumeFactor * seconds;
         if (co2Mode === 'auto') co2Limit = hasCo2Sensor && climateControllerId && targetCo2 !== null ? targetCo2 : CO2_WITHOUT_SENSOR;
-        const drain = 1 / 3600;
+        const drain = seconds / 3600;
         newCo2Remaining = Math.max(0, newCo2Remaining - drain);
       }
     }
@@ -332,8 +335,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   let transpiration = 0;
   let co2Flow = 0;
   const realPlants = plants.filter(p => p.plantId !== 'virtual');
-  // Без лампы растения живут при дневном свете
-  const isDay = lightOn || (getLightHours(selectedEquipment) === null && getDaylight(hour));
   for (const p of realPlants) {
     const activity = evaporationFactorByStage[p.stage] || 1;
     transpiration += air.transpiration * (p.waterLevel / 100) * activity * (isDay ? 1 : air.nightTranspiration);
@@ -346,7 +347,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     outside,
     exchange,
     wallLoss: getWallLoss(room),
-    heat: lightHeat * air.lampHeat * volumeFactor,
+    heat: lampHeat * volumeFactor,
     transpiration: transpiration * volumeFactor,
     mist: humidifierEffect,
     co2Flow: co2Flow * volumeFactor,
@@ -548,11 +549,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     const daySeconds = DAY_DURATION_SECONDS;
     const appetite = strain.appetite ?? 1;
-    // Чем лучше утеплён бокс, тем слабее погода влияет на почву
-    const weatherDrying = hydro ? 1 : 1 + (weather.drying - 1) * (1 - boxInsulation);
-    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite * weatherDrying;
-    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * appetite;
-    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * appetite;
+    const hunger = appetite * getDiet(plant.strainId);
+    // Сухой и тёплый воздух тянет воду, сырой почти не берёт. Погода и утепление бокса уже учтены в этом воздухе
+    const thirst = getThirst(next, strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety]);
+    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite * thirst;
+    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * hunger;
+    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * hunger;
 
     const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
     const thrift = 1 - getBoost(plant, 'organic');
@@ -638,12 +640,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     let diseasesList = [...plant.diseases];
     const isProtected = (disease: string) => elapsedDays < (plant.diseaseProtection?.[disease] ?? 0);
     const isFloweringOrFruiting = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
-    if (newCommonHumidity > diseases.triggerHumidity && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting && !isProtected('phytophthora')) {
+    const ideal = strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
+    if (newCommonHumidity > getMoldHumidity(ideal) && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting && !isProtected('phytophthora')) {
       if (!diseasesList.includes('phytophthora')) diseasesList.push('phytophthora');
     } else {
       diseasesList = diseasesList.filter(d => d !== 'phytophthora');
     }
-    if (plant.health < diseases.triggerHealth && newCommonHumidity < diseases.triggerHumidityLow && currentStage !== PlantStageEnum.SEED && !isProtected('aphids')) {
+    if (plant.health < diseases.triggerHealth && newCommonHumidity < getPestHumidity(ideal) && currentStage !== PlantStageEnum.SEED && !isProtected('aphids')) {
       if (!diseasesList.includes('aphids')) diseasesList.push('aphids');
     } else {
       diseasesList = diseasesList.filter(d => d !== 'aphids');
@@ -693,7 +696,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     // ---- Здоровье ----
     let newHealth = plant.health;
-    const ideal = strain.idealConditions || IDEAL_CONDITIONS[plant.variety];
     if (ideal) {
       const tempScore = rangeScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
       const humidityScore = rangeScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
@@ -767,11 +769,13 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       substrateMoisture: substrateMoisture,
       uvBonus: uvBonus,
       irBonus: irBonus,
+      isLit: isDay,
       salts,
       micro,
     };
     // Спелое растение уже набрало вес, дневник закрыт
-    return ripe ? grown : { ...grown, feedLog: addToLog(plant.feedLog, elapsedDays - (plant.growthDays ?? elapsedDays), grown) };
+    const lived = elapsedDays - (plant.growthDays ?? elapsedDays);
+    return ripe ? grown : { ...grown, feedLog: addToLog(plant.feedLog, lived, grown), climateLog: addClimate(plant.climateLog, lived, grown) };
   });
 
   return updatedPlants;

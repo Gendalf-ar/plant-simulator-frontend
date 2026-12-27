@@ -8,6 +8,7 @@ import { useGameStore } from './gameStore';
 import { getMasteryBonus } from '../data/mastery';
 import { getDecorBonus } from '../data/decor';
 import { calculateQuality } from '../utils/qualityCalculator';
+import { getRays } from '../utils/climateLog';
 import { getFilterEffect } from '../utils/airFilter';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { canCross } from '../config/seeds/breeding';
@@ -362,7 +363,7 @@ export const usePlantStore = create<PlantStore>()(
         const game = useGameStore.getState();
         const quality = calculateQuality(plant, getDecorBonus(game.decorOwned) + Math.round(getFilterEffect(game.selectedEquipment).quality));
         const inSeason = isInSeason(game.season, strain.category);
-        const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
+        const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
         const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant);
         return {
@@ -458,7 +459,7 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({
           plants: state.plants.map((p) =>
             p.plantId === plantId
-              ? { ...p, ...applyWatering(p, actualVolume, solution), humidity: Math.min(100, p.humidity + 5) }
+              ? { ...p, ...applyWatering(p, actualVolume, solution) }
               : p
           ),
         }));

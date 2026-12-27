@@ -1043,8 +1043,8 @@ export const useGameStore = create<GameState>()(
         }
         if (light && selectedEquipment.lightManualOverride !== 'off') {
           const dimLevel = selectedEquipment.lightDimLevel ?? 100;
-          const dimFactor = dimLevel / 100;
-          bonus.growthMultiplier *= light.lightEfficiency * dimFactor;
+          // Приглушённая лампа добавляет меньше света, но дневной свет никуда не девается
+          bonus.growthMultiplier *= 1 + (light.lightEfficiency - 1) * (dimLevel / 100);
         }
         if (substrate) {
           bonus.nutritionBonus = substrate.nutritionBonus;

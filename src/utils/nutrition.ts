@@ -3,6 +3,7 @@ import { IDEAL_CONDITIONS } from './constants';
 import { findStrain } from '../config/seeds/registry';
 import { findSubstrate } from './soil';
 import type { Fertilizer } from '../types/equipment';
+import { PlantVariety } from '../types/plant';
 import type { PlantStage, PlantState } from '../types/plant';
 import { npkLevelScore, rangeScore } from './conditions';
 
@@ -11,7 +12,8 @@ export const ELEMENTS = ['n', 'p', 'k'] as const;
 export const ELEMENT_NAMES: Record<keyof NPK, string> = { n: 'Азот (N)', p: 'Фосфор (P)', k: 'Калий (K)' };
 
 const VEG: NPK = { n: 3, p: 1, k: 2 };
-const BLOOM: NPK = { n: 1, p: 3, k: 2 };
+/** Цветам и плодам больше всего нужен калий */
+const BLOOM: NPK = { n: 1, p: 2, k: 3 };
 /** Крепость раствора (ppm, это мг на литр) и состав для каждой стадии. Семени хватает того, что внутри него */
 const STAGES: Record<PlantStage, { ppm: number; ratio: NPK }> = {
   seed: { ppm: 0, ratio: VEG },
@@ -20,6 +22,8 @@ const STAGES: Record<PlantStage, { ppm: number; ratio: NPK }> = {
   flowering: { ppm: 360, ratio: BLOOM },
   fruiting: { ppm: 300, ratio: BLOOM },
 };
+/** Кактусы едят мало: и раствор им нужен слабее, и запас в земле уходит медленнее */
+const CACTUS_DIET = 0.7;
 /** Насколько состав зависит от сорта. Остальное решает стадия */
 const STRAIN_SHARE = 0.25;
 
@@ -62,9 +66,12 @@ const getSoilNeed = (substrateId?: string): number => {
   return soil ? clamp(soil.waterRetention * (20 / soil.cec), 0.7, 2) : 1;
 };
 
+/** Сколько еды нужно виду по сравнению с обычным растением */
+export const getDiet = (strainId?: string): number => (findStrain(strainId)?.category === PlantVariety.CACTUS ? CACTUS_DIET : 1);
+
 /** Какой раствор нужен растению сейчас, ppm */
 export const getFeedPlan = (plant: Eater): NPK => {
-  const total = STAGES[plant.stage].ppm * getSoilNeed(plant.substrateId);
+  const total = STAGES[plant.stage].ppm * getDiet(plant.strainId) * getSoilNeed(plant.substrateId);
   const ratio = getRatio(plant);
   return { n: total * ratio.n, p: total * ratio.p, k: total * ratio.k };
 };
@@ -125,7 +132,7 @@ export const flushSoil = <T extends Meal>(plant: T): T => ({
   potassium: Math.max(0, plant.potassium - 10),
 });
 
-/** Насколько растение сыто с учётом стадии: в росте важнее азот, в цвету – фосфор и калий */
+/** Насколько растение сыто с учётом стадии: в росте важнее азот, в цвету – калий и фосфор */
 export const getFeedScore = (plant: Eater & Pick<PlantState, 'nitrogen' | 'phosphorus' | 'potassium'>): number => {
   if (plant.stage === 'seed') return 1;
   const ratio = getRatio(plant);
@@ -138,13 +145,13 @@ export const getBurn = (salts = 0): number => clamp((salts - SALT_LIMIT) / (100 
 /** Как питание меняет скорость роста: голодное растёт на пятую часть медленнее, сытое чуть быстрее обычного, обожжённое вдвое медленнее */
 export const getFeedSpeed = (plant: PlantState): number => (0.8 + 0.25 * getFeedScore(plant)) * (1 - 0.5 * getBurn(plant.salts));
 
-/** Как климат меняет скорость роста: жара, холод и сушь тормозят, лишний CO₂ помогает */
+/** Как климат меняет скорость роста: жара, холод и сушь тормозят, лишний CO₂ помогает, но только на свету */
 export const getClimateSpeed = (plant: PlantState): number => {
   const ideal = findStrain(plant.strainId)?.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
   if (!ideal) return 1;
   const air = (rangeScore(plant.temperature, ideal.tempMin, ideal.tempMax) + rangeScore(plant.humidity, ideal.humidityMin, ideal.humidityMax)) / 2;
-  const co2 = clamp((plant.co2 - 450) / Math.max(100, (ideal.co2Min + ideal.co2Max) / 2 - 450), 0, 1);
-  return (0.9 + 0.1 * air) * (1 + 0.08 * co2);
+  const co2 = plant.isLit === false ? 0 : clamp((plant.co2 - 450) / Math.max(100, (ideal.co2Min + ideal.co2Max) / 2 - 450), 0, 1);
+  return (0.8 + 0.2 * air) * (1 + 0.08 * co2);
 };
 
 /** Дневник питания за всю жизнь растения. Из него складываются вес и качество урожая */

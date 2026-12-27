@@ -6,7 +6,8 @@ import { useGameStore } from '../store/gameStore';
 import { findStrain } from '../config/seeds/registry';
 import { PlantStage } from '../types/plant';
 import { isAsleep } from '../utils/plantNeeds';
-import { NPK_ENOUGH } from '../utils/conditions';
+import { getMoldHumidity, NPK_ENOUGH } from '../utils/conditions';
+import { SIMULATION } from '../config/simulation';
 import { getFeedState, getUptake } from '../utils/nutrition';
 
 export interface PlantProblem {
@@ -153,7 +154,7 @@ export const usePlantProblems = () => {
             type: 'environment',
             severity: 'medium',
             message: `Влажность ${plant.humidity.toFixed(1)}% (норма ${ideal.humidityMin}–${ideal.humidityMax}%)`,
-            recommendation: `Настройте увлажнитель на ${(ideal.humidityMin + ideal.humidityMax) / 2}%`,
+            recommendation: plant.humidity < ideal.humidityMin ? `Настройте увлажнитель на ${(ideal.humidityMin + ideal.humidityMax) / 2}%` : 'Включите вытяжку, чтобы проветрить',
             requiredLevel: 3,
           });
         }
@@ -165,7 +166,7 @@ export const usePlantProblems = () => {
         const elements = [
           { name: 'азота (N)', feed: 'Дайте удобрение для роста или разведите раствор по норме', value: plant.nitrogen },
           { name: 'фосфора (P)', feed: 'Дайте удобрение для цветения или разведите раствор по норме', value: plant.phosphorus },
-          { name: 'калия (K)', feed: 'Дайте любое удобрение или разведите раствор по норме', value: plant.potassium },
+          { name: 'калия (K)', feed: 'Дайте удобрение для цветения или разведите раствор по норме', value: plant.potassium },
         ];
         for (const { name, feed, value } of elements) {
           if (value >= 35) continue;
@@ -196,7 +197,7 @@ export const usePlantProblems = () => {
 
       // ---- 5. Причины (уровень 8) ----
       if (ideal && level >= 8) {
-        if (plant.humidity > 80 && plant.stage === PlantStage.FLOWERING) {
+        if (plant.humidity > getMoldHumidity(ideal) && plant.stage === PlantStage.FLOWERING) {
           problems.push({
             plantId: plant.plantId,
             plantName,
@@ -211,14 +212,14 @@ export const usePlantProblems = () => {
 
       // ---- 6. Прогноз (уровень 12) ----
       if (ideal && level >= 12) {
-        if (plant.humidity > 75 && plant.temperature < 26) {
+        if (plant.humidity > getMoldHumidity(ideal) - 5 && plant.humidity <= getMoldHumidity(ideal) && plant.temperature < SIMULATION.diseases.triggerTempMax && plant.stage === PlantStage.VEGETATIVE) {
           problems.push({
             plantId: plant.plantId,
             plantName,
             type: 'environment',
             severity: 'medium',
-            message: 'Через 2 дня при сохранении влажности >75% появится фитофтора',
-            recommendation: 'Снизьте влажность до 65%',
+            message: 'Сыровато: если влажность вырастет ещё, в цветении появится фитофтора',
+            recommendation: 'Проветрите бокс до цветения',
             requiredLevel: 12,
           });
         }

@@ -43,6 +43,10 @@ export interface PlantState {
   micro?: number;
   /** Дневник питания: суммы за прожитые дни */
   feedLog?: { days: number; score: number; burn: number; micro: number };
+  /** Дневник климата: суммы за прожитые дни */
+  climateLog?: { days: number; temperature: number; humidity: number; litDays: number; co2: number; rays: number };
+  /** Светло ли сейчас растению: от лампы или от солнца */
+  isLit?: boolean;
   diseases: string[];
   // До какого возраста (growthDays) действует защита после лечения
   diseaseProtection?: Record<string, number>;
