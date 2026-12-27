@@ -51,7 +51,7 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
           <Icon name="common.coins" size="sm" /> +{Math.round(order.coins * tradeBonus)} <Icon name="status.quality" size="sm" /> +{order.exp}
         </span>
         {done ? (
-          <Button size="sm" variant="success" onClick={handleClaim}>Забрать</Button>
+          <Button size="sm" variant="reward" onClick={handleClaim}>Забрать</Button>
         ) : (
           <span className="flex items-center gap-3 text-xs text-surface-500 dark:text-surface-400">
             Осталось {formatMinutes((order.expiresAt - now) / 60000)}

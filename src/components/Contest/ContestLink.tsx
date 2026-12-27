@@ -14,7 +14,7 @@ export const ContestLink = () => {
     : info.me ? `Вы на ${info.me.place} месте, попыток осталось: ${info.attemptsLeft}`
       : 'Лучший отжим недели приносит монеты';
   return (
-    <Link to="/contest" className="mb-4 flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200">
+    <Link to="/contest" className={`${prizes.length > 0 ? 'reward-ready' : ''} mb-4 flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200`}>
       <span className="tile w-12 h-12"><Icon name="status.cup" size="lg" /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-bold">Турнир недели</span>

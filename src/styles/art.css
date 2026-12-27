@@ -24,7 +24,13 @@
 
 /* Кнопка, на которую сейчас указывает обучение */
 .tutorial-target { animation: tutorial-pulse 1.4s ease-out infinite; }
+/* Здесь ждёт награда */
+.reward-ready { outline: 3px solid rgb(245 158 11); outline-offset: -1px; animation: reward-blink 0.9s ease-in-out infinite alternate; }
 .art-need { animation: art-need 1.8s ease-in-out infinite; cursor: pointer; outline: none; }
+
+@keyframes reward-blink {
+  to { outline-color: rgb(245 158 11 / 0); }
+}
 
 @keyframes tutorial-pulse {
   0% { box-shadow: 0 0 0 0 rgb(245 158 11 / 0.75); }
@@ -84,5 +90,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   [class*='art-'] { animation: none; }
+  .reward-ready { animation: none; }
   .tutorial-target { animation: none; box-shadow: 0 0 0 4px rgb(245 158 11 / 0.7); }
 }

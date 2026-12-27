@@ -40,7 +40,7 @@ export const ALBUM_REWARDS: AlbumReward[] = Object.values(PlantVariety).flatMap(
     ({ id: `${variety}:${id}`, variety, title, target: count, minQuality, coins, exp: Math.round(coins / 20) });
   return [
     reward('start', 'Вырастить три сорта', start, 3),
-    // Сортов конопли много, поэтому на пути к полному набору есть остановки
+    // Сортов канны много, поэтому на пути к полному набору есть остановки
     ...(target > 20 ? [reward('ten', 'Вырастить десять сортов', all * 0.2, 10), reward('twenty', 'Вырастить двадцать сортов', all * 0.4, 20)] : []),
     reward('all', 'Вырастить все сорта', all, target),
     reward('gold', `Все сорта с качеством от ${GOLD_QUALITY}%`, all * 2, target, GOLD_QUALITY),
@@ -53,7 +53,7 @@ export const getRewardProgress = (album: Album, { variety, minQuality, target }:
 export const getReadyRewards = (album: Album, claimed: string[]): AlbumReward[] =>
   ALBUM_REWARDS.filter((r) => !claimed.includes(r.id) && getRewardProgress(album, r) >= r.target);
 
-/** Конопля, которую игрок вырастил до появления альбома, видна по мастерской */
+/** Канна, которую игрок вырастил до появления альбома, видна по мастерской */
 export const createAlbumFromWorkshop = (batches: { strainId: string; kind?: string; quality: number }[], others: { strainId: string }[]): Album => {
   const album: Album = {};
   for (const { strainId } of others) album[strainId] = { harvests: 1, bestQuality: 0 };

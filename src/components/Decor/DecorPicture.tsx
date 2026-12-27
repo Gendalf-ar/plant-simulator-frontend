@@ -1,3 +1,4 @@
+import { TALL_FIGURES } from '../../data/decor';
 import type { DecorItem, DecorKind } from '../../data/decor';
 import { OutdoorBackdrop } from '../Art/EquipmentFigures';
 import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from './DecorFigures';
@@ -12,10 +13,9 @@ const CROP: Record<DecorKind, string> = {
   wall: '20 20 100 100',
   rug: '30 212 150 150',
 };
-const TALL = ['figure-lamp', 'figure-birdhouse'];
 
 export const DecorPicture = ({ item: { id, kind, isPrize }, className = '' }: { item: DecorItem; className?: string }) => (
-  <svg viewBox={TALL.includes(id) ? '-45 -108 90 116' : isPrize && kind === 'figure' ? '-35 -66 70 70' : CROP[kind]} preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
+  <svg viewBox={TALL_FIGURES.includes(id) ? '-45 -108 90 116' : isPrize && kind === 'figure' ? '-35 -66 70 70' : CROP[kind]} preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
     {kind === 'figure' && <DecorFigure id={id} night={false} />}
     {kind === 'garland' && <GarlandLayer id={id} night={false} />}
     {kind === 'view' && <OutdoorBackdrop night={false} season="summer" weather="sunny" view={id} />}

@@ -26,7 +26,7 @@ export const WorkshopLink = ({ always = false }: { always?: boolean }) => {
       <span className="tile w-12 h-12"><img src={getEquipmentImage('press-neo')} alt="" className="w-10 h-10" /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-bold">Мастерская</span>
-        <span className="block text-xs text-surface-500 dark:text-surface-400">{parts ? parts[0].toUpperCase() + parts.slice(1) : 'Сушка конопли и пресс для розина'}</span>
+        <span className="block text-xs text-surface-500 dark:text-surface-400">{parts ? parts[0].toUpperCase() + parts.slice(1) : 'Сушка канны и пресс для розина'}</span>
       </span>
       <span aria-hidden="true" className="text-surface-400">›</span>
     </Link>

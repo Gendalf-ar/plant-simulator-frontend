@@ -24,7 +24,7 @@ export const AgeGate = ({ children }: { children: ReactNode }) => {
       ) : (
         <>
           <h1 className="page-title">Вам есть 18 лет?</h1>
-          <p className="max-w-xs text-surface-600 dark:text-surface-300">Игра для взрослых: в ней выращивают коноплю и бывает реклама.</p>
+          <p className="max-w-xs text-surface-600 dark:text-surface-300">Игра для взрослых.</p>
           <div className="mt-3 w-full max-w-xs space-y-2">
             <Button size="lg" className="w-full" onClick={confirmAdult}>Да, мне есть 18</Button>
             <Button size="lg" variant="outline" className="w-full" onClick={() => setIsRefused(true)}>Нет</Button>

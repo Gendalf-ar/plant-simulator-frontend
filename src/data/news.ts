@@ -1,4 +1,4 @@
-import { getEquipmentImage } from './imagePaths';
+import { ICONS } from '../config/icons';
 
 export interface NewsItem {
   image: string | undefined;
@@ -8,22 +8,22 @@ export interface NewsItem {
 
 /** Главное в последнем обновлении: два-три пункта. Чтобы окно показалось снова, увеличьте id */
 export const NEWS: { id: number; items: NewsItem[] } = {
-  id: 1,
+  id: 2,
   items: [
     {
+      image: ICONS['nav.rewards'],
+      title: 'Награды сразу видно',
+      text: 'Раздел, где вас ждёт награда, мигает, а строка «Можно забрать» ведёт прямо к ней.',
+    },
+    {
+      image: ICONS['common.coins'],
+      title: 'Достижение «Миллионер»',
+      text: 'Заработайте миллион монет. Всё, что накоплено раньше, идёт в зачёт.',
+    },
+    {
       image: '/images/plants/real/fruit-tomato-cherry-red.webp',
-      title: 'Сорта стали разными',
-      text: 'У томатов, перцев, огурцов и кактусов своя форма. Она передаётся при скрещивании.',
-    },
-    {
-      image: getEquipmentImage('led-t1'),
-      title: 'Подарки садоводам',
-      text: 'Горшки и семена ждут в саду после первого урожая, лампа и приборы – в «Наградах» за подписку на канал.',
-    },
-    {
-      image: getEquipmentImage('filter-carbon-400'),
-      title: 'Угольные фильтры',
-      text: 'Ставятся вместе с вытяжкой и помогают растениям. Первый открывается на 6 уровне.',
+      title: 'Названия на пакетах',
+      text: 'На каждом пакете семян теперь имя сорта, и на пакетах ваших собственных сортов тоже.',
     },
   ],
 };

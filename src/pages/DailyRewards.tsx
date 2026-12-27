@@ -12,11 +12,13 @@ import { EventLink } from '../components/Rewards/EventLink';
 import { CalendarCard } from '../components/Rewards/CalendarCard';
 import { ContestLink } from '../components/Contest/ContestLink';
 import { ChannelTasks } from '../components/UI/ChannelTasks';
-import { useNewGifts } from '../store/friendsStore';
-import { isOrderDone } from '../data/orders';
+import { ReadyRewards } from '../components/Rewards/ReadyRewards';
+import { getRewardAnchor, useReadyRewards } from '../hooks/useReadyRewards';
+import type { RewardTab } from '../hooks/useReadyRewards';
+import type { Achievement } from '../types/game';
 import { useNotification } from '../hooks/useNotification';
 
-type Tab = 'orders' | 'friends' | 'rewards' | 'achievements';
+const canClaim = (ach: Achievement) => ach.completed && !ach.claimed;
 
 export const DailyRewards = () => {
   const {
@@ -24,16 +26,15 @@ export const DailyRewards = () => {
     claimQuestReward,
     achievements,
     claimAchievement,
-    orders,
   } = useGameStore();
 
   const { success, error } = useNotification();
   // Вкладка хранится в адресе, чтобы на заказы можно было перейти из сада
   const [params, setParams] = useSearchParams();
-  const activeTab = (params.get('tab') as Tab | null) ?? 'rewards';
-  const setActiveTab = (tab: Tab) => setParams({ tab }, { replace: true });
-  const readyOrders = orders.filter(isOrderDone).length;
-  const newGifts = useNewGifts().length;
+  const activeTab = (params.get('tab') as RewardTab | null) ?? 'rewards';
+  const setActiveTab = (tab: RewardTab) => setParams({ tab }, { replace: true });
+  const ready = useReadyRewards();
+  const countReady = (tab: RewardTab) => ready.filter((reward) => reward.tab === tab).reduce((sum, { count }) => sum + count, 0);
 
   const handleClaimQuest = (questId: string) => {
     const successClaim = claimQuestReward(questId);
@@ -53,10 +54,10 @@ export const DailyRewards = () => {
     }
   };
 
-  const tabs: { key: Tab; label: string; icon: string }[] = [
+  const tabs: { key: RewardTab; label: string; icon: string }[] = [
     { key: 'rewards', label: 'Награды', icon: 'nav.rewards' },
-    { key: 'orders', label: readyOrders > 0 ? `Заказы: ${readyOrders}` : 'Заказы', icon: 'status.quest' },
-    { key: 'friends', label: newGifts > 0 ? `Друзья: ${newGifts}` : 'Друзья', icon: 'nav.profile' },
+    { key: 'orders', label: 'Заказы', icon: 'status.quest' },
+    { key: 'friends', label: 'Друзья', icon: 'nav.profile' },
     { key: 'achievements', label: 'Достижения', icon: 'status.quality' },
   ];
 
@@ -86,15 +87,17 @@ export const DailyRewards = () => {
                 activeTab === tab.key
                   ? 'chip-active'
                   : ''
-              }`}
+              } ${countReady(tab.key) > 0 ? 'reward-ready' : ''}`}
             >
               <span className="flex items-center gap-1">
                 <Icon name={tab.icon as any} size="sm" />
-                {tab.label}
+                {tab.label}{countReady(tab.key) > 0 && `: ${countReady(tab.key)}`}
               </span>
             </motion.button>
           ))}
         </div>
+
+        <ReadyRewards rewards={ready} onTab={setActiveTab} />
 
         <AnimatePresence mode="wait">
           {activeTab === 'rewards' && (
@@ -105,10 +108,10 @@ export const DailyRewards = () => {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              <ChannelTasks />
+              <div id={getRewardAnchor('channel')}><ChannelTasks /></div>
               <EventLink className="mb-4" />
               <MasteryLink />
-              <CalendarCard />
+              <div id={getRewardAnchor('calendar')}><CalendarCard /></div>
               <AlbumLink />
               <ContestLink />
 
@@ -116,6 +119,7 @@ export const DailyRewards = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
+                id={getRewardAnchor('quests')}
               >
                 <Card>
                   <h2 className="font-semibold text-surface-800 mb-3 flex items-center gap-2">
@@ -163,7 +167,7 @@ export const DailyRewards = () => {
                                 <motion.div whileTap={{ scale: 0.9 }}>
                                   <Button
                                     size="sm"
-                                    variant="success"
+                                    variant="reward"
                                     onClick={() => handleClaimQuest(quest.id)}
                                   >
                                     Забрать
@@ -228,7 +232,8 @@ export const DailyRewards = () => {
               </Card>
 
               <div className="space-y-3">
-                {achievements.map((ach) => {
+                {/* Готовые к получению – первыми */}
+                {[...achievements].sort((a, b) => Number(canClaim(b)) - Number(canClaim(a))).map((ach) => {
                   const isCompleted = ach.completed;
                   const isClaimed = ach.claimed || false;
                   return (
@@ -267,7 +272,7 @@ export const DailyRewards = () => {
                               {isCompleted && !isClaimed && (
                                 <Button
                                   size="sm"
-                                  variant="success"
+                                  variant="reward"
                                   onClick={() => handleClaimAchievement(ach.id)}
                                 >
                                   Получить

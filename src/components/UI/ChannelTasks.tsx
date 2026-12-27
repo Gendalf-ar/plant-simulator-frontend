@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChannelTask } from '../../api/channelsApi';
 import { openTelegramLink } from '../../api/http';
 import { useNotification } from '../../hooks/useNotification';
-import { useChannelsStore } from '../../store/channelsStore';
+import { useChannelsStore, useOpenChannelTasks } from '../../store/channelsStore';
 import { useGameStore } from '../../store/gameStore';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -51,7 +51,7 @@ const ChannelCard = ({ task }: { task: ChannelTask }) => {
           </Button>
         </div>
       ) : (
-        <Button size="sm" variant="success" className="w-full mt-3" onClick={handleReceive}>{task.hasKit ? 'Забрать набор' : 'Забрать награду'}</Button>
+        <Button size="sm" variant="reward" className="w-full mt-3" onClick={handleReceive}>{task.hasKit ? 'Забрать набор' : 'Забрать награду'}</Button>
       )}
     </Card>
   );
@@ -59,11 +59,8 @@ const ChannelCard = ({ task }: { task: ChannelTask }) => {
 
 /** Награды за подписку на каналы. Полученные больше не показываются */
 export const ChannelTasks = () => {
-  const { tasks, refresh } = useChannelsStore();
-  const received = useGameStore((s) => s.receivedGifts);
-  const kitsTaken = useGameStore((s) => s.kitsTaken);
+  const refresh = useChannelsStore((s) => s.refresh);
+  const tasks = useOpenChannelTasks();
   useEffect(() => void refresh(), [refresh]);
-  return tasks
-    .filter((task) => (task.hasKit ? !kitsTaken.includes('subscribe') : task.giftId === null || !received.includes(task.giftId)))
-    .map((task) => <ChannelCard key={task.name} task={task} />);
+  return tasks.map((task) => <ChannelCard key={task.name} task={task} />);
 };

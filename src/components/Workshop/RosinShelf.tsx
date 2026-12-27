@@ -36,7 +36,7 @@ export const RosinShelf = () => {
         </p>
       )}
       {rosin.length === 0 ? (
-        <Card><p className="text-sm text-surface-600 dark:text-surface-300">Розина пока нет. Высушите коноплю и отожмите её на прессе.</p></Card>
+        <Card><p className="text-sm text-surface-600 dark:text-surface-300">Розина пока нет. Высушите канну и отожмите её на прессе.</p></Card>
       ) : (
         <>
           {rosin.length > 1 && <Button variant="success" className="w-full" onClick={() => sell()}>Продать всё: +{total} монет</Button>}

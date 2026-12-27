@@ -15,7 +15,7 @@ export const EventLink = ({ className = '' }: { className?: string }) => {
   const item = findDecor(prize);
   const isPrizeTaken = event.claimed.includes('prize');
   return (
-    <Link to="/event" className={`${className} flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200`}>
+    <Link to="/event" className={`${className} ${ready > 0 ? 'reward-ready' : ''} flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200`}>
       <span className="tile w-12 h-12 overflow-hidden">{item && <DecorPicture item={item} className="w-11 h-11" />}</span>
       <span className="flex-1 min-w-0">
         <span className="block font-bold">{name}</span>

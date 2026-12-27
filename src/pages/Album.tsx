@@ -75,7 +75,7 @@ export const Album = () => {
                     <span className="block text-xs text-surface-500 dark:text-surface-400 tabular-nums">{progress} из {reward.target}, награда {reward.coins} монет</span>
                   </span>
                   {isClaimed ? <Icon name="common.success" size="md" />
-                    : progress >= reward.target && <Button size="sm" variant="success" onClick={() => handleClaim(reward.id)}>Забрать</Button>}
+                    : progress >= reward.target && <Button size="sm" variant="reward" onClick={() => handleClaim(reward.id)}>Забрать</Button>}
                 </li>
               );
             })}

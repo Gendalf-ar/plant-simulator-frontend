@@ -59,7 +59,7 @@ export const BatchList = ({ onPress, onSeparate }: { onPress: (batchId: string) 
         {freezer && <span className="block">{freezer.name}: занято {frozen} из {freezer.freezerPlaces}.</span>}
       </p>
       {batches.length === 0 && (
-        <Card><p className="text-sm text-surface-600 dark:text-surface-300">Здесь пока пусто. Когда созреет конопля, при сборе выберите «Повесить сушиться» или «Заморозить».</p></Card>
+        <Card><p className="text-sm text-surface-600 dark:text-surface-300">Здесь пока пусто. Когда созреет канна, при сборе выберите «Повесить сушиться» или «Заморозить».</p></Card>
       )}
       {[...batches].sort((a, b) => a.readyAt - b.readyAt).map((batch) => (
         <BatchCard key={batch.id} batch={batch} now={now} dryingMinutes={rack.dryingMinutes} onPress={() => onPress(batch.id)} onSeparate={() => onSeparate(batch.id)} />

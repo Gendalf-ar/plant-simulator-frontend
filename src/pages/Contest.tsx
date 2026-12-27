@@ -46,7 +46,7 @@ export const Contest = () => {
             {prizes.map((prize) => (
               <Card key={prize.giftId} className="border-l-4 border-amber-400">
                 <p className="font-semibold text-surface-800 dark:text-surface-100">Турнир окончен: вы на {prize.place} месте</p>
-                <Button size="sm" variant="success" className="w-full mt-2" onClick={() => { if (receiveGift(prize.giftId, prize.coins)) success(`Приз получен: +${prize.coins} монет`); }}>
+                <Button size="sm" variant="reward" className="w-full mt-2" onClick={() => { if (receiveGift(prize.giftId, prize.coins)) success(`Приз получен: +${prize.coins} монет`); }}>
                   Забрать {prize.coins} монет
                 </Button>
               </Card>

@@ -38,7 +38,7 @@ const TaskList = ({ progress, isPast }: { progress: EventProgress; isPast: boole
             </div>
             <div className="flex w-20 shrink-0 justify-end">
               {isClaimed ? <Icon name="common.success" size="md" />
-                : isDone ? <Button size="sm" variant="success" onClick={() => claim(id)}>Забрать</Button>
+                : isDone ? <Button size="sm" variant="reward" onClick={() => claim(id)}>Забрать</Button>
                 : <span className="flex items-center gap-1 text-sm font-bold tabular-nums text-surface-700 dark:text-surface-200"><Icon name="common.coins" size="sm" /> {getTaskReward(level).coins}</span>}
             </div>
           </li>
@@ -77,7 +77,7 @@ const Prize = ({ progress }: { progress: EventProgress }) => {
             <p>{isOwned ? `Уже есть у вас, вместо него ${getRepeatCoins(level)} монет` : 'Украшение для сада, его нельзя купить'}</p>
             <p>и семена «{getEventSeed(event, level).name}» × {PRIZE_SEEDS}</p>
             {isPrizeReady(progress)
-              ? <Button size="sm" variant="success" className="mt-2" onClick={claim}>Забрать приз</Button>
+              ? <Button size="sm" variant="reward" className="mt-2" onClick={claim}>Забрать приз</Button>
               : <p className="mt-1 font-medium text-primary-700 dark:text-primary-300">Заданий выполнено: {countDoneTasks(progress)} из {TASKS_FOR_PRIZE}</p>}
           </>
         )}

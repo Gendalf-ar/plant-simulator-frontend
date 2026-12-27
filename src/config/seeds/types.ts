@@ -17,11 +17,11 @@ export interface SeedConfig {
   genes: Genes;
   isAutoflower?: boolean;
   thcContent?: string;
-  /** Только у конопли */
+  /** Только у канны */
   habit?: Habit;
   /** Форма плодов или кактуса. Не задана – обычная для культуры */
   form?: FruitForm;
-  /** Смолистость: от неё зависят выход и цена розина. Только у конопли */
+  /** Смолистость: от неё зависят выход и цена розина. Только у канны */
   resin?: number;
   requiredLevel: number;
   idealConditions: {

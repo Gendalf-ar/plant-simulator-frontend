@@ -28,7 +28,7 @@ const GiftCard = ({ gift }: { gift: Gift }) => {
           {gift.kind === 'welcome' ? `Вы пришли по приглашению. Вас позвал игрок ${gift.friendName}` : `${gift.friendName}: первый урожай собран`}
         </p>
       </div>
-      <Button size="sm" variant="success" onClick={handleReceive}>Забрать</Button>
+      <Button size="sm" variant="reward" onClick={handleReceive}>Забрать</Button>
     </Card>
   );
 };

@@ -72,7 +72,7 @@ interface Buyer {
   inventory: { id: string; quantity: number }[];
 }
 
-/** Товары дня: семена конопли, другие семена, расходники и вещь, которой у игрока ещё нет */
+/** Товары дня: семена канны, другие семена, расходники и вещь, которой у игрока ещё нет */
 export const createDayOffers = (date: string, { level, coins, inventory }: Buyer): DayOffer[] => {
   const random = createRandom(date);
   const pick = <T,>(list: T[]): T | undefined => list[Math.floor(random() * list.length)];

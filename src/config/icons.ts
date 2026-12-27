@@ -263,7 +263,7 @@ export const CATEGORY_ICON_KEY: Record<string, IconName> = {
   'Томаты': 'seed.tomato',
   'Перцы': 'seed.pepper',
   'Огурцы': 'seed.cucumber',
-  'Конопля': 'seed.weed',
+  'Канна': 'seed.weed',
   'Кактусы': 'seed.cactus',
   'Горшки': 'equipment.pot',
   'Освещение': 'equipment.light',

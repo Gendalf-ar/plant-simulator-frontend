@@ -4,11 +4,7 @@ import { NavLink } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { IconName } from '../../config/icons';
 import { usePlantProblems } from '../../hooks/usePlantProblems';
-import { useGameStore } from '../../store/gameStore';
-import { useNewGifts } from '../../store/friendsStore';
-import { isOrderDone } from '../../data/orders';
-import { countAllRewards } from '../../store/events';
-import { getReadyRewards } from '../../data/album';
+import { useReadyRewards } from '../../hooks/useReadyRewards';
 import { useTutorialStep } from '../../hooks/useTutorial';
 
 const tabs: { path: string; icon: IconName; label: string }[] = [
@@ -24,11 +20,7 @@ export const TabBar = () => {
   const { visibleProblemsCount } = usePlantProblems();
   const count = visibleProblemsCount;
   const tutorialStep = useTutorialStep();
-  const readyOrders = useGameStore((s) => s.orders.filter(isOrderDone).length);
-  const canClaimDay = useGameStore((s) => s.getCalendar().canClaim);
-  const albumRewards = useGameStore((s) => getReadyRewards(s.album, s.claimedAlbumRewards).length);
-  const eventRewards = useGameStore(countAllRewards);
-  const rewardCount = eventRewards + readyOrders + useNewGifts().length + albumRewards + (canClaimDay ? 1 : 0);
+  const rewardCount = useReadyRewards().reduce((sum, { count }) => sum + count, 0);
 
   return (
     <nav aria-label="Разделы игры" className="tabbar fixed left-3 right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md flex h-[4.25rem] items-center px-1.5 z-40">
@@ -55,7 +47,7 @@ export const TabBar = () => {
               )}
               {tab.path === '/rewards' && rewardCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-amber-400 text-surface-900 text-[10px] ring-2 ring-white dark:ring-surface-800 font-bold rounded-full min-w-5 h-5 px-1 flex items-center justify-center">
-                  {rewardCount}
+                  {rewardCount > 9 ? '9+' : rewardCount}
                 </span>
               )}
             </div>

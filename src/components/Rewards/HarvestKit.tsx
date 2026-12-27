@@ -28,7 +28,7 @@ export const HarvestKit = () => {
       <p className="font-semibold text-surface-800 dark:text-surface-100">Подарок за первый урожай</p>
       <p className="text-xs text-surface-600 dark:text-surface-300 mt-0.5">С ним можно растить сразу три растения</p>
       <KitItems kit="harvest" />
-      <Button size="sm" variant="success" className="w-full mt-3" onClick={handleClaim}>Забрать подарок</Button>
+      <Button size="sm" variant="reward" className="w-full mt-3" onClick={handleClaim}>Забрать подарок</Button>
     </Card>
   );
 };

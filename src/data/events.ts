@@ -55,7 +55,7 @@ const orders = (target: number) => simple('order', 'Выполните зака�
 /** Темы идут по кругу, каждая возвращается через восемь недель */
 export const WEEK_EVENTS: WeekEvent[] = [
   {
-    id: 'big-harvest', name: 'Большой сбор', about: 'Подойдёт любой урожай: овощи, конопля и кактусы.', prize: 'figure-basket',
+    id: 'big-harvest', name: 'Большой сбор', about: 'Подойдёт любой урожай: овощи, канна и кактусы.', prize: 'figure-basket',
     tasks: [harvest('Соберите урожай', 10), orders(3), water(25), feed(12)],
   },
   {
@@ -63,17 +63,17 @@ export const WEEK_EVENTS: WeekEvent[] = [
     tasks: [harvest('Соберите томаты', 8, TOMATO), quality(4, TOMATO), strains(TOMATO), water(25)],
   },
   {
-    id: 'weed', name: 'Неделя конопли', about: 'Подойдут все сорта, и ваши собственные тоже.', variety: WEED, prize: 'figure-leaf',
-    tasks: [harvest('Соберите коноплю', 6, WEED), quality(3, WEED), strains(WEED), feed(10)],
+    id: 'weed', name: 'Неделя канны', about: 'Подойдут все сорта, и ваши собственные тоже.', variety: WEED, prize: 'figure-leaf',
+    tasks: [harvest('Соберите канну', 6, WEED), quality(3, WEED), strains(WEED), feed(10)],
   },
   {
     id: 'pepper', name: 'Острая неделя', about: 'Перцы любят тепло и терпеливых садоводов.', variety: PEPPER, prize: 'garland-peppers',
     tasks: [harvest('Соберите перцы', 6, PEPPER), quality(3, PEPPER), strains(PEPPER), water(25)],
   },
   {
-    id: 'rosin', name: 'Неделя розина', about: 'Сушите коноплю и отжимайте розин в мастерской.', variety: WEED, prize: 'figure-rosin',
+    id: 'rosin', name: 'Неделя розина', about: 'Сушите канну и отжимайте розин в мастерской.', variety: WEED, prize: 'figure-rosin',
     tasks: [
-      harvest('Соберите коноплю', 5, WEED),
+      harvest('Соберите канну', 5, WEED),
       { id: 'kept', title: 'Отправьте урожай в мастерскую', target: 3, fits: (a) => a.kind === 'harvest' && a.isKept },
       simple('press', 'Отожмите розин', 3),
       feed(10),

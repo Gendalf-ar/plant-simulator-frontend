@@ -22,7 +22,7 @@ export const VARIETY_NAMES: Record<PlantVariety, string> = {
   tomato: 'томаты',
   pepper: 'перцы',
   cucumber: 'огурцы',
-  weed: 'каннабис',
+  weed: 'канна',
   cactus: 'кактусы',
 };
 

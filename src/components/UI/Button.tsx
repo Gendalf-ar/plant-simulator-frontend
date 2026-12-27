@@ -5,7 +5,7 @@ import type { ReactNode, MouseEventHandler } from 'react';
 interface ButtonProps {
   children: ReactNode;
   onClick?: MouseEventHandler<HTMLButtonElement>;
-  variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'success';
+  variant?: 'primary' | 'secondary' | 'danger' | 'outline' | 'success' | 'reward';
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   className?: string;
@@ -31,6 +31,8 @@ export const Button = ({
     danger: 'btn-danger',
     outline: 'btn-outline',
     success: 'btn-success',
+    // Награда, которую можно забрать: кнопка мигает
+    reward: 'btn-success reward-ready',
   };
   const sizes = {
     sm: 'text-xs px-3 py-2 rounded-xl',

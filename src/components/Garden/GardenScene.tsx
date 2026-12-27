@@ -24,6 +24,7 @@ import {
   TimerFigure,
 } from '../Art/EquipmentFigures';
 import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
+import { TALL_FIGURES } from '../../data/decor';
 import type { DecorSetup } from '../../data/decor';
 import type { PlantState } from '../../types/plant';
 import type { GardenView } from '../../utils/gardenView';
@@ -56,6 +57,9 @@ const getLampColor = (type: string, mode: string) => {
   if (mode === 'flower') return '#ff8fb0';
   return '#e3b3ff';
 };
+
+/** Фонарь и скворечник и так высокие, а рядом с баком или баллоном места меньше */
+const getFigureScale = (id: string, isCornerBusy: boolean) => (TALL_FIGURES.includes(id) ? 1.2 : isCornerBusy ? 1.25 : 1.6);
 
 const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) => {
   const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = { ...useGameStore(), ...visit };
@@ -287,9 +291,17 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
             <Co2Figure id={eq.co2GeneratorId} on={eq.co2Mode !== 'off' && (eq.co2Remaining ?? 0) > 0} />
           </g>
         )}
-        {/* Фигурки отодвигаются, если угол занят баком или баллоном */}
-        {decor.left && <g transform={`translate(${hasTank ? 64 : 30} 296)`}><DecorFigure id={decor.left} night={night} /></g>}
-        {decor.right && <g transform={`translate(${eq.co2GeneratorId ? 342 : 370} 296)`}><DecorFigure id={decor.right} night={night} /></g>}
+        {/* Фигурки стоят на переднем плане. Если угол занят баком или баллоном, они отодвигаются к растениям */}
+        {decor.left && (
+          <g transform={`translate(${hasTank ? 76 : 44} 295) scale(${getFigureScale(decor.left, hasTank)})`} pointerEvents="none">
+            <DecorFigure id={decor.left} night={night} />
+          </g>
+        )}
+        {decor.right && (
+          <g transform={`translate(${eq.co2GeneratorId ? 328 : 353} 295) scale(${getFigureScale(decor.right, !!eq.co2GeneratorId)})`} pointerEvents="none">
+            <DecorFigure id={decor.right} night={night} />
+          </g>
+        )}
         {eq.timerId && <g transform="translate(382 64)"><TimerFigure hour={hour} /></g>}
       </svg>
 

@@ -91,4 +91,7 @@ export const DECOR: DecorItem[] = [
 
 export const findDecor = (id?: string | null) => DECOR.find((d) => d.id === id);
 
+/** Фигурки, которые заметно выше остальных */
+export const TALL_FIGURES = ['figure-lamp', 'figure-birdhouse'];
+
 export const getDecorPlaces = (kind: DecorKind): DecorPlace[] => (kind === 'figure' ? ['left', 'right'] : [kind]);

@@ -8,7 +8,7 @@ export const AlbumLink = () => {
   const { album, claimedAlbumRewards } = useGameStore();
   const ready = getReadyRewards(album, claimedAlbumRewards).length;
   return (
-    <Link to="/album" className="mb-4 flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200">
+    <Link to="/album" className={`${ready > 0 ? 'reward-ready' : ''} mb-4 flex items-center gap-3 rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-sm text-surface-700 dark:text-surface-200`}>
       <span className="tile w-12 h-12"><Icon name="status.album" size="lg" /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-bold">Альбом сортов</span>

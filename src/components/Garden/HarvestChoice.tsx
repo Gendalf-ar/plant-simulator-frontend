@@ -15,7 +15,7 @@ interface HarvestChoiceProps {
 
 const HINT = 'text-xs text-surface-500 dark:text-surface-400 mt-1.5';
 
-/** Коноплю можно продать сразу, высушить или заморозить для мастерской */
+/** Канну можно продать сразу, высушить или заморозить для мастерской */
 export const HarvestChoice = ({ plantId, onChoose, onClose }: HarvestChoiceProps) => {
   const preview = usePlantStore((s) => s.previewHarvest)(plantId);
   const dryingProblem = useGameStore((s) => s.getDryingProblem());

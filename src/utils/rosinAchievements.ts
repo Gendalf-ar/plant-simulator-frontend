@@ -32,7 +32,10 @@ export const updateRosinAchievements = (achievements: Achievement[], state: Rosi
 export const withNewAchievements = (saved: Achievement[]): Achievement[] => [
   ...saved.map((ach) => {
     const actual = ACHIEVEMENTS.find((a) => a.id === ach.id);
-    return actual && !ach.completed ? { ...actual, current: ach.current } : ach;
+    if (!actual) return ach;
+    return ach.completed ? { ...ach, name: actual.name, description: actual.description } : { ...actual, current: ach.current };
   }),
-  ...ACHIEVEMENTS.filter((ach) => !saved.some((s) => s.id === ach.id)),
+  // Заработанные раньше монеты идут в зачёт новой цели
+  ...ACHIEVEMENTS.filter((ach) => !saved.some((s) => s.id === ach.id)).map((ach) =>
+    (ach.category === 'coins' ? { ...ach, current: Math.max(0, ...saved.filter((s) => s.category === 'coins').map((s) => s.current)) } : ach)),
 ];

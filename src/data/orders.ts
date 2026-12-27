@@ -42,7 +42,7 @@ export const getOrderTitle = (order: CustomerOrder): string => {
   if (order.strainId) return SEED_STRAINS.find((s) => s.id === order.strainId)?.name ?? 'Урожай';
   const name = VARIETY_NAMES[order.variety];
   const quick = SEED_STRAINS.find((s) => s.category === order.variety && isQuick(s));
-  return `Любые ${name}${quick ? `, кроме сорта «${quick.name}»` : ''}`;
+  return `${order.variety === 'weed' ? 'Любая' : 'Любые'} ${name}${quick ? `, кроме сорта «${quick.name}»` : ''}`;
 };
 
 const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): CustomerOrder => {

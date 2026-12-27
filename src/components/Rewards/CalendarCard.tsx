@@ -62,7 +62,7 @@ export const CalendarCard = () => {
           {gift && <p className="text-primary-700 dark:text-primary-300">{getGiftName(gift, level)}</p>}
         </div>
         {canClaim
-          ? <Button variant="success" onClick={handleClaim}>Забрать</Button>
+          ? <Button variant="reward" onClick={handleClaim}>Забрать</Button>
           : <p className="w-28 text-right text-xs text-surface-500 dark:text-surface-400">{calendarClaims % CALENDAR.length === 0 ? 'Завтра начнётся новый календарь' : 'Следующий подарок завтра'}</p>}
       </div>
     </Card>

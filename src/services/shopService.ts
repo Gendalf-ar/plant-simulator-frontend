@@ -9,7 +9,7 @@ const categoryNames: Record<PlantVariety, string> = {
   [PlantVariety.TOMATO]: 'Томаты',
   [PlantVariety.PEPPER]: 'Перцы',
   [PlantVariety.CUCUMBER]: 'Огурцы',
-  [PlantVariety.WEED]: 'Конопля',
+  [PlantVariety.WEED]: 'Канна',
   [PlantVariety.CACTUS]: 'Кактусы',
 };
 
