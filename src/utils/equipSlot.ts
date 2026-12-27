@@ -21,6 +21,7 @@ fill(EQUIPMENT_SHOP.timers, 'timer');
 fill(EQUIPMENT_SHOP.climateControllers, 'climate');
 fill(EQUIPMENT_SHOP.humidifiers, 'humidifier');
 fill(EQUIPMENT_SHOP.variableExhausts, 'variable-exhaust');
+fill(EQUIPMENT_SHOP.carbonFilters, 'filter');
 fill(EQUIPMENT_SHOP.phMeters, 'ph-meter');
 fill(EQUIPMENT_SHOP.tdsMeters, 'tds-meter');
 fill(EQUIPMENT_SHOP.autoPHMeters, 'auto-ph-meter');
@@ -56,6 +57,7 @@ export const SLOT_KEYS: Record<string, string> = {
   'climate': 'climateControllerId',
   'humidifier': 'humidifierId',
   'variable-exhaust': 'variableExhaustId',
+  'filter': 'filterId',
   'ph-meter': 'phMeterId',
   'tds-meter': 'tdsMeterId',
   'auto-ph-meter': 'autoPHMeterId',

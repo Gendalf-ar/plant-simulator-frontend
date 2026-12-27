@@ -7,6 +7,7 @@ import { useGameStore } from './gameStore';
 import { getMasteryBonus } from '../data/mastery';
 import { getDecorBonus } from '../data/decor';
 import { calculateQuality } from '../utils/qualityCalculator';
+import { getFilterEffect } from '../utils/airFilter';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { canCross } from '../config/seeds/breeding';
 import { MAX_OWN_STRAINS } from './breeding';
@@ -352,7 +353,7 @@ export const usePlantStore = create<PlantStore>()(
         if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
 
         const game = useGameStore.getState();
-        const quality = calculateQuality(plant, getDecorBonus(game.decorOwned));
+        const quality = calculateQuality(plant, getDecorBonus(game.decorOwned) + Math.round(getFilterEffect(game.selectedEquipment).quality));
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, (plant.uvBonus || 1) * (plant.irBonus || 1), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;

@@ -18,6 +18,7 @@ export const EquippedGear = () => {
     { id: selectedEquipment.substrateId, label: 'Субстрат' },
     { id: selectedEquipment.boxId, label: 'Бокс' },
     { id: selectedEquipment.exhaustId, label: 'Вытяжка' },
+    { id: selectedEquipment.filterId, label: 'Угольный фильтр' },
     { id: selectedEquipment.fanId, label: 'Вентилятор' },
   ];
 

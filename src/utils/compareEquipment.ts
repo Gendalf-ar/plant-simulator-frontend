@@ -25,6 +25,8 @@ const getGrowth = (item: Item) => num(item, 'bonusGrowth', 1) * num(item, 'light
 
 const AMOUNTS: [key: string, label: string, unit: string, scale: number][] = [
   ['bonusHealth', 'здоровье', '', 1],
+  ['bonusQuality', 'качество', '%', 1],
+  ['airflow', 'очистка', ' м³/ч', 1],
   ['plantSlots', 'мест', '', 1],
   ['insulation', 'теплоизоляция', '%', 100],
   ['waterRetention', 'держит воду', '%', 100],

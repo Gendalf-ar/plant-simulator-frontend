@@ -36,6 +36,7 @@ const equipmentCategories = [
   { key: 'climateControllers', label: 'Климат-контроль', iconKey: 'equipment.climate' as IconName, color: 'bg-emerald-100' },
   { key: 'humidifiers', label: 'Увлажнители', iconKey: 'equipment.humidifier' as IconName, color: 'bg-blue-50' },
   { key: 'variableExhausts', label: 'Регулируемые вытяжки', iconKey: 'equipment.variableExhaust' as IconName, color: 'bg-violet-100' },
+  { key: 'carbonFilters', label: 'Угольные фильтры', iconKey: 'equipment.filter' as IconName, color: 'bg-slate-100' },
   { key: 'fertilizers', label: 'Удобрения', iconKey: 'action.fertilize' as IconName, color: 'bg-green-100' },
   { key: 'boosters', label: 'Особые удобрения', iconKey: 'action.fertilize' as IconName, color: 'bg-violet-100' },
   { key: 'phAdjusters', label: 'PH-регуляторы', iconKey: 'status.nutrition' as IconName, color: 'bg-purple-100' },

@@ -30,6 +30,7 @@ import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { updateRosinAchievements, withNewAchievements } from '../utils/rosinAchievements';
 import { getEquipSlot, getTankLiters, SLOT_KEYS } from '../utils/equipSlot';
+import { getFilterEffect } from '../utils/airFilter';
 import { TUTORIAL_STEPS } from '../data/tutorial';
 import type { TutorialStep } from '../data/tutorial';
 import { getSeasonAfter } from '../utils/weather';
@@ -104,6 +105,7 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
     climateControllerId: string | null;
     humidifierId: string | null;
     variableExhaustId: string | null;
+    filterId: string | null;
     targetTemperature: number | null;
     targetHumidity: number | null;
     targetCo2: number | null;
@@ -326,6 +328,7 @@ export const useGameStore = create<GameState>()(
         climateControllerId: null,
         humidifierId: null,
         variableExhaustId: null,
+        filterId: null,
         targetTemperature: null,
         targetHumidity: null,
         targetCo2: null,
@@ -512,6 +515,7 @@ export const useGameStore = create<GameState>()(
           'climate': EQUIPMENT_SHOP.climateControllers,
           'humidifier': EQUIPMENT_SHOP.humidifiers,
           'variable-exhaust': EQUIPMENT_SHOP.variableExhausts,
+          'filter': EQUIPMENT_SHOP.carbonFilters,
           'fertilizer': EQUIPMENT_SHOP.fertilizers,
           'booster': EQUIPMENT_SHOP.boosters,
           'phAdjuster': EQUIPMENT_SHOP.phAdjusters,
@@ -1009,6 +1013,9 @@ export const useGameStore = create<GameState>()(
           bonus.growthMultiplier *= vario.bonusGrowth;
           bonus.healthBonus += vario.bonusHealth;
         }
+        const filtered = getFilterEffect(selectedEquipment);
+        bonus.growthMultiplier *= filtered.growthMultiplier;
+        bonus.healthBonus += filtered.healthBonus;
         if ((coolerMode ?? 'on') === 'on') bonus.growthMultiplier *= EQUIPMENT_SHOP.coolers.find((c) => c.id === coolerId)?.bonusGrowth ?? 1;
 
         return bonus;

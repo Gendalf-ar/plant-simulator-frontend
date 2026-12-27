@@ -158,6 +158,19 @@ export interface VariableExhaust {
   requiredLevel: number;
 }
 
+export interface CarbonFilter {
+  id: string;
+  name: string;
+  /** Сколько воздуха успевает очистить, м³/ч */
+  airflow: number;
+  bonusHealth: number;
+  bonusGrowth: number;
+  /** Прибавка к качеству урожая, % */
+  bonusQuality: number;
+  price: number;
+  requiredLevel: number;
+}
+
 export interface Fertilizer {
   id: string;
   name: string;
@@ -324,6 +337,7 @@ export type Equipment =
   | ClimateController
   | Humidifier
   | VariableExhaust
+  | CarbonFilter
   | Fertilizer
   | PHAdjuster
   | PHMeter

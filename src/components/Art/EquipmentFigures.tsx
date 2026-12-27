@@ -40,6 +40,13 @@ export const FanFigure = ({ radius, speed, duct = false }: { radius: number; spe
   );
 };
 
+/** Угольный фильтр. 0,0 – середина верхней крышки, её закрывает вытяжка */
+export const FilterFigure = ({ id }: { id: string }) => {
+  const k = { 'filter-carbon-100': 15, 'filter-carbon-400': 18, 'filter-carbon-800': 21 }[id] ?? 18;
+  // Модель снята лёжа, фланцем влево
+  return <g transform={`translate(0 ${1.07 * k}) rotate(90)`}><Shot name="filter" half={1.15} k={k} /></g>;
+};
+
 /** Бак для полива. 0,0 – центр дна */
 export const TankFigure = ({ level, hasFertilizer }: { level: number; hasFertilizer: boolean }) => {
   const h = 47 * Math.max(0, Math.min(1, level));

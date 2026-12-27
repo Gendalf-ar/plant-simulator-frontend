@@ -58,6 +58,7 @@ const GEAR = [
   ...withType('timer', EQUIPMENT_SHOP.timers),
   ...withType('sensor', EQUIPMENT_SHOP.sensors),
   ...withType('climate', EQUIPMENT_SHOP.climateControllers),
+  ...withType('filter', EQUIPMENT_SHOP.carbonFilters),
   ...withType('humidifier', EQUIPMENT_SHOP.humidifiers),
   ...withType('press', EQUIPMENT_SHOP.presses),
   ...withType('drying', EQUIPMENT_SHOP.dryingRacks),

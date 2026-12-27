@@ -7,7 +7,7 @@ import { findStrain } from '../config/seeds/registry';
 
 /**
  * Рассчитывает качество урожая (0–100) на основе средних отклонений
- * от идеальных условий за весь цикл роста. bonus – прибавка в процентах, например за украшения.
+ * от идеальных условий за весь цикл роста. bonus – прибавка в процентах, например за украшения и чистый воздух.
  */
 export const calculateQuality = (plant: PlantState, bonus = 0): number => {
   if (!plant) return 0;

@@ -15,6 +15,7 @@ import {
   Co2Figure,
   CoolerFigure,
   FanFigure,
+  FilterFigure,
   HumidifierFigure,
   LampFigure,
   OutdoorBackdrop,
@@ -232,6 +233,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
             <FanFigure duct radius={17} speed={exhaustSpeed} />
           </g>
         )}
+        {eq.filterId && <g transform={`translate(${right - 24} ${ceiling + 40})`}><FilterFigure id={eq.filterId} /></g>}
         {eq.fanId && (
           <g transform={`translate(${right - 19} 128)`}>
             <path d="M 0 0 L 17 12" stroke="#4c5871" strokeWidth={5} strokeLinecap="round" />

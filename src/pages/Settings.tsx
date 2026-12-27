@@ -7,6 +7,7 @@ import { SectionContent, SectionHeader } from '../components/UI/SettingsSection'
 import { Slider } from '../components/UI/Slider';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
+import { getFilterEffect } from '../utils/airFilter';
 import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { TankSolution } from '../components/Garden/TankSolution';
@@ -113,6 +114,9 @@ export const Settings = () => {
   const varExhaustItem = getEquippedItem(selectedEquipment.variableExhaustId);
   const manualSpeed = selectedEquipment.exhaustManualSpeed;
   const varExhaustData = varExhaustItem?.equipment && 'minPower' in varExhaustItem.equipment ? varExhaustItem.equipment : null;
+
+  const filterItem = getEquippedItem(selectedEquipment.filterId);
+  const air = getFilterEffect(selectedEquipment);
 
   const sensorCo2 = getEquippedItem(selectedEquipment.sensorCo2Id);
   const sensorTemp = getEquippedItem(selectedEquipment.sensorTempId);
@@ -499,6 +503,26 @@ export const Settings = () => {
                       : 'Управляется климат-контролем'}
                   </p>
                 </SectionContent>
+              </Card>
+            )}
+
+            {/* УГОЛЬНЫЙ ФИЛЬТР */}
+            {filterItem && (
+              <Card>
+                <div className="flex items-center gap-2">
+                  <Icon name="equipment.filter" size="md" />
+                  <span className="font-semibold text-surface-800 dark:text-surface-100">{filterItem.name}</span>
+                </div>
+                <p className="text-sm text-surface-600 dark:text-surface-300 mt-2">
+                  {air.share === 0 && 'Пока не работает: поставьте или включите вытяжку, чтобы через фильтр пошёл воздух.'}
+                  {air.share === 1 && `Очищает весь воздух: ${Math.round(air.airflow)} м³/ч. Бонус полный.`}
+                  {air.share > 0 && air.share < 1 && `Вытяжки гонят ${Math.round(air.airflow)} м³/ч, фильтр не успевает. Работает ${Math.round(air.share * 100)}% бонуса. Поставьте фильтр мощнее или убавьте скорость вытяжки.`}
+                </p>
+                {air.share > 0 && (
+                  <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">
+                    Сейчас: рост +{((air.growthMultiplier - 1) * 100).toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%, здоровье +{Math.round(air.healthBonus)}, качество урожая +{Math.round(air.quality)}%
+                  </p>
+                )}
               </Card>
             )}
 

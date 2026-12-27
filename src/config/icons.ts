@@ -43,6 +43,7 @@ export type IconName =
   | 'equipment.climate'
   | 'equipment.humidifier'
   | 'equipment.variableExhaust'
+  | 'equipment.filter'
   // Статусы и UI
   | 'status.health'
   | 'status.water'
@@ -128,6 +129,7 @@ export const ICONS: Record<IconName, string> = {
   'equipment.climate': '/icons/equipment/climate.svg',
   'equipment.humidifier': '/icons/equipment/humidifier.svg',
   'equipment.variableExhaust': '/icons/equipment/variable-exhaust.svg',
+  'equipment.filter': '/icons/equipment/filter.svg',
 
   'status.health': '/icons/status/health.svg',
   'status.water': '/icons/status/water.svg',
@@ -213,6 +215,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'equipment.climate': '🌡️',
   'equipment.humidifier': '💧',
   'equipment.variableExhaust': '🌀',
+  'equipment.filter': '🛢️',
 
   'status.health': '❤️',
   'status.water': '💧',
@@ -277,4 +280,5 @@ export const CATEGORY_ICON_KEY: Record<string, IconName> = {
   'Климат-контроль': 'equipment.climate',
   'Увлажнители': 'equipment.humidifier',
   'Регулируемые вытяжки': 'equipment.variableExhaust',
+  'Угольные фильтры': 'equipment.filter',
 };

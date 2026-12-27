@@ -27,6 +27,7 @@ const equipmentTypeMap: Record<string, { label: string; icon: string }> = {
   climateControllerId: { label: 'Климат-контроль', icon: 'equipment.climate' },
   humidifierId: { label: 'Увлажнитель', icon: 'equipment.humidifier' },
   variableExhaustId: { label: 'Регулируемая вытяжка', icon: 'equipment.variableExhaust' },
+  filterId: { label: 'Угольный фильтр', icon: 'equipment.filter' },
 };
 
 export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {

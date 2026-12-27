@@ -13,6 +13,7 @@ import { sensors } from './sensors';
 import { climateControllers } from './climateControllers';
 import { humidifiers } from './humidifiers';
 import { variableExhausts } from './variableExhausts';
+import { carbonFilters } from './carbonFilters';
 import { fertilizers } from './fertilizers';
 import { phAdjusters } from './phAdjusters';
 import { phMeters } from './phMeters';
@@ -38,6 +39,7 @@ export const EQUIPMENT_SHOP = {
   climateControllers,
   humidifiers,
   variableExhausts,
+  carbonFilters,
   fertilizers,
   boosters,
   phAdjusters,
@@ -67,6 +69,7 @@ export type {
   ClimateController,
   Humidifier,
   VariableExhaust,
+  CarbonFilter,
   Fertilizer,
   PHAdjuster,
   PHMeter,

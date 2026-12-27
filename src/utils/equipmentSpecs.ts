@@ -13,6 +13,8 @@ const NUMBERS: Record<string, [string, Format]> = {
   irIntensity: ['ИК-свет', percent],
   bonusHealth: ['Здоровье', (v) => `+${v}`],
   bonusGrowth: ['Скорость роста', times],
+  bonusQuality: ['Качество урожая', (v) => `+${v}%`],
+  airflow: ['Очищает воздуха', (v) => `до ${v} м³/ч`],
   nutritionBonus: ['Питание', times],
   waterRetention: ['Удержание воды', share],
   insulation: ['Теплоизоляция', share],
@@ -60,6 +62,7 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   }
   if (data.type === 'fungicide') specs.push({ label: 'Лечит', value: 'фитофтору' });
   if (data.type === 'insecticide') specs.push({ label: 'Лечит', value: 'тлю' });
+  if ('airflow' in data) specs.push({ label: 'Работает', value: 'вместе с вытяжкой' });
   if (data.id === 'timer-basic') specs.push({ label: 'С лампой и верными часами', value: 'рост +5%' });
   if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, CO₂' });
   if (data.npkPercent && typeof data.tier === 'number') {

@@ -36,6 +36,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'Климат-контроль': 'climate',
   'Увлажнители': 'humidifier',
   'Регулируемые вытяжки': 'variable-exhaust',
+  'Угольные фильтры': 'filter',
   'Удобрения': 'fertilizer',
   'Особые удобрения': 'booster',
   'PH-регуляторы': 'phAdjuster',
