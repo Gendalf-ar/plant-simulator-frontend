@@ -17,6 +17,8 @@ export interface GameProgress {
   pollen?: Record<string, number>;
   decorOwned?: string[];
   decor?: Record<string, string>;
+  takenDeliveries?: number[];
+  frame?: string | null;
 }
 
 export interface SaveData {

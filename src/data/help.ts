@@ -6,7 +6,7 @@ import { MASTERY_LEVEL } from './mastery';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'start' | 'water' | 'feeding' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'friends';
+  | 'start' | 'water' | 'feeding' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -119,6 +119,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     link: { to: '/rewards', label: 'К наградам' },
   },
   {
+    id: 'rarity', title: 'Жетоны и лавка редкостей', icon: 'common.token',
+    text: [
+      'Жетоны дают за главный приз события недели, участие в турнире, выполненные заказы и полив садов друзей. Они не сгорают.',
+      'На жетоны в лавке берут то, чего нет в магазине: редкие семена, оборудование, украшения и рамки для портрета. Набор меняется раз в месяц, и вещи возвращаются.',
+      'Продать эти вещи нельзя. Редкие сорта можно скрещивать.',
+      'Там же вводят подарочные коды.',
+    ],
+    link: { to: '/rarity', label: 'В лавку' },
+  },
+  {
     id: 'friends', title: 'Друзья', icon: 'nav.profile',
     text: [
       'Позовите друзей из раздела «Награды». Можно заходить к ним в сад и помогать с растениями.',
@@ -137,6 +147,7 @@ export const HINTS: Record<string, { title: string; text: string; topic: TopicId
   '/workshop': { title: 'Мастерская', text: 'Здесь лежит ваше сырьё. Сухие цветы можно продать, отжать на прессе или сначала сделать из них хэш.', topic: 'workshop' },
   '/workshop?hash': { title: 'Хэш', text: 'У каждого сорта своё лучшее время. Пробуйте разное: лучший результат запишется.', topic: 'workshop' },
   '/workshop?press': { title: 'Пресс', text: 'Для начала оставьте настройки как есть. После отжима появится совет, что изменить.', topic: 'workshop' },
+  '/rarity': { title: 'Лавка редкостей', text: 'Жетоны приходят сами, когда вы играете. Копить можно сколько угодно.', topic: 'rarity' },
   '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца и сорта, которые вы вывели.', topic: 'breeding' },
 };
 

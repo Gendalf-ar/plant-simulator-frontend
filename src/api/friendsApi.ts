@@ -45,6 +45,8 @@ export interface FriendGarden {
   /** Видимое оборудование: место в саду и предмет */
   equipment: Record<string, string>;
   decor: DecorSetup;
+  /** Рамка портрета */
+  frame?: string | null;
   season: Season;
   day: number;
 }

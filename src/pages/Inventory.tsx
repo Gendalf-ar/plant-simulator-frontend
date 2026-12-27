@@ -6,7 +6,8 @@ import { getEquipmentImage } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
-import { SEED_STRAINS } from '../data/seedData';
+import { findStrain } from '../config/seeds/registry';
+import { isRareItem } from '../data/rarity';
 import { Link } from 'react-router-dom';
 import { SeedBankLink } from '../components/Breeding/SeedBankLink';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
@@ -29,7 +30,7 @@ export const Inventory = () => {
   };
 
   const getRequiredLevel = (id: string): number => {
-    const seed = SEED_STRAINS.find(s => s.id === id);
+    const seed = findStrain(id);
     if (seed) return seed.requiredLevel || 1;
     return getRequiredEquipmentLevel(id);
   };
@@ -157,7 +158,7 @@ export const Inventory = () => {
             )}
             {isOwnStrain(item.id) ? (
               <Link to="/seeds" className="flex-1 py-1 text-center text-xs underline text-surface-600 dark:text-surface-300">Карточка</Link>
-            ) : (!isEquippedItem || getSpareQuantity(item.id) > 0) && (
+            ) : !isRareItem(item.id) && (!isEquippedItem || getSpareQuantity(item.id) > 0) && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"

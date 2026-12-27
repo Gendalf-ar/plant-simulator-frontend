@@ -7,6 +7,17 @@ export const pots: Pot[] = [
   { id: 'pot-medium', name: 'Средний горшок', size: 'medium', bonusHealth: 10, bonusGrowth: 1.1, volumeMultiplier: 1.0, price: 400, requiredLevel: 3 },
   { id: 'pot-large', name: 'Большой горшок', size: 'large', bonusHealth: 20, bonusGrowth: 1.2, volumeMultiplier: 1.3, price: 1200, requiredLevel: 6 },
   {
+    id: 'pot-glazed',
+    name: 'Расписной горшок',
+    size: 'large',
+    bonusHealth: 22,
+    bonusGrowth: 1.23,
+    volumeMultiplier: 1.3,
+    retired: true,
+    price: 0,
+    requiredLevel: 6
+  },
+  {
     id: 'pot-xl',
     name: 'Гроубэг XL',
     size: 'large',

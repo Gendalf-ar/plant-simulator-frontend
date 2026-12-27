@@ -11,6 +11,8 @@ export interface DecorItem {
   level: number;
   /** Награда за событие недели: в магазине не продаётся */
   isPrize?: boolean;
+  /** Бывает только в лавке редкостей */
+  isRare?: boolean;
 }
 
 /** Где украшение видно: под открытым небом (грунт и теплица), в комнате с гроубоксом или везде */
@@ -87,6 +89,11 @@ export const DECOR: DecorItem[] = [
   { id: 'figure-barrel', kind: 'figure', name: 'Бочка с огурцами', price: 0, level: 1, isPrize: true },
   { id: 'figure-hive', kind: 'figure', name: 'Улей', price: 0, level: 1, isPrize: true },
   { id: 'figure-cactus', kind: 'figure', name: 'Кактус в сомбреро', price: 0, level: 1, isPrize: true },
+
+  // Из лавки редкостей
+  { id: 'figure-fox', kind: 'figure', name: 'Спящая лиса', price: 0, level: 1, isRare: true },
+  { id: 'figure-windmill', kind: 'figure', name: 'Ветряная мельница', price: 0, level: 1, isRare: true },
+  { id: 'garland-stars', kind: 'garland', name: 'Звёздное небо', price: 0, level: 1, isRare: true },
 ];
 
 export const findDecor = (id?: string | null) => DECOR.find((d) => d.id === id);

@@ -1,9 +1,10 @@
 import { SEED_STRAINS } from '.';
+import { RARE_STRAINS } from './rare';
 import { buildOwnStrain } from './breeding';
 import type { OwnStrain } from './breeding';
 import type { SeedStrain } from './types';
 
-const shopStrains = new Map(SEED_STRAINS.map((s) => [s.id, s]));
+const gameStrains = new Map([...SEED_STRAINS, ...RARE_STRAINS].map((s) => [s.id, s]));
 let ownStrains = new Map<string, SeedStrain>();
 
 /** Игровое хранилище сообщает сюда о каждом изменении в сортах игрока */
@@ -13,7 +14,7 @@ export const setOwnStrains = (strains: OwnStrain[]) => {
   for (const strain of [...strains].sort((a, b) => a.createdAt - b.createdAt)) ownStrains.set(strain.id, buildOwnStrain(strain));
 };
 
-/** Сорт из магазина или выведенный игроком */
-export const findStrain = (id?: string | null): SeedStrain | undefined => shopStrains.get(id ?? '') ?? ownStrains.get(id ?? '');
+/** Сорт из магазина, лавки редкостей или выведенный игроком */
+export const findStrain = (id?: string | null): SeedStrain | undefined => gameStrains.get(id ?? '') ?? ownStrains.get(id ?? '');
 
-export const getAllStrains = (): SeedStrain[] => [...SEED_STRAINS, ...ownStrains.values()];
+export const getAllStrains = (): SeedStrain[] => [...gameStrains.values(), ...ownStrains.values()];

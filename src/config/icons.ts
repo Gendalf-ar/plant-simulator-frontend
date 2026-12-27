@@ -11,6 +11,7 @@ export type IconName =
   // Общие действия
   | 'common.back'
   | 'common.coins'
+  | 'common.token'
   | 'common.info'
   | 'common.success'
   | 'common.error'
@@ -97,6 +98,7 @@ export const ICONS: Record<IconName, string> = {
 
   'common.back': '/icons/common/back.svg',
   'common.coins': '/icons/common/coins.svg',
+  'common.token': '/icons/common/token.svg',
   'common.info': '/icons/common/info.svg',
   'common.success': '/icons/common/success.svg',
   'common.error': '/icons/common/error.svg',
@@ -183,6 +185,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
 
   'common.back': '←',
   'common.coins': '💰',
+  'common.token': '🎟️',
   'common.info': 'ℹ️',
   'common.success': '✅',
   'common.error': '❌',

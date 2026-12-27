@@ -5,6 +5,8 @@ export interface Pot {
   bonusHealth: number;
   bonusGrowth: number;
   volumeMultiplier: number;
+  /** В магазине нет: снято с продажи или бывает только в лавке редкостей */
+  retired?: boolean;
   price: number;
   requiredLevel: number;
 }
@@ -24,7 +26,18 @@ export interface Light {
   hasIR?: boolean;
   uvIntensity?: number;
   irIntensity?: number;
-  /** Больше не продаётся, но работает у тех, кто успел купить */
+  /** В магазине нет: снято с продажи или бывает только в лавке редкостей */
+  retired?: boolean;
+  price: number;
+  requiredLevel: number;
+}
+
+/** Инструмент: работает, пока лежит в инвентаре */
+export interface GardenTool {
+  id: string;
+  name: string;
+  description: string;
+  /** В магазине нет: снято с продажи или бывает только в лавке редкостей */
   retired?: boolean;
   price: number;
   requiredLevel: number;

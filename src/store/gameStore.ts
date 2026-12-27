@@ -14,6 +14,8 @@ import { createBreeding } from './breeding';
 import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
 import { createEvents } from './events';
+import { createRarity } from './rarity';
+import type { RarityState } from './rarity';
 import { createMastery } from './mastery';
 import type { MasteryState } from './mastery';
 import { getMasteryBonus } from '../data/mastery';
@@ -63,7 +65,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState, MasteryState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, TankState, MasteryState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Игрок подтвердил, что ему есть 18 лет */
@@ -296,6 +298,7 @@ export const useGameStore = create<GameState>()(
       ...createBreeding<GameState>(set, get),
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),
+      ...createRarity<GameState>(set, get),
       ...createMastery<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
@@ -450,6 +453,7 @@ export const useGameStore = create<GameState>()(
         const order = get().orders.find((o) => o.id === id);
         if (!order || !isOrderDone(order)) return null;
         set((state) => ({ orders: state.orders.filter((o) => o.id !== id), nextOrdersAt: getNow() + ORDER_PAUSE_MS }));
+        get().countOrder();
         const coins = Math.round(order.coins * getMasteryBonus(get().mastery, 'trade'));
         get().addCoins(coins);
         get().addExperience(order.exp);
@@ -560,6 +564,7 @@ export const useGameStore = create<GameState>()(
           'drying': EQUIPMENT_SHOP.dryingRacks,
           'extraction': EQUIPMENT_SHOP.extraction,
           'freezer': EQUIPMENT_SHOP.freezers,
+          'tool': EQUIPMENT_SHOP.tools,
         };
 
         const items = shopMap[type];

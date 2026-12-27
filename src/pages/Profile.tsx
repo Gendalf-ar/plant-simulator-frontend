@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
+import { Avatar } from '../components/UI/Avatar';
+import { FRAMES } from '../data/rarity';
 import { CloudStatusCard } from '../components/UI/CloudStatusCard';
 import { getLevelStart } from '../utils/levels';
 import { Link } from 'react-router-dom';
@@ -13,12 +15,11 @@ import { DevCard } from '../components/UI/DevCard';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
-  const { profile, season, day } = useGameStore();
+  const { profile, season, day, frame, frames, setFrame } = useGameStore();
   const isOwner = useAdsStore((s) => s.isOwner);
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
   const userName = tgUser?.first_name || tgUser?.username || 'Игрок';
-  const userInitial = userName[0]?.toUpperCase() || '?';
 
   const currentLevel = profile.level;
   const currentExp = profile.experience;
@@ -53,11 +54,16 @@ export const Profile = () => {
           transition={{ delay: 0.1 }}
           className="flex flex-col items-center mb-6"
         >
-          <div className="w-24 h-24 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center text-4xl text-primary-700 dark:text-primary-300 font-bold border-4 border-primary-300 dark:border-primary-600 shadow-card">
-            {userInitial}
-          </div>
-          <p className="text-xl font-semibold text-surface-800 dark:text-surface-100 mt-2">{userName}</p>
+          <Avatar name={userName} frame={frame} />
+          <p className="text-xl font-semibold text-surface-800 dark:text-surface-100 mt-4">{userName}</p>
           <p className="text-sm text-surface-500 dark:text-surface-400">садовод</p>
+          {frames.length > 0 && (
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {[{ id: null, name: 'Без рамки' }, ...FRAMES.filter((f) => frames.includes(f.id))].map(({ id, name }) => (
+                <button key={name} type="button" aria-pressed={frame === id} className={`chip ${frame === id ? 'chip-active' : ''}`} onClick={() => setFrame(id)}>{name}</button>
+              ))}
+            </div>
+          )}
         </motion.div>
 
         <div className="mb-4"><FeedbackCard /></div>
@@ -118,6 +124,7 @@ export const Profile = () => {
         <div className="mt-4 space-y-4">
           <Link to="/help" className="btn btn-secondary text-sm px-4 py-2.5 rounded-2xl w-full">Как играть</Link>
           {isOwner && <Link to="/ads" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление рекламой</Link>}
+          {isOwner && <Link to="/codes" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Подарочные коды</Link>}
           {isOwner && <DevCard />}
           <CloudStatusCard />
           <PrivacyCard />

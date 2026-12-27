@@ -22,6 +22,7 @@ import { autoPHMeters } from './autoPHMeters';
 import { autoTDSMeters } from './autoTDSMeters';
 import { extraction } from './extraction';
 import { freezers } from './freezers';
+import { tools } from './tools';
 import { dryingRacks, presses, pressSupplies } from './presses';
 
 export const EQUIPMENT_SHOP = {
@@ -52,6 +53,7 @@ export const EQUIPMENT_SHOP = {
   dryingRacks,
   freezers,
   extraction,
+  tools,
 };
 
 export type {

@@ -1,4 +1,5 @@
 import { EventFigure } from './EventFigures';
+import { RareFigure } from './RareFigures';
 import { ink, mix, OUTLINE, rnd } from '../Art/artUtils';
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -23,6 +24,7 @@ export const DecorFigure = ({ id, night }: { id: string; night: boolean }) => {
     <g strokeLinejoin="round" strokeLinecap="round" pointerEvents="none">
       <ellipse cy={0.5} rx={18} ry={3.4} fill="#2a1c0e" opacity={0.25} />
       <EventFigure id={id} />
+      <RareFigure id={id} />
       {id === 'figure-mushrooms' && <><Mushroom x={5} h={20} r={13} /><Mushroom x={-9} h={10} r={8} /><Mushroom x={16} h={6} r={5} /></>}
       {id === 'figure-gnome' && (
         <g stroke="#4b3426" strokeWidth={1.2}>
@@ -275,6 +277,11 @@ export const GarlandLayer = ({ id, night }: { id: string; night: boolean }) => {
       {(id === 'garland-warm' || id === 'garland-color') && points.map(({ x, y }, i) => {
         const color = id === 'garland-warm' ? '#ffd873' : LIGHTS[i % 5];
         return <g key={i}><g className="art-breeze" style={{ animationDelay: `${-(i % 4) * 0.4}s` }}><Glow x={x} y={y + 6} r={night ? 13 : 9} color={color} /></g><rect x={x - 2} y={y - 1} width={4} height={4} fill="#4b4136" /><ellipse cx={x} cy={y + 6} rx={3.4} ry={4.4} fill={color} stroke={ink(color)} strokeWidth={0.8} /></g>;
+      })}
+      {id === 'garland-stars' && points.map(({ x, y }, i) => {
+        const [drop, size] = [[6, 5.4], [15, 7], [9, 4.4]][i % 3];
+        const star = range(10).map((k) => { const r = k % 2 ? size * 0.45 : size; const a = (k * Math.PI) / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(' ');
+        return <g key={i} transform={`translate(${x} ${y})`}><path d={`M 0 -1 V ${drop}`} stroke="#8a7a5a" strokeWidth={0.8} /><g transform={`translate(0 ${drop + size * 0.8})`}><g className="art-breeze" style={{ animationDelay: `${-(i % 5) * 0.5}s` }}><Glow y={0} r={night ? 15 : 9} color="#ffe58a" /></g><polygon points={star} fill="#ffd84d" stroke="#a9781a" strokeWidth={0.9} /></g></g>;
       })}
       {id === 'garland-peppers' && points.map(({ x, y }, i) => {
         const color = ['#e23c2c', '#f08a24', '#e23c2c', '#f0c52e', '#4f9a3c'][i % 5];

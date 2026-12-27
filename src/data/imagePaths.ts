@@ -28,7 +28,7 @@ const RENAMED: Record<string, string> = {
 /** Начала id тех товаров, для которых есть снимок */
 const FAMILIES = [
   'pot-', 'box-', 'vent-', 'filter-', 'substrate-', 'humidifier-', 'cooler-', 'co2-', 'climate-', 'timer-', 'treatment-', 'booster-', 'fertilizer-',
-  'auto-', 'sensor-', 'tds-meter-', 'ph-', 'press-', 'trichome-sifter', 'wash-', 'freezer-', 'drying-net',
+  'auto-', 'can-', 'sensor-', 'tds-meter-', 'ph-', 'press-', 'trichome-sifter', 'wash-', 'freezer-', 'drying-net',
 ];
 
 export const getEquipmentImage = (id: string): string | undefined => {

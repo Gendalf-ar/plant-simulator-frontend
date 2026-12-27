@@ -7,6 +7,7 @@ import { updateRosinAchievements } from '../utils/rosinAchievements';
 import type { BreedingState } from './breeding';
 import type { DecorState } from './decor';
 import type { ProcessingState } from './processing';
+import type { RarityState } from './rarity';
 
 /** Как у игрока идёт событие одной недели */
 export interface EventProgress {
@@ -31,7 +32,7 @@ export interface EventState {
   claimEventPrize: (week: number) => { decorId: string | null; coins: number; seedName: string } | null;
 }
 
-interface Owner extends EventState, Pick<DecorState, 'decorOwned'>, Pick<ProcessingState, 'rosinStats' | 'pressNotes'>, Pick<BreedingState, 'ownStrains'> {
+interface Owner extends EventState, Pick<RarityState, 'countEventPrize'>, Pick<DecorState, 'decorOwned'>, Pick<ProcessingState, 'rosinStats' | 'pressNotes'>, Pick<BreedingState, 'ownStrains'> {
   profile: { level: number };
   achievements: Achievement[];
   addCoins: (amount: number) => void;
@@ -113,6 +114,7 @@ export const createEvents = <T extends Owner>(setState: StoreApi<T>['setState'],
       const coins = isNew ? 0 : getRepeatCoins(profile.level);
       const seed = getEventSeed(event, profile.level);
       markClaimed(progress, 'prize');
+      get().countEventPrize(progress.week);
       if (isNew) {
         set({ decorOwned: [...decorOwned, event.prize] });
         set({ achievements: updateRosinAchievements(get().achievements, get()) });

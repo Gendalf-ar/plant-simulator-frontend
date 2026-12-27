@@ -19,9 +19,12 @@ import { MasteryPage } from './pages/MasteryPage';
 import { WeekEvent } from './pages/WeekEvent';
 import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
+import { ManageCodes } from './pages/ManageCodes';
+import { RarityShop } from './pages/RarityShop';
 import { Profile } from './pages/Profile';
 import { Help } from './pages/Help';
 import { AdBanner } from './components/Ads/AdBanner';
+import { useDeliveries } from './hooks/useDeliveries';
 import { useFriendHelp } from './hooks/useFriendHelp';
 import { AgeGate } from './components/Layout/AgeGate';
 import { CloudGate } from './components/Layout/CloudGate';
@@ -32,6 +35,7 @@ import { MainLayout } from './components/Layout/MainLayout';
 const GameClock = () => {
   useGameClock();
   useFriendHelp();
+  useDeliveries();
   return null;
 };
 
@@ -69,6 +73,8 @@ function App() {
               <Route path="/contest" element={<Contest />} />
               <Route path="/help" element={<Help />} />
               <Route path="/ads" element={<ManageAds />} />
+              <Route path="/codes" element={<ManageCodes />} />
+              <Route path="/rarity" element={<RarityShop />} />
             </Routes>
           </MainLayout>
           <NewsWindow />

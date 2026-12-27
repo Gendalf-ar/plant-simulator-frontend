@@ -63,6 +63,7 @@ export type PotSpec = { id: string; top: number; bottom: number; height: number 
 const POTS: Record<string, PotSpec> = {
   'pot-small': { id: 'pot-small', top: 33, bottom: 23, height: 40 },
   'pot-medium': { id: 'pot-medium', top: 40, bottom: 28, height: 46 },
+  'pot-glazed': { id: 'pot-glazed', top: 46, bottom: 34, height: 50 },
   'pot-xl': { id: 'pot-xl', top: 50, bottom: 45, height: 54 },
   'pot-air': { id: 'pot-air', top: 49, bottom: 40, height: 54 },
   'pot-large': { id: 'pot-large', top: 47, bottom: 41, height: 50 },

@@ -17,6 +17,7 @@ import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
+import { CopperCan } from '../components/Garden/CopperCan';
 import GardenScene from '../components/Garden/GardenScene';
 import { PlantingSetup } from '../components/Garden/PlantingSetup';
 import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/HarvestCelebration';
@@ -176,6 +177,7 @@ export const Garden = () => {
             onNeed={handleNeed}
           />
         </div>
+        <CopperCan plants={displayPlants} />
 
         {/* Список растений */}
         {hasPlants ? (

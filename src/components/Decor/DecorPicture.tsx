@@ -14,8 +14,8 @@ const CROP: Record<DecorKind, string> = {
   rug: '30 212 150 150',
 };
 
-export const DecorPicture = ({ item: { id, kind, isPrize }, className = '' }: { item: DecorItem; className?: string }) => (
-  <svg viewBox={TALL_FIGURES.includes(id) ? '-45 -108 90 116' : isPrize && kind === 'figure' ? '-35 -66 70 70' : CROP[kind]} preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
+export const DecorPicture = ({ item: { id, kind, isPrize, isRare }, className = '' }: { item: DecorItem; className?: string }) => (
+  <svg viewBox={TALL_FIGURES.includes(id) ? '-45 -108 90 116' : (isPrize || isRare) && kind === 'figure' ? '-35 -66 70 70' : CROP[kind]} preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
     {kind === 'figure' && <DecorFigure id={id} night={false} />}
     {kind === 'garland' && <GarlandLayer id={id} night={false} />}
     {kind === 'view' && <OutdoorBackdrop night={false} season="summer" weather="sunny" view={id} />}

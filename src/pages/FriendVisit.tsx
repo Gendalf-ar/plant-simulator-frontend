@@ -5,6 +5,7 @@ import { loadGarden } from '../api/friendsApi';
 import type { FriendGarden, HelpResult } from '../api/friendsApi';
 import GardenScene from '../components/Garden/GardenScene';
 import { Button, Card, Icon, TabBar } from '../components/UI';
+import { Avatar } from '../components/UI/Avatar';
 import { findStrain } from '../config/seeds/registry';
 import { stageLabels } from '../data/stageLabels';
 import { useNotification } from '../hooks/useNotification';
@@ -66,6 +67,7 @@ export const FriendVisit = () => {
       <div className="max-w-md mx-auto px-4 py-6 space-y-3">
         <div className="flex items-center gap-3">
           <Link to="/rewards?tab=friends" aria-label="Назад к друзьям" className="tile w-10 h-10 shrink-0"><Icon name="common.back" size="sm" /></Link>
+          {garden && <Avatar name={garden.name} frame={garden.frame} className="mx-1 h-11 w-11 text-lg" />}
           <div className="min-w-0 flex-1">
             <h1 className="page-title truncate">{garden?.name ?? 'В гостях'}</h1>
             {garden && <p className="text-xs text-surface-600 dark:text-surface-300">Уровень {garden.level}</p>}
