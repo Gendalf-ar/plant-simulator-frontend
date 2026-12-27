@@ -1,3 +1,5 @@
+import { getDefaultForm } from './forms';
+import type { FruitForm } from './forms';
 import { expressColor } from './genetics';
 import type { FruitColor } from './genetics';
 import { findStrain } from './registry';
@@ -9,11 +11,12 @@ export interface StrainLook {
   variety: string;
   fruit: FruitColor;
   habit?: Habit;
+  form?: FruitForm;
 }
 
-/** Цвет плодов и форма куста. undefined – сорт неизвестен */
+/** Цвет и форма плодов, вид куста. undefined – сорт неизвестен */
 export const getStrainLook = (strainId?: string): StrainLook | undefined => {
   const strain = findStrain(strainId);
   if (!strain) return undefined;
-  return { variety: strain.category, fruit: expressColor(strain.genes.color), habit: strain.habit };
+  return { variety: strain.category, fruit: expressColor(strain.genes.color), habit: strain.habit, form: strain.form ?? getDefaultForm(strain.category) };
 };

@@ -1,4 +1,6 @@
 import { PlantVariety } from '../../types/plant';
+import { expressForm, getDefaultForm } from './forms';
+import type { FruitForm } from './forms';
 import { expressTrait } from './genetics';
 import type { Allele, Genes, TraitKey } from './genetics';
 import { buildStrain } from './build';
@@ -17,6 +19,7 @@ export interface Dna {
   auto: Pair<boolean>;
   habit?: Pair<Habit>;
   resin?: Pair<Allele>;
+  form?: Pair<FruitForm>;
 }
 
 /** F – от разных родителей, S – от самоопыления, BX – от возврата к одному из предков */
@@ -45,17 +48,27 @@ export interface OwnStrain {
 
 const twice = <T>(value: T): Pair<T> => [value, value];
 
-export const getDna = (strain: SeedStrain): Dna => strain.own?.dna ?? {
+/** У сортов, выведенных до появления форм, она как у матери */
+const getOldForm = (own: OwnStrain): Pair<FruitForm> | undefined => {
+  const form = findStrain(own.motherId)?.form ?? getDefaultForm(own.category);
+  return form && twice(form);
+};
+
+const getOwnDna = (own: OwnStrain): Dna => (own.dna.form ? own.dna : { ...own.dna, form: getOldForm(own) });
+const getForm = (strain: SeedStrain) => strain.form ?? getDefaultForm(strain.category);
+
+export const getDna = (strain: SeedStrain): Dna => (strain.own ? getOwnDna(strain.own) : {
   genes: strain.genes,
   base: twice({ growth: strain.growth, level: strain.requiredLevel }),
   auto: twice(strain.floweringType !== 'photoperiod'),
   ...(strain.habit && { habit: twice(strain.habit) }),
   ...(strain.resin && { resin: twice(strain.resin as Allele) }),
-};
+  ...(getForm(strain) && { form: twice(getForm(strain)!) }),
+});
 
 /** Пары генов по одной. Порядок в паре не важен */
-const getLoci = ({ genes, base, auto, habit, resin }: Dna): Pair<string>[] =>
-  [...Object.keys(genes).sort().map((k) => genes[k as keyof Genes]), base, auto, habit, resin]
+const getLoci = ({ genes, base, auto, habit, resin, form }: Dna): Pair<string>[] =>
+  [...Object.keys(genes).sort().map((k) => genes[k as keyof Genes]), base, auto, habit, resin, form]
     .flatMap((pair) => (pair ? [pair.map((v) => (typeof v === 'object' ? `${v.growth}/${v.level}` : String(v))).sort() as Pair<string>] : []));
 
 const getDnaKey = (dna: Dna) => JSON.stringify(getLoci(dna));
@@ -79,6 +92,7 @@ const crossDna = (mother: Dna, father: Dna, random: () => number): Dna => {
     auto: pick(mother.auto, father.auto),
     ...(mother.habit && father.habit && { habit: pick(mother.habit, father.habit) }),
     ...(mother.resin && father.resin && { resin: pick(mother.resin, father.resin) }),
+    ...(mother.form && father.form && { form: pick(mother.form, father.form) }),
   };
 };
 
@@ -102,7 +116,9 @@ export const breedSeeds = (mother: SeedStrain, father: SeedStrain, quality: numb
   return [...lots.values()];
 };
 
-export const isSameDna = (a: Dna, b: Dna) => getDnaKey(a) === getDnaKey(b);
+/** Если у одного из сортов форма ещё не записана, сравниваем без неё */
+export const isSameDna = (a: Dna, b: Dna) =>
+  (a.form && b.form ? getDnaKey(a) === getDnaKey(b) : getDnaKey({ ...a, form: undefined }) === getDnaKey({ ...b, form: undefined }));
 
 type Descent = Pick<OwnStrain, 'generation' | 'family' | 'recurrent'>;
 
@@ -153,6 +169,7 @@ export const mixIdeal = (a: Ideal, b: Ideal): Ideal => {
 /** Собирает сорт игрока для всех расчётов игры */
 export const buildOwnStrain = (own: OwnStrain): SeedStrain => {
   const { genes, base: [a, b], auto, habit, resin } = own.dna;
+  const form = getOwnDna(own).form;
   const lean = habit && HABIT_SCALE[habit[0]] + HABIT_SCALE[habit[1]];
   return {
     ...buildStrain({
@@ -169,6 +186,7 @@ export const buildOwnStrain = (own: OwnStrain): SeedStrain => {
       ...(own.category === PlantVariety.WEED && { isAutoflower: auto[0] && auto[1] }),
       ...(lean !== undefined && { habit: lean <= 1 ? 'indica' : lean >= 3 ? 'sativa' : 'hybrid' } as const),
       ...(resin && { resin: expressTrait(resin) }),
+      ...(form && { form: expressForm(form) }),
     }),
     own,
   };

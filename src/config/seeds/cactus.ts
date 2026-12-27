@@ -12,6 +12,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'До 20 см, самый популярный комнатный, неприхотлив.',
     growth: 1440,
     genes: genes(2, 2, 3, 5, 5, 'pink'),
+    form: 'tufts',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -31,6 +32,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Шаровидный, крупные цветы, требует много света.',
     growth: 480,
     genes: genes(3, 2, 4, 4, 5, 'white'),
+    form: 'ball',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -50,6 +52,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Цветёт зимой, требует более влажного воздуха.',
     growth: 480,
     genes: genes(3, 3, 4, 3, 4, 'pink'),
+    form: 'leaf',
     requiredLevel: 4,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -69,6 +72,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Золотые колючки, декоративный, медленный рост.',
     growth: 1440,
     genes: genes(1, 3, 5, 5, 5, 'yellow'),
+    form: 'barrel',
     requiredLevel: 6,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -88,6 +92,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: '«Морской еж», медленный рост, требует хорошего дренажа.',
     growth: 1440,
     genes: genes(1, 4, 5, 3, 5, 'yellow'),
+    form: 'star',
     requiredLevel: 10,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -107,6 +112,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Крупные розовые цветы, длительное цветение. Требует хорошего освещения.',
     growth: 1440,
     genes: genes(2, 3, 5, 4, 5, 'pink'),
+    form: 'ball',
     requiredLevel: 14,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -126,6 +132,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Съедобный кактус: сладкие плоды продают на рынках Мексики и Средиземноморья. Почти не просит воды.',
     growth: 1440,
     genes: genes(3, 4, 3, 5, 5, 'red'),
+    form: 'pads',
     requiredLevel: 8,
     idealConditions: {
       tempMin: 25, tempMax: 35,
@@ -145,6 +152,7 @@ export const cactusSeeds: SeedConfig[] = [
     description: 'Маленький кактус, который цветёт щедрее многих крупных. Цветки ярко-оранжевые.',
     growth: 480,
     genes: genes(3, 3, 4, 4, 5, 'orange'),
+    form: 'cluster',
     requiredLevel: 12,
     idealConditions: {
       tempMin: 25, tempMax: 35,

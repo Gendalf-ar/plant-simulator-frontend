@@ -1,5 +1,6 @@
 import { PlantVariety } from '../../types/plant';
 import type { OwnStrain } from './breeding';
+import type { FruitForm } from './forms';
 import type { Genes } from './genetics';
 
 /** Вид куста: индика низкая с широкими листьями, сатива высокая с узкими */
@@ -18,6 +19,8 @@ export interface SeedConfig {
   thcContent?: string;
   /** Только у конопли */
   habit?: Habit;
+  /** Форма плодов или кактуса. Не задана – обычная для культуры */
+  form?: FruitForm;
   /** Смолистость: от неё зависят выход и цена розина. Только у конопли */
   resin?: number;
   requiredLevel: number;

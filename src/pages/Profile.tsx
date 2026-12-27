@@ -8,6 +8,7 @@ import { CloudStatusCard } from '../components/UI/CloudStatusCard';
 import { getLevelStart } from '../utils/levels';
 import { Link } from 'react-router-dom';
 import { useAdsStore } from '../store/adsStore';
+import { FeedbackCard } from '../components/UI/FeedbackCard';
 import { DevCard } from '../components/UI/DevCard';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
@@ -58,6 +59,8 @@ export const Profile = () => {
           <p className="text-xl font-semibold text-surface-800 dark:text-surface-100 mt-2">{userName}</p>
           <p className="text-sm text-surface-500 dark:text-surface-400">садовод</p>
         </motion.div>
+
+        <div className="mb-4"><FeedbackCard /></div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

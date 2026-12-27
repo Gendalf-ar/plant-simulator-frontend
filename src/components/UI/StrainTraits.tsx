@@ -1,4 +1,5 @@
 import type { FruitColor } from '../../config/seeds/genetics';
+import { FORM_NAMES, getDefaultForm } from '../../config/seeds/forms';
 import { expressColor, expressTrait } from '../../config/seeds/genetics';
 import { HABIT_NAMES } from '../../config/seeds/look';
 import { TRAITS } from '../../data/traits';
@@ -26,7 +27,9 @@ export const StrainBadges = ({ strain }: { strain: SeedStrain }) => {
 };
 
 /** Подробно: все признаки сорта по пятибалльной шкале */
-export const StrainTraits = ({ strain }: { strain: SeedStrain }) => (
+export const StrainTraits = ({ strain }: { strain: SeedStrain }) => {
+  const form = strain.form ?? getDefaultForm(strain.category);
+  return (
   <dl className="space-y-1">
     {[
       ...TRAITS.map(({ key, label }) => ({ label, value: Math.round(expressTrait(strain.genes[key])) })),
@@ -49,9 +52,16 @@ export const StrainTraits = ({ strain }: { strain: SeedStrain }) => (
         <dd className="font-bold text-surface-800">{HABIT_NAMES[strain.habit]}</dd>
       </div>
     )}
+    {form && (
+      <div className="flex justify-between gap-3">
+        <dt className="text-surface-600">Форма</dt>
+        <dd className="font-bold text-surface-800">{FORM_NAMES[form]}</dd>
+      </div>
+    )}
     <div className="flex justify-between gap-3">
       <dt className="text-surface-600">Окраска</dt>
       <dd className="font-bold text-surface-800">{COLORS[expressColor(strain.genes.color)]}</dd>
     </div>
   </dl>
-);
+  );
+};

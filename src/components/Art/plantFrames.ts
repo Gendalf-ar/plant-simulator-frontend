@@ -1,3 +1,4 @@
+import type { FruitForm } from '../../config/seeds/forms';
 import type { FruitColor } from '../../config/seeds/genetics';
 import { getStrainLook } from '../../config/seeds/look';
 import { PLANT_SHOTS } from './plantShots';
@@ -47,13 +48,26 @@ const getSmoothScale = (names: string[], marks: number[], value: number, shown: 
 export const getKind = (variety = 'tomato') => (KINDS.includes(variety) ? variety : 'tomato');
 export const getDefaultColor = (variety?: string): FruitColor => DEFAULT_COLORS[getKind(variety)];
 
+/** Формы, у которых свои снимки. Обычная форма культуры снята без приставки */
+const SHOT_FORMS: Record<string, FruitForm[]> = {
+  tomato: ['cherry', 'plum', 'beef', 'striped'],
+  pepper: ['cone', 'chili', 'habanero'],
+  cucumber: ['gherkin', 'lemon'],
+  cactus: ['ball', 'tufts', 'barrel', 'star', 'leaf', 'cluster', 'pads'],
+};
+
+/** Начало имени снимка: культура и, если нужно, форма */
+const getShape = (kind: string, form?: FruitForm) => (form && SHOT_FORMS[kind]?.includes(form) ? `${kind}-${form}` : kind);
+
 export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100 }: PlantLook): PlantFrame => {
   const p = clamp(progress / 100);
   const kind = getKind(variety);
   const cactus = kind === 'cactus';
   const look = getStrainLook(strainId);
   const color = look?.fruit ?? getDefaultColor(kind);
-  const bush = kind === 'weed' ? `weed-${look?.habit ?? 'hybrid'}` : kind;
+  const shape = getShape(kind, look?.form);
+  // Форма меняет кактус целиком, а у овощей только плоды: куст общий
+  const bush = kind === 'weed' ? `weed-${look?.habit ?? 'hybrid'}` : cactus ? shape : kind;
 
   if (stage === 'seed') {
     const base = `${kind}-s${p < 0.65 ? 1 : 2}`;
@@ -63,12 +77,16 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
   let base = `${bush}-v4`;
   let scale = (stage !== 'sprout' && BUSH_SCALE[kind]) || 1;
   // Плоды и цветы поверх куста: спелый цвет проступает постепенно
-  const top: { name: string; opacity: number; wilts: boolean }[] = [];
+  const top: { name: string; opacity: number; wilts: boolean; raw?: boolean }[] = [];
 
   if (stage === 'sprout') {
     const late = p >= 0.5;
     base = `${kind}-p${late ? 2 : 1}`;
     scale = getSmoothScale(SPROUTED.map((_, i) => `${kind}-p${i + 1}`), SPROUTED, p, late ? 1 : 0);
+  } else if (stage === 'vegetative' && cactus && shape !== kind) {
+    // Начинаем с высоты всходов, чтобы кактус не прыгнул
+    const from = Math.max(0.36, getTop('cactus-p2') / getTop(base));
+    scale *= from + (1 - from) * p;
   } else if (stage === 'vegetative') {
     const grown = 0.36 + p * 0.64;
     const distance = (g: number) => Math.abs(Math.log(g / grown));
@@ -76,16 +94,18 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
     base = `${bush}-v${i + 1}`;
     scale *= getSmoothScale(GROWN.map((_, k) => `${bush}-v${k + 1}`), GROWN, grown, i);
   } else if (cactus) {
-    if (stage === 'flowering') top.push({ name: `cactus-l${p < 0.5 ? 1 : 2}-${color}`, opacity: 1, wilts: false });
+    if (stage === 'flowering') top.push({ name: `${bush}-l${p < 0.5 ? 1 : 2}-${color}`, opacity: 1, wilts: false });
     if (stage === 'fruiting') {
-      top.push({ name: 'cactus-r2-raw', opacity: 1, wilts: false }, { name: `cactus-r2-${color}`, opacity: clamp(p * 1.2), wilts: false });
+      top.push({ name: `${bush}-r2-raw`, opacity: 1, wilts: false }, { name: `${bush}-r2-${color}`, opacity: clamp(p * 1.2), wilts: false });
     }
   } else if (stage === 'flowering') {
     base = `${bush}-l${p < 0.5 ? 1 : 2}`;
   } else if (stage === 'fruiting') {
     const small = kind !== 'weed' && p < 0.35;
-    base = `${bush}-r${small ? 1 : 2}`;
-    if (!small) top.push({ name: `${bush}-r2`, opacity: clamp(kind === 'weed' ? p * 1.1 : (p - 0.4) / 0.5), wilts: true });
+    // У особых форм плоды лежат отдельным слоем на обычном кусте
+    if (shape === kind || kind === 'weed') base = `${bush}-r${small ? 1 : 2}`;
+    else top.push({ name: `${shape}-r${small ? 1 : 2}`, opacity: 1, wilts: true, raw: true });
+    if (!small) top.push({ name: `${kind === 'weed' ? bush : shape}-r2`, opacity: clamp(kind === 'weed' ? p * 1.1 : (p - 0.4) / 0.5), wilts: true });
   }
 
   const dry = water < WILT_WATER;
@@ -94,8 +114,8 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
   // Слабое растение желтеет. Повисшие листья на снимке уже потускнели
   const yellow = Math.max(clamp((60 - health) / 60) * 0.95, clamp((40 - water) / 40) * 0.5);
   if (yellow > 0 && !dry) layers.push({ name: `${base}-y`, opacity: yellow });
-  for (const { name, opacity, wilts } of top) {
-    if (opacity > 0) layers.push({ name: wilts ? `${name}${dry ? '-d' : ''}-${color}` : name, opacity });
+  for (const { name, opacity, wilts, raw } of top) {
+    if (opacity > 0) layers.push({ name: wilts ? `${name}${dry ? '-d' : ''}-${raw ? 'raw' : color}` : name, opacity });
   }
   return { base: body, scale, layers };
 };
@@ -106,6 +126,13 @@ export const getPlantTop = (look: PlantLook): number => {
   return Math.max(...layers.map(({ name }) => -(PLANT_SHOTS[name]?.[1] ?? 0))) * scale;
 };
 
-/** Пакет семян: цвет плода на этикетке – как у сорта */
-export const getSeedPacket = (variety: string, color = getDefaultColor(variety)): string =>
-  `/images/seeds/packet-${getKind(variety)}-${color}.webp`;
+/** Крупный снимок плода. Опунцию узнают по плоду, остальные кактусы – по цветущему растению */
+const getPortrait = (variety: string, color: FruitColor, form?: FruitForm) =>
+  `${getShape(getKind(variety), form === 'pads' ? undefined : form)}-${color}`;
+
+export const getFruitShot = (variety: string, color = getDefaultColor(variety), form?: FruitForm): string =>
+  `fruit-${getPortrait(variety, color, form)}`;
+
+/** Пакет семян: на этикетке плод сорта */
+export const getSeedPacket = (variety: string, color = getDefaultColor(variety), form?: FruitForm): string =>
+  `/images/seeds/packet-${getPortrait(variety, color, form)}.webp`;

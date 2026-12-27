@@ -12,6 +12,7 @@ export const cucumberSeeds: SeedConfig[] = [
     description: 'Ультраранний, корнишоны 8–10 см, урожайность до 12 кг/м², без горечи.',
     growth: 60,
     genes: genes([4, 5], 3, 2, 3, [3, 4], 'green'),
+    form: 'gherkin',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -31,6 +32,7 @@ export const cucumberSeeds: SeedConfig[] = [
     description: 'Суперранний, до 12 кг/м², подходит для открытого грунта и теплиц.',
     growth: 180,
     genes: genes(4, [3, 5], 2, 2, 2, 'green'),
+    form: 'gherkin',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -69,6 +71,7 @@ export const cucumberSeeds: SeedConfig[] = [
     description: 'Плотная мякоть, хрустящий, ранний сорт.',
     growth: 60,
     genes: genes(3, 3, [4, 5], 3, 2, ['green', 'yellow']),
+    form: 'gherkin',
     requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -88,6 +91,7 @@ export const cucumberSeeds: SeedConfig[] = [
     description: 'Самоопыляемый, плоды до 60 г, длина до 10 см, устойчив к мучнистой росе.',
     growth: 180,
     genes: genes(3, 3, 3, 5, 4, 'green'),
+    form: 'gherkin',
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -126,6 +130,7 @@ export const cucumberSeeds: SeedConfig[] = [
     description: 'Ярко-жёлтые огурцы лимонного цвета. Вкус обычный, огуречный, а вид удивляет гостей.',
     growth: 180,
     genes: genes(3, 3, 5, 3, 3, 'yellow'),
+    form: 'lemon',
     requiredLevel: 9,
     idealConditions: {
       tempMin: 20, tempMax: 26,

@@ -90,7 +90,7 @@ const Basket = ({ result, still }: { result: HarvestResult; still: boolean }) =>
         animate={{ x, y, rotate: (rnd(i + 5) - 0.5) * 50 }}
         transition={{ type: 'spring', stiffness: 130, damping: 13, delay: 0.15 + i * 0.12 }}
       >
-        <g transform="scale(1.05)"><HarvestFruit variety={result.variety} color={getStrainLook(result.strainId)?.fruit} /></g>
+        <g transform="scale(1.05)"><HarvestFruit variety={result.variety} color={getStrainLook(result.strainId)?.fruit} form={getStrainLook(result.strainId)?.form} /></g>
       </motion.g>
     ))}
     <path d="M -82 14 C -78 54 -68 74 -58 76 L 58 76 C 68 74 78 54 82 14 C 60 34 -60 34 -82 14 Z" fill="#c98a48" stroke={OUTLINE} strokeWidth={2} strokeLinejoin="round" />

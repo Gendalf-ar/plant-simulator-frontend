@@ -12,6 +12,7 @@ export const pepperSeeds: SeedConfig[] = [
     description: 'Устойчив к заболеваниям, компактный куст, идеален для теплиц.',
     growth: 180,
     genes: genes(3, 2, 3, 5, 4, 'red'),
+    form: 'cone',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -50,6 +51,7 @@ export const pepperSeeds: SeedConfig[] = [
     description: 'Устойчив к стрессовым условиям, 4–6 кг/м², плоды до 160 г.',
     growth: 1440,
     genes: genes(2, 3, 3, 5, 4, 'red'),
+    form: 'cone',
     requiredLevel: 3,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -107,6 +109,7 @@ export const pepperSeeds: SeedConfig[] = [
     description: 'Острый перец, устойчив к болезням. Плоды 5–8 см, хорошо растёт в теплицах.',
     growth: 180,
     genes: genes(3, 2, 5, 4, 4, 'green'),
+    form: 'chili',
     requiredLevel: 5,
     idealConditions: {
       tempMin: 22, tempMax: 30,
@@ -126,6 +129,7 @@ export const pepperSeeds: SeedConfig[] = [
     description: 'Один из самых жгучих перцев. Маленькие оранжевые плоды стоят дорого, но растут долго.',
     growth: 1440,
     genes: genes(2, 3, 5, 3, 3, 'orange'),
+    form: 'habanero',
     requiredLevel: 9,
     idealConditions: {
       tempMin: 22, tempMax: 30,

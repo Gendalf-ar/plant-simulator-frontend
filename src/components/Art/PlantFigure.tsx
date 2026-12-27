@@ -1,7 +1,8 @@
 import { memo } from 'react';
+import type { FruitForm } from '../../config/seeds/forms';
 import type { FruitColor } from '../../config/seeds/genetics';
 import { rnd } from './artUtils';
-import { getDefaultColor, getKind, getPlantFrame } from './plantFrames';
+import { getFruitShot, getKind, getPlantFrame } from './plantFrames';
 import type { PlantLook } from './plantFrames';
 import { LEAF_POINTS, PLANT_SHOTS } from './plantShots';
 
@@ -77,8 +78,8 @@ PlantFigure.displayName = 'PlantFigure';
 const FRUIT_SIZE = 48;
 
 /** Один спелый плод сорта, центр в 0,0 */
-export const HarvestFruit = ({ variety, color = getDefaultColor(variety) }: { variety: string; color?: FruitColor }) => {
-  const name = `fruit-${getKind(variety)}-${color}`;
+export const HarvestFruit = ({ variety, color, form }: { variety: string; color?: FruitColor; form?: FruitForm }) => {
+  const name = getFruitShot(variety, color, form);
   const [, , width, height] = PLANT_SHOTS[name] ?? [0, 0, 1, 1];
   const k = FRUIT_SIZE / Math.max(width, height);
   return <image href={`/images/plants/real/${name}.webp`} x={(-width * k) / 2} y={(-height * k) / 2} width={width * k} height={height * k} />;

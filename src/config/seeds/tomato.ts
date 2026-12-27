@@ -31,6 +31,7 @@ export const tomatoSeeds: SeedConfig[] = [
     description: 'Неприхотливый, стрессоустойчивый сорт. Даёт 2.7–3.4 кг с растения. Идеален для начинающих.',
     growth: 480,
     genes: genes(2, 4, 2, 5, 3, 'red'),
+    form: 'plum',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 20, tempMax: 28,
@@ -50,6 +51,7 @@ export const tomatoSeeds: SeedConfig[] = [
     description: 'Крупные плоды до 500 г, салатный сорт. Требует подвязки и хорошего освещения.',
     growth: 1440,
     genes: genes(1, 5, 4, 1, 2, 'red'),
+    form: 'beef',
     requiredLevel: 1,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -107,6 +109,7 @@ export const tomatoSeeds: SeedConfig[] = [
     description: 'Идеален для консервации, урожайный, среднерослый.',
     growth: 180,
     genes: genes(3, 5, 3, 2, 2, 'pink'),
+    form: 'plum',
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -126,6 +129,7 @@ export const tomatoSeeds: SeedConfig[] = [
     description: 'Быстрый рост, мелкие сладкие плоды. Идеален для салатов и закусок.',
     growth: 60,
     genes: genes(4, 2, 5, 3, 3, 'red'),
+    form: 'cherry',
     requiredLevel: 5,
     idealConditions: {
       tempMin: 20, tempMax: 26,
@@ -164,6 +168,7 @@ export const tomatoSeeds: SeedConfig[] = [
     description: 'Плоды остаются зелёными и после созревания. Необычный вид ценят рестораны.',
     growth: 180,
     genes: genes(4, 2, 5, 3, 3, 'green'),
+    form: 'striped',
     requiredLevel: 10,
     idealConditions: {
       tempMin: 20, tempMax: 28,
