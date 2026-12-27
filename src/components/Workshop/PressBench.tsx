@@ -4,7 +4,7 @@ import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { useNow } from '../../hooks/useNow';
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
-import { calculatePress, canPress, describeBatch, formatPressTime, getKind, getPressLoad, getRosinFlow, isDry, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
+import { calculatePress, canPress, describeBatch, formatPressTime, getKind, getPressLoad, getRosinFlow, isFree, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
 import { PRESS_MS, PressFigure } from '../Art/PressFigures';
 import { Button, Card } from '../UI';
@@ -45,7 +45,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
   const [result, setResult] = useState<{ kind: RawKind; data: PressResult } | null>(null);
 
   const press = owned.find((p) => p.id === pressId) ?? owned[owned.length - 1];
-  const dry = batches.filter((b) => canPress(b) && isDry(b, now));
+  const dry = batches.filter((b) => canPress(b) && isFree(b, now));
   const batch = dry.find((b) => b.id === batchId) ?? dry[0];
   const count = (id: string) => inventory.find((i) => i.id === id)?.quantity ?? 0;
 

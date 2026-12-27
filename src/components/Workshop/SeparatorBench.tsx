@@ -6,7 +6,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
 import { PREP } from '../../utils/extraction';
 import type { PrepResult } from '../../utils/extraction';
-import { describeBatch, getKind, isDry, MAX_BATCHES } from '../../utils/rosin';
+import { describeBatch, getKind, isFree, MAX_BATCHES } from '../../utils/rosin';
 import type { Micron, PrepKind } from '../../utils/rosin';
 import { SifterFigure, WasherFigure } from '../Art/ExtractionFigures';
 import { Button, Card } from '../UI';
@@ -67,7 +67,7 @@ export const SeparatorBench = ({ batchId, onBatch, onPress }: { batchId: string 
 
   const { tool, Figure, about, action, working: workingText, missing, empty } = TOOLS[toolKey];
   const washing = toolKey === 'washer';
-  const flowers = batches.filter((b) => (getKind(b) === 'flower' || (washing && b.kind === 'frozen')) && isDry(b, now));
+  const flowers = batches.filter((b) => (getKind(b) === 'flower' || (washing && b.kind === 'frozen')) && isFree(b, now));
   const batch = flowers.find((b) => b.id === batchId) ?? flowers[0];
   // Что получится, решает сырьё: из замороженных цветов выходит лайв хэш
   const kind: PrepKind = !washing ? 'sift' : batch?.kind === 'frozen' ? 'live' : 'hash';

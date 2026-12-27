@@ -1,4 +1,4 @@
-import type { DryingRack, Press, PressBag, PressPaper } from '../../types/equipment';
+import type { CuringJars, DryingRack, Press, PressBag, PressPaper } from '../../types/equipment';
 
 export const presses: Press[] = [
   {
@@ -28,10 +28,28 @@ export const pressSupplies: (PressBag | PressPaper)[] = [
 /** Верёвка есть у каждого, сетку можно купить */
 export const FREE_RACK: Pick<DryingRack, 'name' | 'dryingPlaces' | 'dryingMinutes'> = { name: 'Верёвка для сушки', dryingPlaces: 3, dryingMinutes: 60 };
 
-export const dryingRacks: DryingRack[] = [
+export const DRYING_CABINET: DryingRack = {
+  id: 'drying-cabinet', name: 'Сушильный шкаф', price: 60000, requiredLevel: 11,
+  description: 'Держит температуру и влажность, которые вы зададите. Медленная сушка в прохладе сохраняет аромат, быстрая в тепле экономит время.',
+  dryingPlaces: 6, dryingMinutes: 40, climateSet: true,
+};
+
+/** От простого к лучшему: работает лучшее из купленного */
+export const dryingRacks: (DryingRack | CuringJars)[] = [
   {
     id: 'drying-net', name: 'Сушильная сетка', price: 6000, requiredLevel: 6,
     description: 'Подвесная сетка с полками. Сушит больше урожаев сразу и быстрее, чем верёвка.',
     dryingPlaces: 6, dryingMinutes: 40,
+  },
+  DRYING_CABINET,
+  {
+    id: 'curing-jars', name: 'Банки для выдержки', price: 8000, requiredLevel: 7,
+    description: 'Стеклянные банки с плотной крышкой. Сухие цветы в них дозревают и дорожают, но банку нужно проветривать.',
+    curingPlaces: 3, stepsPerAiring: 1,
+  },
+  {
+    id: 'curing-jars-pro', name: 'Банки с регулятором влаги', price: 75000, requiredLevel: 13,
+    description: 'Пакетик внутри сам держит влажность 62%, поэтому проветривать приходится вдвое реже.',
+    curingPlaces: 6, stepsPerAiring: 2,
   },
 ];

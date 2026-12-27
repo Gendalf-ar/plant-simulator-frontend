@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useNow } from '../../hooks/useNow';
 import { useGameStore } from '../../store/gameStore';
 import { getEquipmentImage } from '../../data/imagePaths';
-import { isDry } from '../../utils/rosin';
+import { needsAiring } from '../../utils/curing';
+import { isDry, isFree } from '../../utils/rosin';
 
 /** Вход в мастерскую. always – показывать, даже если перерабатывать пока нечего */
 export const WorkshopLink = ({ always = false }: { always?: boolean }) => {
@@ -12,11 +13,15 @@ export const WorkshopLink = ({ always = false }: { always?: boolean }) => {
   if (!always && !batches.length && !rosin.length && !hasPress) return null;
 
   const frozen = batches.filter((b) => b.kind === 'frozen').length;
-  const dry = batches.filter((b) => isDry(b, now)).length - frozen;
-  const drying = batches.length - dry - frozen;
+  const dry = batches.filter((b) => isFree(b, now)).length - frozen;
+  const drying = batches.filter((b) => !isDry(b, now)).length;
+  const airing = batches.filter((b) => needsAiring(b, now)).length;
+  const curing = batches.filter((b) => b.jar).length - airing;
   const parts = [
+    airing > 0 && `пора проветрить банки: ${airing}`,
     dry > 0 && `готово: ${dry}`,
     drying > 0 && `сохнет: ${drying}`,
+    curing > 0 && `в банках: ${curing}`,
     frozen > 0 && `в морозилке: ${frozen}`,
     rosin.length > 0 && `банок розина: ${rosin.length}`,
   ].filter(Boolean).join(', ');

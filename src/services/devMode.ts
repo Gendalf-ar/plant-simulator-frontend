@@ -34,12 +34,12 @@ const advance = (plant: PlantState, toEnd: boolean): PlantState => {
 export const growPlants = (toEnd: boolean) =>
   usePlantStore.setState(({ plants }) => ({ plants: plants.map((p) => advance(p, toEnd)) }));
 
-/** Заканчивает сушку и заморозку, приносит новые заказы */
+/** Заканчивает сушку и выдержку, приносит новые заказы */
 export const finishWaiting = () => {
   const now = getNow();
   useGameStore.setState(({ batches }) => ({
     nextOrdersAt: 0,
-    batches: batches.map((b) => ({ ...b, readyAt: Math.min(b.readyAt, now) })),
+    batches: batches.map((b) => ({ ...b, readyAt: Math.min(b.readyAt, now), ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now) } }) })),
   }));
   useGameStore.getState().refreshOrders();
 };

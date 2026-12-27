@@ -36,6 +36,8 @@ const NUMBERS: Record<string, [string, Format]> = {
   micron: ['Сетка', (v) => `${v} мкм`],
   packSize: ['В упаковке', (v) => `${v} шт.`],
   dryingPlaces: ['Сохнет сразу', plain],
+  curingPlaces: ['Помещается урожаев', plain],
+  stepsPerAiring: ['Проветривать', (v) => (v > 1 ? 'раз в час' : 'раз в полчаса')],
   freezerPlaces: ['Помещается урожаев', plain],
   dryingMinutes: ['Время сушки', (v) => `${v} мин`],
   // У датчиков точность – доля, у приборов для воды – погрешность в единицах измерения
@@ -48,6 +50,7 @@ const FLAGS: Record<string, string> = {
   climateControl: 'Держит климат',
   heats: 'Греет в холод',
   autoTargets: 'Сам подбирает климат',
+  climateSet: 'Настройка климата',
   autoRefill: 'Сам набирает воду',
 };
 

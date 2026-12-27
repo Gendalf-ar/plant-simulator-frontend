@@ -1,9 +1,9 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
-import { FREE_RACK } from '../config/equipment/presses';
 import { getTraitEffects } from '../config/seeds/genetics';
 import { findStrain } from '../config/seeds/registry';
 import type { SeedStrain } from '../config/seeds/types';
 import type { Press, PressBag } from '../types/equipment';
+import { CURE_STEPS } from './curing';
 
 /** Сухие и замороженные цветы, сифт, бабл хэш и лайв хэш */
 export type RawKind = 'flower' | 'frozen' | 'sift' | 'hash' | 'live';
@@ -29,6 +29,10 @@ export interface RawBatch {
   resinBoost?: number;
   /** Когда высохнет */
   readyAt: number;
+  /** Сколько недель цветы уже выдержаны */
+  cured?: number;
+  /** Закрытая банка: когда проветрить и сколько недель пройдёт к этому времени */
+  jar?: { until: number; steps: number };
 }
 
 export interface RosinJar {
@@ -164,10 +168,8 @@ export const getHarvestGrams = (strain: SeedStrain, quality: number): number =>
 
 export const getDryValue = (batch: RawBatch): number => Math.round(batch.value * (getKind(batch) === 'frozen' ? 1 : DRY_BONUS));
 export const isDry = (batch: RawBatch, nowMs: number): boolean => batch.readyAt <= nowMs;
-
-/** Лучшая сушилка из инвентаря или верёвка */
-export const getRack = (inventory: { id: string; quantity: number }[]) =>
-  EQUIPMENT_SHOP.dryingRacks.find((rack) => inventory.some((i) => i.id === rack.id && i.quantity > 0)) ?? FREE_RACK;
+/** Высохло и не стоит в банке: можно продать или пустить в дело */
+export const isFree = (batch: RawBatch, nowMs: number): boolean => isDry(batch, nowMs) && !batch.jar;
 
 /** Лучшая морозилка из инвентаря */
 export const getFreezer = (inventory: { id: string; quantity: number }[]) =>
@@ -255,4 +257,4 @@ export const ROSIN_NAMES: Record<RawKind, string> = {
   flower: 'Розин из цветов', frozen: 'Розин', sift: 'Розин из сифта', hash: 'Хэш-розин', live: 'Лайв розин',
 };
 
-export const describeBatch = (batch: RawBatch): string => `${KIND_NAMES[getKind(batch)]}${batch.micron ? ` ${batch.micron} мкм` : ''}`;
+export const describeBatch = (batch: RawBatch): string => `${batch.cured === CURE_STEPS ? 'Выдержанные цветы' : KIND_NAMES[getKind(batch)]}${batch.cured && batch.cured < CURE_STEPS ? `, выдержка ${batch.cured} нед.` : ''}${batch.micron ? ` ${batch.micron} мкм` : ''}`;

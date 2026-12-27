@@ -2,8 +2,10 @@ import { getNow } from '../utils/clock';
 import type { StoreApi } from 'zustand';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import {
-  calculatePress, canPress, getYieldBoost, FROZEN_WEIGHT, getDryValue, getFreezer, getKind, getPlateHeat, getPressLoad, getRack, isDry, LIMITS, MAX_BATCHES, MAX_JARS,
+  calculatePress, canPress, getYieldBoost, FROZEN_WEIGHT, getDryValue, getFreezer, getKind, getPlateHeat, getPressLoad, isDry, isFree, LIMITS, MAX_BATCHES, MAX_JARS,
 } from '../utils/rosin';
+import { applyDrying, canCure, closeJar, CURE_STEPS, DRY_ROOM_LIMITS, getDryingMinutes, getJars, getRack, needsAiring, openJar, START_ROOM } from '../utils/curing';
+import type { DryRoom } from '../utils/curing';
 import { calculatePrep, PREP } from '../utils/extraction';
 import type { PrepNote, PrepResult } from '../utils/extraction';
 import { updateRosinAchievements } from '../utils/rosinAchievements';
@@ -39,6 +41,17 @@ export interface ProcessingState {
   /** Лучшее время просеивания и стирки каждого сорта */
   prepNotes: PrepNote[];
   rosinStats: { presses: number; grams: number; bestQuality: number };
+  /** Климат в сушильном шкафу. Действует на урожай, который повесят после настройки */
+  dryRoom: DryRoom;
+  setDryRoom: (room: DryRoom) => void;
+  /** Почему цветы нельзя поставить на выдержку. null – можно */
+  getCuringProblem: () => string | null;
+  /** Кладёт сухие цветы в банку */
+  cureBatch: (id: string) => boolean;
+  /** Проветривает банку, когда подошло время */
+  airBatch: (id: string) => boolean;
+  /** Достаёт цветы раньше срока. Прошедшие проветривания остаются */
+  takeFromJar: (id: string) => void;
   /** Почему урожай нельзя повесить сушиться. null – можно */
   getDryingProblem: () => string | null;
   dryHarvest: (harvest: FreshHarvest) => boolean;
@@ -94,6 +107,12 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
     pressNotes: [],
     prepNotes: [],
     rosinStats: { presses: 0, grams: 0, bestQuality: 0 },
+    dryRoom: START_ROOM,
+
+    setDryRoom: ({ temperature, humidity }) => {
+      const { temperature: t, humidity: h } = DRY_ROOM_LIMITS;
+      if (isBetween(temperature, t.min, t.max) && isBetween(humidity, h.min, h.max)) set({ dryRoom: { temperature, humidity } });
+    },
 
     getDryingProblem: () => {
       const { batches, inventory } = get();
@@ -104,8 +123,10 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
 
     dryHarvest: (harvest) => {
       if (get().getDryingProblem()) return false;
-      const readyAt = getNow() + getRack(get().inventory).dryingMinutes * 60_000;
-      set({ batches: [...get().batches, { ...harvest, id: createId('batch'), readyAt }] });
+      const { inventory, dryRoom } = get();
+      const rack = getRack(inventory);
+      const readyAt = getNow() + (rack.climateSet ? getDryingMinutes(dryRoom) : rack.dryingMinutes) * 60_000;
+      set({ batches: [...get().batches, { ...(rack.climateSet ? applyDrying(harvest, dryRoom) : harvest), id: createId('batch'), readyAt }] });
       return true;
     },
 
@@ -123,9 +144,44 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       return true;
     },
 
+    getCuringProblem: () => {
+      const { batches, inventory } = get();
+      const jars = getJars(inventory);
+      if (!jars) return 'Нужны банки для выдержки, они продаются с 7 уровня';
+      return batches.filter((b) => b.jar).length >= jars.curingPlaces ? 'Все банки заняты' : null;
+    },
+
+    cureBatch: (id) => {
+      const { batches, inventory, getCuringProblem } = get();
+      const now = getNow();
+      const jars = getJars(inventory);
+      const batch = batches.find((b) => b.id === id);
+      if (!jars || !batch || getCuringProblem() || !isFree(batch, now) || !canCure(batch)) return false;
+      set({ batches: batches.map((b) => (b === batch ? closeJar(b, jars, now) : b)) });
+      return true;
+    },
+
+    airBatch: (id) => {
+      const { batches, inventory } = get();
+      const now = getNow();
+      const batch = batches.find((b) => b.id === id);
+      if (!batch || !needsAiring(batch, now)) return false;
+      const aired = openJar(batch);
+      const jars = getJars(inventory);
+      // Банку закрывают снова, пока цветы не дозреют
+      const next = jars && (aired.cured ?? 0) < CURE_STEPS ? closeJar(aired, jars, now) : aired;
+      set({ batches: batches.map((b) => (b === batch ? next : b)) });
+      return true;
+    },
+
+    takeFromJar: (id) => {
+      const now = getNow();
+      set({ batches: get().batches.map((b) => (b.id !== id || !b.jar ? b : needsAiring(b, now) ? openJar(b) : { ...b, jar: undefined })) });
+    },
+
     sellBatch: (id) => {
       const batch = get().batches.find((b) => b.id === id);
-      if (!batch || !isDry(batch, getNow())) return 0;
+      if (!batch || !isFree(batch, getNow())) return 0;
       const coins = getDryValue(batch);
       set({ batches: get().batches.filter((b) => b.id !== id) });
       get().addCoins(coins);
@@ -137,7 +193,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const { toolId, source, minLoad, maxLoad, minutes: limits, dryingMinutes } = PREP[kind];
       const washing = kind !== 'sift';
       const batch = batches.find((b) => b.id === batchId);
-      if (!batch || getKind(batch) !== source || !isDry(batch, getNow())) return null;
+      if (!batch || getKind(batch) !== source || !isFree(batch, getNow())) return null;
       if (!has(toolId) || (washing && !has(ICE.id))) return null;
       if (!isBetween(load, Math.min(minLoad, batch.grams), Math.min(maxLoad, batch.grams)) || !isBetween(minutes, limits.min, limits.max)) return null;
 
@@ -166,7 +222,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const batch = batches.find((b) => b.id === batchId);
       const press = EQUIPMENT_SHOP.presses.find((p) => p.id === pressId);
       const bagId = `press-bag-${settings.micron}`;
-      if (!batch || !press || !canPress(batch) || !isDry(batch, getNow()) || rosin.length >= MAX_JARS) return null;
+      if (!batch || !press || !canPress(batch) || !isFree(batch, getNow()) || rosin.length >= MAX_JARS) return null;
       if (!has(press.id) || !has(bagId) || !has('press-paper')) return null;
       const { temperature, seconds, tons } = LIMITS;
       const portion = getPressLoad(press, batch);

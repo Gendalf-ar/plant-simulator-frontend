@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { formatMinutes } from '../../utils/growthTime';
-import { FROZEN_WEIGHT, getRack } from '../../utils/rosin';
+import { getDryingMinutes, getRack } from '../../utils/curing';
+import { FROZEN_WEIGHT } from '../../utils/rosin';
 import type { KeepMethod } from '../../utils/rosin';
 import { Button } from '../UI';
 
@@ -21,7 +22,9 @@ export const HarvestChoice = ({ plantId, onChoose, onClose }: HarvestChoiceProps
   const dryingProblem = useGameStore((s) => s.getDryingProblem());
   const freezingProblem = useGameStore((s) => s.getFreezingProblem());
   const inventory = useGameStore((s) => s.inventory);
+  const dryRoom = useGameStore((s) => s.dryRoom);
   if (!preview) return null;
+  const rack = getRack(inventory);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Что сделать с урожаем">
@@ -38,7 +41,7 @@ export const HarvestChoice = ({ plantId, onChoose, onClose }: HarvestChoiceProps
               {dryingProblem ? (
                 <>{dryingProblem}. <Link to="/workshop" className="underline">Открыть мастерскую</Link></>
               ) : (
-                `Высохнет за ${formatMinutes(getRack(inventory).dryingMinutes)}. Сухие цветы дороже, а хороший отжим на прессе почти удваивает выручку.`
+                `Высохнет за ${formatMinutes(rack.climateSet ? getDryingMinutes(dryRoom) : rack.dryingMinutes)}. Сухие цветы дороже, а хороший отжим на прессе почти удваивает выручку.`
               )}
             </p>
           </div>

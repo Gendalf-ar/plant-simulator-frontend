@@ -3,7 +3,7 @@ import { ORDER_PAUSE_MS } from '../data/orders';
 import { useGameStore } from '../store/gameStore';
 import { usePlantStore } from '../store/plantStore';
 import { getNow } from '../utils/clock';
-import { getRack } from '../utils/rosin';
+import { CURE_STEP_MINUTES, getRack, LONGEST_DRYING } from '../utils/curing';
 
 /**
  * Возвращает из будущего даты, записанные, пока часы телефона спешили. Иначе подарки и рост
@@ -15,7 +15,8 @@ export const repairFutureDates = () => {
   const today = game.getTodayDate();
   const week = getWeek();
   const notLater = (date: string) => (date > today ? today : date);
-  const readyBy = now + getRack(game.inventory).dryingMinutes * 60_000;
+  const rack = getRack(game.inventory);
+  const readyBy = now + (rack.climateSet ? LONGEST_DRYING : rack.dryingMinutes) * 60_000;
 
   useGameStore.setState({
     lastDailyRewardDate: notLater(game.lastDailyRewardDate),
@@ -25,7 +26,11 @@ export const repairFutureDates = () => {
     nextOrdersAt: Math.min(game.nextOrdersAt, now + ORDER_PAUSE_MS),
     // На неделю вперёд бывает и без перевода часов: из-за перелёта
     ...(game.event.week > week + 1 && { event: { ...game.event, week, done: {}, strains: [] } }),
-    batches: game.batches.map((b) => (b.readyAt > readyBy ? { ...b, readyAt: readyBy } : b)),
+    batches: game.batches.map((b) => ({
+      ...b,
+      readyAt: Math.min(b.readyAt, readyBy),
+      ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now + b.jar.steps * CURE_STEP_MINUTES * 60_000) } }),
+    })),
   });
   usePlantStore.setState(({ plants }) => ({
     plants: plants.map((p) => ({

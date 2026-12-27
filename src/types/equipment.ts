@@ -349,6 +349,21 @@ export interface DryingRack {
   /** Сколько урожаев сохнет одновременно */
   dryingPlaces: number;
   dryingMinutes: number;
+  /** Климат выставляет игрок, от него зависят время сушки и качество */
+  climateSet?: boolean;
+}
+
+/** Банки, в которых выдерживают сухие цветы */
+export interface CuringJars {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  requiredLevel: number;
+  /** Сколько урожаев выдерживается одновременно */
+  curingPlaces: number;
+  /** Сколько недель выдержки проходит между проветриваниями */
+  stepsPerAiring: number;
 }
 
 export type Equipment =
@@ -361,6 +376,7 @@ export type Equipment =
   | WashBag
   | Ice
   | DryingRack
+  | CuringJars
   | Pot
   | Light
   | Substrate
