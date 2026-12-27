@@ -13,6 +13,9 @@ export type PlantStage = 'seed' | 'sprout' | 'vegetative' | 'flowering' | 'fruit
 export type DiaryPoint = [day: number, temperature: number, humidity: number, co2: number, water: number, feed: number, health: number];
 export interface PlantCare { pours: number; excess: number; feeds: number; sick: number; flooded: number; slept: number }
 
+/** Формировка куста: прищипки, подвязка, убранные пасынки. crop – прибавка к урожаю в процентах, healsAt – возраст, с которого куст снова растёт в полную силу */
+export interface PlantTraining { crop: number; tops?: number; tied?: boolean; shoots?: number; healsAt?: number }
+
 export interface PlantState {
   plantId: string;
   variety: PlantVariety;
@@ -54,6 +57,7 @@ export interface PlantState {
   diary?: DiaryPoint[];
   /** Уход за всю жизнь: поливы вручную, из них лишние, подкормки; дни с болезнью и с залитыми корнями; минуты сна */
   care?: PlantCare;
+  training?: PlantTraining;
   /** Светло ли сейчас растению: от лампы или от солнца */
   isLit?: boolean;
   diseases: string[];

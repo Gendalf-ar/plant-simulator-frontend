@@ -7,6 +7,7 @@ import { DAY_DURATION_SECONDS } from './constants';
 import { getBoost } from './boosters';
 import { getLightHours } from './lighting';
 import { getClimateSpeed, getFeedSpeed } from './nutrition';
+import { getHealingDays } from './training';
 import { isAsleep } from './plantNeeds';
 import { getFloodSpeed, isDead } from './flooding';
 import { getSoilSpeed } from './soil';
@@ -59,7 +60,7 @@ export const getMinutesToHarvest = (plant: PlantState): number | null => {
     : plant.stage === 'flowering'
       ? flowering * (1 - progress) + fruiting
       : total - (plant.growthDays ?? 0);
-  return Math.max(0, (days * DAY_DURATION_SECONDS) / 60 / getGrowthSpeed(plant));
+  return Math.max(0, ((days + getHealingDays(plant)) * DAY_DURATION_SECONDS) / 60 / getGrowthSpeed(plant));
 };
 
 export const formatMinutes = (minutes: number): string => {

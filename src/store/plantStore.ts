@@ -25,6 +25,7 @@ import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
+import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
 import { addCare } from '../utils/diary';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
@@ -67,6 +68,8 @@ interface HarvestPreview {
   /** Прибавка к смолистости от удобрения */
   resinBoost: number;
   isPollinated: boolean;
+  /** Во сколько раз формировка изменила вес урожая */
+  training: number;
   /** Во сколько раз питание изменило вес урожая */
   feeding: number;
 }
@@ -91,6 +94,8 @@ interface PlantStore {
   fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
   /** Вносит особое удобрение из запаса */
   boostPlant: (plantId: string, boosterId: string) => boolean;
+  /** Формирует куст: top – прищипка, tie – подвязка, shoots – пасынки */
+  trainPlant: (plantId: string, how: 'top' | 'tie' | 'shoots') => boolean;
   /** Собирает порцию пыльцы с цветущего растения */
   collectPollen: (plantId: string) => boolean;
   /** Опыляет цветущее растение. Семена появятся вместе с урожаем */
@@ -381,7 +386,7 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant);
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant);
         return {
           strain, quality, inSeason,
           reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * getMasteryBonus(game.mastery, 'science')) },
@@ -389,6 +394,7 @@ export const usePlantStore = create<PlantStore>()(
           resinBoost: getBoost(plant, 'resin'),
           isPollinated,
           feeding: getYieldFactor(plant),
+          training: getTrainingFactor(plant),
         };
       },
 
@@ -539,6 +545,15 @@ export const usePlantStore = create<PlantStore>()(
         }));
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? applyBooster(booster.kind, p) : p)) }));
         game.updateQuestProgress('fertilize');
+        return true;
+      },
+
+      trainPlant: (plantId, how) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        if (!plant || useGameStore.getState().profile.level < TRAINING_LEVEL) return false;
+        const trained = { top: cutTop, tie: tieBranches, shoots: removeShoots }[how](plant);
+        if (trained === plant) return false;
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? trained : p)) }));
         return true;
       },
 

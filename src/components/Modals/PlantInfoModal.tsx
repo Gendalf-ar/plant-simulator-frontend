@@ -1,5 +1,7 @@
 // src/components/Modals/PlantInfoModal.tsx
 
+import { TrainingBlock } from '../Plant/TrainingBlock';
+import { getTrainingLook } from '../../utils/training';
 import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
 import { HydroPanel } from '../Plant/HydroPanel';
@@ -166,6 +168,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             health={plant.health}
             waterLevel={plant.waterLevel}
             flood={plant.flood}
+            {...getTrainingLook(plant)}
             potId={plant.potId}
             substrateId={plant.substrateId}
             interactive={true}
@@ -201,6 +204,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
+          <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
           <BloomLine plant={plant} />
           {!system && <SoilLine plant={plant} />}
 

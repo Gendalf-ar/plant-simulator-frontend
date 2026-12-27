@@ -18,6 +18,9 @@ interface PlantDisplayProps {
   health?: number;
   waterLevel?: number;
   flood?: number;
+  tops?: number;
+  tied?: boolean;
+  shoots?: number;
   potId?: string;
   substrateId?: string;
   className?: string;
@@ -115,6 +118,9 @@ export const PlantDisplay = ({
   potId,
   substrateId,
   strainId,
+  tops,
+  tied,
+  shoots,
   className = '',
   interactive = false,
   showLabels = true,
@@ -149,6 +155,9 @@ export const PlantDisplay = ({
             water={Math.round(waterLevel)}
             flood={Math.round(flood)}
             diseases={diseases}
+            tops={tops}
+            tied={tied}
+            shoots={shoots}
             potId={potId}
             substrateId={substrateId}
             animated

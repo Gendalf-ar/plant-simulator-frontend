@@ -5,6 +5,7 @@ import { getPlantTop } from '../Art/plantFrames';
 import { PotFigure } from '../Art/PotFigure';
 import { getPot, OUTLINE } from '../Art/artUtils';
 import { ICONS } from '../../config/icons';
+import { getTrainingLook } from '../../utils/training';
 import { getPlantNeed } from '../../utils/plantNeeds';
 import type { PlantNeed } from '../../utils/plantNeeds';
 
@@ -30,7 +31,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
   }
 
   const ground = floor - getPot(plant.potId).height * scale;
-  const top = ground - getPlantTop({ ...plant, water: plant.waterLevel }) * scale;
+  const top = ground - getPlantTop({ ...plant, ...getTrainingLook(plant), water: plant.waterLevel }) * scale;
 
   return (
     <>
@@ -55,6 +56,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
         water={Math.round(plant.waterLevel)}
         flood={Math.round(plant.flood ?? 0)}
         diseases={plant.diseases}
+        {...getTrainingLook(plant)}
         animated
       />
       {pours > 0 && (

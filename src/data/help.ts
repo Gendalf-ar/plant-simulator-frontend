@@ -8,7 +8,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
+  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -111,6 +111,16 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Нажмите на значок над растением или откройте его карточку, чтобы вылечить.',
     ],
     link: { to: '/shop?category=treatments', label: 'Средства в магазине' },
+  },
+  {
+    id: 'training', title: 'Формировка куста', icon: 'plant.sprout',
+    text: [
+      'Это необязательно, но урожая будет больше. Кнопки находятся в окне растения с 3 уровня.',
+      'Канну можно прищипнуть, пока она растёт: вместо одной верхушки будет две. Потом куст какое-то время растёт вдвое медленнее. Во время цветения и у автоцветов прищипка вредит.',
+      'Ветки канны можно подвязать, чтобы свет попадал на весь куст. Это подходит и автоцветам.',
+      'У томатов убирайте пасынки – боковые побеги. Чем они меньше, тем лучше.',
+    ],
+    link: { to: '/', label: 'В сад' },
   },
   {
     id: 'harvest', title: 'Урожай и качество', icon: 'action.harvest',

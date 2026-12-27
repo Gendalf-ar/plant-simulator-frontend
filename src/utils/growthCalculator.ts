@@ -14,6 +14,7 @@ import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
+import { growOlder } from './training';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { getBoost } from './boosters';
@@ -416,8 +417,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const msPerDay = DAY_DURATION_SECONDS * 1000;
     const growthSpeed = isAsleep(plant) ? 0 : getGrowthSpeed(plant);
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
-    const elapsedDays = (plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay)
-      + (sinceLastUpdate / msPerDay) * growthSpeed;
+    const elapsedDays = growOlder(plant, plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay, (sinceLastUpdate / msPerDay) * growthSpeed);
 
     const seedDuration = plant.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
     const sproutDuration = plant.sproutDurationDays ?? stages.defaultSproutDuration;

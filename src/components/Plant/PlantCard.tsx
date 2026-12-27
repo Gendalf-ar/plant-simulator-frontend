@@ -10,6 +10,7 @@ import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
+import { getTrainingLook } from '../../utils/training';
 import { isDead } from '../../utils/flooding';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { getMinutesToDemand } from '../../utils/weather';
@@ -95,6 +96,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             water={Math.round(plant.waterLevel)}
             flood={Math.round(plant.flood ?? 0)}
             diseases={plant.diseases}
+            {...getTrainingLook(plant)}
             potId={plant.potId}
             substrateId={plant.substrateId}
             label={stageLabel}

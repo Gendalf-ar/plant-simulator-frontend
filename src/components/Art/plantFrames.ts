@@ -22,6 +22,12 @@ export interface PlantLook {
   water?: number;
   /** Насколько залиты корни, 0–100 */
   flood?: number;
+  /** Сколько раз прищипнули верхушку */
+  tops?: number;
+  /** Ветки притянуты к краям горшка */
+  tied?: boolean;
+  /** Пасынки, которые пора убрать */
+  shoots?: number;
 }
 
 const KINDS = ['tomato', 'pepper', 'cucumber', 'weed', 'cactus'];
@@ -124,10 +130,13 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
   return { base: body, scale, layers };
 };
 
+/** Прищипанный и подвязанный куст ниже и шире обычного */
+export const getSpread = ({ tops = 0, tied = false }: PlantLook): [x: number, y: number] => [1 + 0.08 * tops + (tied ? 0.14 : 0), 1 - 0.08 * tops - (tied ? 0.08 : 0)];
+
 /** Высота растения над землёй */
 export const getPlantTop = (look: PlantLook): number => {
   const { layers, scale } = getPlantFrame(look);
-  return Math.max(...layers.map(({ name }) => -(PLANT_SHOTS[name]?.[1] ?? 0))) * scale;
+  return Math.max(...layers.map(({ name }) => -(PLANT_SHOTS[name]?.[1] ?? 0))) * scale * getSpread(look)[1];
 };
 
 /** Крупный снимок плода. Опунцию узнают по плоду, остальные кактусы – по цветущему растению */
