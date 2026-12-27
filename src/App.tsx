@@ -24,6 +24,7 @@ import { Help } from './pages/Help';
 import { AdBanner } from './components/Ads/AdBanner';
 import { useFriendHelp } from './hooks/useFriendHelp';
 import { CloudGate } from './components/Layout/CloudGate';
+import { NewsWindow } from './components/Layout/NewsWindow';
 import { MainLayout } from './components/Layout/MainLayout';
 
 /** Часы идут, только когда сад уже загружен */
@@ -68,6 +69,7 @@ function App() {
             <Route path="/ads" element={<ManageAds />} />
           </Routes>
         </MainLayout>
+        <NewsWindow />
         <AdBanner />
       </BrowserRouter>
       <Toast />

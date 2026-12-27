@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, Icon, TabBar } from '../components/UI';
+import { NewsList } from '../components/UI/NewsList';
 import { FeedbackCard } from '../components/UI/FeedbackCard';
 import { GOALS } from '../data/goals';
 import { HELP_TOPICS } from '../data/help';
@@ -75,6 +76,11 @@ export const Help = () => {
             {link && <Link to={link.to} className="btn btn-secondary mt-3 rounded-xl px-4 py-2 text-xs">{link.label}</Link>}
           </details>
         ))}
+
+        <Card>
+          <h2 className="font-semibold">Что нового</h2>
+          <NewsList />
+        </Card>
 
         <FeedbackCard />
 

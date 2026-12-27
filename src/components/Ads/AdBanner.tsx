@@ -7,13 +7,11 @@ import { openLink } from '../../api/http';
 import { useTutorialStep } from '../../hooks/useTutorial';
 import { useAdsStore } from '../../store/adsStore';
 import { FIRST_AD_MS, finishAd, pickAd, readHistory, rememberShow } from '../../utils/adSchedule';
+import { isWindowOpen } from '../../utils/windows';
 import { AdCard } from './AdCard';
 
 const CHECK_EVERY_MS = 15_000;
 const VISIBLE_MS = 20_000;
-
-/** Открытое окно закрыло бы собой рекламу, а она – помешала бы игроку */
-const isWindowOpen = () => !!document.querySelector('.fixed.inset-0, [role="dialog"]');
 
 /** Всплывающая реклама сверху или снизу экрана. Новичкам во время обучения не показывается */
 export const AdBanner = () => {
@@ -33,6 +31,7 @@ export const AdBanner = () => {
     let stopped = false;
     const tryShow = async () => {
       const now = Date.now();
+      // Открытое окно закрыло бы собой рекламу, а она – помешала бы игроку
       const isReady = () => !stopped && !document.hidden && !isWindowOpen();
       if (now - (startedAt.current ?? now) < FIRST_AD_MS || !isReady()) return;
       if (!pickAd(useAdsStore.getState().ads, readHistory(now), now)) return;

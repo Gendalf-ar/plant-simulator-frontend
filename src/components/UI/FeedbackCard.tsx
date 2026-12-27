@@ -1,10 +1,8 @@
-import { openLink } from '../../api/http';
+import { openFeedbackGroup } from '../../api/feedback';
 import { Button } from './Button';
 import { Card } from './Card';
 
-const FEEDBACK_GROUP = 'https://t.me/Plntgamerewiew';
-
-/** Группа, где игроки оставляют отзывы и предложения */
+/** Приглашение в группу отзывов */
 export const FeedbackCard = () => (
   <Card>
     <div className="flex items-center gap-3">
@@ -12,7 +10,7 @@ export const FeedbackCard = () => (
         <h2 className="font-semibold text-surface-800 dark:text-surface-100">Есть идея для игры?</h2>
         <p className="mt-0.5 text-sm text-surface-600 dark:text-surface-300">Напишите в группу отзывов, что улучшить.</p>
       </div>
-      <Button size="sm" className="shrink-0" onClick={() => openLink(FEEDBACK_GROUP)}>Подписаться</Button>
+      <Button size="sm" className="shrink-0" onClick={openFeedbackGroup}>Подписаться</Button>
     </div>
   </Card>
 );

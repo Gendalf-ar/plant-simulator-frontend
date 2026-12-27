@@ -75,6 +75,9 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
   /** Разделы, где подсказка уже прочитана */
   seenHints: string[];
   closeHint: (id: string) => void;
+  /** Номер последнего обновления, о котором игрок уже прочитал */
+  newsSeen: number;
+  markNewsSeen: (id: number) => void;
   profile: {
     coins: number;
     experience: number;
@@ -305,6 +308,8 @@ export const useGameStore = create<GameState>()(
       skipTutorial: () => set({ tutorialDone: [...TUTORIAL_STEPS] }),
       restartTutorial: () => set({ tutorialDone: [], seenHints: [] }),
       seenHints: [],
+      newsSeen: 0,
+      markNewsSeen: (id) => set({ newsSeen: id }),
       closeHint: (id) => set((state) => (state.seenHints.includes(id) ? state : { seenHints: [...state.seenHints, id] })),
 
       profile: INITIAL_PROFILE,
