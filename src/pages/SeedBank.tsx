@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { StrainPicture } from '../components/Art/StrainPicture';
+import { SeedPacket } from '../components/Art/SeedPacket';
 import { OwnStrainCard } from '../components/Breeding/OwnStrainCard';
 import { Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
@@ -55,7 +55,7 @@ export const SeedBank = () => {
             <ul className="mt-2 space-y-2">
               {donors.map(([id, count]) => (
                 <li key={id} className="flex items-center gap-3 text-sm">
-                  <span className="tile w-9 h-9 shrink-0"><StrainPicture strainId={id} className="w-7 h-7" /></span>
+                  <span className="tile w-9 h-9 shrink-0"><SeedPacket strainId={id} className="w-7 h-7" /></span>
                   <span className="flex-1 min-w-0">{findStrain(id)?.name}</span>
                   <span className="text-xs text-surface-500 dark:text-surface-400">порций: {count}</span>
                 </li>

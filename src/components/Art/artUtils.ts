@@ -27,14 +27,6 @@ export const rnd = (seed: number): number => {
 
 const n = (value: number) => Math.round(value * 10) / 10;
 
-/** Гладкий лист вдоль оси X длиной len. half – только нижняя половина (для тени) */
-export const smoothLeaf = (len: number, width: number, half = false): string => {
-  const lower = `C ${n(len * 0.7)} ${n(width * 0.75)} ${n(len * 0.25)} ${n(width)} 0 0 Z`;
-  return half
-    ? `M 0 0 L ${n(len)} 0 ${lower}`
-    : `M 0 0 C ${n(len * 0.25)} ${n(-width)} ${n(len * 0.7)} ${n(-width * 0.75)} ${n(len)} 0 ${lower}`;
-};
-
 /** Зубчатый лист вдоль оси X */
 export const serratedLeaf = (len: number, width: number, teeth: number, half = false): string => {
   const edge: [number, number][] = [];
@@ -48,17 +40,6 @@ export const serratedLeaf = (len: number, width: number, teeth: number, half = f
   const lower = [...edge].reverse().map(([x, y]) => `L ${n(x)} ${n(y)}`).join(' ');
   const upper = half ? '' : edge.map(([x, y]) => `L ${n(x)} ${n(-y)}`).join(' ');
   return `M 0 0 ${upper} L ${n(len)} 0 ${lower} Z`;
-};
-
-/** Пятилопастный лист огурца: черешок в точке 0,0, лист вправо */
-export const lobedLeaf = (radius: number): string => {
-  const points: string[] = [];
-  for (let deg = -160; deg <= 160; deg += 8) {
-    const a = (deg * Math.PI) / 180;
-    const r = radius * (0.83 + 0.17 * Math.cos(a * 5)) * (1 - 0.22 * Math.abs(deg / 160));
-    points.push(`${n(radius * 0.72 + r * Math.cos(a))} ${n(r * Math.sin(a))}`);
-  }
-  return `M 0 0 L ${points.join(' L ')} Z`;
 };
 
 export type SubstrateKind = { color: string; grain: string; size: number };

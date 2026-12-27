@@ -1,13 +1,10 @@
 // src/data/imagePaths.ts
+import { getSeedPacket } from '../components/Art/plantFrames';
 
-// ========== Изображения семян (по сортам) ==========
-export const seedImages: Record<string, string> = {
-  tomato: '/images/seeds/tomato.svg',
-  pepper: '/images/seeds/pepper.svg',
-  cucumber: '/images/seeds/cucumber.svg',
-  weed: '/images/seeds/weed.svg',
-  cactus: '/images/seeds/cactus.svg',
-};
+// ========== Пакеты семян по культурам ==========
+export const seedImages: Record<string, string> = Object.fromEntries(
+  ['tomato', 'pepper', 'cucumber', 'weed', 'cactus'].map((variety) => [variety, getSeedPacket(variety)]),
+);
 
 // ========== Изображения оборудования ==========
 // Снимки объёмных моделей. Имя файла совпадает с id товара, исключения перечислены ниже

@@ -13,7 +13,7 @@ import { Button, Card, TabBar, Icon } from '../components/UI';
 import { getEquipmentImage, seedImages } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { useNotification } from '../hooks/useNotification';
-import { StrainPicture } from '../components/Art/StrainPicture';
+import { SeedPacket } from '../components/Art/SeedPacket';
 import { HABIT_NAMES } from '../config/seeds/look';
 import { SEED_STRAINS } from '../data/seedData';
 import { StrainBadges, StrainTraits } from '../components/UI/StrainTraits';
@@ -243,7 +243,7 @@ export const Shop = () => {
                   <Card key={item.id} className={`p-3 ${isLocked ? 'opacity-60' : ''}`}>
                     <div className="flex items-center gap-3">
                       <div className="tile w-[4.75rem] h-[4.75rem]">
-                      {strain ? <StrainPicture strainId={strain.id} className="w-16 h-16" /> : imageSrc ? (
+                      {strain ? <SeedPacket strainId={strain.id} className="w-16 h-16" /> : imageSrc ? (
                         <ImageWithFallback
                           src={imageSrc}
                           fallback={<Icon name={fallbackIcon} size="lg" />}

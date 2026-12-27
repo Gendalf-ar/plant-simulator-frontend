@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { StrainPicture } from '../components/Art/StrainPicture';
+import { SeedPacket } from '../components/Art/SeedPacket';
 import { getEquipmentImage } from '../data/imagePaths';
 import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
@@ -114,7 +114,7 @@ export const Inventory = () => {
       >
         <Card className="flex flex-col items-center p-3 h-full">
           <div className="tile relative w-full h-20">
-            {item.type === 'seed' ? <StrainPicture strainId={item.id} className="w-16 h-16" /> : imageSrc ? (
+            {item.type === 'seed' ? <SeedPacket strainId={item.id} className="w-16 h-16" /> : imageSrc ? (
               <ImageWithFallback
                 src={imageSrc}
                 fallback={<span className="text-3xl">{fallback}</span>}

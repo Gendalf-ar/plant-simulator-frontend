@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PlantState } from '../../types/plant';
 import { PlantFigure } from '../Art/PlantFigure';
+import { getPlantTop } from '../Art/plantFrames';
 import { PotFigure } from '../Art/PotFigure';
 import { getPot, OUTLINE } from '../Art/artUtils';
 import { ICONS } from '../../config/icons';
@@ -17,14 +18,6 @@ interface ScenePlantProps {
   onNeed: (need: PlantNeed) => void;
 }
 
-/** Высота растения над землёй: над ней висит значок */
-const getTop = ({ stage, progress, variety }: PlantState): number => {
-  if (stage === 'seed') return 24;
-  if (stage === 'sprout') return 46;
-  const full = variety === 'cactus' ? 92 : 126;
-  return stage === 'vegetative' ? full * (0.5 + (progress / 100) * 0.5) : full;
-};
-
 /** Растение в саду: горшок, само растение и капли в момент полива */
 export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: ScenePlantProps) => {
   const need = getPlantNeed(plant);
@@ -37,7 +30,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
   }
 
   const ground = floor - getPot(plant.potId).height * scale;
-  const top = ground - getTop(plant) * scale;
+  const top = ground - getPlantTop({ ...plant, water: plant.waterLevel }) * scale;
 
   return (
     <>

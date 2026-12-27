@@ -1,6 +1,6 @@
 import { formatCoins } from '../../utils/formatCoins';
 import { useEffect } from 'react';
-import { StrainPicture } from '../Art/StrainPicture';
+import { SeedPacket } from '../Art/SeedPacket';
 import { getEquipmentImage } from '../../data/imagePaths';
 import { useNotification } from '../../hooks/useNotification';
 import { useNow } from '../../hooks/useNow';
@@ -27,7 +27,7 @@ const Offer = ({ offer }: { offer: DayOffer }) => {
     <li className={`flex items-center gap-3 ${offer.isBought ? 'opacity-60' : ''}`}>
       <span className="tile relative w-14 h-14 shrink-0">
         {item.strainData
-          ? <StrainPicture strainId={item.id} className="w-11 h-11" />
+          ? <SeedPacket strainId={item.id} className="w-12 h-12" />
           : <img src={getEquipmentImage(item.id)} alt="" className="w-11 h-11 object-contain" />}
         <span className="absolute -top-1 -left-1 rounded-full bg-red-600 px-1.5 text-[10px] font-bold text-white">−{discount}%</span>
       </span>
