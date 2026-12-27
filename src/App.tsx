@@ -21,6 +21,7 @@ import { WeekEvent } from './pages/WeekEvent';
 import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
 import { ManageMarket } from './pages/ManageMarket';
+import { ManageStats } from './pages/ManageStats';
 import { Market } from './pages/Market';
 import { ManageCodes } from './pages/ManageCodes';
 import { RarityShop } from './pages/RarityShop';
@@ -78,6 +79,7 @@ function App() {
               <Route path="/contest" element={<Contest />} />
               <Route path="/help" element={<Help />} />
               <Route path="/ads" element={<ManageAds />} />
+              <Route path="/stats" element={<ManageStats />} />
               <Route path="/codes" element={<ManageCodes />} />
               <Route path="/market" element={<Market />} />
               <Route path="/market/manage" element={<ManageMarket />} />

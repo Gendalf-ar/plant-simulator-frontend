@@ -25,6 +25,9 @@ import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
+import { addCare } from '../utils/diary';
+import { explainQuality } from '../utils/qualityReport';
+import type { QualityReport } from '../utils/qualityReport';
 import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { CustomerOrder } from '../data/orders';
@@ -49,6 +52,10 @@ export interface HarvestResult extends HarvestReward {
   newLevel: number | null;
   /** Урожай не продан, а отправлен в мастерскую */
   kept: { how: KeepMethod; grams: number } | null;
+  /** Из чего сложилось качество */
+  report: QualityReport;
+  /** Растение в момент сбора: по нему рисуется дневник */
+  plant: PlantState;
 }
 
 interface HarvestPreview {
@@ -72,6 +79,8 @@ interface PlantStore {
   plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
+  /** Качество, если собрать растение сейчас, и из чего оно сложилось */
+  getQualityReport: (plant: PlantState) => QualityReport;
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
   /** Что даст спелое растение, если собрать его сейчас */
   previewHarvest: (plantId: string) => HarvestPreview | null;
@@ -356,13 +365,19 @@ export const usePlantStore = create<PlantStore>()(
         }));
       },
 
+      getQualityReport: (plant) => {
+        const { decorOwned, selectedEquipment } = useGameStore.getState();
+        const bonus = { decor: getDecorBonus(decorOwned), filter: Math.round(getFilterEffect(selectedEquipment).quality) };
+        return explainQuality(plant, calculateQuality(plant, bonus.decor + bonus.filter), bonus);
+      },
+
       previewHarvest: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const strain = findStrain(plant?.strainId);
         if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
 
         const game = useGameStore.getState();
-        const quality = calculateQuality(plant, getDecorBonus(game.decorOwned) + Math.round(getFilterEffect(game.selectedEquipment).quality));
+        const { quality } = get().getQualityReport(plant);
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
@@ -385,6 +400,7 @@ export const usePlantStore = create<PlantStore>()(
 
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
+        const report = get().getQualityReport(plant);
         if (keep) {
           const store = keep === 'dry' ? game.dryHarvest : game.freezeHarvest;
           if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins, ...(resinBoost > 0 && { resinBoost }) })) return null;
@@ -426,6 +442,8 @@ export const usePlantStore = create<PlantStore>()(
           inSeason,
           order,
           newLevel: level > levelBefore ? level : null,
+          report,
+          plant,
         };
       },
 
@@ -463,7 +481,7 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({
           plants: state.plants.map((p) =>
             p.plantId === plantId
-              ? { ...p, ...applyWatering(p, actualVolume, solution), ...(canFlood && { flood: addFlood(p) }) }
+              ? { ...p, ...applyWatering(p, actualVolume, solution), ...(canFlood && { flood: addFlood(p) }), care: addCare(p.care, { pours: 1, excess: canFlood && isWetEnough(p) ? 1 : 0 }) }
               : p
           ),
         }));
@@ -502,7 +520,7 @@ export const usePlantStore = create<PlantStore>()(
             .filter((i) => i.id !== best.config.id || i.quantity > 0),
         }));
         set((state) => ({
-          plants: state.plants.map((p) => (p.plantId === plantId ? applyFeeding(p, best.config, ml) : p)),
+          plants: state.plants.map((p) => (p.plantId === plantId ? { ...applyFeeding(p, best.config, ml), care: addCare(p.care, { feeds: 1 }) } : p)),
         }));
         useGameStore.getState().updateQuestProgress('fertilize');
         useGameStore.getState().completeTutorialStep('fertilize');

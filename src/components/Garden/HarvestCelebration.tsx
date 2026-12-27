@@ -5,6 +5,8 @@ import type { HarvestResult } from '../../store/plantStore';
 import { getStrainLook } from '../../config/seeds/look';
 import { HarvestFruit } from '../Art/PlantFigure';
 import { OUTLINE, rnd } from '../Art/artUtils';
+import { DiaryChart } from '../Plant/DiaryChart';
+import { QualityBreakdown } from '../Plant/QualityBreakdown';
 import { Button, Icon } from '../UI';
 import { isOrderDone } from '../../data/orders';
 import { SEASON_BONUS } from '../../data/seasons';
@@ -106,6 +108,9 @@ const Basket = ({ result, still }: { result: HarvestResult; still: boolean }) =>
 export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult; onClose: () => void }) => {
   const still = useReducedMotion() ?? false;
   const [closing, setClosing] = useState(false);
+  const [showDiary, setShowDiary] = useState(false);
+  // Мелочи не показываем: у хорошего урожая ругать нечего
+  const worst = result.report.lines.find(({ points }) => points <= -3);
   const stars = result.quality > 90 ? 3 : result.quality >= 70 ? 2 : 1;
   const close = () => {
     if (closing) return;
@@ -119,7 +124,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         initial={still ? false : { opacity: 0, scale: 0.85 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-        className="bg-white dark:bg-surface-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl text-center overflow-hidden"
+        className="bg-white dark:bg-surface-800 rounded-2xl w-full max-w-sm max-h-full p-5 shadow-2xl text-center overflow-x-hidden overflow-y-auto"
       >
         <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">Урожай собран!</h2>
         <p className="text-sm text-surface-500 dark:text-surface-400">{result.name}</p>
@@ -190,6 +195,17 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         {result.rareSeed && (
           <p className="mt-3 text-sm font-medium text-surface-700 dark:text-surface-200"><Icon name="ui.rewards" size="sm" /> В корзине нашлось редкое семя</p>
         )}
+
+        <div className="mt-3 rounded-xl bg-surface-50 px-3 py-2 dark:bg-surface-700">
+          {worst && !showDiary && <p className="text-sm text-surface-700 dark:text-surface-200"><b>{worst.title}: −{Math.round(-worst.points)}% качества.</b> {worst.advice}</p>}
+          {showDiary && (
+            <div className="space-y-4 text-left">
+              <QualityBreakdown report={result.report} />
+              <DiaryChart plant={result.plant} />
+            </div>
+          )}
+          <button type="button" aria-expanded={showDiary} onClick={() => setShowDiary(!showDiary)} className="min-h-9 w-full text-sm font-medium text-primary-700 underline dark:text-primary-300">{showDiary ? 'Свернуть' : 'Как рос этот урожай'}</button>
+        </div>
 
         <Button variant="primary" className="w-full mt-4" onClick={close}>Забрать</Button>
       </motion.div>

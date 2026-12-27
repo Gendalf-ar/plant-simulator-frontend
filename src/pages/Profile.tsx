@@ -123,6 +123,7 @@ export const Profile = () => {
 
         <div className="mt-4 space-y-4">
           <Link to="/help" className="btn btn-secondary text-sm px-4 py-2.5 rounded-2xl w-full">Как играть</Link>
+          {isOwner && <Link to="/stats" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Цифры игры</Link>}
           {isOwner && <Link to="/ads" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление рекламой</Link>}
           {isOwner && <Link to="/codes" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Подарочные коды</Link>}
           {isOwner && <Link to="/market/manage" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление барахолкой</Link>}

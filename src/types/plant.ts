@@ -10,6 +10,9 @@ export enum PlantVariety {
 
 export type PlantStage = 'seed' | 'sprout' | 'vegetative' | 'flowering' | 'fruiting';
 
+export type DiaryPoint = [day: number, temperature: number, humidity: number, co2: number, water: number, feed: number, health: number];
+export interface PlantCare { pours: number; excess: number; feeds: number; sick: number; flooded: number; slept: number }
+
 export interface PlantState {
   plantId: string;
   variety: PlantVariety;
@@ -47,6 +50,10 @@ export interface PlantState {
   climateLog?: { days: number; temperature: number; humidity: number; litDays: number; co2: number; rays: number };
   /** Насколько залиты корни, 0–100. С 30 растение слабеет, с 70 корни гниют */
   flood?: number;
+  /** Записи дневника: возраст, температура, влажность воздуха, CO₂, вода, питание, здоровье */
+  diary?: DiaryPoint[];
+  /** Уход за всю жизнь: поливы вручную, из них лишние, подкормки; дни с болезнью и с залитыми корнями; минуты сна */
+  care?: PlantCare;
   /** Светло ли сейчас растению: от лампы или от солнца */
   isLit?: boolean;
   diseases: string[];

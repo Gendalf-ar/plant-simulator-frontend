@@ -21,8 +21,9 @@ export const ventilations: Ventilation[] = [
     requiredLevel: 14
   },
   {
+    // Раньше у неё был встроенный угольный фильтр. Номер остался прежним, чтобы вещь не пропала у игроков
     id: 'vent-exhaust-carbon',
-    name: 'Вытяжка с угольным фильтром',
+    name: 'Вытяжка канальная',
     type: 'exhaust',
     power: 400,
     noiseLevel: 35,

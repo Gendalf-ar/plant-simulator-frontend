@@ -1333,7 +1333,12 @@ export const useGameStore = create<GameState>()(
       version: 5,
       // Новые достижения появляются и у тех, кто играл раньше
       merge: (saved, current) => {
-        const old = (saved ?? {}) as Partial<GameState>;
+        const old = { ...(saved ?? {}) } as Partial<GameState>;
+        // В сохранении лежит копия вещи со старым названием
+        old.inventory = old.inventory?.map((i) => {
+          const duct = i.id === 'vent-exhaust-carbon' && EQUIPMENT_SHOP.ventilations.find((v) => v.id === i.id);
+          return duct ? { ...i, name: duct.name, equipment: duct } : i;
+        }) ?? current.inventory;
         const state = { ...current, ...old, ...fillDailyState(old) };
         return { ...state, achievements: updateRosinAchievements(withNewAchievements(state.achievements), state) };
       },

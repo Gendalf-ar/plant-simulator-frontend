@@ -10,6 +10,7 @@ import { addToLog, applyWatering, getBurn, getDiet, getFeedScore } from './nutri
 import { readSensor } from './sensors';
 import { getMoldHumidity, getPestHumidity, rangeScore } from './conditions';
 import { addClimate } from './climateLog';
+import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -782,7 +783,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     };
     // Спелое растение уже набрало вес, дневник закрыт
     const lived = elapsedDays - (plant.growthDays ?? elapsedDays);
-    return ripe ? grown : { ...grown, feedLog: addToLog(plant.feedLog, lived, grown), climateLog: addClimate(plant.climateLog, lived, grown) };
+    if (ripe) return grown;
+    return {
+      ...grown,
+      feedLog: addToLog(plant.feedLog, lived, grown),
+      climateLog: addClimate(plant.climateLog, lived, grown),
+      care: trackCare(grown, lived, sinceLastUpdate / 1000, growthSpeed === 0),
+      diary: grown.stage === 'seed' ? plant.diary : addPoint(plant.diary, elapsedDays, grown),
+    };
   });
 
   return updatedPlants;

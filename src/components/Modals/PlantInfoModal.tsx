@@ -5,6 +5,7 @@ import { SoilLine } from '../Soil/SoilLine';
 import { HydroPanel } from '../Plant/HydroPanel';
 import { findSystem } from '../../utils/hydro';
 import { BloomLine } from '../Plant/BloomLine';
+import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
@@ -199,6 +200,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           <FloodLine plant={plant} />
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
+          <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <BloomLine plant={plant} />
           {!system && <SoilLine plant={plant} />}
 
