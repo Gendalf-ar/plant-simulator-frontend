@@ -6,17 +6,17 @@ export interface NewsItem {
 
 /** Главное в последнем обновлении: два-три пункта. Чтобы окно показалось снова, увеличьте id */
 export const NEWS: { id: number; items: NewsItem[] } = {
-  id: 4,
+  id: 5,
   items: [
     {
-      image: '/images/equipment/real/substrate-perlite.webp',
-      title: 'Свои смеси земли',
-      text: 'С 3 уровня мешайте землю с перлитом, торфом и керамзитом. Растения в удачной смеси растут быстрее.',
+      image: '/images/equipment/real/pot-flow.webp',
+      title: 'Гидропоника',
+      text: 'С 7 уровня можно растить без земли: система сама качает раствор из бака. Чем точнее ppm и pH, тем быстрее рост.',
     },
     {
-      image: '/images/equipment/real/substrate-soil-universal.webp',
-      title: 'Есть готовые рецепты',
-      text: 'Для каждой культуры свой. Ищите «Замесы земли» в инвентаре или при посадке.',
+      image: '/images/equipment/real/vent-exhaust-medium.webp',
+      title: 'Воздух в боксе стал настоящим',
+      text: 'Вытяжка уносит CO₂, влагу и жар лампы. Без неё в закрытом боксе сыро. Включайте вытяжку, если влажность растёт.',
     },
   ],
 };

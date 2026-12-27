@@ -42,7 +42,7 @@ export const PlantRecommendations = () => {
           Рекомендации по уходу
         </h3>
         <span className="text-xs bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full ml-auto">
-          {visibleProblemsCount} проблем
+          Проблем: {visibleProblemsCount}
         </span>
       </div>
 

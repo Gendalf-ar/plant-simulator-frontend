@@ -1,3 +1,4 @@
+import { choosePart, findPart, findSystem, getPartLeft, getPartNeed } from '../utils/hydro';
 import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -66,7 +67,7 @@ interface PlantStore {
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
   /** mixId – своя смесь земли. Без неё берётся обычная земля */
-  plantSeed: (plantedAtDay: number, strainId?: string, mixId?: string | null) => boolean;
+  plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
@@ -85,6 +86,8 @@ interface PlantStore {
   pollinatePlant: (plantId: string, fatherId: string, name: string) => boolean;
   /** Свободный горшок для посадки: сначала экипированный, потом любой другой */
   getFreePotId: () => string | null;
+  /** Все виды свободных горшков и систем, первым тот, что стоит в саду */
+  getFreePotIds: () => string[];
   removePlant: (plantId: string) => void;
   updateHumidifierWater: (newWater: number) => void;
   getMaxPlants: () => number;
@@ -143,21 +146,22 @@ export const usePlantStore = create<PlantStore>()(
         return Math.max(0, max - current);
       },
 
-      getFreePotId: (): string | null => {
+      getFreePotId: (): string | null => get().getFreePotIds()[0] ?? null,
+
+      getFreePotIds: (): string[] => {
         const { inventory, selectedEquipment, profile } = useGameStore.getState();
         const equipped = selectedEquipment.potId;
-        if (!equipped) return null;
+        if (!equipped) return [];
         const isFree = (id: string) => {
           const owned = inventory.find((i) => i.id === id)?.quantity ?? 0;
           return owned > get().plants.filter((p) => p.potId === id).length;
         };
-        if (isFree(equipped)) return equipped;
-        return inventory.find((i) =>
-          getEquipSlot(i.id) === 'pot' && getRequiredEquipmentLevel(i.id) <= profile.level && isFree(i.id)
-        )?.id ?? null;
+        const others = inventory.map((i) => i.id).filter((id) =>
+          id !== equipped && getEquipSlot(id) === 'pot' && getRequiredEquipmentLevel(id) <= profile.level && isFree(id));
+        return [...(isFree(equipped) ? [equipped] : []), ...others];
       },
 
-      plantSeed: (plantedAtDay, strainId, mixId = null) => {
+      plantSeed: (plantedAtDay, strainId, soilId = null, chosenPotId) => {
         const finalStrainId = strainId || get().selectedStrainId;
         if (!finalStrainId) {
           console.warn('[plantSeed] Сорт не выбран');
@@ -201,12 +205,17 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const selectedEquipment = useGameStore.getState().selectedEquipment;
-        const potId = get().getFreePotId();
+        const potId = chosenPotId ? get().getFreePotIds().find((id) => id === chosenPotId) : get().getFreePotId();
         if (!potId) {
           console.warn('[plantSeed] Нет свободного горшка');
           return false;
         }
 
+        // В гидропонике вместо земли наполнитель или деталь. Не хватает – сажать не во что
+        const system = findSystem(potId);
+        const part = system && findPart(soilId ?? choosePart(system, finalStrainId, gameStore.inventory, get().plants));
+        if (system && (!part || !system.hydro.parts.includes(part.id) || getPartLeft(part, gameStore.inventory, get().plants) < getPartNeed(part, finalStrainId))) return false;
+        const mixId = system ? null : soilId;
         if (mixId && !gameStore.mixes.some((m) => m.id === mixId && m.liters >= getPotLiters(potId))) return false;
 
         let originalId: string | null = null;
@@ -250,7 +259,13 @@ export const usePlantStore = create<PlantStore>()(
         const totalDays = (strain.growthMinutes * 60) / SIMULATION.time.dayDurationSeconds;
 
         if (mixId) useGameStore.getState().spendMix(mixId, getPotLiters(potId));
-        const substrateId = mixId ?? selectedEquipment.substrateId;
+        if (part && part.use !== 'forever') {
+          const need = getPartNeed(part, finalStrainId);
+          useGameStore.setState((state) => ({
+            inventory: state.inventory.map((i) => (i.id === part.id ? { ...i, quantity: i.quantity - need } : i)).filter((i) => i.id !== part.id || i.quantity > 0),
+          }));
+        }
+        const substrateId = part?.id ?? mixId ?? selectedEquipment.substrateId;
         const initialNPK = findSubstrate(substrateId)?.initialNPK ?? { n: 50, p: 50, k: 50 };
 
         const ideal = strain.idealConditions;
@@ -462,6 +477,14 @@ export const usePlantStore = create<PlantStore>()(
         if (isWellFed(plant)) {
           useGameStore.getState().completeTutorialStep('fertilize');
           return 'full';
+        }
+        // Корни в растворе, поэтому подкормка – это крепость раствора в баке
+        if (findSystem(plant.potId)) {
+          if (useGameStore.getState().mixTank(get().plants) <= 0) return useGameStore.getState().inventory.some((i) => i.type === 'fertilizer' && i.quantity > 0) ? 'full' : 'empty';
+          get().waterPlant(plantId);
+          useGameStore.getState().updateQuestProgress('fertilize');
+          useGameStore.getState().completeTutorialStep('fertilize');
+          return 'fed';
         }
         const best = pickFertilizer(useGameStore.getState().inventory, plant.stage);
         if (!best) return 'empty';

@@ -1,10 +1,10 @@
 /** Уровень N, P и K (0–100), с которого растению хватает питания */
 export const NPK_ENOUGH = 60;
 
-/** 1 – значение в норме, за каждый градус или процент вне нормы оценка падает на 0,1 */
-export const rangeScore = (value: number, min: number, max: number): number => {
-  if (value < min) return Math.max(0, (value - (min - 10)) / 10);
-  if (value > max) return Math.max(0, (max + 10 - value) / 10);
+/** 1 – значение в норме, вне нормы оценка падает и доходит до нуля на расстоянии width */
+export const rangeScore = (value: number, min: number, max: number, width = 10): number => {
+  if (value < min) return Math.max(0, (value - (min - width)) / width);
+  if (value > max) return Math.max(0, (max + width - value) / width);
   return 1;
 };
 

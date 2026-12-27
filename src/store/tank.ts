@@ -47,6 +47,8 @@ export interface TankState {
   addPHAdjuster: (adjusterId: string, amountMl: number) => void;
   /** Доливает бак и разводит удобрения из запаса по норме. Говорит, сколько миллилитров ушло */
   mixTank: (plants: Eaters) => number;
+  /** Доводит pH в баке до лучшего регуляторами из запаса */
+  fixTankPH: () => 'done' | 'empty';
   /** Один шаг дозатора */
   runDoser: (plants: Eaters) => void;
   setAutoFertilizerByPlan: (byPlan: boolean) => void;
@@ -142,6 +144,21 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
         spent += dose.ml;
       }
       return spent;
+    },
+
+    fixTankPH: () => {
+      const off = () => PH_BEST - get().getSolution().ph;
+      const type = off() > 0 ? 'up' : 'down';
+      const configs = EQUIPMENT_SHOP.phAdjusters.filter((a) => a.type === type).sort((a, b) => b.strength - a.strength);
+      let spent = 0;
+      for (const { id, strength } of configs) {
+        const stock = get().inventory.find((i) => i.id === id)?.quantity ?? 0;
+        const ml = Math.min(stock, (Math.abs(off()) * (get().selectedEquipment.tankWater ?? 0)) / (strength * PH_LITERS));
+        if (ml <= 0.01) continue;
+        get().addPHAdjuster(id, ml);
+        spent += ml;
+      }
+      return spent > 0 || Math.abs(off()) < 0.05 ? 'done' : 'empty';
     },
 
     runDoser: (plants) => {

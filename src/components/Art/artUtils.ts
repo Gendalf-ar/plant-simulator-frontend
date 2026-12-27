@@ -55,6 +55,11 @@ const SUBSTRATES: Record<string, SubstrateKind> = {
   'substrate-perlite': { color: '#d9d6cb', grain: '#ffffff', size: 2 },
   'substrate-vermiculite': { color: '#b98f49', grain: '#e2c27b', size: 1.8 },
   'substrate-clay': { color: '#94492a', grain: '#c8744a', size: 3 },
+  'hydro-clay': { color: '#8fc4cf', grain: '#e6f7fa', size: 3 },
+  'hydro-perlite': { color: '#d9d6cb', grain: '#ffffff', size: 2.2 },
+  'hydro-wool': { color: '#b9b487', grain: '#d9d5ae', size: 1 },
+  'hydro-stone': { color: '#94492a', grain: '#c8744a', size: 3 },
+  'hydro-nozzle': { color: '#23282e', grain: '#3a424b', size: 1 },
   'substrate-peat': { color: '#4b3023', grain: '#6f4b38', size: 1.2 },
 };
 
@@ -82,6 +87,9 @@ const POTS: Record<string, PotSpec> = {
   'pot-glazed': { id: 'pot-glazed', top: 46, bottom: 34, height: 50 },
   'pot-xl': { id: 'pot-xl', top: 50, bottom: 45, height: 54 },
   'pot-air': { id: 'pot-air', top: 49, bottom: 40, height: 54 },
+  'pot-flow': { id: 'pot-flow', top: 24, bottom: 46, height: 50 },
+  'pot-dwc': { id: 'pot-dwc', top: 22, bottom: 40, height: 54 },
+  'pot-aero': { id: 'pot-aero', top: 18, bottom: 42, height: 56 },
   'pot-large': { id: 'pot-large', top: 47, bottom: 41, height: 50 },
 };
 

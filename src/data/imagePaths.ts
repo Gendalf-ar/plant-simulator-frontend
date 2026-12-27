@@ -20,6 +20,7 @@ export const getLampModel = (id: string): string => LAMPS[id] ?? id.replace('-t'
 
 const RENAMED: Record<string, string> = {
   'substrate-soil': 'substrate-soil-universal',
+  'hydro-perlite': 'substrate-perlite',
   'substrate-hydro': 'substrate-clay',
   'box-growbox': 'box-growbox-medium',
   'box-greenhouse': 'box-greenhouse-small',
@@ -27,7 +28,7 @@ const RENAMED: Record<string, string> = {
 
 /** Начала id тех товаров, для которых есть снимок */
 const FAMILIES = [
-  'pot-', 'box-', 'vent-', 'filter-', 'substrate-', 'humidifier-', 'cooler-', 'co2-', 'climate-', 'timer-', 'treatment-', 'booster-', 'fertilizer-',
+  'pot-', 'hydro-', 'box-', 'vent-', 'filter-', 'substrate-', 'humidifier-', 'cooler-', 'co2-', 'climate-', 'timer-', 'treatment-', 'booster-', 'fertilizer-',
   'auto-', 'can-', 'sensor-', 'tds-meter-', 'ph-', 'press-', 'trichome-sifter', 'wash-', 'freezer-', 'drying-net',
 ];
 

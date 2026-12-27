@@ -1,3 +1,6 @@
+import type { HydroPart, HydroSystem } from '../types/equipment';
+import { getHydroQuality, getPartUnit } from './hydro';
+
 type Format = (value: number) => string;
 
 const times: Format = (v) => `×${v}`;
@@ -72,6 +75,24 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
       { label: 'Норма на литр', value: `около ${Math.round(30 / (n + p + k))} мл` },
       { label: 'Микроэлементы', value: ['базовые', 'расширенные', 'полный набор'][data.tier - 1] },
       { label: 'pH воды', value: data.phEffect ? 'немного снижает' : 'не меняет, нужен PH-' },
+    );
+  }
+  if (data.hydro) {
+    const { bonus, strictness } = data.hydro as HydroSystem['hydro'];
+    specs.push(
+      { label: 'С точным раствором', value: `рост ещё +${Math.round(bonus * 100)}%` },
+      { label: 'Цена ошибки в ppm и pH', value: times(strictness) },
+      { label: 'Качество урожая', value: `−${Math.abs(getHydroQuality(String(data.id)))}` },
+      { label: 'Полив', value: 'сама, из бака' },
+    );
+  }
+  if (typeof data.retention === 'number') {
+    const part = data as unknown as HydroPart;
+    specs.length = 0;
+    specs.push(
+      { label: 'В упаковке', value: getPartUnit(part, part.packSize) },
+      { label: 'Хватает', value: { harvest: 'на урожай каждой', forever: 'навсегда', hours: 'на часы роста' }[part.use] },
+      { label: 'Расход раствора', value: part.retention >= 0.85 ? 'малый' : part.retention >= 0.6 ? 'средний' : 'большой' },
     );
   }
   if (typeof data.strength === 'number') specs.push({ label: 'Сила', value: `${data.strength.toLocaleString('ru-RU')} pH за мл` });

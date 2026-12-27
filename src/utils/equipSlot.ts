@@ -12,6 +12,7 @@ const slots = new Map<string, string>();
 const fill = (items: { id: string }[], slot: string) => items.forEach((item) => slots.set(item.id, slot));
 
 fill(EQUIPMENT_SHOP.pots, 'pot');
+fill(EQUIPMENT_SHOP.hydroSystems, 'pot');
 fill(EQUIPMENT_SHOP.lights, 'light');
 fill(EQUIPMENT_SHOP.substrates, 'substrate');
 fill(EQUIPMENT_SHOP.boxes, 'box');

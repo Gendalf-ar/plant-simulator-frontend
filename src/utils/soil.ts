@@ -44,12 +44,19 @@ export const getComponents = (recipe: Recipe): { component: SoilComponent; parts
 export const describeRecipe = (recipe: Recipe): string =>
   getComponents(recipe).map(({ component, parts }, i) => `${i ? component.name.toLowerCase() : component.name} ${parts * 10}%`).join(', ');
 
+/** Наполнитель гидропоники сам не кормит и просит раствор обычной крепости */
+const hydroSubstrate = (id: string): Substrate | null => {
+  const part = EQUIPMENT_SHOP.hydroParts.find((p) => p.id === id);
+  return part ? {
+    id, name: part.name, nutritionBonus: 1, waterRetention: part.retention, initialNPK: { n: 60, p: 60, k: 60 }, cec: part.retention * 20, price: part.price, requiredLevel: part.requiredLevel,
+  } : null;
+};
 const shopSubstrate = (id?: string | null) => EQUIPMENT_SHOP.substrates.find((s) => s.id === id);
 const cache = new Map<string, Substrate | null>();
 
 /** Свойства земли в горшке: товара из магазина или своей смеси */
 export const findSubstrate = (id?: string | null): Substrate | null => {
-  if (!isMixId(id)) return shopSubstrate(id) ?? null;
+  if (!isMixId(id)) return shopSubstrate(id) ?? (id ? hydroSubstrate(id) : null);
   const known = cache.get(id);
   if (known !== undefined) return known;
   const recipe = parseMix(id);

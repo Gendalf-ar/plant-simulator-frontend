@@ -3,6 +3,7 @@
 import type { PlantState } from '../types/plant';
 import { IDEAL_CONDITIONS } from './constants';
 import { getBurn, getFeedQuality } from './nutrition';
+import { getHydroQuality } from './hydro';
 import { getSoilQuality } from './soil';
 import { findStrain } from '../config/seeds/registry';
 
@@ -32,5 +33,5 @@ export const calculateQuality = (plant: PlantState, bonus = 0): number => {
   const diseasePenalty = plant.diseases.length * 0.1;
   const finalScore = Math.max(0, avg * healthFactor - diseasePenalty - 0.25 * getBurn(plant.salts));
 
-  return Math.min(100, Math.max(0, Math.round(finalScore * 100) + bonus + getSoilQuality(plant)));
+  return Math.min(100, Math.max(0, Math.round(finalScore * 100) + bonus + getSoilQuality(plant) + getHydroQuality(plant.potId)));
 };

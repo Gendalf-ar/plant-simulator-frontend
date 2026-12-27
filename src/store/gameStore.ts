@@ -1,3 +1,4 @@
+import { findPart } from '../utils/hydro';
 import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -162,6 +163,8 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
     temperature: number;
     humidity: number;
     co2: number;
+    /** Когда климат считали в последний раз */
+    at?: number;
   };
   season: Season;
   day: number;
@@ -540,7 +543,8 @@ export const useGameStore = create<GameState>()(
       // 🔥 ИСПРАВЛЕННЫЙ buyEquipment – для лечения сохраняется equipment
       buyEquipment: (type, id, salePrice) => {
         const shopMap: Record<string, any[]> = {
-          'pot': EQUIPMENT_SHOP.pots,
+          'pot': [...EQUIPMENT_SHOP.pots, ...EQUIPMENT_SHOP.hydroSystems],
+          'hydroPart': EQUIPMENT_SHOP.hydroParts,
           'light': EQUIPMENT_SHOP.lights,
           'substrate': EQUIPMENT_SHOP.substrates,
           'box': EQUIPMENT_SHOP.boxes,
@@ -945,7 +949,10 @@ export const useGameStore = create<GameState>()(
         const plants = usePlantStore.getState().plants;
         // Горшок нужен каждому растению свой, субстрат один на всех
         const pots = plants.filter((p) => p.potId === id).length;
-        const substrate = plants.some((p) => p.substrateId === id) ? 1 : 0;
+        const seated = plants.filter((p) => p.substrateId === id).length;
+        // Шарики заняты каждым растением, а истраченные детали уже списаны
+        const part = findPart(id);
+        const substrate = part ? (part.use === 'forever' ? seated : 0) : Math.min(1, seated);
         return Math.max(0, owned - Math.max(equipped, pots, substrate));
       },
 
@@ -989,6 +996,7 @@ export const useGameStore = create<GameState>()(
           EQUIPMENT_SHOP.fertilizers.find(f => f.id === id)?.volumePerUnit ??
           EQUIPMENT_SHOP.phAdjusters.find(p => p.id === id)?.volumePerUnit ??
           EQUIPMENT_SHOP.pressSupplies.find(s => s.id === id)?.packSize ??
+          EQUIPMENT_SHOP.hydroParts.find(p => p.id === id)?.packSize ??
           (id === ICE.id ? ICE.packSize : undefined) ??
           1;
         const amount = Math.min(item.quantity, unit);

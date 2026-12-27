@@ -11,6 +11,32 @@ export interface Pot {
   requiredLevel: number;
 }
 
+/** Система без земли: ставится вместо горшка */
+export interface HydroSystem extends Pot {
+  description: string;
+  hydro: {
+    /** Прибавка к скорости роста при точном растворе */
+    bonus: number;
+    /** Во сколько раз дороже обходятся ошибки в ppm и pH */
+    strictness: number;
+    /** Какие расходники подходят, от выгодных к простым */
+    parts: string[];
+  };
+}
+
+/** Наполнитель или сменная деталь гидропоники */
+export interface HydroPart {
+  id: string;
+  name: string;
+  description: string;
+  /** Тратится на урожай, служит вечно или изнашивается по часам роста */
+  use: 'harvest' | 'forever' | 'hours';
+  packSize: number;
+  retention: number;
+  price: number;
+  requiredLevel: number;
+}
+
 export interface Light {
   id: string;
   name: string;

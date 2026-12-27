@@ -49,6 +49,7 @@ const PRESS_SUPPLIES = withType('pressSupply', EQUIPMENT_SHOP.pressSupplies);
 
 const GEAR = [
   ...withType('pot', EQUIPMENT_SHOP.pots),
+  ...withType('pot', EQUIPMENT_SHOP.hydroSystems),
   ...withType('light', EQUIPMENT_SHOP.lights),
   ...withType('box', EQUIPMENT_SHOP.boxes),
   ...withType('ventilation', EQUIPMENT_SHOP.ventilations),

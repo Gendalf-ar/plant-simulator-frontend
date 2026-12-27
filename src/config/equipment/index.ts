@@ -1,4 +1,5 @@
 import { pots } from './pots';
+import { hydroParts, hydroSystems } from './hydro';
 import { lights } from './lights';
 import { substrates } from './substrates';
 import { boosters } from './boosters';
@@ -27,6 +28,8 @@ import { dryingRacks, presses, pressSupplies } from './presses';
 
 export const EQUIPMENT_SHOP = {
   pots,
+  hydroSystems,
+  hydroParts,
   lights,
   substrates,
   boxes,

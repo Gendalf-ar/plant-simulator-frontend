@@ -23,6 +23,8 @@ export const varietyMeta: Record<PlantVariety, { iconKey: IconName; color: strin
 
 const equipmentCategories = [
   { key: 'pots', label: 'Горшки', iconKey: 'equipment.pot' as IconName, color: 'bg-blue-100' },
+  { key: 'hydroSystems', label: 'Гидропоника', iconKey: 'status.water' as IconName, color: 'bg-sky-100' },
+  { key: 'hydroParts', label: 'Детали для гидропоники', iconKey: 'equipment.substrate' as IconName, color: 'bg-cyan-100' },
   { key: 'lights', label: 'Освещение', iconKey: 'equipment.light' as IconName, color: 'bg-yellow-50' },
   { key: 'substrates', label: 'Субстраты', iconKey: 'equipment.substrate' as IconName, color: 'bg-amber-100' },
   { key: 'boxes', label: 'Боксы', iconKey: 'equipment.box' as IconName, color: 'bg-gray-100' },

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { isSoaked } from '../utils/soil';
+import { findSystem, getHydroFit } from '../utils/hydro';
 import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
 import { findStrain } from '../config/seeds/registry';
@@ -74,6 +75,20 @@ export const usePlantProblems = () => {
           severity: 'medium',
           message: `${plantName}: смесь тяжёлая и мокрая, корням мало воздуха`,
           recommendation: 'Не спешите поливать, пусть земля подсохнет. В следующий замес добавьте перлит',
+          requiredLevel: 1,
+        });
+      }
+
+      const system = findSystem(plant.potId);
+      const fit = system && getHydroFit(system, plant, useGameStore.getState().getSolution());
+      if (fit && fit.speed < 0) {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: 'medium',
+          message: `${plantName}: раствор не подходит, система тормозит рост`,
+          recommendation: fit.trouble === 'acid' || fit.trouble === 'alkaline' ? 'Откройте растение и выправьте pH' : 'Откройте растение и разведите раствор по норме',
           requiredLevel: 1,
         });
       }

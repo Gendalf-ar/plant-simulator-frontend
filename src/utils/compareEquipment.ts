@@ -1,4 +1,5 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
+import type { HydroSystem } from '../types/equipment';
 import { getEquipSlot, SLOT_KEYS } from './equipSlot';
 
 export interface Difference {
@@ -21,7 +22,7 @@ const signed = (value: number, unit: string) => `${value > 0 ? '+' : '−'}${Mat
 const num = (item: Item, key: string, fallback = 0) => (typeof item[key] === 'number' ? (item[key] as number) : fallback);
 
 /** Во сколько раз предмет ускоряет рост */
-const getGrowth = (item: Item) => num(item, 'bonusGrowth', 1) * num(item, 'lightEfficiency', 1) * (item.climateControl === true ? 1.1 : 1);
+const getGrowth = (item: Item) => num(item, 'bonusGrowth', 1) * (1 + ((item.hydro as HydroSystem['hydro'] | undefined)?.bonus ?? 0)) * num(item, 'lightEfficiency', 1) * (item.climateControl === true ? 1.1 : 1);
 
 const AMOUNTS: [key: string, label: string, unit: string, scale: number][] = [
   ['bonusHealth', 'здоровье', '', 1],
@@ -35,6 +36,7 @@ const AMOUNTS: [key: string, label: string, unit: string, scale: number][] = [
   ['durationHours', 'работает', ' ч', 1],
 ];
 const FEATURES: [has: (item: Item) => boolean, yes: string, no: string][] = [
+  [(i) => !!i.hydro, 'сама подаёт раствор', 'раствор подавать вручную'],
   [(i) => i.heats === true, 'греет в холод', 'не греет'],
   [(i) => i.autoTargets === true, 'сам подбирает климат', 'климат настраивать вручную'],
   [(i) => i.autoRefill === true, 'сам набирает воду', 'воду доливать вручную'],
@@ -51,7 +53,8 @@ export const getDifferences = (item: Item, current: Item): Difference[] => {
   const food = Math.round((num(item, 'nutritionBonus', 1) / num(current, 'nutritionBonus', 1) - 1) * 100);
   if (food) result.push({ text: `питание ${signed(food, '%')}`, isBetter: food > 0 });
   const volume = Math.round((num(item, 'volumeMultiplier', 1) / num(current, 'volumeMultiplier', 1) - 1) * 100);
-  if (volume) result.push({ text: `объём земли ${signed(volume, '%')}`, isBetter: volume > 0 });
+  // У гидропоники земли нет, сравнивать объём не с чем
+  if (volume && !item.hydro && !current.hydro) result.push({ text: `объём земли ${signed(volume, '%')}`, isBetter: volume > 0 });
   for (const [key, label, unit, scale] of AMOUNTS) {
     const change = Math.round((num(item, key) - num(current, key)) * scale);
     if (change) result.push({ text: `${label} ${signed(change, unit)}`, isBetter: change > 0 });

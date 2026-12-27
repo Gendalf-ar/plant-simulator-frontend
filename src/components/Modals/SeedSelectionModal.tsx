@@ -8,19 +8,31 @@ import { SeedPacket } from '../Art/SeedPacket';
 import { Button, Icon } from '../UI';
 import { SoilChoice } from '../Soil/SoilChoice';
 import { chooseMix, getPotLiters } from '../../utils/soil';
+import { PartChoice, PlaceChoice } from '../Garden/PlaceChoice';
+import { useNotification } from '../../hooks/useNotification';
+import { choosePart, findPart, findSystem, getPartLeft, getPartNeed } from '../../utils/hydro';
+import { formatCoins } from '../../utils/formatCoins';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
 import { willRipenInSeason } from '../../utils/weather';
 import { SEASON_BONUS } from '../../data/seasons';
 
 interface SeedSelectionModalProps {
-  onSelect: (strainId: string, mixId: string | null) => void;
+  onSelect: (strainId: string, soilId: string | null, potId: string | null) => void;
   onClose: () => void;
 }
 
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
   const { inventory, season, day, mixes } = useGameStore();
-  const potLiters = getPotLiters(usePlantStore((s) => s.getFreePotId()));
+  const { buyEquipment } = useGameStore.getState();
+  const { error } = useNotification();
+  const plants = usePlantStore((s) => s.plants);
+  const potIds = usePlantStore.getState().getFreePotIds();
+  const [ownPotId, setPotId] = useState<string>();
+  const potId = potIds.find((id) => id === ownPotId) ?? potIds[0] ?? null;
+  const system = findSystem(potId);
+  const potLiters = getPotLiters(potId);
+  const [ownPartId, setPartId] = useState<string>();
   const { selectedStrainId, setSelectedStrainId } = usePlantStore();
   const availableStrains = getAllStrains().filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
@@ -36,6 +48,13 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   const variety = availableStrains.find((s) => s.id === tempSelectedId)?.category;
   const mixId = ownMixId !== undefined || !variety ? ownMixId ?? null : chooseMix(mixes, variety, potLiters);
 
+  // Чего не хватает для системы, докупаем при посадке
+  const partId = system && (system.hydro.parts.find((id) => id === ownPartId) ?? choosePart(system, tempSelectedId, inventory, plants));
+  const part = findPart(partId);
+  const missing = part ? getPartNeed(part, tempSelectedId) - getPartLeft(part, inventory, plants) : 0;
+  const packs = part && missing > 0 ? Math.ceil(missing / part.packSize) : 0;
+  const packsPrice = packs * (part?.price ?? 0);
+
   const handleSelect = (strainId: string) => {
     console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);
     setTempSelectedId(strainId);
@@ -47,7 +66,11 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   const handleConfirm = () => {
     if (tempSelectedId) {
       console.log('[SeedSelectionModal] Подтверждён сорт с id:', tempSelectedId);
-      onSelect(tempSelectedId, mixId);
+      if (part && packs > 0) {
+        if (useGameStore.getState().profile.coins < packsPrice) { error(`Не хватает монет: ${part.name} стоит ${formatCoins(packsPrice)}`); return; }
+        for (let i = 0; i < packs; i++) buyEquipment('hydroPart', part.id);
+      }
+      onSelect(tempSelectedId, system ? partId : mixId, potId);
     } else {
       alert('Выберите сорт');
     }
@@ -114,11 +137,13 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
           })}
         </div>
 
-        {variety && <SoilChoice variety={variety} liters={potLiters} value={mixId} onChange={setOwnMixId} />}
+        <PlaceChoice ids={potIds} value={potId} onChange={setPotId} />
+        {system && partId && tempSelectedId && <PartChoice system={system} strainId={tempSelectedId} value={partId} onChange={setPartId} />}
+        {variety && !system && <SoilChoice variety={variety} liters={potLiters} value={mixId} onChange={setOwnMixId} />}
 
         <div className="flex gap-2 mt-4">
           <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId}>
-            Посадить
+            {packs > 0 ? `Купить и посадить, ${formatCoins(packsPrice)}` : 'Посадить'}
           </Button>
           <Button variant="outline" className="flex-1" onClick={onClose}>
             Отмена

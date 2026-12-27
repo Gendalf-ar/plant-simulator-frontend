@@ -18,9 +18,9 @@ export const usePlantGrowth = () => {
   useEffect(() => {
     const update = () => {
       const currentPlants = usePlantStore.getState().plants;
-      if (!currentPlants || currentPlants.length === 0) return;
-
+      // Воздух в боксе меняется и без растений
       const updated = updatePlants(currentPlants);
+      if (currentPlants.length === 0) return;
 
       usePlantStore.setState({ plants: updated });
 

@@ -24,6 +24,8 @@ import { formatGrowthTime, getHarvestReward } from '../utils/harvestReward';
 
 const categoryToEquipmentType: Record<string, string> = {
   'Горшки': 'pot',
+  'Гидропоника': 'pot',
+  'Детали для гидропоники': 'hydroPart',
   'Освещение': 'light',
   'Субстраты': 'substrate',
   'Боксы': 'box',

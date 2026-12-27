@@ -12,7 +12,7 @@ const SHORTAGE = {
 };
 
 /** Питание растения: запас N, P и K, соли и прогноз урожая */
-export const FeedPanel = ({ plant }: { plant: PlantState }) => {
+export const FeedPanel = ({ plant, isHydro = false }: { plant: PlantState; isHydro?: boolean }) => {
   const flushPlant = usePlantStore((s) => s.flushPlant);
   const { success } = useNotification();
   const levels = { n: plant.nitrogen, p: plant.phosphorus, k: plant.potassium };
@@ -27,7 +27,7 @@ export const FeedPanel = ({ plant }: { plant: PlantState }) => {
       <h3 className="font-bold">Питание</h3>
       <p className="mt-1">
         {isSeed ? 'Семени удобрения пока не нужны.'
-          : state === 'burn' ? 'Перекормлено: соли жгут корни. Промойте землю чистой водой.'
+          : state === 'burn' ? 'Перекормлено: соли жгут корни. Промойте корни чистой водой.'
           : shortage ? SHORTAGE[shortage]
           : 'Растение сыто.'}
       </p>
@@ -41,13 +41,13 @@ export const FeedPanel = ({ plant }: { plant: PlantState }) => {
       </div>
       {salts >= 5 && (
         <div className="mt-2">
-          <div className="flex justify-between text-xs"><span>Соли в земле</span><span className="tabular-nums">{salts}, опасно с {SALT_LIMIT}</span></div>
+          <div className="flex justify-between text-xs"><span>{isHydro ? 'Соли у корней' : 'Соли в земле'}</span><span className="tabular-nums">{salts}, опасно с {SALT_LIMIT}</span></div>
           <div className="meter mt-1 h-2 w-full"><div className={salts > SALT_LIMIT ? 'bg-red-500' : 'bg-amber-500'} style={{ width: `${salts}%` }} /></div>
         </div>
       )}
-      {!isSeed && <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">Раствор для этой стадии: {Math.round(getPpm(getFeedPlan(plant)))} ppm.{change !== 0 && ` Вес урожая из-за питания: ${change > 0 ? '+' : '−'}${Math.abs(change)}%.`}</p>}
+      {!isSeed && !isHydro && <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">Раствор для этой стадии: {Math.round(getPpm(getFeedPlan(plant)))} ppm.{change !== 0 && ` Вес урожая из-за питания: ${change > 0 ? '+' : '−'}${Math.abs(change)}%.`}</p>}
       {salts >= 10 && (
-        <Button size="sm" variant={state === 'burn' ? 'primary' : 'secondary'} className="mt-2" onClick={() => { flushPlant(plant.plantId); success('Земля промыта, лишние соли ушли'); }}>Промыть землю</Button>
+        <Button size="sm" variant={state === 'burn' ? 'primary' : 'secondary'} className="mt-2" onClick={() => { flushPlant(plant.plantId); success('Лишние соли ушли'); }}>{isHydro ? 'Промыть корни' : 'Промыть землю'}</Button>
       )}
     </section>
   );

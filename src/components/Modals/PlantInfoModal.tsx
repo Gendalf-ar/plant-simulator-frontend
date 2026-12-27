@@ -2,6 +2,9 @@
 
 import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
+import { HydroPanel } from '../Plant/HydroPanel';
+import { findSystem } from '../../utils/hydro';
+import { BloomLine } from '../Plant/BloomLine';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -41,6 +44,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   if (!plant) return null;
 
   const strain = findStrain(plant.strainId);
+  const system = findSystem(plant.potId);
   const daysSincePlanted = Math.floor((getNow() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
@@ -190,8 +194,10 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
         )}
 
         <div className="space-y-4">
-          <FeedPanel plant={plant} />
-          <SoilLine plant={plant} />
+          {system && <HydroPanel plant={plant} system={system} />}
+          <FeedPanel plant={plant} isHydro={!!system} />
+          <BloomLine plant={plant} />
+          {!system && <SoilLine plant={plant} />}
 
           {/* Информация о растении */}
           <div className="grid grid-cols-2 gap-2 text-sm">
@@ -214,7 +220,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
               </span>
             </div>
             <div>
-              <span className="text-gray-500 dark:text-gray-400">Влажность почвы:</span>
+              <span className="text-gray-500 dark:text-gray-400">{system ? 'Раствор у корней:' : 'Влажность почвы:'}</span>
               <span className="font-medium ml-1 text-gray-800 dark:text-gray-200">{Math.round(plant.waterLevel)}%</span>
             </div>
             <div className="col-span-2">
@@ -312,7 +318,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
               />
             </div>
             <div className="text-xs text-gray-500 mt-1">
-              Горшок: {pot?.name || 'не экипирован'} (расход на полив: {waterVolume.toFixed(1)} л)
+              {system ? 'Система сама берёт раствор из бака.' : `Горшок: ${pot?.name || 'не экипирован'} (расход на полив: ${waterVolume.toFixed(1)} л)`}
             </div>
             <div className="flex gap-2 mt-3">
               <Button

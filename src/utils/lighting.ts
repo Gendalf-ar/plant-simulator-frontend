@@ -30,3 +30,14 @@ export const isLightCurrentlyOn = (selectedEquipment: LightSettings): boolean =>
     return currentHour >= onHour || currentHour < offHour;
   }
 };
+
+/** Фотопериодные сорта зацветают, когда день не длиннее этого */
+export const FLOWERING_HOURS = 12;
+/** За окном день и ночь поровну */
+const NATURAL_HOURS = 12;
+
+/** Светло ли за окном */
+export const getDaylight = (hour: number): boolean => hour >= 8 && hour < 8 + NATURAL_HOURS;
+
+/** Длина дня для растения: по лампе, а без неё или с погашенной – по дневному свету */
+export const getDayLength = (settings: LightSettings): number => getLightHours(settings) || NATURAL_HOURS;
