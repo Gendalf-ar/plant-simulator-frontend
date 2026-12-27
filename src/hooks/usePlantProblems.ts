@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { isSoaked } from '../utils/soil';
+import { getFloodState, isDead } from '../utils/flooding';
 import { findSystem, getHydroFit } from '../utils/hydro';
 import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
@@ -42,6 +43,32 @@ export const usePlantProblems = () => {
       const strain = findStrain(plant.strainId);
       const plantName = strain?.name || 'Неизвестное растение';
       const ideal = strain?.idealConditions;
+
+      if (isDead(plant)) {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: 'high',
+          message: `${plantName}: погибло от перелива`,
+          recommendation: 'Уберите растение и посадите новое. Поливайте, когда земля подсохнет',
+          requiredLevel: 1,
+        });
+        continue;
+      }
+
+      const flood = getFloodState(plant);
+      if (flood !== 'none') {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: flood === 'rot' ? 'high' : 'medium',
+          message: flood === 'rot' ? `${plantName}: корни гниют от перелива` : `${plantName}: земля залита, корням не хватает воздуха`,
+          recommendation: 'Не поливайте, пока земля не просохнет',
+          requiredLevel: 1,
+        });
+      }
 
       if (isAsleep(plant)) {
         const thirsty = plant.waterLevel <= 0;

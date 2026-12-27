@@ -45,6 +45,8 @@ export interface PlantState {
   feedLog?: { days: number; score: number; burn: number; micro: number };
   /** Дневник климата: суммы за прожитые дни */
   climateLog?: { days: number; temperature: number; humidity: number; litDays: number; co2: number; rays: number };
+  /** Насколько залиты корни, 0–100. С 30 растение слабеет, с 70 корни гниют */
+  flood?: number;
   /** Светло ли сейчас растению: от лампы или от солнца */
   isLit?: boolean;
   diseases: string[];

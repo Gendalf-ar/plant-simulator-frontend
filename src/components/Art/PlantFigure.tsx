@@ -60,10 +60,10 @@ export const PlantFigure = memo(({ diseases = [], animated = false, ...look }: P
   const points = LEAF_POINTS[base] ?? [];
   // На ростке пятна и насекомые мельче
   const size = look.stage === 'sprout' ? 0.55 : 1;
-  const sways = animated && look.stage !== 'seed' && getKind(look.variety) !== 'cactus';
+  const sways = animated && (look.health ?? 100) > 0 && look.stage !== 'seed' && getKind(look.variety) !== 'cactus';
   return (
     <g className={sways ? 'art-sway-slow' : undefined}>
-      <g transform={`scale(${scale.toFixed(3)})`}>
+      <g transform={`scale(${scale.toFixed(3)})`} style={(look.health ?? 100) <= 0 ? { filter: 'sepia(0.9) saturate(0.7) brightness(0.62)' } : undefined}>
         {layers.map((layer) => <Shot key={layer.name} {...layer} />)}
         {diseases.includes('phytophthora') && <Spots points={points} size={2.6 * size} />}
         {diseases.includes('aphids') && <Aphids points={points.slice(0, 6)} size={size} />}

@@ -18,7 +18,7 @@ export const calculateQuality = (plant: PlantState, bonus = 0): number => {
 
   // Питание весит столько же, сколько весь климат
   const avg = (climate.temperature + climate.humidity + climate.co2 + 3 * getFeedQuality(plant)) / 6;
-  // Растение больше не гибнет, поэтому плохой уход виден по урожаю: слабое растение теряет до половины качества
+  // Плохой уход виден по урожаю: слабое растение теряет до половины качества
   const healthFactor = 0.5 + plant.health / 200;
 
   // Штраф за болезни (каждое заболевание снижает качество на 10%)

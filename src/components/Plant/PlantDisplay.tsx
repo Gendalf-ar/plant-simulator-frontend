@@ -1,5 +1,6 @@
 // src/components/Plant/PlantDisplay.tsx
 
+import { getFloodState } from '../../utils/flooding';
 import { Icon } from '../UI/Icon';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ interface PlantDisplayProps {
   diseases?: string[];
   health?: number;
   waterLevel?: number;
+  flood?: number;
   potId?: string;
   substrateId?: string;
   className?: string;
@@ -69,6 +71,16 @@ const symptomDescriptions: Record<string, { title: string; description: string; 
     description: 'Растение теряет тургор, листья поникают из-за недостатка влаги или болезней корней.',
     recommendation: 'Немедленно полейте растение и проверьте влажность почвы. Убедитесь, что дренаж работает.',
   },
+  flooded: {
+    title: 'Перелив',
+    description: 'Земля залита, корням нечем дышать. Листья желтеют и повисают, рост замедляется, а потом корни гниют.',
+    recommendation: 'Не поливайте, пока земля не просохнет. Поливать пора, когда над растением появится капля.',
+  },
+  dead: {
+    title: 'Растение погибло',
+    description: 'Корни сгнили от перелива.',
+    recommendation: 'Уберите его и посадите новое. Поливайте, когда земля подсохнет.',
+  },
   phytophthora: {
     title: 'Фитофтора (грибковое заболевание)',
     description: 'Тёмные пятна на листьях, гниль плодов. Распространяется при высокой влажности.',
@@ -82,7 +94,9 @@ const symptomDescriptions: Record<string, { title: string; description: string; 
 };
 
 /** Самая важная проблема растения – о ней рассказывает подсказка */
-const getMainSymptom = (diseases: string[], health: number, waterLevel: number): string | null => {
+const getMainSymptom = (diseases: string[], health: number, waterLevel: number, flood: number): string | null => {
+  if (health <= 0) return 'dead';
+  if (getFloodState({ flood }) !== 'none') return 'flooded';
   if (diseases.includes('phytophthora')) return 'phytophthora';
   if (diseases.includes('aphids')) return 'aphids';
   if (waterLevel < 20 || health < 30) return 'wilting';
@@ -97,6 +111,7 @@ export const PlantDisplay = ({
   diseases = [],
   health = 100,
   waterLevel = 100,
+  flood = 0,
   potId,
   substrateId,
   strainId,
@@ -108,7 +123,7 @@ export const PlantDisplay = ({
   const level = useGameStore((state) => state.profile.level);
 
   const label = stageLabels[stage] || '';
-  const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel) : null;
+  const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel, flood) : null;
   const symptom = symptomKey ? symptomDescriptions[symptomKey] : null;
 
   return (
@@ -132,6 +147,7 @@ export const PlantDisplay = ({
             progress={Math.round(progress)}
             health={Math.round(health)}
             water={Math.round(waterLevel)}
+            flood={Math.round(flood)}
             diseases={diseases}
             potId={potId}
             substrateId={substrateId}

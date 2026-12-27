@@ -5,6 +5,7 @@ import { findSubstrate } from './soil';
 import type { Fertilizer } from '../types/equipment';
 import { PlantVariety } from '../types/plant';
 import type { PlantStage, PlantState } from '../types/plant';
+import { POUR_GAIN } from './flooding';
 import { npkLevelScore, rangeScore } from './conditions';
 
 export interface NPK { n: number; p: number; k: number }
@@ -111,7 +112,7 @@ export const applyWatering = (plant: Fed, volume: number, { npk, ph, micro }: So
   const acid = Math.max(0, PH_MIN - 1.5 - ph, ph - PH_MAX - 1.7) * 15;
   const washed = (plant.salts ?? 0) * (strength < 0.5 ? 0.6 : 0.9);
   return {
-    waterLevel: Math.min(100, plant.waterLevel + 40),
+    waterLevel: Math.min(100, plant.waterLevel + POUR_GAIN),
     nutrition: Math.min(100, plant.nutrition + (n + p + k) / 2),
     nitrogen: Math.min(100, plant.nitrogen + n),
     phosphorus: Math.min(100, plant.phosphorus + p),

@@ -1,6 +1,7 @@
 import type { FruitForm } from '../../config/seeds/forms';
 import type { FruitColor } from '../../config/seeds/genetics';
 import { getStrainLook } from '../../config/seeds/look';
+import { FLOOD_LIMIT, ROT_LIMIT } from '../../utils/flooding';
 import { PLANT_SHOTS } from './plantShots';
 
 /** Что нарисовать: снимки одного кадра накладываются друг на друга и растут из точки 0,0 */
@@ -19,6 +20,8 @@ export interface PlantLook {
   progress: number;
   health?: number;
   water?: number;
+  /** Насколько залиты корни, 0–100 */
+  flood?: number;
 }
 
 const KINDS = ['tomato', 'pepper', 'cucumber', 'weed', 'cactus'];
@@ -59,7 +62,7 @@ const SHOT_FORMS: Record<string, FruitForm[]> = {
 /** Начало имени снимка: культура и, если нужно, форма */
 const getShape = (kind: string, form?: FruitForm) => (form && SHOT_FORMS[kind]?.includes(form) ? `${kind}-${form}` : kind);
 
-export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100 }: PlantLook): PlantFrame => {
+export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100, flood = 0 }: PlantLook): PlantFrame => {
   const p = clamp(progress / 100);
   const kind = getKind(variety);
   const cactus = kind === 'cactus';
@@ -108,11 +111,12 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
     if (!small) top.push({ name: `${kind === 'weed' ? bush : shape}-r2`, opacity: clamp(kind === 'weed' ? p * 1.1 : (p - 0.4) / 0.5), wilts: true });
   }
 
-  const dry = water < WILT_WATER;
+  // Гнилые корни не поднимают воду, поэтому листья повисают и в мокрой земле
+  const dry = water < WILT_WATER || flood > ROT_LIMIT || health <= 0;
   const body = dry ? `${base}-d` : base;
   const layers = [{ name: body, opacity: 1 }];
   // Слабое растение желтеет. Повисшие листья на снимке уже потускнели
-  const yellow = Math.max(clamp((60 - health) / 60) * 0.95, clamp((40 - water) / 40) * 0.5);
+  const yellow = Math.max(clamp((60 - health) / 60) * 0.95, clamp((40 - water) / 40) * 0.5, clamp((flood - FLOOD_LIMIT) / 30) * 0.8);
   if (yellow > 0 && !dry) layers.push({ name: `${base}-y`, opacity: yellow });
   for (const { name, opacity, wilts, raw } of top) {
     if (opacity > 0) layers.push({ name: wilts ? `${name}${dry ? '-d' : ''}-${raw ? 'raw' : color}` : name, opacity });

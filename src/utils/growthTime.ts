@@ -8,6 +8,7 @@ import { getBoost } from './boosters';
 import { getLightHours } from './lighting';
 import { getClimateSpeed, getFeedSpeed } from './nutrition';
 import { isAsleep } from './plantNeeds';
+import { getFloodSpeed, isDead } from './flooding';
 import { getSoilSpeed } from './soil';
 import { getHydroSpeed } from './hydro';
 
@@ -42,12 +43,12 @@ export const getGrowthSpeed = (plant: PlantState): number => {
     (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
   // Общий бонус считается с экипированным горшком, а растение растёт в своём
   return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId)) * (1 + getBoost(plant, 'root'))
-    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getHydroSpeed(plant, getSolution());
+    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getHydroSpeed(plant, getSolution()) * getFloodSpeed(plant);
 };
 
 /** Сколько минут осталось до урожая. null, если растение спит или ждёт смены светового дня */
 export const getMinutesToHarvest = (plant: PlantState): number | null => {
-  if (isAsleep(plant)) return null;
+  if (isAsleep(plant) || isDead(plant)) return null;
   if (plant.isPhotoperiod && plant.stage !== 'flowering' && plant.stage !== 'fruiting') return null;
   const progress = plant.progress / 100;
   const flowering = plant.floweringDurationDays ?? 0;

@@ -45,7 +45,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
     >
       {/* Прозрачная область, чтобы по растению было легко попасть */}
       <rect x={-55} y={-135} width={110} height={185} fill="transparent" />
-      <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} />
+      <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} />
       <PlantFigure
         variety={plant.variety}
         strainId={plant.strainId}
@@ -53,6 +53,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
         progress={Math.round(plant.progress)}
         health={Math.round(plant.health)}
         water={Math.round(plant.waterLevel)}
+        flood={Math.round(plant.flood ?? 0)}
         diseases={plant.diseases}
         animated
       />
@@ -85,7 +86,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
           {/* Прозрачный круг увеличивает область нажатия */}
           <circle r={24} fill="transparent" />
           <path d="M -5 11 L 0 19 L 5 11 Z" fill="#fff" stroke={OUTLINE} strokeWidth={2} strokeLinejoin="round" />
-          <circle r={15} fill="#fff" stroke={need.kind === 'harvest' ? '#d18f0c' : OUTLINE} strokeWidth={need.kind === 'harvest' ? 3 : 2} />
+          <circle r={15} fill="#fff" stroke={need.kind === 'harvest' ? '#d18f0c' : need.kind === 'flood' || need.kind === 'dead' ? '#d64545' : OUTLINE} strokeWidth={need.kind === 'harvest' ? 3 : 2} />
           <image href={ICONS[need.icon]} x={-10} y={-10} width={20} height={20} />
         </g>
       </g>

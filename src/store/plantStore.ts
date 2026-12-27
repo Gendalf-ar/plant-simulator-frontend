@@ -25,6 +25,7 @@ import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import type { KeepMethod } from '../utils/rosin';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
+import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { CustomerOrder } from '../data/orders';
 import type { SeedStrain } from '../config/seeds/types';
@@ -434,6 +435,7 @@ export const usePlantStore = create<PlantStore>()(
         if (plantIndex === -1) return false;
 
         const plant = state.plants[plantIndex];
+        if (isDead(plant)) return false;
         const gameStore = useGameStore.getState();
         const inventory = gameStore.inventory;
 
@@ -449,6 +451,8 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const solution = gameStore.getSolution();
+        // В обучении просят полить только что посаженное: за это не наказываем. Гидропоника лишнее возвращает в бак
+        const canFlood = gameStore.tutorialDone.includes('water') && !findSystem(plant.potId);
 
         const successWater = gameStore.useWaterFromTank(actualVolume);
         if (!successWater) {
@@ -459,12 +463,13 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({
           plants: state.plants.map((p) =>
             p.plantId === plantId
-              ? { ...p, ...applyWatering(p, actualVolume, solution) }
+              ? { ...p, ...applyWatering(p, actualVolume, solution), ...(canFlood && { flood: addFlood(p) }) }
               : p
           ),
         }));
 
-        gameStore.updateQuestProgress('water');
+        // Лишний полив вредит, поэтому в задания не идёт
+        if (!isWetEnough(plant)) gameStore.updateQuestProgress('water');
         gameStore.completeTutorialStep('water');
         return true;
       },
@@ -474,7 +479,7 @@ export const usePlantStore = create<PlantStore>()(
 
       fertilizePlant: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
-        if (!plant) return 'empty';
+        if (!plant || isDead(plant)) return 'empty';
         if (isWellFed(plant)) {
           useGameStore.getState().completeTutorialStep('fertilize');
           return 'full';

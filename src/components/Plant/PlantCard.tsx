@@ -10,6 +10,7 @@ import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
+import { isDead } from '../../utils/flooding';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { getMinutesToDemand } from '../../utils/weather';
 import { SEASON_BONUS } from '../../data/seasons';
@@ -58,7 +59,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
 
   const handleRemove = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(`Удалить растение ${strain?.name || '?'}?`)) {
+    if (isDead(plant) || window.confirm(`Удалить растение ${strain?.name || '?'}?`)) {
       removePlant(plant.plantId);
     }
   };
@@ -92,6 +93,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             progress={Math.round(plant.progress)}
             health={Math.round(plant.health)}
             water={Math.round(plant.waterLevel)}
+            flood={Math.round(plant.flood ?? 0)}
             diseases={plant.diseases}
             potId={plant.potId}
             substrateId={plant.substrateId}
@@ -143,7 +145,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
           {/* Что нужно растению и сколько ждать урожая */}
           <div className="mt-1.5 text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-h-5">
             {need && !isRipe ? (
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 font-medium">
+              <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium ${need.kind === 'flood' || need.kind === 'dead' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}>
                 <Icon name={need.icon} size="sm" /> {need.label}
               </span>
             ) : timely ? (
@@ -171,7 +173,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
                 <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
               </Button>
             )}
-            {!isRipe && (
+            {!isRipe && !isDead(plant) && (
             <>
             <Button
               size="sm"
@@ -194,11 +196,11 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             <Button
               size="sm"
               variant="outline"
-              className="!px-2 min-[400px]:!px-2.5"
+              className={isDead(plant) ? 'flex-1' : '!px-2 min-[400px]:!px-2.5'}
               onClick={handleRemove}
               ariaLabel="Удалить растение"
             >
-              <Icon name="action.remove" size="sm" />
+              <Icon name="action.remove" size="sm" />{isDead(plant) && ' Убрать растение'}
             </Button>
           </div>
         </div>

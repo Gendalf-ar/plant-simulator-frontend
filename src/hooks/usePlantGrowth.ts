@@ -6,6 +6,7 @@ import { useNotificationStore } from '../store/notificationStore';
 import { findStrain } from '../config/seeds/registry';
 import { usePlantStore } from '../store/plantStore';
 import { isAsleep } from '../utils/plantNeeds';
+import { isDead } from '../utils/flooding';
 import { updatePlants } from '../utils/growthCalculator';
 import { useHistoryStore } from '../store/historyStore';
 import { useGameStore } from '../store/gameStore';
@@ -25,8 +26,9 @@ export const usePlantGrowth = () => {
       usePlantStore.setState({ plants: updated });
 
       updated.forEach((p, i) => {
-        if (!isAsleep(p) || isAsleep(currentPlants[i])) return;
         const name = findStrain(p.strainId)?.name ?? 'Растение';
+        if (isDead(p) && !isDead(currentPlants[i])) useNotificationStore.getState().show(`${name}: корни сгнили, растение погибло от перелива`, 'error');
+        if (!isAsleep(p) || isAsleep(currentPlants[i])) return;
         useNotificationStore.getState().show(`${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
       });
 

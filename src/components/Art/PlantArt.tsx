@@ -16,7 +16,7 @@ export const PlantArt = ({ potId, substrateId, className, label, ...plant }: Pla
   return (
     <svg viewBox="30 0 140 220" className={className} role="img" aria-label={label}>
       <g transform={`translate(100 ${floor - getPot(potId).height})`}>
-        <PotFigure potId={potId} substrateId={substrateId} moisture={plant.water} />
+        <PotFigure potId={potId} substrateId={substrateId} moisture={plant.water} flood={plant.flood} />
         <PlantFigure {...plant} />
       </g>
     </svg>

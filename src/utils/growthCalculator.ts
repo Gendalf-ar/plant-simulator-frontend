@@ -16,6 +16,7 @@ import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { getBoost } from './boosters';
+import { dryFlood, getFloodDamage, isDead } from './flooding';
 import { findSubstrate } from './soil';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
@@ -334,7 +335,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 12. Влияние растений (если есть) ----
   let transpiration = 0;
   let co2Flow = 0;
-  const realPlants = plants.filter(p => p.plantId !== 'virtual');
+  const realPlants = plants.filter(p => p.plantId !== 'virtual' && !isDead(p));
   for (const p of realPlants) {
     const activity = evaporationFactorByStage[p.stage] || 1;
     transpiration += air.transpiration * (p.waterLevel / 100) * activity * (isDay ? 1 : air.nightTranspiration);
@@ -406,7 +407,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
 
     const strain = findStrain(plant.strainId);
-    if (!strain) return plant;
+    if (!strain || isDead(plant)) return plant;
 
     // Возраст накапливается по тикам, чтобы смена оборудования влияла только на будущий рост.
     // Для старых сохранений начинаем с фактического времени после посадки.
@@ -569,6 +570,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const drain = (level: number, perSecond: number, floor: number) =>
       Math.max(away ? Math.min(level, hydro ? absence.automatedFloor : floor) : 0, level - perSecond * seconds);
 
+    const flood = dryFlood(plant.flood ?? 0, sinceLastUpdate / 1000, plant.substrateId, thirst);
+    const floodDamage = getFloodDamage(plant.flood ?? 0, flood, sinceLastUpdate / 1000);
     let newWater = drain(plant.waterLevel, effectiveWaterDrain, waterFloor);
     let newNutrition = drain(plant.nutrition, effectiveNutritionDrain, nutritionFloor);
     let newNitrogen = drain(plant.nitrogen, effectiveNPKDrain, nutritionFloor);
@@ -734,12 +737,15 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
       // Хороший горшок и свежий воздух помогают растению держаться
       const healthDelta = (healthFactor + healthBonus / 300 - 0.5) * 0.5;
-      newHealth += healthDelta < 0 ? healthDelta * strain.stress : healthDelta;
+      // С залитыми корнями растение не выздоравливает
+      newHealth += healthDelta < 0 ? healthDelta * strain.stress : floodDamage > 0 ? 0 : healthDelta;
     } else {
       newHealth -= diseaseHealthDrain * 0.1;
     }
     if (newWater === 0 || newNutrition === 0) newHealth -= 0.2 * strain.stress;
-    newHealth = Math.min(100, Math.max(absence.minHealth, newHealth));
+    // Погубить растение может только перелив. Просохшее, но живое, снова набирает силы
+    newHealth = Math.min(100, Math.max(Math.min(plant.health, absence.minHealth), newHealth));
+    newHealth = Math.max(0, newHealth - floodDamage);
     if (ripe) newHealth = Math.max(plant.health, newHealth);
 
     const grown = {
@@ -770,6 +776,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       uvBonus: uvBonus,
       irBonus: irBonus,
       isLit: isDay,
+      flood,
       salts,
       micro,
     };

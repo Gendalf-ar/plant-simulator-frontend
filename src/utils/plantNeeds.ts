@@ -1,8 +1,9 @@
 import type { IconName } from '../config/icons';
 import type { PlantState } from '../types/plant';
 import { getFeedState } from './nutrition';
+import { getFloodState, isDead } from './flooding';
 
-export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush';
+export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush' | 'flood' | 'dead';
 
 export interface PlantNeed {
   kind: NeedKind;
@@ -16,6 +17,8 @@ const NEEDS: Record<NeedKind, PlantNeed> = {
   pest: { kind: 'pest', icon: 'status.pest', label: 'Нужен инсектицид' },
   water: { kind: 'water', icon: 'status.water', label: 'Хочет пить' },
   feed: { kind: 'feed', icon: 'action.fertilize', label: 'Нужна подкормка' },
+  flood: { kind: 'flood', icon: 'status.critical', label: 'Залито, не поливайте' },
+  dead: { kind: 'dead', icon: 'action.remove', label: 'Погибло от перелива' },
   flush: { kind: 'flush', icon: 'action.water', label: 'Перекормлено, промойте' },
 };
 
@@ -23,15 +26,19 @@ export const isRipe = (p: PlantState): boolean => p.health > 0 && p.stage === 'f
 
 /** Без воды или питания растение засыпает: не растёт, пока его не польют и не подкормят */
 export const isAsleep = (p: PlantState): boolean =>
-  !isRipe(p) && (p.waterLevel <= 0 || (p.stage !== 'seed' && p.nutrition <= 0));
+  !isDead(p) && !isRipe(p) && (p.waterLevel <= 0 || (p.stage !== 'seed' && p.nutrition <= 0));
 
 /** Самое важное, что сейчас нужно растению, или null, если всё хорошо */
 export const getPlantNeed = (p: PlantState): PlantNeed | null => {
+  if (isDead(p)) return NEEDS.dead;
   if (isRipe(p)) return NEEDS.harvest;
   if (isAsleep(p)) return p.waterLevel <= 0 ? { ...NEEDS.water, label: 'Спит, полейте' } : { ...NEEDS.feed, label: 'Спит, подкормите' };
+  const flood = getFloodState(p);
+  if (flood === 'rot') return { ...NEEDS.flood, label: 'Корни гниют, не поливайте' };
   if (p.diseases.includes('phytophthora')) return NEEDS.disease;
   if (p.diseases.includes('aphids')) return NEEDS.pest;
   if (getFeedState(p) === 'burn') return NEEDS.flush;
+  if (flood === 'wet') return NEEDS.flood;
   if (p.waterLevel < 40) return NEEDS.water;
   if (p.stage !== 'seed' && Math.min(p.nutrition, p.nitrogen, p.phosphorus, p.potassium) < 35) return NEEDS.feed;
   return null;

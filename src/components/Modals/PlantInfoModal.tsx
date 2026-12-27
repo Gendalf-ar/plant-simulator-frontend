@@ -5,6 +5,7 @@ import { SoilLine } from '../Soil/SoilLine';
 import { HydroPanel } from '../Plant/HydroPanel';
 import { findSystem } from '../../utils/hydro';
 import { BloomLine } from '../Plant/BloomLine';
+import { FloodLine } from '../Plant/FloodLine';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -163,6 +164,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             diseases={plant.diseases}
             health={plant.health}
             waterLevel={plant.waterLevel}
+            flood={plant.flood}
             potId={plant.potId}
             substrateId={plant.substrateId}
             interactive={true}
@@ -194,6 +196,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
         )}
 
         <div className="space-y-4">
+          <FloodLine plant={plant} />
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
           <BloomLine plant={plant} />
