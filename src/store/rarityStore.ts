@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { getInitData } from '../api/http';
 import { buyRarity, loadRarity, sendCode } from '../api/rarityApi';
 import type { CodeAnswer, RarityInfo } from '../api/rarityApi';
+import { createNonce } from '../utils/nonce';
 
 interface RarityShopState {
   info: RarityInfo | null;
@@ -15,7 +16,6 @@ interface RarityShopState {
 
 /** Номера покупок, на которые ещё не было ответа */
 const nonces = new Map<string, string>();
-const createNonce = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Лавка редкостей на сервере. Сами вещи кладёт в сохранение useDeliveries */
 export const useRarityStore = create<RarityShopState>()((set) => ({

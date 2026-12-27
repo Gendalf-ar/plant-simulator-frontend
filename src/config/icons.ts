@@ -82,6 +82,7 @@ export type IconName =
   | 'action.remove'
   // Прочее
   | 'ui.shop'
+  | 'ui.market'
   | 'ui.garden'
   | 'ui.rewards'
   | 'ui.inventory'
@@ -168,6 +169,7 @@ export const ICONS: Record<IconName, string> = {
   'action.remove': '/icons/action/remove.svg',
 
   'ui.shop': '/icons/ui/shop.svg',
+  'ui.market': '/icons/ui/market.svg',
   'ui.garden': '/icons/ui/garden.svg',
   'ui.rewards': '/icons/ui/rewards.svg',
   'ui.inventory': '/icons/ui/inventory.svg',
@@ -255,6 +257,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'action.remove': '🗑️',
 
   'ui.shop': '🛒',
+  'ui.market': '🏪',
   'ui.garden': '🌱',
   'ui.rewards': '🎁',
   'ui.inventory': '🎒',

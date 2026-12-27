@@ -7,6 +7,7 @@ import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
 import { PlantVariety } from '../types/plant';
 import { SoilLink } from '../components/Soil/SoilLink';
+import { MarketLink } from '../components/Market/MarketLink';
 import { DecorLink } from '../components/Decor/DecorLink';
 import { CompareLine } from '../components/Shop/CompareLine';
 import { DayShop } from '../components/Shop/DayShop';
@@ -168,6 +169,7 @@ export const Shop = () => {
         <div className="space-y-3">
           {page === 'root' && <DayShop />}
           {page === 'root' && <DecorLink />}
+          {page === 'root' && <MarketLink className="mb-4" />}
           {page === 'root' && (
             <div className="grid grid-cols-3 gap-3">
               <div

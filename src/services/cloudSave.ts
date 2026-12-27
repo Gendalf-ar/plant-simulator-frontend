@@ -11,6 +11,7 @@ import { useGameStore } from '../store/gameStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useHistoryStore } from '../store/historyStore';
 import { usePlantStore } from '../store/plantStore';
+import { createNonce } from '../utils/nonce';
 import { getHarvestReminders } from '../utils/reminders';
 import { decideSync, getFingerprint, META_KEY } from '../utils/saveSync';
 import type { SyncMeta } from '../utils/saveSync';
@@ -75,7 +76,7 @@ const applyLocal = ({ game, plants }: SaveData) => {
 
 const newMeta = (userId: number): SyncMeta => ({
   userId,
-  device: Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''),
+  device: createNonce(),
   revision: 0,
   fingerprint: getFingerprint(useGameStore.getInitialState()),
 });
@@ -220,6 +221,16 @@ const save = () => {
   saveTimer = undefined;
   if (!touched && localFingerprint() === meta.fingerprint) return Promise.resolve();
   return run(() => push(meta.revision));
+};
+
+/** Сразу записывает сад на сервер и забирает оттуда новые сделки. false – не получилось */
+export const syncNow = async (): Promise<boolean> => {
+  while (running) await new Promise((done) => setTimeout(done, 50));
+  if (useCloudStore.getState().status !== 'saved') return false;
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  await run(() => push(meta.revision));
+  return useCloudStore.getState().status === 'saved';
 };
 
 /** Ответ игрока на вопрос, какой прогресс оставить */

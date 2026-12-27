@@ -20,6 +20,8 @@ import { MasteryPage } from './pages/MasteryPage';
 import { WeekEvent } from './pages/WeekEvent';
 import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
+import { ManageMarket } from './pages/ManageMarket';
+import { Market } from './pages/Market';
 import { ManageCodes } from './pages/ManageCodes';
 import { RarityShop } from './pages/RarityShop';
 import { SoilMixing } from './pages/SoilMixing';
@@ -77,6 +79,8 @@ function App() {
               <Route path="/help" element={<Help />} />
               <Route path="/ads" element={<ManageAds />} />
               <Route path="/codes" element={<ManageCodes />} />
+              <Route path="/market" element={<Market />} />
+              <Route path="/market/manage" element={<ManageMarket />} />
               <Route path="/rarity" element={<RarityShop />} />
               <Route path="/soil" element={<SoilMixing />} />
             </Routes>
