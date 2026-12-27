@@ -8,6 +8,7 @@ import { OrderList } from '../components/UI/OrderList';
 import { FriendList } from '../components/UI/FriendList';
 import { AlbumLink } from '../components/Rewards/AlbumLink';
 import { MasteryLink } from '../components/Rewards/MasteryLink';
+import { GamesLink } from '../components/Games/GamesLink';
 import { EventLink } from '../components/Rewards/EventLink';
 import { CalendarCard } from '../components/Rewards/CalendarCard';
 import { RarityLink } from '../components/Rarity/RarityLink';
@@ -111,6 +112,7 @@ export const DailyRewards = () => {
             >
               <div id={getRewardAnchor('channel')}><ChannelTasks /></div>
               <EventLink className="mb-4" />
+              <GamesLink className="mb-4" />
               <RarityLink />
               <MasteryLink />
               <div id={getRewardAnchor('calendar')}><CalendarCard /></div>

@@ -15,6 +15,7 @@ import { Contest } from './pages/Contest';
 import { Workshop } from './pages/Workshop';
 import { SeedBank } from './pages/SeedBank';
 import { Decor } from './pages/Decor';
+import { Games } from './pages/Games';
 import { MasteryPage } from './pages/MasteryPage';
 import { WeekEvent } from './pages/WeekEvent';
 import { FriendVisit } from './pages/FriendVisit';
@@ -68,6 +69,7 @@ function App() {
               <Route path="/album" element={<Album />} />
               <Route path="/decor" element={<Decor />} />
               <Route path="/mastery" element={<MasteryPage />} />
+              <Route path="/games" element={<Games />} />
               <Route path="/event" element={<WeekEvent />} />
               <Route path="/friends/:id" element={<FriendVisit />} />
               <Route path="/seeds" element={<SeedBank />} />

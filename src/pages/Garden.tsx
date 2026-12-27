@@ -32,6 +32,7 @@ import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
 import { DecorLink } from '../components/Decor/DecorLink';
+import { GamesLink } from '../components/Games/GamesLink';
 import { EventLink } from '../components/Rewards/EventLink';
 import { HarvestKit } from '../components/Rewards/HarvestKit';
 import { OrdersLink } from '../components/Garden/OrdersLink';
@@ -222,6 +223,7 @@ export const Garden = () => {
 
         {/* Информация о боксе */}
         <div className="mt-3">{renderBoxInfo()}</div>
+        {!tutorialStep && <GamesLink className="mt-3" />}
         {!tutorialStep && <DecorLink />}
 
         {/* Климат и рекомендации */}

@@ -93,3 +93,7 @@
   .reward-ready { animation: none; }
   .tutorial-target { animation: none; box-shadow: 0 0 0 4px rgb(245 158 11 / 0.7); }
 }
+
+/* Капли в «Точном pH» */
+.game-drop { animation: game-drop 0.45s linear infinite; }
+@keyframes game-drop { from { transform: translateY(0); } to { transform: translateY(58px); } }

@@ -4,10 +4,11 @@ import { formatMinutes } from '../utils/growthTime';
 import { DAY_MINUTES } from '../utils/weather';
 import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
+import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'rarity' | 'friends';
+  | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -145,6 +146,15 @@ export const HELP_TOPICS: HelpTopic[] = [
       `С ${MASTERY_LEVEL} уровня монеты можно вложить в мастерство. Его прибавки остаются навсегда.`,
     ],
     link: { to: '/rewards', label: 'К наградам' },
+  },
+  {
+    id: 'games', title: 'Мини-игры', icon: 'status.quest',
+    text: [
+      'Пока растения растут, можно сыграть в «Точный pH» или «Сортировку». Партия длится меньше минуты.',
+      `Награду можно забрать ${DAILY_TRIES} раза в день, на обе игры вместе. Неудачный результат не забирайте, а сыграйте ещё раз: попытка не потратится.`,
+      'Чем больше звёзд и выше уровень, тем больше монет и опыта.',
+    ],
+    link: { to: '/games', label: 'Играть' },
   },
   {
     id: 'rarity', title: 'Жетоны и лавка редкостей', icon: 'common.token',
