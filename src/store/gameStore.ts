@@ -66,6 +66,9 @@ interface InventoryItem {
 interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, TankState, MasteryState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
+  /** Игрок подтвердил, что ему есть 18 лет */
+  isAdult: boolean;
+  confirmAdult: () => void;
   /** Пройденные шаги обучения */
   tutorialDone: TutorialStep[];
   completeTutorialStep: (step: TutorialStep) => void;
@@ -296,6 +299,8 @@ export const useGameStore = create<GameState>()(
       ...createMastery<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
+      isAdult: false,
+      confirmAdult: () => set({ isAdult: true }),
       tutorialDone: [],
       completeTutorialStep: (step) => {
         const done = get().tutorialDone;
