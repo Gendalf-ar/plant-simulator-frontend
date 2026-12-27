@@ -3,7 +3,7 @@ import { getNow, isClockDoubtful } from '../utils/clock';
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
 import { startDevMode } from './devMode';
 import { deletePlayer, loadSave, storeSave, switchDevMode } from '../api/saveApi';
-import type { SaveData, ServerSave } from '../api/saveApi';
+import type { MissedDeals, SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
 import type { ProgressSummary } from '../store/cloudStore';
 import { useFriendsStore } from '../store/friendsStore';
@@ -22,6 +22,8 @@ const START_TIMEOUT_MS = 4000;
 const SAVE_DELAY_MS = 2000;
 const PERIODIC_SAVE_MS = 60_000;
 const RETRY_MS = 30_000;
+/** Столько раз подряд запись может отстать от сделок. Больше – пробуем позже */
+const MAX_CATCH_UPS = 5;
 
 let meta: SyncMeta;
 /** Игрок что-то нажимал после последней записи. Просто открытая игра не пишет, чтобы не мешать другому устройству */
@@ -118,13 +120,39 @@ const pull = (save: ServerSave) => {
   markSaved(save.revision, save.savedAt);
 };
 
-const push = async (baseRevision: number): Promise<void> => {
+/** Сад на сервере записала более новая версия игры: эта его испортит */
+const isOutdated = ({ data }: ServerSave): boolean => {
+  if (data.game.version <= versionOf(useGameStore) && data.plants.version <= versionOf(usePlantStore)) return false;
+  setCloud({ status: 'outdated' });
+  warn('Вышла новая версия игры. Закройте игру и откройте её снова');
+  return true;
+};
+
+/** Применяет к саду сделки, которых в нём нет. false – отдать нечего, сад слишком старый */
+const catchUp = ({ entries, rewindTo }: MissedDeals, force: boolean): boolean => {
+  if (rewindTo !== undefined) useGameStore.setState({ journal: rewindTo });
+  return entries.every((entry) => useGameStore.getState().applyEntry(entry, force));
+};
+
+const push = async (baseRevision: number, catchUps = 0, force = false): Promise<void> => {
   const fingerprint = localFingerprint();
   touched = false;
   try {
-    const result = await storeSave(baseRevision, meta.device, readLocal(), getHarvestReminders(usePlantStore.getState().plants));
+    const result = await storeSave(baseRevision, meta.device, readLocal(), getHarvestReminders(usePlantStore.getState().plants), force);
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
-    else if ('restored' in result) {
+    else if ('missed' in result) {
+      if (catchUps >= MAX_CATCH_UPS) throw new Error('Сад не догоняет сделки');
+      if (catchUp(result.missed, force)) return await push(baseRevision, catchUps + 1, force);
+      // На устройстве старая копия, где проданного ещё нет или оно занято. Берём сад с сервера
+      const { save } = await loadSave();
+      if (save) {
+        if (isOutdated(save)) return;
+        pull(save);
+        repairFutureDates();
+        warn('На этом устройстве была старая копия сада. Загружена последняя, с учётом сделок');
+      }
+      await push(save?.revision ?? baseRevision, catchUps + 1, true);
+    } else if ('restored' in result) {
       pull(result.restored);
       repairFutureDates();
       warn('Столько за это время не заработать, поэтому игра вернулась к последнему сохранению');
@@ -136,11 +164,7 @@ const push = async (baseRevision: number): Promise<void> => {
 };
 
 const reconcile = async (save: ServerSave | null): Promise<void> => {
-  if (save && (save.data.game.version > versionOf(useGameStore) || save.data.plants.version > versionOf(usePlantStore))) {
-    setCloud({ status: 'outdated' });
-    warn('Вышла новая версия игры. Закройте игру и откройте её снова');
-    return;
-  }
+  if (save && isOutdated(save)) return;
   const action = decideSync(meta, localFingerprint(), save);
   if (action === 'push') return push(save?.revision ?? 0);
   if (!save) return;
@@ -182,9 +206,11 @@ const run = async (task: () => Promise<void>) => {
 
 /** Сверяется с сервером: вдруг играли на другом устройстве */
 const check = () => run(async () => {
-  const save = await loadSave();
+  const { save, journal } = await loadSave();
   repairFutureDates();
   await reconcile(save);
+  // Пока игра была закрыта, прошла сделка: запись сада вернёт её подробности
+  if (journal > useGameStore.getState().journal && useCloudStore.getState().status === 'saved') await push(meta.revision);
   // Сохранение могло прийти с устройства, у которого часы спешили
   repairFutureDates();
 });
