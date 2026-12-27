@@ -2,7 +2,7 @@
 import { getNow } from './clock';
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
-import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Substrate, Pot } from '../types/equipment';
+import type { Ventilation, Cooler, CO2Generator, VariableExhaust, Humidifier, Pot } from '../types/equipment';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { getLightHours, isLightCurrentlyOn } from './lighting';
@@ -15,6 +15,7 @@ import { isAsleep, isRipe } from './plantNeeds';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { getBoost } from './boosters';
+import { findSubstrate } from './soil';
 import { findStrain } from '../config/seeds/registry';
 import { getOutdoorTemperature, getWeather } from './weather';
 
@@ -570,9 +571,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 0.8, npk: 0.8 },
     }[currentStage] || { water: 0.5, nutrition: 0.5, npk: 0.5 };
 
-    const substrateId = plant.substrateId;
-    const substrateItem = substrateId ? inventory.find(i => i.id === substrateId && i.type === 'equipment') : null;
-    const substrate = substrateItem?.equipment as Substrate | null;
+    const substrate = findSubstrate(plant.substrateId);
 
     const potId = plant.potId;
     const potItem = potId ? inventory.find(i => i.id === potId) : null;

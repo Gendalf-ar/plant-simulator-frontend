@@ -15,6 +15,8 @@ import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
 import { createEvents } from './events';
 import { createRarity } from './rarity';
+import { createSoil } from './soil';
+import type { SoilState } from './soil';
 import type { RarityState } from './rarity';
 import { createMastery } from './mastery';
 import type { MasteryState } from './mastery';
@@ -65,7 +67,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, TankState, MasteryState {
+interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, SoilState, TankState, MasteryState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Игрок подтвердил, что ему есть 18 лет */
@@ -299,6 +301,7 @@ export const useGameStore = create<GameState>()(
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),
       ...createRarity<GameState>(set, get),
+      ...createSoil<GameState>(set, get),
       ...createMastery<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,

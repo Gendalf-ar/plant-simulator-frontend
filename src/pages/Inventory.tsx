@@ -10,6 +10,7 @@ import { findStrain } from '../config/seeds/registry';
 import { isRareItem } from '../data/rarity';
 import { Link } from 'react-router-dom';
 import { SeedBankLink } from '../components/Breeding/SeedBankLink';
+import { SoilLink } from '../components/Soil/SoilLink';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 
@@ -199,7 +200,7 @@ export const Inventory = () => {
           </span>
         </motion.div>
 
-        <div className="mb-4"><WorkshopLink always /><SeedBankLink /></div>
+        <div className="mb-4"><WorkshopLink always /><SeedBankLink /><SoilLink className="mt-3" /></div>
 
         {inventory.length === 0 ? (
           <motion.p

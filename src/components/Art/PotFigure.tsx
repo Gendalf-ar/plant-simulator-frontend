@@ -14,7 +14,6 @@ export const PotFigure = ({ potId, substrateId, moisture = 60 }: PotFigureProps)
   const soil = getSubstrate(substrateId);
   const dark = (moisture / 100) * 0.35;
   const soilColor = mix(soil.color, '#1d120a', dark);
-  const grainColor = mix(soil.grain, '#1d120a', dark);
   const rx = top - 1.6;
   const ry = top * 0.2 - 0.8;
 
@@ -25,14 +24,15 @@ export const PotFigure = ({ potId, substrateId, moisture = 60 }: PotFigureProps)
       <ellipse cy={0.8} rx={rx} ry={ry} fill={soilColor} />
       {Array.from({ length: 70 }, (_, i) => {
         const a = rnd(i + 1) * Math.PI * 2;
+        const grain = soil.getGrain(i + 360);
         const r = Math.sqrt(rnd(i + 90)) * 0.94;
         return (
           <circle
             key={i}
             cx={Math.cos(a) * r * (rx - 1.5)}
             cy={0.8 + Math.sin(a) * r * (ry - 1.2)}
-            r={soil.size * (0.35 + rnd(i + 180) * 0.6)}
-            fill={mix(grainColor, i % 3 ? '#1d120a' : '#ffffff', rnd(i + 270) * 0.3)}
+            r={grain.size * (0.35 + rnd(i + 180) * 0.6)}
+            fill={mix(mix(grain.grain, '#1d120a', dark), i % 3 ? '#1d120a' : '#ffffff', rnd(i + 270) * 0.3)}
           />
         );
       })}

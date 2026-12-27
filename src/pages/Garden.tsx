@@ -245,10 +245,10 @@ export const Garden = () => {
         {showWeather && <WeatherModal onClose={() => setShowWeather(false)} />}
         {showSeedModal && (
           <SeedSelectionModal
-            onSelect={(strainId) => {
+            onSelect={(strainId, mixId) => {
               console.log('[Garden] Выбран сорт с id:', strainId);
               setShowSeedModal(false);
-              const res = plantSeed(day, strainId);
+              const res = plantSeed(day, strainId, mixId);
               if (!res) error('Не удалось посадить. Проверьте наличие семян.');
               else success('Семя посажено!');
             }}

@@ -1,6 +1,7 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { IDEAL_CONDITIONS } from './constants';
 import { findStrain } from '../config/seeds/registry';
+import { findSubstrate } from './soil';
 import type { Fertilizer } from '../types/equipment';
 import type { PlantStage, PlantState } from '../types/plant';
 import { npkLevelScore, rangeScore } from './conditions';
@@ -57,7 +58,7 @@ const getRatio = ({ stage, strainId }: Eater): NPK => {
 
 /** Бедный грунт быстро теряет питание и просит раствор крепче, жирный – слабее */
 const getSoilNeed = (substrateId?: string): number => {
-  const soil = EQUIPMENT_SHOP.substrates.find((s) => s.id === substrateId);
+  const soil = findSubstrate(substrateId);
   return soil ? clamp(soil.waterRetention * (20 / soil.cec), 0.7, 2) : 1;
 };
 

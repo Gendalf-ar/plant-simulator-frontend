@@ -6,18 +6,21 @@ import { usePlantStore } from '../../store/plantStore';
 import { getAllStrains } from '../../config/seeds/registry';
 import { SeedPacket } from '../Art/SeedPacket';
 import { Button, Icon } from '../UI';
+import { SoilChoice } from '../Soil/SoilChoice';
+import { chooseMix, getPotLiters } from '../../utils/soil';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
 import { willRipenInSeason } from '../../utils/weather';
 import { SEASON_BONUS } from '../../data/seasons';
 
 interface SeedSelectionModalProps {
-  onSelect: (strainId: string) => void;
+  onSelect: (strainId: string, mixId: string | null) => void;
   onClose: () => void;
 }
 
 export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
-  const { inventory, season, day } = useGameStore();
+  const { inventory, season, day, mixes } = useGameStore();
+  const potLiters = getPotLiters(usePlantStore((s) => s.getFreePotId()));
   const { selectedStrainId, setSelectedStrainId } = usePlantStore();
   const availableStrains = getAllStrains().filter((strain) => {
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
@@ -28,9 +31,15 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
     () => (availableStrains.find((s) => s.id === selectedStrainId) ?? availableStrains[0])?.id ?? null
   );
 
+  /** undefined – игрок не выбирал, и игра предлагает лучшую смесь для сорта */
+  const [ownMixId, setOwnMixId] = useState<string | null>();
+  const variety = availableStrains.find((s) => s.id === tempSelectedId)?.category;
+  const mixId = ownMixId !== undefined || !variety ? ownMixId ?? null : chooseMix(mixes, variety, potLiters);
+
   const handleSelect = (strainId: string) => {
     console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);
     setTempSelectedId(strainId);
+    setOwnMixId(undefined);
     // Сразу устанавливаем в стор, чтобы не терять
     setSelectedStrainId(strainId);
   };
@@ -38,7 +47,7 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   const handleConfirm = () => {
     if (tempSelectedId) {
       console.log('[SeedSelectionModal] Подтверждён сорт с id:', tempSelectedId);
-      onSelect(tempSelectedId);
+      onSelect(tempSelectedId, mixId);
     } else {
       alert('Выберите сорт');
     }
@@ -104,6 +113,8 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
             );
           })}
         </div>
+
+        {variety && <SoilChoice variety={variety} liters={potLiters} value={mixId} onChange={setOwnMixId} />}
 
         <div className="flex gap-2 mt-4">
           <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId}>

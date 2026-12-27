@@ -1,3 +1,6 @@
+import { getComponents, parseMix } from '../../utils/soil';
+import type { Recipe } from '../../utils/soil';
+
 // Общие функции для векторной графики. Всё детерминировано: одинаковые данные дают одинаковую картинку.
 
 /** Мягкий тёмно-зелёный контур: чёрный делает рисунок тяжёлым */
@@ -55,8 +58,21 @@ const SUBSTRATES: Record<string, SubstrateKind> = {
   'substrate-peat': { color: '#4b3023', grain: '#6f4b38', size: 1.2 },
 };
 
-export const getSubstrate = (id?: string | null): SubstrateKind =>
-  (id && SUBSTRATES[id]) || SUBSTRATES['substrate-soil-universal'];
+/** Основа смеси и крупинки каждого компонента. seed выбирает крупинку: чем больше доля, тем она чаще */
+export const getSoilLook = (recipe: Recipe): { color: string; getGrain: (seed: number) => SubstrateKind } => {
+  const kinds = getComponents(recipe).flatMap(({ component, parts }) => Array<SubstrateKind>(parts).fill(SUBSTRATES[component.id]));
+  if (!kinds.length) return { color: SUBSTRATES['substrate-soil-universal'].color, getGrain: () => SUBSTRATES['substrate-soil-universal'] };
+  // Тёмная мелкая земля заполняет промежутки, поэтому светлые крупинки видны, а не разбавляют цвет
+  const base = [...kinds].sort((a, b) => a.size - b.size).slice(0, Math.ceil(kinds.length / 2));
+  return { color: base.reduce((color, kind, i) => mix(color, kind.color, 1 / (i + 1)), base[0].color), getGrain: (seed) => kinds[Math.floor(rnd(seed) * kinds.length)] };
+};
+
+export const getSubstrate = (id?: string | null): ReturnType<typeof getSoilLook> => {
+  const recipe = parseMix(id);
+  if (recipe) return getSoilLook(recipe);
+  const kind = (id && SUBSTRATES[id]) || SUBSTRATES['substrate-soil-universal'];
+  return { color: kind.color, getGrain: () => kind };
+};
 
 export type PotSpec = { id: string; top: number; bottom: number; height: number };
 

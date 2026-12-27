@@ -8,6 +8,7 @@ import { getBoost } from './boosters';
 import { getLightHours } from './lighting';
 import { getClimateSpeed, getFeedSpeed } from './nutrition';
 import { isAsleep } from './plantNeeds';
+import { getSoilSpeed } from './soil';
 
 /** Сколько часов света в сутки нужно растению. Автоцветам длинный день полезен всю жизнь */
 export const getBestLightHours = (plant: PlantState): number => {
@@ -33,14 +34,14 @@ const getLampSpeed = (plant: PlantState): number => {
   return spectrumSpeed * (usesTimer ? Math.max(0.9, 1.05 - 0.02 * missedHours) : 1);
 };
 
-/** Скорость роста растения с учётом оборудования, питания и климата: 1 – обычная */
+/** Скорость роста растения с учётом оборудования, питания, земли и климата: 1 – обычная */
 export const getGrowthSpeed = (plant: PlantState): number => {
   const { inventory, selectedEquipment, getEquipmentBonus } = useGameStore.getState();
   const potGrowth = (id?: string | null): number =>
     (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
   // Общий бонус считается с экипированным горшком, а растение растёт в своём
   return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId)) * (1 + getBoost(plant, 'root'))
-    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant);
+    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant);
 };
 
 /** Сколько минут осталось до урожая. null, если растение спит или ждёт смены светового дня */

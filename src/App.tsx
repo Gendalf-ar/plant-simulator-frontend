@@ -21,6 +21,7 @@ import { FriendVisit } from './pages/FriendVisit';
 import { ManageAds } from './pages/ManageAds';
 import { ManageCodes } from './pages/ManageCodes';
 import { RarityShop } from './pages/RarityShop';
+import { SoilMixing } from './pages/SoilMixing';
 import { Profile } from './pages/Profile';
 import { Help } from './pages/Help';
 import { AdBanner } from './components/Ads/AdBanner';
@@ -75,6 +76,7 @@ function App() {
               <Route path="/ads" element={<ManageAds />} />
               <Route path="/codes" element={<ManageCodes />} />
               <Route path="/rarity" element={<RarityShop />} />
+              <Route path="/soil" element={<SoilMixing />} />
             </Routes>
           </MainLayout>
           <NewsWindow />

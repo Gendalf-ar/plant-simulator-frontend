@@ -2,7 +2,7 @@ import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
-import type { Substrate } from '../types/equipment';
+import { findSubstrate, getPotLiters } from '../utils/soil';
 import { useGameStore } from './gameStore';
 import { getMasteryBonus } from '../data/mastery';
 import { getDecorBonus } from '../data/decor';
@@ -65,7 +65,8 @@ interface PlantStore {
   plants: PlantState[];
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
-  plantSeed: (plantedAtDay: number, strainId?: string) => boolean;
+  /** mixId – своя смесь земли. Без неё берётся обычная земля */
+  plantSeed: (plantedAtDay: number, strainId?: string, mixId?: string | null) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
@@ -156,7 +157,7 @@ export const usePlantStore = create<PlantStore>()(
         )?.id ?? null;
       },
 
-      plantSeed: (plantedAtDay, strainId) => {
+      plantSeed: (plantedAtDay, strainId, mixId = null) => {
         const finalStrainId = strainId || get().selectedStrainId;
         if (!finalStrainId) {
           console.warn('[plantSeed] Сорт не выбран');
@@ -206,6 +207,8 @@ export const usePlantStore = create<PlantStore>()(
           return false;
         }
 
+        if (mixId && !gameStore.mixes.some((m) => m.id === mixId && m.liters >= getPotLiters(potId))) return false;
+
         let originalId: string | null = null;
         if (foundSeedItem && foundSeedItem.id !== finalStrainId) {
           originalId = foundSeedItem.id;
@@ -246,20 +249,9 @@ export const usePlantStore = create<PlantStore>()(
         const totalGrowthTime = (strain.growthMinutes * 60) / (bonus.growthMultiplier || 1);
         const totalDays = (strain.growthMinutes * 60) / SIMULATION.time.dayDurationSeconds;
 
-        const substrateId = selectedEquipment.substrateId;
-        let initialNPK = { n: 50, p: 50, k: 50 };
-
-        if (substrateId) {
-          const inv = useGameStore.getState().inventory.find(
-            (item) => item.id === substrateId && item.type === 'equipment'
-          );
-          if (inv && inv.equipment && 'initialNPK' in inv.equipment) {
-            const sub = inv.equipment as Substrate;
-            if (sub.initialNPK) {
-              initialNPK = sub.initialNPK;
-            }
-          }
-        }
+        if (mixId) useGameStore.getState().spendMix(mixId, getPotLiters(potId));
+        const substrateId = mixId ?? selectedEquipment.substrateId;
+        const initialNPK = findSubstrate(substrateId)?.initialNPK ?? { n: 50, p: 50, k: 50 };
 
         const ideal = strain.idealConditions;
 
@@ -300,7 +292,7 @@ export const usePlantStore = create<PlantStore>()(
           potassium: initialNPK.k,
           potId,
           lightId: selectedEquipment.lightId ?? undefined,
-          substrateId: selectedEquipment.substrateId ?? undefined,
+          substrateId: substrateId ?? undefined,
           boxId: selectedEquipment.boxId ?? undefined,
           exhaustId: selectedEquipment.exhaustId ?? undefined,
           fanId: selectedEquipment.fanId ?? undefined,

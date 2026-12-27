@@ -1,6 +1,7 @@
 // src/components/Modals/PlantInfoModal.tsx
 
 import { getNow } from '../../utils/clock';
+import { SoilLine } from '../Soil/SoilLine';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -190,6 +191,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
 
         <div className="space-y-4">
           <FeedPanel plant={plant} />
+          <SoilLine plant={plant} />
 
           {/* Информация о растении */}
           <div className="grid grid-cols-2 gap-2 text-sm">

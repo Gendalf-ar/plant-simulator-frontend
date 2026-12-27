@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isSoaked } from '../utils/soil';
 import { usePlantStore } from '../store/plantStore';
 import { useGameStore } from '../store/gameStore';
 import { findStrain } from '../config/seeds/registry';
@@ -61,6 +62,18 @@ export const usePlantProblems = () => {
           severity: 'high',
           message: `${plantName}: перекормлено, соли жгут корни`,
           recommendation: 'Промойте землю чистой водой и разбавьте раствор в баке',
+          requiredLevel: 1,
+        });
+      }
+
+      if (isSoaked(plant)) {
+        problems.push({
+          plantId: plant.plantId,
+          plantName,
+          type: 'health',
+          severity: 'medium',
+          message: `${plantName}: смесь тяжёлая и мокрая, корням мало воздуха`,
+          recommendation: 'Не спешите поливать, пусть земля подсохнет. В следующий замес добавьте перлит',
           requiredLevel: 1,
         });
       }

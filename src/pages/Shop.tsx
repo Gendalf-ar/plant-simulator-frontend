@@ -6,6 +6,7 @@ import { useGameStore } from '../store/gameStore';
 import { shopService } from '../services/shopService';
 import type { ShopItem } from '../types/shop';
 import { PlantVariety } from '../types/plant';
+import { SoilLink } from '../components/Soil/SoilLink';
 import { DecorLink } from '../components/Decor/DecorLink';
 import { CompareLine } from '../components/Shop/CompareLine';
 import { DayShop } from '../components/Shop/DayShop';
@@ -224,6 +225,7 @@ export const Shop = () => {
             </div>
           )}
 
+          {page === 'equipment-list' && selectedEquipmentCategory === 'Субстраты' && <SoilLink />}
           {(page === 'seeds-strains' || page === 'equipment-list') && (
             <div className="space-y-3">
               {items.map((item) => {

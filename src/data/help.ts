@@ -2,11 +2,12 @@ import type { IconName } from '../config/icons';
 import { PH_MAX, PH_MIN } from '../utils/nutrition';
 import { formatMinutes } from '../utils/growthTime';
 import { DAY_MINUTES } from '../utils/weather';
+import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'start' | 'water' | 'feeding' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'rarity' | 'friends';
+  | 'start' | 'water' | 'feeding' | 'soil' | 'climate' | 'weather' | 'health' | 'harvest' | 'workshop' | 'breeding' | 'income' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -49,6 +50,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       `Лучший pH воды – от ${number(PH_MIN)} до ${number(PH_MAX)}. За этими пределами корни берут меньше питания.`,
     ],
     link: { to: '/settings', label: 'Открыть бак' },
+  },
+  {
+    id: 'soil', title: 'Своя смесь земли', icon: 'equipment.substrate',
+    text: [
+      `С ${SOIL_LEVEL} уровня землю можно мешать самому. Удачная смесь прибавляет до 8% к скорости роста и до 3 единиц качества.`,
+      'Корням нужны воздух и питание. Воздух дают перлит и керамзит, питание держат земля, торф и вермикулит.',
+      'Огурцам хватает 10–20% рыхлых добавок, томатам и перцам – 20–30%, канне – 30–40%, кактусам нужно 50–70%.',
+      'Не хотите считать – нажмите «Готовый рецепт». Он подходит культуре полностью.',
+      'Каждая посадка забирает смесь по размеру горшка. Обычная земля из магазина не кончается и ничего не портит.',
+      'Рыхлая смесь сохнет быстрее, поливайте чаще. Тяжёлой, наоборот, дайте подсохнуть.',
+    ],
+    link: { to: '/soil', label: 'К замесам' },
   },
   {
     id: 'climate', title: 'Свет и климат', icon: 'equipment.climate',
@@ -148,6 +161,7 @@ export const HINTS: Record<string, { title: string; text: string; topic: TopicId
   '/workshop?hash': { title: 'Хэш', text: 'У каждого сорта своё лучшее время. Пробуйте разное: лучший результат запишется.', topic: 'workshop' },
   '/workshop?press': { title: 'Пресс', text: 'Для начала оставьте настройки как есть. После отжима появится совет, что изменить.', topic: 'workshop' },
   '/rarity': { title: 'Лавка редкостей', text: 'Жетоны приходят сами, когда вы играете. Копить можно сколько угодно.', topic: 'rarity' },
+  '/soil': { title: 'Замесы земли', text: 'Выберите культуру, и готовый рецепт уже подобран. Доли можно менять: игра сразу покажет, стало ли лучше.', topic: 'soil' },
   '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца и сорта, которые вы вывели.', topic: 'breeding' },
 };
 
