@@ -1,10 +1,13 @@
-import { useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
+import { lazyPart } from '../../utils/lazyPage';
 import { readSensor } from '../../utils/sensors';
-import { GraphModal } from '../Modals/GraphModal';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
+
+// Графики тяжёлые, поэтому загружаются отдельно
+const GraphModal = lazyPart(() => import('../Modals/GraphModal').then((m) => m.GraphModal));
 
 export type ParamKey =
   | 'temperature'
@@ -280,15 +283,30 @@ export const EnvironmentStats = () => {
     </>
   );
 
+  const graph = graphOpen && (
+    <Suspense fallback={null}>
+      <GraphModal
+        paramKey={graphParam}
+        label={graphLabel}
+        unit={graphUnit}
+        color={graphColor}
+        onClose={() => setGraphOpen(false)}
+      />
+    </Suspense>
+  );
+
   // Если нет ни одного параметра, показываем только сезон и внешнюю температуру
   if (params.length === 0) {
     return (
-      <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-4 space-y-2">
-        {alwaysVisible}
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-          Нет данных от датчиков. Установите датчики.
-        </p>
-      </div>
+      <>
+        <div className="bg-white dark:bg-surface-800 rounded-xl shadow-card p-4 space-y-2">
+          {alwaysVisible}
+          <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
+            Нет данных от датчиков. Установите датчики.
+          </p>
+        </div>
+        {graph}
+      </>
     );
   }
 
@@ -316,15 +334,7 @@ export const EnvironmentStats = () => {
       </div>
 
       {/* Модалка графика */}
-      {graphOpen && (
-        <GraphModal
-          paramKey={graphParam}
-          label={graphLabel}
-          unit={graphUnit}
-          color={graphColor}
-          onClose={() => setGraphOpen(false)}
-        />
-      )}
+      {graph}
     </>
   );
 };

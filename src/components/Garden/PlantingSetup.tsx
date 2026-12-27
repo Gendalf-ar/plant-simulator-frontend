@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { useNotification } from '../../hooks/useNotification';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../../utils/equipSlot';
 import { getEquipmentImage, seedImages } from '../../data/imagePaths';
+import { getPotLiters, hasSoilFor } from '../../utils/soil';
 import { Button } from '../UI';
 
 const REQUIRED = [
@@ -14,13 +15,16 @@ const REQUIRED = [
 
 /** Чего не хватает для посадки и как это получить в одно нажатие */
 export const PlantingSetup = () => {
-  const { inventory, selectedEquipment, profile, equipItem } = useGameStore();
+  const { inventory, selectedEquipment, profile, equipItem, mixes } = useGameStore();
   const { success } = useNotification();
   const navigate = useNavigate();
   const freePotId = usePlantStore((s) => s.getFreePotId());
   const potsBusy = !!selectedEquipment.potId && !freePotId;
 
-  const missing = REQUIRED.filter(({ key }) => !selectedEquipment[key]);
+  // Своей смеси хватает на горшок – покупать субстрат незачем
+  const hasSoil = hasSoilFor(usePlantStore.getState().getFreePotIds(), mixes, selectedEquipment.substrateId);
+  const missing = REQUIRED.filter(({ key }) => (key === 'substrateId' ? !hasSoil : !selectedEquipment[key]));
+  const mostMix = Math.max(0, ...mixes.map((m) => m.liters));
   const hasSeeds = inventory.some((i) => i.type === 'seed' && i.quantity > 0);
   if (missing.length === 0 && hasSeeds && !potsBusy) return null;
 
@@ -35,7 +39,12 @@ export const PlantingSetup = () => {
           return (
             <div key={slot} className="flex items-center gap-3">
               <img src={getEquipmentImage(owned?.id ?? image)} alt="" className="w-10 h-10 object-contain" />
-              <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">{owned?.name ?? label}</span>
+              <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">
+                {owned?.name ?? label}
+                {slot === 'substrate' && mostMix > 0 && freePotId && (
+                  <span className="block text-xs text-surface-500 dark:text-surface-400">Своей смеси {mostMix} л, а в горшок нужно {getPotLiters(freePotId)} л. <Link to="/soil" className="underline">Замесить ещё</Link></span>
+                )}
+              </span>
               {owned ? (
                 <Button size="sm" onClick={() => { equipItem(slot, owned.id); success(`${owned.name} экипирован`); }}>
                   Экипировать

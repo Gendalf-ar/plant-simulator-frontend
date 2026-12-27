@@ -46,9 +46,10 @@ const SoilMeters = ({ recipe }: { recipe: Recipe }) => {
 interface MixCardProps {
   mix: SoilMix;
   onRepeat: () => void;
+  onPlant: () => void;
 }
 
-const MixCard = ({ mix, onRepeat }: MixCardProps) => {
+const MixCard = ({ mix, onRepeat, onPlant }: MixCardProps) => {
   const deleteMix = useGameStore((s) => s.deleteMix);
   const recipe = parseMix(mix.id);
   if (!recipe) return null;
@@ -65,7 +66,8 @@ const MixCard = ({ mix, onRepeat }: MixCardProps) => {
         <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">
           {suits.length ? `Лучше всего для ${SOIL_TASTES[suits[0].variety].forWhom}: ${formatFit(suits[0].fit)}` : 'Ни одной культуре не подходит'}
         </p>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
+          {mix.liters > 0 && <Button size="sm" onClick={onPlant}>Посадить</Button>}
           <Button size="sm" variant="secondary" onClick={onRepeat}>Замесить ещё</Button>
           <Button size="sm" variant="outline" ariaLabel={`Удалить ${mix.name}`} onClick={handleDelete}>Удалить</Button>
         </div>
@@ -202,7 +204,8 @@ export const SoilMixing = () => {
             {mixes.length > 0 && (
               <section>
                 <h2 className="mb-2 font-semibold text-surface-800 dark:text-surface-100">Ваши смеси</h2>
-                <ul className="space-y-3">{mixes.map((mix) => <MixCard key={mix.id} mix={mix} onRepeat={() => handleRepeat(mix)} />)}</ul>
+                <p className="-mt-1 mb-2 text-xs text-surface-600 dark:text-surface-300">Нажмите «Посадить» или выберите смесь в саду, когда будете сажать семя. Субстрат из магазина для этого не нужен.</p>
+                <ul className="space-y-3">{mixes.map((mix) => <MixCard key={mix.id} mix={mix} onRepeat={() => handleRepeat(mix)} onPlant={() => navigate('/', { state: { mixId: mix.id } })} />)}</ul>
               </section>
             )}
           </>

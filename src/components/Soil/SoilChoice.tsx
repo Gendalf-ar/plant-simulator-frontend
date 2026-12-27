@@ -17,10 +17,10 @@ interface SoilChoiceProps {
 /** Во что сажать: обычная земля или своя смесь */
 export const SoilChoice = ({ variety, liters, value, onChange }: SoilChoiceProps) => {
   const { mixes, profile, selectedEquipment } = useGameStore();
-  if (profile.level < SOIL_LEVEL) return null;
+  if (profile.level < SOIL_LEVEL && mixes.length === 0) return null;
   const plain = findSubstrate(selectedEquipment.substrateId);
   const options = [
-    { id: null, name: plain?.name ?? 'Обычная земля', about: 'Не кончается', disabled: false },
+    ...(plain ? [{ id: null, name: plain.name, about: 'Не кончается', disabled: false }] : []),
     ...mixes.flatMap(({ id, name, liters: left }) => {
       const recipe = parseMix(id);
       if (!recipe) return [];

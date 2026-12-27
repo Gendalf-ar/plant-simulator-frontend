@@ -124,14 +124,14 @@ export const formatFit = (fit: SoilFit): string => {
   return [speed ? `рост ${signed(speed)}%` : 'рост обычный', quality !== 0 && `качество ${signed(quality)}`].filter(Boolean).join(', ');
 };
 
-/** Лучшая для культуры смесь, которой хватит на горшок. null – лучше обычная земля */
-export const chooseMix = (mixes: { id: string; liters: number }[], variety: PlantVariety, liters: number): string | null =>
+/** Лучшая для культуры смесь, которой хватит на горшок. null – лучше обычная земля. Если обычной нет, подойдёт любая смесь */
+export const chooseMix = (mixes: { id: string; liters: number }[], variety: PlantVariety, liters: number, hasPlain = true): string | null =>
   mixes
     .flatMap(({ id, liters: left }) => {
       const recipe = parseMix(id);
       return recipe && left >= liters ? [{ id, score: getSoilFit(recipe, variety).score }] : [];
     })
-    .filter(({ score }) => score > 0)
+    .filter(({ score }) => score > 0 || !hasPlain)
     .sort((a, b) => b.score - a.score)[0]?.id ?? null;
 
 const fitOf = (plant: Pick<PlantState, 'substrateId' | 'strainId' | 'variety'>): SoilFit | null => {
@@ -164,6 +164,10 @@ export const isSoaked = (plant: PlantState): boolean => {
 /** Сколько литров земли входит в горшок */
 export const getPotLiters = (potId?: string | null): number =>
   Math.round(((EQUIPMENT_SHOP.pots as Pot[]).find((p) => p.id === potId)?.volumeMultiplier ?? 1) * 10);
+
+/** Есть ли во что сажать: обычная земля, своя смесь на целый горшок или гидропоника со своим наполнителем */
+export const hasSoilFor = (potIds: string[], mixes: { liters: number }[], substrateId: string | null): boolean =>
+  !!substrateId || potIds.some((id) => EQUIPMENT_SHOP.hydroSystems.some((s) => s.id === id) || mixes.some((m) => m.liters >= getPotLiters(id)));
 
 export const getMixPrice = (recipe: Recipe, liters: number): number =>
   Math.ceil(liters * getComponents(recipe).reduce((sum, { component, parts }) => sum + (component.price * parts) / PARTS, 0) - 1e-9);

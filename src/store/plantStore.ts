@@ -239,6 +239,7 @@ export const usePlantStore = create<PlantStore>()(
         if (system && (!part || !system.hydro.parts.includes(part.id) || getPartLeft(part, gameStore.inventory, get().plants) < getPartNeed(part, finalStrainId))) return false;
         const mixId = system ? null : soilId;
         if (mixId && !gameStore.mixes.some((m) => m.id === mixId && m.liters >= getPotLiters(potId))) return false;
+        if (!system && !mixId && !selectedEquipment.substrateId) return false;
 
         let originalId: string | null = null;
         if (foundSeedItem && foundSeedItem.id !== finalStrainId) {

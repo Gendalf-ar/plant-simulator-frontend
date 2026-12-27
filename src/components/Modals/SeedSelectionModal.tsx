@@ -20,9 +20,11 @@ import { SEASON_BONUS } from '../../data/seasons';
 interface SeedSelectionModalProps {
   onSelect: (strainId: string, soilId: string | null, potId: string | null) => void;
   onClose: () => void;
+  /** Смесь, с которой пришли со страницы замесов */
+  startMixId?: string | null;
 }
 
-export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProps) => {
+export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelectionModalProps) => {
   const { inventory, season, day, mixes } = useGameStore();
   const { buyEquipment } = useGameStore.getState();
   const { error } = useNotification();
@@ -44,9 +46,13 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   );
 
   /** undefined – игрок не выбирал, и игра предлагает лучшую смесь для сорта */
-  const [ownMixId, setOwnMixId] = useState<string | null>();
+  const [ownMixId, setOwnMixId] = useState<string | null | undefined>(startMixId ?? undefined);
+  const hasPlain = useGameStore((s) => !!s.selectedEquipment.substrateId);
   const variety = availableStrains.find((s) => s.id === tempSelectedId)?.category;
-  const mixId = ownMixId !== undefined || !variety ? ownMixId ?? null : chooseMix(mixes, variety, potLiters);
+  // Выбранной смеси могло не хватить на другой горшок
+  const ownMix = ownMixId && mixes.some((m) => m.id === ownMixId && m.liters >= potLiters) ? ownMixId : ownMixId === null && hasPlain ? null : undefined;
+  const mixId = ownMix !== undefined || !variety ? ownMix ?? null : chooseMix(mixes, variety, potLiters, hasPlain);
+  const noSoil = !system && !mixId && !hasPlain;
 
   // Чего не хватает для системы, докупаем при посадке
   const partId = system && (system.hydro.parts.find((id) => id === ownPartId) ?? choosePart(system, tempSelectedId, inventory, plants));
@@ -58,7 +64,8 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
   const handleSelect = (strainId: string) => {
     console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);
     setTempSelectedId(strainId);
-    setOwnMixId(undefined);
+    // Смесь, с которой пришли сажать, остаётся: её выбрали нарочно
+    setOwnMixId(startMixId ?? undefined);
     // Сразу устанавливаем в стор, чтобы не терять
     setSelectedStrainId(strainId);
   };
@@ -141,8 +148,10 @@ export const SeedSelectionModal = ({ onSelect, onClose }: SeedSelectionModalProp
         {system && partId && tempSelectedId && <PartChoice system={system} strainId={tempSelectedId} value={partId} onChange={setPartId} />}
         {variety && !system && <SoilChoice variety={variety} liters={potLiters} value={mixId} onChange={setOwnMixId} />}
 
+        {noSoil && <p className="mt-2 text-xs text-red-600 dark:text-red-300">В этот горшок нужно {potLiters} л земли. Замесите ещё или выберите горшок поменьше.</p>}
+
         <div className="flex gap-2 mt-4">
-          <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId}>
+          <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId || noSoil}>
             {packs > 0 ? `Купить и посадить, ${formatCoins(packsPrice)}` : 'Посадить'}
           </Button>
           <Button variant="outline" className="flex-1" onClick={onClose}>

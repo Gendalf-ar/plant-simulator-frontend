@@ -1,0 +1,112 @@
+import { GOALS } from '../data/goals';
+import { findDishFor } from '../data/dishOrders';
+import { findRecipe, getDishImage, KITCHEN_LEVEL, RECIPES } from '../data/recipes';
+import { getEquipmentImage } from '../data/imagePaths';
+import { ICONS } from '../config/icons';
+import { findStrain } from '../config/seeds/registry';
+import type { ReadyReward } from '../hooks/useReadyRewards';
+import type { useGameStore } from '../store/gameStore';
+import type { PlantState } from '../types/plant';
+import { countPossible, getStation } from './cooking';
+import { needsAiring } from './curing';
+import { getPlantNeed } from './plantNeeds';
+import type { NeedKind, PlantNeed } from './plantNeeds';
+import { isFree } from './rosin';
+
+type GameState = ReturnType<typeof useGameStore.getState>;
+
+export interface Todo {
+  id: string;
+  image: string | undefined;
+  title: string;
+  text: string;
+  /** Дело не терпит или награда уже ждёт */
+  isReady: boolean;
+  /** Куда ведёт. Если пусто, дело решается прямо в саду */
+  to?: string;
+  plant?: PlantState;
+  need?: PlantNeed;
+}
+
+/** Больше трёх дел сразу только путает */
+export const MAX_TODO = 3;
+
+const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'flush', 'water', 'feed', 'dead', 'flood'];
+const NEED_TITLES: Record<NeedKind, string> = {
+  harvest: 'Соберите урожай',
+  disease: 'Вылечите растение',
+  pest: 'Прогоните вредителей',
+  water: 'Полейте растение',
+  feed: 'Подкормите растение',
+  flush: 'Промойте землю',
+  dead: 'Уберите погибшее растение',
+  flood: 'Дайте земле просохнуть',
+};
+
+const getPlantTodo = (plants: PlantState[]): Todo | null => {
+  const found = plants
+    .map((plant) => ({ plant, need: getPlantNeed(plant) }))
+    .filter((p): p is { plant: PlantState; need: PlantNeed } => p.need !== null)
+    .sort((a, b) => NEED_ORDER.indexOf(a.need.kind) - NEED_ORDER.indexOf(b.need.kind));
+  if (found.length === 0) return null;
+  const { plant, need } = found[0];
+  const same = found.filter((p) => p.need.kind === need.kind).length;
+  const name = findStrain(plant.strainId)?.name ?? 'Растение';
+  return {
+    id: 'plant', image: ICONS[need.icon], title: NEED_TITLES[need.kind], isReady: true, plant, need,
+    text: same > 1 ? `${name} и ещё ${same - 1}` : name,
+  };
+};
+
+/** Что полезнее всего сделать сейчас. Сначала то, что уже ждёт игрока, потом идеи, чем заняться */
+export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number): Todo[] => {
+  const todo: (Todo | null | false)[] = [getPlantTodo(plants)];
+
+  const cooked = game.cooking.filter((c) => c.readyAt <= now);
+  todo.push(cooked.length > 0 && {
+    id: 'cooked', image: getDishImage(cooked[0].recipeId), title: 'Заберите блюдо', isReady: true, to: '/kitchen',
+    text: `${findRecipe(cooked[0].recipeId)?.name ?? 'Блюдо'}${cooked.length > 1 ? ` и ещё ${cooked.length - 1}` : ''}`,
+  });
+
+  const airing = game.batches.filter((b) => needsAiring(b, now)).length;
+  todo.push(airing > 0 && {
+    id: 'airing', image: getEquipmentImage('curing-jars'), title: 'Проветрите банки', text: `Ждут: ${airing}`, isReady: true, to: '/workshop',
+  });
+
+  const total = rewards.reduce((sum, r) => sum + r.count, 0);
+  const only = rewards.length === 1 ? rewards[0] : null;
+  todo.push(total > 0 && {
+    id: 'rewards', image: ICONS['nav.rewards'], title: total > 1 ? `Заберите награды: ${total}` : 'Заберите награду', isReady: true,
+    text: rewards.map((r) => r.label).join(', '),
+    to: only?.page ?? `/rewards${rewards[0].tab === 'rewards' ? '' : `?tab=${rewards[0].tab}`}`,
+  });
+
+  const canCook = game.profile.level >= KITCHEN_LEVEL;
+  const order = canCook && game.dishOrders.find((o) => findDishFor(o, game.dishes));
+  todo.push(!!order && {
+    id: 'dish-order', image: getDishImage(order.recipeId), title: 'Отдайте блюдо по заказу', isReady: true, to: '/kitchen?tab=orders',
+    text: `${order.customer} платит на ${Math.round(order.bonus * 100)}% больше`,
+  });
+
+  const recipe = canCook && RECIPES.filter((r) => {
+    const station = getStation(r.station, game.inventory);
+    const busy = game.cooking.filter((c) => findRecipe(c.recipeId)?.station === r.station).length;
+    return game.profile.level >= r.requiredLevel && !!station && busy < station.places && countPossible(r, game.pantry) > 0;
+  }).sort((a, b) => b.share - a.share)[0];
+  todo.push(!!recipe && {
+    id: 'cook', image: getDishImage(recipe.id), title: 'Приготовьте блюдо', text: `Продуктов хватает: ${recipe.name}`, isReady: false, to: '/kitchen',
+  });
+
+  const dry = game.batches.filter((b) => b.kind !== 'frozen' && isFree(b, now)).length;
+  todo.push(dry > 0 && {
+    id: 'dry', image: getEquipmentImage('press-neo'), title: 'Урожай высох', text: 'Продайте его, выдержите в банке или отожмите', isReady: false, to: '/workshop',
+  });
+
+  const goal = GOALS.find((g) => game.profile.level >= g.level && !g.isDone(game));
+  todo.push(!!goal && goal.to !== '/' && { id: 'goal', image: ICONS['status.quest'], title: goal.title, text: goal.text, isReady: false, to: goal.to });
+
+  const tries = game.getGameTries();
+  todo.push(tries > 0 && { id: 'games', image: '/images/seeds/seed-weed.webp', title: 'Сыграйте в мини-игру', text: `Наград на сегодня: ${tries}`, isReady: false, to: '/games' });
+
+  return todo.filter((t): t is Todo => !!t).slice(0, MAX_TODO);
+};

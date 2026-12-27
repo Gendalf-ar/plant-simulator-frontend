@@ -1,6 +1,6 @@
 // src/pages/Garden.tsx
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import type { HarvestResult } from '../store/plantStore';
@@ -24,36 +24,38 @@ import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/Ha
 import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
+import { Estate } from '../components/Garden/Estate';
+import { TodoCard } from '../components/Garden/TodoCard';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
-import { KitchenLink } from '../components/Kitchen/KitchenLink';
 import { PantryChoice } from '../components/Kitchen/PantryChoice';
 import { isEdible, KITCHEN_LEVEL } from '../data/recipes';
-import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
-import { DecorLink } from '../components/Decor/DecorLink';
-import { MarketLink } from '../components/Market/MarketLink';
-import { GamesLink } from '../components/Games/GamesLink';
-import { EventLink } from '../components/Rewards/EventLink';
 import { HarvestKit } from '../components/Rewards/HarvestKit';
-import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
+import { hasSoilFor } from '../utils/soil';
 import { useNotification } from '../hooks/useNotification';
 
 export const Garden = () => {
-  const { plants, plantSeed, harvest, previewHarvest, getFreePotId } = usePlantStore();
+  const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem } = useGameStore();
+  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes } = useGameStore();
   const { error, success } = useNotification();
   const { water, feed, flush } = usePlantCare();
   const tutorialStep = useTutorialStep();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
-  const [showSeedModal, setShowSeedModal] = useState(false);
+  // Со страницы замесов приходят сразу сажать в выбранную смесь
+  const [startMixId] = useState<string | null>((useLocation().state as { mixId?: string } | null)?.mixId ?? null);
+  const [showSeedModal, setShowSeedModal] = useState(startMixId !== null);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (startMixId) navigate('/', { replace: true });
+  }, [startMixId, navigate]);
   const [showWeather, setShowWeather] = useState(false);
 
   const [harvested, setHarvested] = useState<HarvestResult | null>(null);
@@ -106,7 +108,7 @@ export const Garden = () => {
   const hasPlants = displayPlants.length > 0;
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
   const hasPot = !!getFreePotId();
-  const hasSubstrate = !!selectedEquipment.substrateId;
+  const hasSubstrate = hasSoilFor(getFreePotIds(), mixes, selectedEquipment.substrateId);
   const hasBox = !!selectedEquipment.boxId;
 
   const canPlant = hasBox && hasPot && hasSubstrate
@@ -190,6 +192,7 @@ export const Garden = () => {
           />
         </div>
         <CopperCan plants={displayPlants} />
+        {!tutorialStep && <TodoCard plants={displayPlants} onNeed={handleNeed} />}
 
         {/* Список растений */}
         {hasPlants ? (
@@ -228,16 +231,11 @@ export const Garden = () => {
           </>
         )}
 
-        {!tutorialStep && <EventLink className="mt-3" />}
-        {!tutorialStep && <OrdersLink />}
-        {!tutorialStep && <KitchenLink />}
-        {!tutorialStep && <WorkshopLink />}
+
+        {!tutorialStep && <Estate />}
 
         {/* Информация о боксе */}
-        <div className="mt-3">{renderBoxInfo()}</div>
-        {!tutorialStep && <GamesLink className="mt-3" />}
-        {!tutorialStep && <MarketLink className="mt-3" />}
-        {!tutorialStep && <DecorLink />}
+        <div className="mt-4">{renderBoxInfo()}</div>
 
         {/* Климат и рекомендации */}
         <div className="mt-4">
@@ -258,8 +256,9 @@ export const Garden = () => {
           <EquipmentListModal onClose={() => setShowEquipmentModal(false)} />
         )}
         {showWeather && <WeatherModal onClose={() => setShowWeather(false)} />}
-        {showSeedModal && (
+        {showSeedModal && canPlant && remainingSlots > 0 && (
           <SeedSelectionModal
+            startMixId={startMixId}
             onSelect={(strainId, soilId, potId) => {
               console.log('[Garden] Выбран сорт с id:', strainId);
               setShowSeedModal(false);

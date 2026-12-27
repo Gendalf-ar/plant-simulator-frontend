@@ -1,35 +1,14 @@
 // src/App.tsx
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useTelegram } from './hooks/useTelegram';
 import { useGameClock } from './hooks/useGameClock';
 import { Toast } from './components/UI/Toast';
-import { Garden } from './pages/Garden';
-import { Shop } from './pages/Shop';
-import { Inventory } from './pages/Inventory';
-import { Settings } from './pages/Settings';
-import { DailyRewards } from './pages/DailyRewards';
-import { Album } from './pages/Album';
-import { Contest } from './pages/Contest';
-import { Workshop } from './pages/Workshop';
+import { PageLoading } from './components/Layout/PageLoading';
 import { ScrollToTop } from './components/ScrollToTop';
-import { Kitchen } from './pages/Kitchen';
-import { SeedBank } from './pages/SeedBank';
-import { Decor } from './pages/Decor';
-import { Games } from './pages/Games';
-import { MasteryPage } from './pages/MasteryPage';
-import { WeekEvent } from './pages/WeekEvent';
-import { FriendVisit } from './pages/FriendVisit';
-import { ManageAds } from './pages/ManageAds';
-import { ManageMarket } from './pages/ManageMarket';
-import { ManageStats } from './pages/ManageStats';
-import { Market } from './pages/Market';
-import { ManageCodes } from './pages/ManageCodes';
-import { RarityShop } from './pages/RarityShop';
-import { SoilMixing } from './pages/SoilMixing';
-import { Profile } from './pages/Profile';
-import { Help } from './pages/Help';
+import { Garden } from './pages/Garden';
+import { lazyPart, preloadParts } from './utils/lazyPage';
 import { AdBanner } from './components/Ads/AdBanner';
 import { useDeliveries } from './hooks/useDeliveries';
 import { useFriendHelp } from './hooks/useFriendHelp';
@@ -38,11 +17,43 @@ import { CloudGate } from './components/Layout/CloudGate';
 import { NewsWindow } from './components/Layout/NewsWindow';
 import { MainLayout } from './components/Layout/MainLayout';
 
+// Сад загружается сразу, остальные разделы – следом, когда игра уже открыта
+const Shop = lazyPart(() => import('./pages/Shop').then((m) => m.Shop));
+const Inventory = lazyPart(() => import('./pages/Inventory').then((m) => m.Inventory));
+const Settings = lazyPart(() => import('./pages/Settings').then((m) => m.Settings));
+const DailyRewards = lazyPart(() => import('./pages/DailyRewards').then((m) => m.DailyRewards));
+const Album = lazyPart(() => import('./pages/Album').then((m) => m.Album));
+const Contest = lazyPart(() => import('./pages/Contest').then((m) => m.Contest));
+const Workshop = lazyPart(() => import('./pages/Workshop').then((m) => m.Workshop));
+const Kitchen = lazyPart(() => import('./pages/Kitchen').then((m) => m.Kitchen));
+const SeedBank = lazyPart(() => import('./pages/SeedBank').then((m) => m.SeedBank));
+const Decor = lazyPart(() => import('./pages/Decor').then((m) => m.Decor));
+const Games = lazyPart(() => import('./pages/Games').then((m) => m.Games));
+const MasteryPage = lazyPart(() => import('./pages/MasteryPage').then((m) => m.MasteryPage));
+const WeekEvent = lazyPart(() => import('./pages/WeekEvent').then((m) => m.WeekEvent));
+const FriendVisit = lazyPart(() => import('./pages/FriendVisit').then((m) => m.FriendVisit));
+const ManageAds = lazyPart(() => import('./pages/ManageAds').then((m) => m.ManageAds));
+const ManageMarket = lazyPart(() => import('./pages/ManageMarket').then((m) => m.ManageMarket));
+const ManageStats = lazyPart(() => import('./pages/ManageStats').then((m) => m.ManageStats));
+const Market = lazyPart(() => import('./pages/Market').then((m) => m.Market));
+const ManageCodes = lazyPart(() => import('./pages/ManageCodes').then((m) => m.ManageCodes));
+const RarityShop = lazyPart(() => import('./pages/RarityShop').then((m) => m.RarityShop));
+const SoilMixing = lazyPart(() => import('./pages/SoilMixing').then((m) => m.SoilMixing));
+const Profile = lazyPart(() => import('./pages/Profile').then((m) => m.Profile));
+const Help = lazyPart(() => import('./pages/Help').then((m) => m.Help));
+
+const PRELOAD_DELAY_MS = 3000;
+
 /** Часы идут, только когда сад уже загружен */
 const GameClock = () => {
   useGameClock();
   useFriendHelp();
   useDeliveries();
+  // Сначала спокойно открывается сад, потом догружается остальное
+  useEffect(() => {
+    const timer = setTimeout(() => void preloadParts(), PRELOAD_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return null;
 };
 
@@ -64,6 +75,7 @@ function App() {
         <BrowserRouter>
           <ScrollToTop />
           <MainLayout>
+            <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Garden />} />
               <Route path="/shop" element={<Shop />} />
@@ -90,6 +102,7 @@ function App() {
               <Route path="/rarity" element={<RarityShop />} />
               <Route path="/soil" element={<SoilMixing />} />
             </Routes>
+            </Suspense>
           </MainLayout>
           <NewsWindow />
           <AdBanner />
