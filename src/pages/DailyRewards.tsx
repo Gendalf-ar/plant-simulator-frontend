@@ -105,12 +105,12 @@ export const DailyRewards = () => {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
+              <ChannelTasks />
               <EventLink className="mb-4" />
               <MasteryLink />
               <CalendarCard />
               <AlbumLink />
               <ContestLink />
-              <ChannelTasks />
 
               <motion.div
                 initial={{ opacity: 0, y: 10 }}

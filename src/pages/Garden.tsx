@@ -32,6 +32,7 @@ import { WorkshopLink } from '../components/Garden/WorkshopLink';
 import { PlantVariety } from '../types/plant';
 import { DecorLink } from '../components/Decor/DecorLink';
 import { EventLink } from '../components/Rewards/EventLink';
+import { HarvestKit } from '../components/Rewards/HarvestKit';
 import { OrdersLink } from '../components/Garden/OrdersLink';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { useNotification } from '../hooks/useNotification';
@@ -166,6 +167,7 @@ export const Garden = () => {
         </div>
 
         {tutorialStep && <TutorialCard step={tutorialStep} />}
+        <HarvestKit />
 
         {/* Бокс с растением */}
         <div className="relative">

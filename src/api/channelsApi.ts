@@ -6,6 +6,8 @@ export interface ChannelTask {
   name: string;
   title: string;
   coins: number;
+  /** Вместо монет – вторая часть набора новичка */
+  hasKit?: boolean;
   /** null, пока сервер не подтвердил подписку */
   giftId: number | null;
 }

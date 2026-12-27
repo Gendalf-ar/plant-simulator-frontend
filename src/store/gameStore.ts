@@ -31,6 +31,8 @@ import { ACHIEVEMENTS } from '../data/achievements';
 import { updateRosinAchievements, withNewAchievements } from '../utils/rosinAchievements';
 import { getEquipSlot, getTankLiters, SLOT_KEYS } from '../utils/equipSlot';
 import { getFilterEffect } from '../utils/airFilter';
+import { STARTER_KITS } from '../data/starterKits';
+import type { KitId } from '../data/starterKits';
 import { TUTORIAL_STEPS } from '../data/tutorial';
 import type { TutorialStep } from '../data/tutorial';
 import { getSeasonAfter } from '../utils/weather';
@@ -170,6 +172,10 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
   declineOrder: (id: string) => void;
   /** Номера подарков от друзей, которые уже получены */
   receivedGifts: number[];
+  /** Полученные части набора новичка */
+  kitsTaken: KitId[];
+  /** Кладёт набор в инвентарь и ставит в сад то, для чего есть свободное место */
+  claimKit: (kit: KitId) => boolean;
   /** Последняя помощь друзей, которая уже учтена в этом саду */
   helpTaken: number;
   takeHelp: (lastId: number, coins: number) => void;
@@ -379,6 +385,22 @@ export const useGameStore = create<GameState>()(
       baseExternalTemperature: 20,
       achievements: ACHIEVEMENTS.map(a => ({ ...a, current: 0, completed: false, claimed: false })),
       receivedGifts: [],
+      kitsTaken: [],
+      claimKit: (kit) => {
+        const { kitsTaken, profile } = get();
+        if (kitsTaken.includes(kit) || (kit === 'harvest' && profile.totalHarvests === 0)) return false;
+        set({ kitsTaken: [...kitsTaken, kit] });
+        for (const { id, type, count } of STARTER_KITS[kit]) {
+          for (let i = 0; i < count; i++) {
+            if (type === 'seed') get().addSeed(id);
+            else get().buyEquipment(type, id, 0);
+          }
+          const slot = getEquipSlot(id);
+          const key = slot && (SLOT_KEYS[slot] as keyof GameState['selectedEquipment']);
+          if (slot && key && !get().selectedEquipment[key]) get().equipItem(slot, id);
+        }
+        return true;
+      },
       helpTaken: 0,
       takeHelp: (lastId, coins) => set((state) => ({
         helpTaken: Math.max(state.helpTaken, lastId),
