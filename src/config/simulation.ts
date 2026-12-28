@@ -105,6 +105,24 @@ export const SIMULATION = {
     drainPhytophthora: 0.15,
     /** Снижение здоровья в день от тли */
     drainAphids: 0.10,
+    drainMildew: 0.10,
+    drainMites: 0.12,
+    drainWhitefly: 0.08,
+    /** Мучнистая роса: влажный стоячий воздух и умеренное тепло */
+    mildewHumidity: 68,
+    mildewTempMin: 17,
+    mildewTempMax: 29,
+    /** Паутинный клещ: жарче и суше этого */
+    mitesTemp: 27,
+    mitesHumidity: 50,
+    /** Белокрылка летает в тепле */
+    whiteflyTemp: 22,
+    /** За сколько игровых дней напасть отступает, когда условия исправлены */
+    retreatDays: 1,
+    /** За сколько игровых дней с ней справляются помощники */
+    helperDays: 0.8,
+    /** Сколько игровых дней помощники живут в саду */
+    helperLife: 12,
     /** Сколько игровых дней после лечения болезнь не возвращается */
     protectionDays: 5,
   },

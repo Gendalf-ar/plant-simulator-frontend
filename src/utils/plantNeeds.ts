@@ -1,4 +1,5 @@
 import type { IconName } from '../config/icons';
+import { AILMENTS } from '../data/ailments';
 import type { PlantState } from '../types/plant';
 import { getFeedState } from './nutrition';
 import { getFloodState, isDead } from './flooding';
@@ -35,8 +36,9 @@ export const getPlantNeed = (p: PlantState): PlantNeed | null => {
   if (isAsleep(p)) return p.waterLevel <= 0 ? { ...NEEDS.water, label: 'Спит, полейте' } : { ...NEEDS.feed, label: 'Спит, подкормите' };
   const flood = getFloodState(p);
   if (flood === 'rot') return { ...NEEDS.flood, label: 'Корни гниют, не поливайте' };
-  if (p.diseases.includes('phytophthora')) return NEEDS.disease;
-  if (p.diseases.includes('aphids')) return NEEDS.pest;
+  // С чем уже справляются полезные насекомые, о том не напоминаем
+  const ailment = AILMENTS.find((a) => p.diseases.includes(a.id) && !p.helped?.includes(a.id));
+  if (ailment) return { ...(ailment.kind === 'mold' ? NEEDS.disease : NEEDS.pest), label: ailment.name };
   if (getFeedState(p) === 'burn') return NEEDS.flush;
   if (flood === 'wet') return NEEDS.flood;
   if (p.waterLevel < 40) return NEEDS.water;

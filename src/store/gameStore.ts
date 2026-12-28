@@ -2,7 +2,7 @@ import { findPart } from '../utils/hydro';
 import { getNow } from '../utils/clock';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Equipment, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
+import type { Equipment, HelperKind, Pot, Light, Substrate, Box, Ventilation } from '../types/equipment';
 import type { Season, Achievement, AchievementCategory } from '../types/game';
 import { INITIAL_PROFILE } from '../data/initialData';
 import { convertOldExperience, getLevel, convertEvenExperience, getDailyScale } from '../utils/levels';
@@ -41,6 +41,9 @@ import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { updateRosinAchievements, withNewAchievements } from '../utils/rosinAchievements';
 import { getEquipSlot, getTankLiters, SLOT_KEYS } from '../utils/equipSlot';
+import { HELPERS } from '../data/ailments';
+import { getVictims, HELPER_DAYS } from '../utils/ailments';
+import type { Helpers } from '../utils/ailments';
 import { getFilterEffect } from '../utils/airFilter';
 import { STARTER_KITS } from '../data/starterKits';
 import type { KitId } from '../data/starterKits';
@@ -237,6 +240,9 @@ interface GameState extends ProcessingState, DailyState, BreedingState, DecorSta
   sellItem: (id: string) => boolean;
   getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number; nutritionBonus: number };
   useTreatment: (id: string) => boolean;
+  /** Кто из полезных помощников в саду и сколько игровых дней ещё пробудет */
+  helpers: Helpers;
+  releaseHelper: (itemId: string) => boolean;
   advanceDay: () => void;
   syncDay: () => void;
   generateDailyQuests: () => void;
@@ -1091,7 +1097,26 @@ export const useGameStore = create<GameState>()(
               : inv
           ).filter((inv) => inv.type !== 'treatment' || inv.quantity > 0)
         }));
+        const victims = getVictims(EQUIPMENT_SHOP.treatments.find((t) => t.id === id)?.type);
+        if (victims.some((kind) => get().helpers[kind])) {
+          set((state) => ({ helpers: Object.fromEntries(Object.entries(state.helpers).filter(([kind]) => !victims.includes(kind as HelperKind))) }));
+        }
         get().addAchievementProgress('treatment', 1);
+        return true;
+      },
+
+      helpers: {},
+      releaseHelper: (itemId) => {
+        const helper = HELPERS.find((h) => h.itemId === itemId);
+        const { inventory, helpers } = get();
+        const item = inventory.find((i) => i.id === itemId && i.type === 'treatment' && i.quantity > 0);
+        // Пока прежние помощники полны сил, новых не выпускаем: они бы пропали зря
+        if (!helper || !item || (helpers[helper.kind] ?? 0) > HELPER_DAYS) return false;
+        set({
+          inventory: inventory.flatMap((i) => (i !== item ? [i] : i.quantity > 1 ? [{ ...i, quantity: i.quantity - 1 }] : [])),
+          helpers: { ...helpers, [helper.kind]: (helpers[helper.kind] ?? 0) + HELPER_DAYS },
+        });
+        get().addAchievementProgress('helpers', 1);
         return true;
       },
 

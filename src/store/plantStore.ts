@@ -615,6 +615,7 @@ export const usePlantStore = create<PlantStore>()(
               ? {
                   ...p,
                   diseases: p.diseases.filter(d => d !== disease),
+                  pests: { ...p.pests, [disease]: 0 },
                   diseaseProtection: {
                     ...p.diseaseProtection,
                     [disease]: (p.growthDays ?? 0) + SIMULATION.diseases.protectionDays,

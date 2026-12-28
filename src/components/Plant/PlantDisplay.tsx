@@ -1,3 +1,4 @@
+import { AILMENTS } from '../../data/ailments';
 // src/components/Plant/PlantDisplay.tsx
 
 import { getFloodState } from '../../utils/flooding';
@@ -84,24 +85,14 @@ const symptomDescriptions: Record<string, { title: string; description: string; 
     description: 'Корни сгнили от перелива.',
     recommendation: 'Уберите его и посадите новое. Поливайте, когда земля подсохнет.',
   },
-  phytophthora: {
-    title: 'Фитофтора (грибковое заболевание)',
-    description: 'Тёмные пятна на листьях, гниль плодов. Распространяется при высокой влажности.',
-    recommendation: 'Обработайте фунгицидом. Снизьте влажность, улучшите вентиляцию. Удалите поражённые части.',
-  },
-  aphids: {
-    title: 'Тля (вредители)',
-    description: 'Мелкие насекомые, выделяют липкую росу, вызывают деформацию листьев и замедление роста.',
-    recommendation: 'Обработайте инсектицидом или мыльным раствором. Привлеките естественных врагов (божьих коровок).',
-  },
+  ...Object.fromEntries(AILMENTS.map((a) => [a.id, { title: a.name, description: a.looks, recommendation: `Нужен ${a.cureName}. ${a.prevention}.` }])),
 };
 
 /** Самая важная проблема растения – о ней рассказывает подсказка */
 const getMainSymptom = (diseases: string[], health: number, waterLevel: number, flood: number): string | null => {
   if (health <= 0) return 'dead';
   if (getFloodState({ flood }) !== 'none') return 'flooded';
-  if (diseases.includes('phytophthora')) return 'phytophthora';
-  if (diseases.includes('aphids')) return 'aphids';
+  if (diseases.length > 0) return diseases[0];
   if (waterLevel < 20 || health < 30) return 'wilting';
   if (health < 50) return 'yellowing';
   return null;

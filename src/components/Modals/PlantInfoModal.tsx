@@ -1,6 +1,7 @@
 // src/components/Modals/PlantInfoModal.tsx
 
 import { CropLine } from '../Plant/CropLine';
+import { AilmentCard } from '../Plant/AilmentCard';
 import { TrainingBlock } from '../Plant/TrainingBlock';
 import { getTrainingLook } from '../../utils/training';
 import { getNow } from '../../utils/clock';
@@ -41,10 +42,10 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const total = plants.length;
   const plant = plants[currentIndex];
-  const { removePlant, cureDisease } = usePlantStore();
+  const { removePlant } = usePlantStore();
   const { water, feed } = usePlantCare();
-  const { selectedEquipment, refillTank, inventory, useTreatment } = useGameStore();
-  const { success, error } = useNotification(); // убрали info
+  const { selectedEquipment, refillTank, inventory } = useGameStore();
+  const { success } = useNotification();
 
   if (!plant) return null;
 
@@ -99,41 +100,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   };
   // ----- КОНЕЦ СБОРА -----
 
-  // ----- ЛЕЧЕНИЕ БОЛЕЗНЕЙ -----
-  const diseaseTreatmentMap: Record<string, { treatmentType: 'fungicide' | 'insecticide'; label: string }> = {
-    phytophthora: { treatmentType: 'fungicide', label: 'фунгицид' },
-    aphids: { treatmentType: 'insecticide', label: 'инсектицид' },
-  };
-
-  const getAvailableTreatment = (disease: string) => {
-    const map = diseaseTreatmentMap[disease];
-    if (!map) return null;
-    return inventory.find(item =>
-      item.type === 'treatment' &&
-      item.quantity > 0 &&
-      item.equipment &&
-      'type' in item.equipment &&
-      (item.equipment as any).type === map.treatmentType
-    );
-  };
-
-  const handleTreatDisease = (disease: string) => {
-    const treatmentItem = getAvailableTreatment(disease);
-    if (!treatmentItem) {
-      error(`Нет ${diseaseTreatmentMap[disease]?.label} для лечения`);
-      return;
-    }
-
-    const successTreat = useTreatment(treatmentItem.id);
-    if (!successTreat) {
-      error('Не удалось использовать лечение');
-      return;
-    }
-
-    cureDisease(plant.plantId, disease);
-    success(disease === 'aphids' ? 'Тля уничтожена' : 'Фитофтора вылечена');
-  };
-  // ----- КОНЕЦ ЛЕЧЕНИЯ -----
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
@@ -202,6 +168,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
 
         <div className="space-y-4">
           <FloodLine plant={plant} />
+          {plant.diseases.map((id) => <AilmentCard key={id} plant={plant} id={id} />)}
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
@@ -265,35 +232,6 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
               </div>
             )}
           </div>
-
-          {/* 🔥 БЛОК ЛЕЧЕНИЯ БОЛЕЗНЕЙ */}
-          {plant.diseases.length > 0 && (
-            <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Болезни:</p>
-              <div className="space-y-2">
-                {plant.diseases.map((disease) => {
-                  const treatment = getAvailableTreatment(disease);
-                  const displayName = disease === 'phytophthora' ? 'Фитофтора' : disease === 'aphids' ? 'Тля' : disease;
-                  return (
-                    <div key={disease} className="flex items-center justify-between bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">
-                      <span className="text-sm text-red-700 dark:text-red-300 capitalize">{displayName}</span>
-                      <Button
-                        size="sm"
-                        variant={treatment ? 'primary' : 'outline'}
-                        disabled={!treatment}
-                        onClick={() => handleTreatDisease(disease)}
-                      >
-                        {treatment ? `Лечить (${treatment.name})` : 'Нет лечения'}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Для лечения фитофторы нужен фунгицид, для тли – инсектицид.
-              </p>
-            </div>
-          )}
 
           {/* 🔥 БЛОК СБОРА УРОЖАЯ */}
           {canHarvest && (

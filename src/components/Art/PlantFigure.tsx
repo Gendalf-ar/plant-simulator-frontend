@@ -8,6 +8,8 @@ import { LEAF_POINTS, PLANT_SHOTS } from './plantShots';
 
 export interface PlantFigureProps extends PlantLook {
   diseases?: string[];
+  /** По листьям ползают божьи коровки */
+  hasLadybugs?: boolean;
   animated?: boolean;
 }
 
@@ -54,6 +56,69 @@ const Aphids = ({ points, size }: { points: [number, number][]; size: number }) 
   </g>
 );
 
+/** Мучнистая роса: белый налёт пятнами */
+const Mildew = ({ points, size }: { points: [number, number][]; size: number }) => (
+  <g fill="#fbfcf6">
+    {points.flatMap(([x, y], i) => Array.from({ length: 4 }, (_, k) => {
+      const n = i * 4 + k + 200;
+      const r = size * (1.6 + rnd(n) * 2.2);
+      return <ellipse key={n} cx={x + (rnd(n + 1) - 0.5) * 9 * size} cy={y + (rnd(n + 2) - 0.5) * 6 * size} rx={r * 1.3} ry={r * 0.8} opacity={0.42 + rnd(n + 3) * 0.35} />;
+    }))}
+  </g>
+);
+
+/** Паутинный клещ: светлые проколы, нити между листьями и рыжие точки */
+const Mites = ({ points, size }: { points: [number, number][]; size: number }) => (
+  <g>
+    {points.flatMap(([x, y], i) => Array.from({ length: 7 }, (_, k) => {
+      const n = i * 7 + k + 400;
+      return <circle key={n} cx={x + (rnd(n) - 0.5) * 11 * size} cy={y + (rnd(n + 1) - 0.5) * 7 * size} r={size * (0.45 + rnd(n + 2) * 0.35)} fill={k < 2 ? '#c4481f' : '#f2eeb0'} opacity={0.95} />;
+    }))}
+    <g fill="none" stroke="#fff" strokeWidth={0.55 * size} opacity={0.75}>
+      {points.slice(1).map(([x, y], i) => {
+        const [fromX, fromY] = points[i];
+        return Math.hypot(x - fromX, y - fromY) < 60 && [0, 4, 8].map((d) => (
+          <path key={`${i}-${d}`} d={`M ${fromX} ${fromY - d * size} Q ${(fromX + x) / 2} ${(fromY + y) / 2 + d * size} ${x} ${y + (d - 4) * size}`} />
+        ));
+      })}
+    </g>
+  </g>
+);
+
+/** Белокрылка: белые мушки на листьях и рядом с ними */
+const Whiteflies = ({ points, size }: { points: [number, number][]; size: number }) => (
+  <g>
+    {points.flatMap(([x, y], i) => Array.from({ length: 2 }, (_, k) => {
+      const n = i * 2 + k + 600;
+      return (
+        <g key={n} transform={`translate(${x + (rnd(n) - 0.5) * 16 * size} ${y - rnd(n + 1) * 9 * size}) rotate(${rnd(n + 2) * 80 - 40}) scale(${size * (0.8 + rnd(n + 3) * 0.4)})`}>
+          <g className="art-crawl" style={{ animationDelay: `${-rnd(n) * 5}s` }}>
+            <path d="M 0 -1.6 Q -3.6 0 -2.6 3.2 Q -0.6 3.2 0 0.4 Q 0.6 3.2 2.6 3.2 Q 3.6 0 0 -1.6 Z" fill="#fff" stroke="#8d9a86" strokeWidth={0.4} />
+            <circle cy={-1.6} r={0.9} fill="#e6d27a" stroke="#8a7a3a" strokeWidth={0.25} />
+          </g>
+        </g>
+      );
+    }))}
+  </g>
+);
+
+/** Божьи коровки на листьях, пока они в саду */
+const Ladybugs = ({ points, size }: { points: [number, number][]; size: number }) => (
+  <g>
+    {points.filter((_, i) => i % 3 === 1).slice(0, 3).map(([x, y], i) => (
+      <g key={i} transform={`translate(${x} ${y}) rotate(${rnd(i + 800) * 360}) scale(${size * 1.25})`}>
+        <g className="art-crawl" style={{ animationDelay: `${-i * 1.7}s` }}>
+          <circle cx={3.1} r={1.5} fill="#1d1a18" />
+          <ellipse rx={3.4} ry={2.9} fill="#d9301c" stroke="#5a120a" strokeWidth={0.4} />
+          <path d="M -3.4 0 H 3" stroke="#1d1a18" strokeWidth={0.5} />
+          {[[1.2, 1.3], [1.2, -1.3], [-1.2, 1.5], [-1.2, -1.5]].map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r={0.65} fill="#1d1a18" />)}
+          <ellipse cx={0.6} cy={-1.1} rx={1.3} ry={0.5} fill="#fff" opacity={0.35} />
+        </g>
+      </g>
+    ))}
+  </g>
+);
+
 /** Верёвочки от веток к краю горшка */
 const Ties = ({ base }: { base: string }) => {
   const [, top, width] = PLANT_SHOTS[base] ?? [0, -60, 60, 60];
@@ -92,7 +157,7 @@ const SideShoots = ({ base, count }: { base: string; count: number }) => {
 };
 
 /** Растение целиком. Точка 0,0 – место, где стебель выходит из земли */
-export const PlantFigure = memo(({ diseases = [], animated = false, ...look }: PlantFigureProps) => {
+export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated = false, ...look }: PlantFigureProps) => {
   const { base, scale, layers } = getPlantFrame(look);
   const [wide, high] = getSpread(look);
   const points = LEAF_POINTS[base] ?? [];
@@ -105,6 +170,10 @@ export const PlantFigure = memo(({ diseases = [], animated = false, ...look }: P
         {layers.map((layer) => <Shot key={layer.name} {...layer} />)}
         {diseases.includes('phytophthora') && <Spots points={points} size={2.6 * size} />}
         {diseases.includes('aphids') && <Aphids points={points.slice(0, 6)} size={size} />}
+        {diseases.includes('mildew') && <Mildew points={points} size={size} />}
+        {diseases.includes('mites') && <Mites points={points} size={size} />}
+        {diseases.includes('whitefly') && <Whiteflies points={points.slice(0, 7)} size={size} />}
+        {hasLadybugs && <Ladybugs points={points} size={size} />}
         {!!look.shoots && <SideShoots base={base} count={look.shoots} />}
         {look.tied && <Ties base={base} />}
       </g>

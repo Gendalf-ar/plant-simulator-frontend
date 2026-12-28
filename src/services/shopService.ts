@@ -85,7 +85,7 @@ function seedToShopItem(seed: typeof SEED_STRAINS[0]): ShopItem {
 }
 
 function equipmentToShopItem(item: any, categoryLabel: string): ShopItem {
-  const isTreatment = item.type === 'fungicide' || item.type === 'insecticide';
+  const isTreatment = categoryLabel === 'Лечение';
   return {
     id: item.id,
     name: item.name,
@@ -93,7 +93,7 @@ function equipmentToShopItem(item: any, categoryLabel: string): ShopItem {
     price: item.price,
     type: isTreatment ? 'treatment' : 'equipment',
     category: categoryLabel,
-    subcategory: item.type || undefined,
+    subcategory: isTreatment ? (item.type === 'helper' ? 'Помощник' : 'Средство') : item.type || undefined,
     equipmentData: item,
     meta: {
       requiredLevel: item.requiredLevel,

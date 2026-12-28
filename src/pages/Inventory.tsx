@@ -8,6 +8,7 @@ import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { findStrain } from '../config/seeds/registry';
 import { isRareItem } from '../data/rarity';
+import { HELPERS } from '../data/ailments';
 import { Link } from 'react-router-dom';
 import { SeedBankLink } from '../components/Breeding/SeedBankLink';
 import { SoilLink } from '../components/Soil/SoilLink';
@@ -17,7 +18,7 @@ import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSpareQuantity, profile, ownStrains } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, releaseHelper, getSpareQuantity, profile, ownStrains } = useGameStore();
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
@@ -69,6 +70,11 @@ export const Inventory = () => {
     } else {
       error(`Не удалось продать ${item.name}`);
     }
+  };
+
+  const handleRelease = (item: any) => {
+    if (releaseHelper(item.id)) success(`${item.name}: уже в саду`);
+    else error(`${item.name}: прежние ещё полны сил`);
   };
 
   const filteredItems = useMemo(() => {
@@ -156,6 +162,9 @@ export const Inventory = () => {
                   {isEquippedItem ? 'Снять' : (isLocked ? <Icon name="status.lock" size="sm" /> : 'Экип.')}
                 </Button>
               </motion.div>
+            )}
+            {HELPERS.some((h) => h.itemId === item.id) && (
+              <Button size="sm" variant="primary" className="w-full !px-1" disabled={isLocked} onClick={() => handleRelease(item)}>Выпустить</Button>
             )}
             {isOwnStrain(item.id) ? (
               <Link to="/seeds" className="flex-1 py-1 text-center text-xs underline text-surface-600 dark:text-surface-300">Карточка</Link>

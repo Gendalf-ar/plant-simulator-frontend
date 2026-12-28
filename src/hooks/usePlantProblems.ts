@@ -8,6 +8,7 @@ import { findStrain } from '../config/seeds/registry';
 import { PlantStage } from '../types/plant';
 import { isAsleep } from '../utils/plantNeeds';
 import { getMoldHumidity, NPK_ENOUGH } from '../utils/conditions';
+import { AILMENTS } from '../data/ailments';
 import { SIMULATION } from '../config/simulation';
 import { getFeedState, getUptake } from '../utils/nutrition';
 
@@ -20,6 +21,9 @@ export interface PlantProblem {
   recommendation: string;
   requiredLevel: number;
 }
+
+/** С этой доли напасти появляются первые признаки и предупреждение */
+const WARN_FROM = 0.3;
 
 // Вспомогательная функция для форматирования чисел
 const fmt = (v: number) => v.toFixed(1);
@@ -122,25 +126,16 @@ export const usePlantProblems = () => {
       }
 
       // ---- 1. Болезни (уровень 1) ----
-      if (plant.diseases.includes('phytophthora')) {
+      for (const ailment of AILMENTS) {
+        const isIll = plant.diseases.includes(ailment.id);
+        if (plant.helped?.includes(ailment.id) || (!isIll && (plant.pests?.[ailment.id] ?? 0) < WARN_FROM)) continue;
         problems.push({
           plantId: plant.plantId,
           plantName,
-          type: 'disease',
-          severity: 'high',
-          message: `Фитофтора у ${plantName}`,
-          recommendation: 'Обработайте фунгицидом',
-          requiredLevel: 1,
-        });
-      }
-      if (plant.diseases.includes('aphids')) {
-        problems.push({
-          plantId: plant.plantId,
-          plantName,
-          type: 'pest',
-          severity: 'medium',
-          message: `Тля на ${plantName}`,
-          recommendation: 'Обработайте инсектицидом',
+          type: ailment.kind === 'mold' ? 'disease' : 'pest',
+          severity: isIll ? (ailment.kind === 'mold' ? 'high' : 'medium') : 'low',
+          message: `${plantName}: ${isIll ? ailment.name[0].toLowerCase() + ailment.name.slice(1) : ailment.warning[0].toLowerCase() + ailment.warning.slice(1)}`,
+          recommendation: isIll ? `Обработайте: нужен ${ailment.cureName}${ailment.helper ? ', или выпустите помощников' : ''}` : ailment.prevention,
           requiredLevel: 1,
         });
       }

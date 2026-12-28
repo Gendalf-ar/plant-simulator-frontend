@@ -6,9 +6,10 @@ import type { Cooler, CO2Generator, VariableExhaust, Humidifier, Pot } from '../
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurrentlyOn } from './lighting';
-import { addToLog, applyWatering, getBurn, getDiet, getFeedScore } from './nutrition';
+import { addToLog, applyWatering, getBurn, getDiet, getFeedScore, getFeedState } from './nutrition';
 import { readSensor } from './sensors';
-import { getMoldHumidity, getPestHumidity, rangeScore } from './conditions';
+import { rangeScore } from './conditions';
+import { getAilmentDrain, stepAilments, tireHelpers } from './ailments';
 import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
@@ -29,7 +30,6 @@ import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumid
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
 const dailyDrain = SIMULATION.dailyDrain;
 const air = SIMULATION.air;
-const diseases = SIMULATION.diseases;
 const stages = SIMULATION.stages;
 const absence = SIMULATION.absence;
 const baseBoxVolume = SIMULATION.baseBoxVolume;
@@ -51,7 +51,7 @@ const UV_SAFE_HOURS = 18;
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- Получаем состояние игры ----
-  const { selectedEquipment, inventory, season, day, climate: climateState } = useGameStore.getState();
+  const { selectedEquipment, inventory, season, day, profile, helpers, climate: climateState } = useGameStore.getState();
 
   // ---- 1. Базовый климат (из хранилища или начальные значения) ----
   let commonTemp = climateState?.temperature ?? 25;
@@ -398,6 +398,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const { healthBonus } = useGameStore.getState().getEquipmentBonus();
   const waterFloor = autoWaterId && autoWaterEnabled ? absence.automatedFloor : absence.waterFloor;
   const nutritionFloor = autoFertilizerId && autoFertilizerEnabled ? absence.automatedFloor : absence.nutritionFloor;
+  // Влажный воздух, который не движется, – дом для грибка
+  const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room);
+  const passed = (getNow() - (climateState?.at ?? getNow())) / 1000;
+  if (Object.keys(helpers).length > 0 && passed > 0 && passed <= absence.afterSeconds) {
+    useGameStore.setState({ helpers: tireHelpers(helpers, passed / DAY_DURATION_SECONDS) });
+  }
   const updatedPlants = plants.map((plant) => {
     if (plant.plantId === 'virtual') {
       return {
@@ -641,23 +647,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const substrateMoisture = newWater;
 
     // ---- Болезни ----
-    let diseasesList = [...plant.diseases];
-    const isProtected = (disease: string) => elapsedDays < (plant.diseaseProtection?.[disease] ?? 0);
-    const isFloweringOrFruiting = currentStage === PlantStageEnum.FLOWERING || currentStage === PlantStageEnum.FRUITING;
     const ideal = strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
-    if (newCommonHumidity > getMoldHumidity(ideal) && newCommonTemp < diseases.triggerTempMax && isFloweringOrFruiting && !isProtected('phytophthora')) {
-      if (!diseasesList.includes('phytophthora')) diseasesList.push('phytophthora');
-    } else {
-      diseasesList = diseasesList.filter(d => d !== 'phytophthora');
-    }
-    if (plant.health < diseases.triggerHealth && newCommonHumidity < getPestHumidity(ideal) && currentStage !== PlantStageEnum.SEED && !isProtected('aphids')) {
-      if (!diseasesList.includes('aphids')) diseasesList.push('aphids');
-    } else {
-      diseasesList = diseasesList.filter(d => d !== 'aphids');
-    }
-    let diseaseHealthDrain = 0;
-    if (diseasesList.includes('phytophthora')) diseaseHealthDrain += diseases.drainPhytophthora;
-    if (diseasesList.includes('aphids')) diseaseHealthDrain += diseases.drainAphids;
+    const health = stepAilments(
+      { plant, stage: currentStage, ideal, temperature: newCommonTemp, humidity: newCommonHumidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
+      { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, isCalm: away || ripe },
+    );
+    const diseaseHealthDrain = getAilmentDrain(health.diseases);
 
     // ---- Фотопериод ----
     let effectivePhotoperiod = plant.photoperiod;
@@ -770,7 +765,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       humidity: newCommonHumidity,
       co2: newCommonCo2,
       health: newHealth,
-      diseases: diseasesList,
+      diseases: health.diseases,
+      pests: health.pests,
+      helped: health.helped.length > 0 ? health.helped : undefined,
       photoperiod: effectivePhotoperiod,
       lastAutoWaterTime: newLastAutoWaterTime,
       substrateMoisture: substrateMoisture,

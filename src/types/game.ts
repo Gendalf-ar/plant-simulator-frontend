@@ -13,7 +13,8 @@ export type AchievementCategory =
   | 'rosin'
   | 'breeding'
   | 'decor'
-  | 'kitchen';
+  | 'kitchen'
+  | 'helpers';
 
 export interface Achievement {
   id: string;

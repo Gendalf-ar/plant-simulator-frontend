@@ -152,6 +152,18 @@ export const ACHIEVEMENTS: Achievement[] = [
     reward: { coins: 300, exp: 30 },
     icon: 'action.treat',
   },
+  {
+    id: 'helpers_5',
+    name: 'Живая защита',
+    description: 'Выпустить в сад полезных помощников 5 раз',
+    category: 'helpers',
+    condition: 5,
+    current: 0,
+    completed: false,
+    claimed: false,
+    reward: { coins: 500, exp: 50 },
+    icon: 'status.pest',
+  },
   // Оборудование
   {
     id: 'equip_all',

@@ -17,6 +17,7 @@ import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
 import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
 import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
+import { HelpersCard } from '../components/Garden/HelpersCard';
 import { CopperCan } from '../components/Garden/CopperCan';
 import GardenScene from '../components/Garden/GardenScene';
 import { PlantingSetup } from '../components/Garden/PlantingSetup';
@@ -192,6 +193,7 @@ export const Garden = () => {
           />
         </div>
         <CopperCan plants={displayPlants} />
+        <HelpersCard />
         {!tutorialStep && <TodoCard plants={displayPlants} onNeed={handleNeed} />}
 
         {/* Список растений */}

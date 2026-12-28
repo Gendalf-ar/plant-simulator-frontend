@@ -67,6 +67,10 @@ export interface PlantState {
   /** Светло ли сейчас растению: от лампы или от солнца */
   isLit?: boolean;
   diseases: string[];
+  /** Насколько близка каждая напасть: 1 – растение уже болеет */
+  pests?: Partial<Record<string, number>>;
+  /** С какими напастями уже справляются полезные насекомые */
+  helped?: string[];
   // До какого возраста (growthDays) действует защита после лечения
   diseaseProtection?: Record<string, number>;
   quality: number | null;

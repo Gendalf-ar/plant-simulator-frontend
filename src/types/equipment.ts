@@ -106,10 +106,16 @@ export interface Ventilation {
   requiredLevel: number;
 }
 
+/** Живые помощники: насекомые, хищные клещи и полезная бактерия */
+export type HelperKind = 'ladybugs' | 'phytoseiulus' | 'encarsia' | 'bacillus';
+
 export interface Treatment {
   id: string;
   name: string;
-  type: 'fungicide' | 'insecticide';
+  type: 'fungicide' | 'insecticide' | 'acaricide' | 'helper';
+  /** Кого выпускают в сад. Есть только у помощников */
+  helper?: HelperKind;
+  description?: string;
   price: number;
   requiredLevel: number;
 }
