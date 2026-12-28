@@ -20,7 +20,10 @@ const MAX_NOTES = 20;
 export interface LabState {
   labLessons: string[];
   labNotes: LabNote[];
+  /** Спасённые растения */
+  labRescued: string[];
   finishLesson: (id: string) => void;
+  addRescued: (id: string) => void;
   addLabNote: (note: Omit<LabNote, 'at'>) => void;
 }
 
@@ -29,6 +32,10 @@ export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'],
   return {
     labLessons: [],
     labNotes: [],
+    labRescued: [],
+    addRescued: (id) => {
+      if (!get().labRescued.includes(id)) set({ labRescued: [...get().labRescued, id] });
+    },
     finishLesson: (id) => {
       if (!get().labLessons.includes(id)) set({ labLessons: [...get().labLessons, id] });
     },

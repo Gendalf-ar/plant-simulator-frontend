@@ -28,10 +28,13 @@ export const LabScene = ({ frames, hours }: LabSceneProps) => (
         <path d={`M 4 ${FLOOR - 6} H ${CELL - 4} V ${HEIGHT - 14} Q ${CELL - 4} ${HEIGHT - 3} ${CELL - 15} ${HEIGHT - 3} H 15 Q 4 ${HEIGHT - 3} 4 ${HEIGHT - 14} Z`} fill="#c9a877" />
         <g transform={`translate(${CELL / 2} ${FLOOR - getPot(plant.potId).height * SCALE}) scale(${SCALE})`}>
           <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} />
+          {/* Тому, кто остался в маленьком горшке, расти некуда */}
+          <g transform={`scale(${plant.potId === 'pot-small' && (plant.stage === 'flowering' || plant.stage === 'fruiting') ? 0.74 : 1})`}>
           <PlantFigure
             variety={plant.variety} strainId={plant.strainId} stage={plant.stage} progress={Math.round(plant.progress)} health={Math.round(plant.health)}
             water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getTrainingLook(plant)}
           />
+          </g>
         </g>
       </g>
     ))}

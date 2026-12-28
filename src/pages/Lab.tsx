@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import { createPlan, PlanForm } from '../components/Lab/PlanForm';
+import { Rescue } from '../components/Lab/Rescue';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
 import { findFactor, LESSONS, PLANT_NAMES } from '../data/labText';
 import type { Lesson } from '../data/labText';
+import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
 import type { LabNote } from '../store/lab';
 
@@ -20,13 +22,33 @@ const describeNote = ({ factor, values, results }: LabNote) => {
   return values.map((value, i) => `${PLANT_NAMES[i]}: ${format(value)} – ${results[i].outcome === 'ripe' ? `${results[i].harvest}%` : results[i].outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
 };
 
-/** Лаборатория: уроки, свои опыты и журнал */
+interface RowProps { mark: string; isDone: boolean; title: string; text: string; onClick: () => void }
+
+/** Строка списка: урок или больное растение */
+const Row = ({ mark, isDone, title, text, onClick }: RowProps) => (
+  <li className="border-b border-surface-100 last:border-0 dark:border-surface-700">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 py-3 text-left">
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isDone ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-700 dark:bg-surface-600 dark:text-surface-100'}`}>{isDone ? '✓' : mark}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-surface-800 dark:text-surface-100">{title}</span>
+        <span className={`block ${MUTED}`}>{text}</span>
+      </span>
+      {isDone && <span className="sr-only">пройдено</span>}
+      <span aria-hidden="true" className="text-surface-400">›</span>
+    </button>
+  </li>
+);
+
+/** Лаборатория: уроки, больные растения, свои опыты и журнал */
 export const Lab = () => {
-  const { labLessons, labNotes } = useGameStore();
+  const { labLessons, labNotes, labRescued } = useGameStore();
   const [params, setParams] = useSearchParams();
   const lesson = LESSONS.find((l) => l.id === params.get('lesson'));
   const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: createPlan(), isRunning: false, run: 0 }));
-  const isOwn = !lesson && params.has('own');
+  const patient = PATIENTS.find((p) => p.id === params.get('patient'));
+  const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
+  const isOwn = !lesson && !patient && params.has('own');
+  const tab = params.get('tab') ?? 'lessons';
 
   const open = (next: Record<string, string>) => {
     setParams(next);
@@ -45,32 +67,39 @@ export const Lab = () => {
       <p className="text-sm text-surface-700 dark:text-surface-200">Задайте вопрос, а растения ответят. Вся их жизнь проходит за полминуты, сад при этом ничем не рискует.</p>
       <Button size="lg" className="w-full" onClick={() => openOwn(createPlan())}>Поставить свой опыт</Button>
 
-      <Card>
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className={TITLE}>Уроки для начинающих</h2>
-          <span className={`tabular-nums ${MUTED}`}>{labLessons.length} из {LESSONS.length}</span>
-        </div>
-        <ul className="mt-1">
-          {LESSONS.map((l, i) => {
-            const isDone = labLessons.includes(l.id);
-            return (
-              <li key={l.id} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
-                <button type="button" onClick={() => open({ lesson: l.id })} className="flex w-full items-center gap-3 py-3 text-left">
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isDone ? 'bg-primary-600 text-white' : 'bg-surface-100 text-surface-700 dark:bg-surface-600 dark:text-surface-100'}`}>{isDone ? '✓' : i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-surface-800 dark:text-surface-100">{l.title}</span>
-                    <span className={`block ${MUTED}`}>{isDone ? l.rule : l.question}</span>
-                  </span>
-                  <span className="sr-only">{isDone ? 'пройден' : ''}</span>
-                  <span aria-hidden="true" className="text-surface-400">›</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <div className="flex gap-2" role="group" aria-label="Что показать">
+        {([['lessons', 'Уроки'], ['rescue', 'Больные'], ['journal', 'Журнал']] as const).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} className={`chip flex-1 justify-center ${tab === key ? 'chip-active' : ''}`} onClick={() => setParams({ tab: key }, { replace: true })}>{label}</button>
+        ))}
+      </div>
 
-      {labNotes.length > 0 && (
+      {tab === 'lessons' && (
+        <Card>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className={TITLE}>Уроки для начинающих</h2>
+            <span className={`tabular-nums ${MUTED}`}>{labLessons.length} из {LESSONS.length}</span>
+          </div>
+          <ul className="mt-1">
+            {LESSONS.map((l, i) => <Row key={l.id} mark={String(i + 1)} isDone={labLessons.includes(l.id)} title={l.title} text={labLessons.includes(l.id) ? l.rule : l.question} onClick={() => open({ lesson: l.id })} />)}
+          </ul>
+        </Card>
+      )}
+
+      {tab === 'rescue' && (
+        <Card>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className={TITLE}>Спасите растение</h2>
+            <span className={`tabular-nums ${MUTED}`}>{labRescued.length} из {PATIENTS.length}</span>
+          </div>
+          <p className={`mt-1 ${MUTED}`}>Осмотрите больного, поймите, что случилось, и помогите. Ошибиться не страшно: можно попробовать ещё раз.</p>
+          <ul className="mt-1">
+            {PATIENTS.map((p, i) => <Row key={p.id} mark={String(i + 1)} isDone={labRescued.includes(p.id)} title={labRescued.includes(p.id) ? p.causes[0] : findStrain(p.strainId)?.name ?? ''} text={labRescued.includes(p.id) ? p.rule : p.story} onClick={() => open({ patient: p.id })} />)}
+          </ul>
+        </Card>
+      )}
+
+      {tab === 'journal' && labNotes.length === 0 && <Card><p className="text-sm text-surface-700 dark:text-surface-200">Здесь появятся ваши опыты: условия и чем всё закончилось.</p></Card>}
+      {tab === 'journal' && labNotes.length > 0 && (
         <Card>
           <h2 className={TITLE}>Журнал опытов</h2>
           <ul className="mt-1">
@@ -105,11 +134,13 @@ export const Lab = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <div className="flex items-center gap-3">
-          {(lesson || isOwn) && <button type="button" aria-label="Ко всем опытам" onClick={() => open({})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
-          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : isOwn ? 'Свой опыт' : 'Лаборатория'}</h1>
+          {(lesson || patient || isOwn) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
+          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isOwn ? 'Свой опыт' : 'Лаборатория'}</h1>
         </div>
         {lesson ? (
           <Experiment key={lesson.id} plan={lessonPlans.get(lesson.id)!} onBack={() => open({})} onChange={() => openOwn(lessonPlans.get(lesson.id)!)} onNext={nextLesson && (() => open({ lesson: nextLesson.id }))} />
+        ) : patient ? (
+          <Rescue key={patient.id} patient={patient} onBack={() => open({ tab: 'rescue' })} onNext={nextPatient && (() => open({ patient: nextPatient.id }))} />
         ) : isOwn && own.isRunning ? (
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
         ) : isOwn ? (

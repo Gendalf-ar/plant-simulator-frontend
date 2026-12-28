@@ -1,6 +1,7 @@
 import type { SeedStrain } from '../config/seeds/types';
 import { SIMULATION } from '../config/simulation';
-import { findAilment } from '../data/ailments';
+import { AILMENTS, findAilment } from '../data/ailments';
+import { NEVER_TREAT } from '../data/labLimits';
 import { describeStage } from '../data/labText';
 import type { PlantState } from '../types/plant';
 import { getAilmentDrain, stepAilments } from './ailments';
@@ -12,7 +13,7 @@ import { addFlood, dryFlood, getFloodDamage, getFloodSpeed, getFloodState } from
 import { getBestLightHours, getHoursSpeed } from './growthTime';
 import { getLifeStage, STAGE_APPETITE } from './lifeStage';
 import { FLOWERING_HOURS } from './lighting';
-import { addToLog, applyWatering, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
+import { addToLog, applyWatering, flushSoil, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
 import { isAsleep, isRipe } from './plantNeeds';
 import { calculateQuality } from './qualityCalculator';
 import { explainQuality, getBestCo2 } from './qualityReport';
@@ -32,6 +33,20 @@ export interface LabSetup {
   /** Крепость раствора в процентах от нормы */
   feed: number;
   ph: number;
+  /** Горшок: 0 – так и остался в маленьком, 1 – пересадили подросшим, 2 – сразу посадили в большой */
+  pot: number;
+  /** На растение напала тля, и через столько дней её обработали. −1 – тли нет, NEVER_TREAT – не лечили */
+  treat: number;
+  /** Когда собрать урожай, в процентах от срока созревания */
+  pick: number;
+}
+
+/** Перемена посреди опыта: другие условия и что сделали один раз */
+export interface LabChange {
+  day: number;
+  setup: Partial<LabSetup>;
+  /** repot – свежая сухая земля, flush – промывка, spray – средство от болезней и вредителей */
+  act?: 'repot' | 'flush' | 'spray';
 }
 
 export type LabFactor = keyof LabSetup;
@@ -58,7 +73,6 @@ export interface LabRun {
 
 const DAY = SIMULATION.time.dayDurationSeconds;
 const { dailyDrain } = SIMULATION;
-const POT = 'pot-medium';
 const SOIL = 'substrate-soil-universal';
 const POT_HEALTH = 10;
 const POUR_LITERS = 0.5;
@@ -72,6 +86,11 @@ const DYING_DAYS = 4;
 /** Во сколько раз дольше обычного ждём урожая, прежде чем закончить опыт */
 const PATIENCE = 2.2;
 const FRAMES = 240;
+/** За столько дней тля расселяется по всему растению и за столько пропадает после обработки */
+const PEST_SPREAD = 6;
+const PEST_RETREAT = 2;
+/** За столько дней любая другая напасть охватывает всё растение */
+const SICK_SPREAD = 12;
 
 export const getIdealSetup = ({ idealConditions: ideal }: SeedStrain): LabSetup => ({
   temperature: Math.round((ideal.tempMin + ideal.tempMax) / 2),
@@ -81,6 +100,9 @@ export const getIdealSetup = ({ idealConditions: ideal }: SeedStrain): LabSetup 
   watering: 0,
   feed: 100,
   ph: PH_BEST,
+  pot: 1,
+  treat: -1,
+  pick: 100,
 });
 
 const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantState => {
@@ -90,7 +112,7 @@ const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantSta
     plantId: 'lab', variety: strain.category, strainId: strain.id, isAutoflower: !isPhotoperiod, isPhotoperiod,
     stage: 'seed', progress: 0, plantedAt: 0, plantedAtDay: 0, totalGrowthTime: strain.growthMinutes * 60, totalDays: (strain.growthMinutes * 60) / DAY,
     health: 100, waterLevel: 100, lightLevel: 100, nutrition: 100, nitrogen: FRESH_SOIL, phosphorus: FRESH_SOIL, potassium: FRESH_SOIL,
-    temperature: setup.temperature, humidity: setup.humidity, co2, potId: POT, substrateId: SOIL,
+    temperature: setup.temperature, humidity: setup.humidity, co2, potId: setup.pot === 2 ? 'pot-large' : 'pot-small', substrateId: SOIL,
     diseases: [], quality: null, photoperiod: setup.hours, humidifierWater: 0, lastAutoWaterTime: 0, substrateMoisture: 100, uvBonus: 1, irBonus: 1,
     seedDurationDays: strain.seedDurationDays, sproutDurationDays: strain.sproutDurationDays,
     vegDurationDays: isPhotoperiod ? null : strain.autoflowerTransitionDays,
@@ -127,7 +149,8 @@ const findKiller = (plant: PlantState, setup: LabSetup, light: number, { idealCo
 };
 
 /** Вся жизнь растения в заданных условиях. Правила те же, что в саду, но условия не меняются, а ошибки не прощаются */
-export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
+export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[] = []): LabRun => {
+  let setup = start;
   const ideal = strain.idealConditions;
   const co2 = getBestCo2(ideal);
   let plant = createPlant(strain, co2, setup);
@@ -136,11 +159,14 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
   const seconds = Math.min(60, Math.max(10, (plant.totalDays * DAY) / 1500));
   const days = seconds / DAY;
   const frameDays = maxDays / FRAMES / 2;
-  const thirst = getThirst(setup, ideal);
-  // Корни, которым вода не по вкусу, растут хуже и сами
-  const comfort = getHeatSpeed(setup.temperature, ideal) * getAirSpeed(setup.humidity, ideal) * (0.4 + 0.6 * getUptake(setup.ph));
-  // Несколько лишних градусов только тормозят рост, а большая жара и холод убивают
-  const heatStress = Math.min(1, Math.max(0, ideal.tempMin - setup.temperature - 6, setup.temperature - ideal.tempMax - 6) / 8);
+  const read = (now: LabSetup) => ({
+    thirst: getThirst(now, ideal),
+    // Корни, которым вода не по вкусу, растут хуже и сами
+    comfort: getHeatSpeed(now.temperature, ideal) * getAirSpeed(now.humidity, ideal) * (0.4 + 0.6 * getUptake(now.ph)),
+    // Несколько лишних градусов только тормозят рост, а большая жара и холод убивают
+    heatStress: Math.min(1, Math.max(0, ideal.tempMin - now.temperature - 6, now.temperature - ideal.tempMax - 6) / 8),
+  });
+  let { thirst, comfort, heatStress } = read(setup);
 
   const frames: LabFrame[] = [{ day: 0, plant }];
   const events: LabEvent[] = [];
@@ -156,20 +182,63 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
   let dryDays = 0;
   let dyingDays = 0;
   let lightSum = 0;
+  let comfortSum = 0;
+  let crowdedDays = 0;
+  /** Когда появилась тля, сколько её сейчас (0–1) и сколько она успела съесть */
+  let pestDay = Infinity;
+  let treatDay = Infinity;
+  let infest = 0;
+  let bitten = 0;
+  let overripe = 0;
+  /** Насколько растение поражено грибком или другой напастью, 0–1 */
+  let sickness = 0;
+  let applied = 0;
   let day = 0;
   let steps = 0;
 
   while (day < maxDays) {
     day += days;
     steps += 1;
+    while (applied < changes.length && day >= changes[applied].day) {
+      const cure = changes[applied];
+      applied += 1;
+      setup = { ...setup, ...cure.setup };
+      ({ thirst, comfort, heatStress } = read(setup));
+      if (cure.act === 'repot') plant = { ...plant, flood: 0, waterLevel: 60 };
+      if (cure.act === 'flush') plant = flushSoil(plant);
+      if (cure.act === 'spray') {
+        treatDay = day;
+        plant = { ...plant, diseases: [], pests: undefined, diseaseProtection: Object.fromEntries(AILMENTS.map(({ id }) => [id, (plant.growthDays ?? 0) + 3])) };
+      }
+    }
     const canBloom = plant.isPhotoperiod && (plant.growthDays ?? 0) >= strain.minVegDaysForFlowering;
     const hours = canBloom ? setup.bloomHours : setup.hours;
     const isLit = (day % 1) * 24 < hours;
     const light = getLightShare(hours, getBestLightHours(plant));
     lightSum += light;
+    comfortSum += comfort;
+
+    // Горшок: подросшему тесно в маленьком, а росток в большом горшке не успевает выпить воду, и земля закисает
+    const isGrown = plant.stage === 'flowering' || plant.stage === 'fruiting' || (plant.stage === 'vegetative' && plant.progress >= 40);
+    const isCrowded = setup.pot === 0 && isGrown;
+    if (isCrowded) crowdedDays += days;
+    if (isCrowded) report('crowded', day, 'warning', 'Корням тесно, рост замедлился');
+    const isSwamped = setup.pot === 2 && !isGrown;
+    if (isSwamped && plant.stage === 'sprout') report('swamped', day, 'warning', 'Земли много, корней мало: она долго не сохнет');
+    if (setup.pot === 1 && plant.potId === 'pot-small' && plant.stage === 'vegetative') plant = { ...plant, potId: 'pot-medium' };
+
+    // Тля прилетает на подросшее растение
+    if (setup.treat >= 0 && pestDay === Infinity && isGrown) {
+      pestDay = day;
+      if (setup.treat < NEVER_TREAT) treatDay = Math.min(treatDay, day + 1 + setup.treat);
+    }
+    if (day >= pestDay) infest = day < treatDay ? Math.min(1, infest + days / PEST_SPREAD) : Math.max(0, infest - days / PEST_RETREAT);
+    const harm = Math.max(infest, sickness);
+    bitten += harm * days;
 
     const speed = isAsleep(plant) ? 0
-      : getHoursSpeed(hours, getBestLightHours(plant)) * light * comfort * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getFloodSpeed(plant);
+      : getHoursSpeed(hours, getBestLightHours(plant)) * light * comfort * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getFloodSpeed(plant)
+        * (isCrowded || isSwamped ? 0.6 : 1) * (1 - 0.35 * harm);
     const age = (plant.growthDays ?? 0) + days * speed;
     const life = getLifeStage(plant, strain, age, hours <= FLOWERING_HOURS);
     if (life.stage !== plant.stage) report(life.stage, day, 'stage', describeStage(life.stage, strain.category));
@@ -185,7 +254,7 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
     const floodDamage = getFloodDamage(before, flood, seconds);
     let next: PlantState = {
       ...plant, ...life, growthDays: age, isLit, photoperiod: hours, flood,
-      waterLevel: drain(plant.waterLevel, (dailyDrain.water * appetite.water * strain.appetite * thirst) / soil.waterRetention),
+      waterLevel: drain(plant.waterLevel, (dailyDrain.water * appetite.water * strain.appetite * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
       nutrition: drain(plant.nutrition, (dailyDrain.nutrition * appetite.nutrition * hunger) / (0.5 + 0.5 * soil.nutritionBonus)),
       nitrogen: drain(plant.nitrogen, npkDrain), phosphorus: drain(plant.phosphorus, npkDrain), potassium: drain(plant.potassium, npkDrain),
     };
@@ -203,23 +272,25 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
     }
     dryDays = next.waterLevel <= 0 ? dryDays + days : 0;
 
-    // Болезни. Воздух в лаборатории движется, улицы рядом нет
+    // Болезни. Воздух в лаборатории движется, улицы рядом нет, а тля бывает только там, где её ждут: иначе она заслонит то, что проверяют
     const ailments = stepAilments(
-      { plant: next, stage: next.stage, ideal, temperature: setup.temperature, humidity: setup.humidity, season: 'autumn', hasAirflow: true, isOpen: false, isOverfed: getFeedState(next) === 'burn' },
+      { plant: next, stage: next.stage, ideal, temperature: setup.temperature, humidity: setup.humidity, season: 'autumn', hasAirflow: true, isOpen: false, isOverfed: false },
       { days, age, level: 99, protection: 0, helpers: {}, isCalm: false },
     );
-    next = { ...next, diseases: ailments.diseases, pests: ailments.pests };
+    sickness = Math.min(1, Math.max(0, sickness + (ailments.diseases.length > 0 ? days / SICK_SPREAD : -days / PEST_RETREAT)));
+    const hasAphids = infest > 0.1 && !ailments.diseases.includes('aphids');
+    next = { ...next, diseases: hasAphids ? [...ailments.diseases, 'aphids'] : ailments.diseases, pests: ailments.pests };
 
     // Здоровье: та же сумма, что в саду, и ещё удар от жары, холода и темноты
     const factor = Math.max(0, rangeScore(setup.temperature, ideal.tempMin, ideal.tempMax) * 0.25 + rangeScore(setup.humidity, ideal.humidityMin, ideal.humidityMax) * 0.2
-      + 0.2 + getFeedScore(next) * 0.25 - 0.6 * getBurn(next.salts) - getAilmentDrain(next.diseases) - 0.5 * heatStress - 0.3 * (1 - light));
+      + 0.2 + getFeedScore(next) * 0.25 - 0.6 * getBurn(next.salts) - getAilmentDrain(ailments.diseases) - 0.5 * heatStress - 0.65 * (1 - light));
     const change = (factor + POT_HEALTH / 300 - 0.5) * 0.5;
     let health = next.health + (change < 0 ? change * strain.stress : floodDamage > 0 ? 0 : change) * seconds;
     if (next.waterLevel <= 0 || next.nutrition <= 0) health -= 0.2 * strain.stress * seconds;
     const floor = SIMULATION.absence.minHealth;
     health = Math.min(100, Math.max(Math.min(plant.health, floor), health)) - floodDamage;
     dyingDays = health <= floor + 0.5 ? dyingDays + days : 0;
-    next.health = Math.max(0, health);
+    next.health = Math.max(0, Math.min(health, 100 - 70 * Math.max(infest, sickness)));
 
     if (next.waterLevel < 20 && next.stage !== 'seed') report('dry', day, 'warning', 'Земля почти сухая');
     if (next.waterLevel <= 0) report('drought', day, 'danger', 'Воды нет, растение перестало расти');
@@ -243,9 +314,17 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
       report('end', day, 'end', plant.waterLevel <= 0 ? 'Погибло от засухи' : findKiller(plant, setup, light, strain));
       plant = { ...plant, health: 0 };
       outcome = 'dead';
-    } else if (isRipe(plant)) {
-      report('end', day, 'end', 'Урожай созрел');
-      outcome = 'ripe';
+    } else if (isRipe(plant) || (plant.stage === 'fruiting' && plant.progress >= setup.pick)) {
+      const late = (setup.pick - 100) / 100;
+      if (late > 0) {
+        report('ripe', day, 'stage', 'Урожай созрел');
+        overripe += days / strain.fruitingDurationDays;
+      }
+      if (overripe > 0.1) report('overripe', day, 'warning', 'Урожай перезревает');
+      if (overripe >= late) {
+        report('end', day, 'end', late < 0 ? 'Сняли недозрелым' : late > 0 ? 'Сняли перезрелым' : 'Урожай созрел');
+        outcome = 'ripe';
+      }
     }
     if (outcome !== 'stuck' || day - frames[frames.length - 1].day >= frameDays) frames.push({ day, plant });
     if (outcome !== 'stuck') break;
@@ -255,10 +334,13 @@ export const runLab = (strain: SeedStrain, setup: LabSetup): LabRun => {
     report('end', day, 'end', plant.isPhotoperiod && plant.stage === 'vegetative' ? 'Так и не зацвело: день слишком длинный' : 'Урожая не дождались: растёт слишком медленно');
     frames.push({ day, plant });
   }
-  const quality = outcome === 'ripe' ? calculateQuality(plant) : 0;
-  const mass = getYieldFactor(plant) * (0.4 + (0.6 * quality) / 100) * (lightSum / steps) * (0.4 + 0.6 * comfort);
+  // Недозрелому не хватает сахара и аромата, перезрелое портится
+  const unripe = Math.max(0, 100 - setup.pick) / 100;
+  const quality = outcome === 'ripe' ? Math.round(calculateQuality(plant) * Math.max(0.1, 1 - 1.1 * unripe - 0.9 * overripe)) : 0;
+  const mass = getYieldFactor(plant) * (0.4 + (0.6 * quality) / 100) * (lightSum / steps) * (0.4 + 0.6 * (comfortSum / steps))
+    * (1 - 0.65 * (crowdedDays / day)) * Math.max(0.25, 1 - 1.6 * (bitten / day)) * (1 - 0.5 * unripe);
   return {
-    setup, frames, events, outcome, days: day, quality,
+    setup: start, frames, events, outcome, days: day, quality,
     harvest: outcome === 'ripe' ? Math.min(100, Math.round(mass * 100)) : 0,
     lines: outcome === 'ripe' ? explainQuality(plant, quality, { decor: 0, filter: 0 }).lines : [],
   };

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 const SECONDS = 24;
 
 /** Проигрывает опыт от первого дня до последнего */
-export const usePlayback = (maxDay: number) => {
-  const [day, setDay] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+export const usePlayback = (maxDay: number, from = 0, isAuto = false) => {
+  const [day, setDay] = useState(from);
+  const [isPlaying, setIsPlaying] = useState(isAuto);
   const [speed, setSpeed] = useState(1);
   /** Досмотрено до конца хотя бы раз */
   const [isSeen, setIsSeen] = useState(false);
@@ -19,12 +19,12 @@ export const usePlayback = (maxDay: number) => {
       // Пока игра свёрнута, опыт стоит на месте
       const passed = Math.min(100, now - last) / 1000;
       last = now;
-      setDay((d) => Math.min(maxDay, d + (passed * speed * maxDay) / SECONDS));
+      setDay((d) => Math.min(maxDay, d + (passed * speed * (maxDay - from)) / SECONDS));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [isPlaying, speed, maxDay]);
+  }, [isPlaying, speed, maxDay, from]);
 
   const isOver = day >= maxDay;
   if (isOver && isPlaying) setIsPlaying(false);
@@ -32,8 +32,8 @@ export const usePlayback = (maxDay: number) => {
 
   return {
     day, isPlaying, isOver, isSeen, speed, setSpeed,
-    jump: (to: number) => { setIsPlaying(false); setDay(Math.min(maxDay, Math.max(0, to))); },
-    toggle: () => { if (isOver) setDay(0); setIsPlaying(!isPlaying); },
+    jump: (to: number) => { setIsPlaying(false); setDay(Math.min(maxDay, Math.max(from, to))); },
+    toggle: () => { if (isOver) setDay(from); setIsPlaying(!isPlaying); },
     skip: () => setDay(maxDay),
   };
 };

@@ -1,6 +1,7 @@
 import type { SeedStrain } from '../config/seeds/types';
 import { isHerb } from '../config/seeds/waves';
 import type { PlantStage, PlantVariety } from '../types/plant';
+import { NEVER_TREAT } from './labLimits';
 import type { LabFactor, LabRun, LabSetup } from '../utils/lab';
 
 /** Стадии для хроники опыта */
@@ -27,6 +28,8 @@ interface FactorInfo {
   format: (value: number) => string;
   /** Значения, с которых интересно начать: мало, в самый раз, много */
   getStart: (ideal: LabSetup) => [number, number, number];
+  /** Событие, а не постоянное условие: в чужие опыты не вмешивается */
+  isEvent?: boolean;
 }
 
 const fit = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -39,6 +42,9 @@ export const LAB_FACTORS: FactorInfo[] = [
   { key: 'feed', label: 'Удобрение', question: 'Сколько удобрять?', min: 0, max: 300, step: 25, format: (v) => (v === 0 ? 'чистая вода' : v === 100 ? 'по норме' : `${v}% нормы`), getStart: () => [0, 100, 250] },
   { key: 'ph', label: 'Кислотность воды', question: 'Какая вода подходит?', min: 3.6, max: 9.6, step: 0.2, format: (v) => `pH ${v.toLocaleString('ru-RU')}`, getStart: () => [4, 6, 9] },
   { key: 'bloomHours', label: 'Свет для цветения', question: 'Когда сорт зацветёт?', min: 6, max: 24, step: 1, format: (v) => `${v} ч`, getStart: () => [12, 18, 24] },
+  { key: 'pot', label: 'Пересадка', question: 'Когда пересаживать?', min: 0, max: 2, step: 1, format: (v) => ['остался в маленьком', 'пересадили подросшим', 'сразу в большой'][v], getStart: () => [0, 1, 2], isEvent: true },
+  { key: 'treat', label: 'Вредители', question: 'Когда лечить от тли?', min: 0, max: NEVER_TREAT, step: 1, format: (v) => (v >= NEVER_TREAT ? 'не лечили' : v === 0 ? 'лечили сразу' : `через ${v} дн.`), getStart: () => [0, 7, NEVER_TREAT], isEvent: true },
+  { key: 'pick', label: 'Время сбора', question: 'Когда собирать урожай?', min: 40, max: 160, step: 10, format: (v) => (v === 100 ? 'спелым' : v < 100 ? `рано, спелость ${v}%` : `поздно, на ${v - 100}% срока`), getStart: () => [60, 100, 150], isEvent: true },
 ];
 
 /** Длина дня перед цветением важна только сортам, которые цветут по световому дню */
@@ -49,7 +55,7 @@ export const findFactor = (key: LabFactor): FactorInfo => LAB_FACTORS.find((f) =
 export const PLANT_NAMES = ['А', 'Б', 'В'];
 
 export const describeRun = ({ outcome, days, harvest, quality, events }: LabRun): string =>
-  outcome === 'ripe' ? `Созрело за ${Math.round(days)} дн. Урожай ${harvest}%, качество ${quality}%.` : `${events[events.length - 1].text}. День ${Math.max(1, Math.round(days))}.`;
+  outcome === 'ripe' ? `Урожай собран на ${Math.round(days)}-й день. Это ${harvest}% от возможного, качество ${quality}%.` : `${events[events.length - 1].text}. День ${Math.max(1, Math.round(days))}.`;
 
 export interface Lesson {
   id: string;
@@ -105,5 +111,23 @@ export const LESSONS: Lesson[] = [
     story: 'Иногда растение накормлено, а выглядит голодным. Дело может быть в кислотности.', question: 'С какой водой томат вырастет лучше?',
     answer: 'Корни берут еду только из слабокислой воды. В слишком кислой и слишком щелочной она есть, но недоступна.',
     rule: 'Если листья бледнеют, а удобрений хватает, проверьте pH: для земли подходит примерно от 6 до 7.',
+  },
+  {
+    id: 'pot', title: 'Пересадка', strainId: 'tomato-cherny-prince', factor: 'pot', values: [0, 1, 2], winners: [1],
+    story: 'Рассаду начинают в маленьких горшках. Можно оставить её там, пересадить позже или сразу посеять в большой.', question: 'Какой томат принесёт больше?',
+    answer: 'В маленьком горшке корни скоро упираются в стенки: рост тормозит, вода кончается быстрее. В большом горшке маленькие корни не успевают выпить воду, земля долго стоит сырой, и росток начинает медленно.',
+    rule: 'Пересаживайте, когда корни оплели землю, а листьев уже несколько пар.',
+  },
+  {
+    id: 'pests', title: 'Вредители', strainId: 'pepper-california-wonder', factor: 'treat', values: [0, 7, NEVER_TREAT], winners: [0],
+    story: 'На все три перца напала тля. Сначала её почти не видно.', question: 'Какой перец даст лучший урожай?',
+    answer: 'Тля пьёт сок и быстро размножается: через неделю она уже на всём растении. Чем раньше её заметить, тем меньше потери и тем проще лечить.',
+    rule: 'Раз в несколько дней осматривайте листья снизу: вредители прячутся там.',
+  },
+  {
+    id: 'pick', title: 'Время сбора', strainId: 'tomato-cherny-prince', factor: 'pick', values: [60, 100, 150], winners: [1],
+    story: 'Плоды уже завязались. Осталось решить, когда их снять.', question: 'Когда урожай будет лучше всего?',
+    answer: 'Последние дни плод набирает вес, сахар и аромат. Если снять рано, всего этого в нём нет. Если передержать, он трескается и портится.',
+    rule: 'Ждите полного цвета, но не откладывайте: спелое долго не висит.',
   },
 ];

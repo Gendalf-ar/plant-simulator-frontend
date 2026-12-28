@@ -78,7 +78,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext }: ExperimentProps) 
             <li key={i} className="flex flex-col items-center gap-1 text-center text-surface-700 dark:text-surface-200">
               <PlantBadge index={i} />
               <span className="text-xs font-semibold">{info.format(values[i])}</span>
-              {isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{plant.health <= 0 ? 'Погибло' : plant.stage === 'fruiting' && plant.progress >= 100 ? 'Созрело' : describeStage(plant.stage, plant.variety)}</span>}
+              {isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{plant.health <= 0 ? 'Погибло' : runs[i].outcome === 'ripe' && day >= runs[i].days ? 'Урожай собран' : describeStage(plant.stage, plant.variety)}</span>}
             </li>
           ))}
         </ul>

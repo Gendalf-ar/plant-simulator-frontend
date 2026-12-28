@@ -78,7 +78,7 @@ export const PlanForm = ({ plan: first, onStart }: { plan: ExperimentPlan; onSta
           <summary className={`cursor-pointer ${TITLE}`}>Остальные условия</summary>
           <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">Одинаковы для всех растений. Сейчас стоят такие, какие любит этот сорт.</p>
           <div className="mt-3 space-y-3">
-            {factors.filter((f) => f.key !== factor).map((f) => (
+            {factors.filter((f) => f.key !== factor && !f.isEvent).map((f) => (
               <Slider key={f.key} label={f.label} text={f.format(base[f.key])} value={base[f.key]} min={f.min} max={f.max} step={f.step} onChange={(v) => setPlan({ ...plan, base: { ...base, [f.key]: v } })} />
             ))}
           </div>
