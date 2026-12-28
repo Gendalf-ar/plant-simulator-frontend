@@ -16,12 +16,16 @@ interface ScenePlantProps {
   x: number;
   floor: number;
   scale: number;
+  /** Выше этого значок не поднимается */
+  top?: number;
+  /** Растений много: не шевелим их, чтобы телефон не грелся */
+  isStill?: boolean;
   onClick: () => void;
   onNeed: (need: PlantNeed) => void;
 }
 
 /** Растение в саду: горшок, само растение и капли в момент полива */
-export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: ScenePlantProps) => {
+export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isStill, onClick, onNeed }: ScenePlantProps) => {
   const need = getPlantNeed(plant);
   const hasLadybugs = useGameStore((s) => (s.helpers.ladybugs ?? 0) > 0);
   // Вода сама только убывает, поэтому любой заметный рост уровня – это полив
@@ -60,7 +64,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
         diseases={plant.diseases}
         hasLadybugs={hasLadybugs && plant.stage !== 'seed' && plant.stage !== 'sprout'}
         {...getTrainingLook(plant)}
-        animated
+        animated={!isStill}
       />
       {pours > 0 && (
         <g key={pours}>
@@ -79,7 +83,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, onClick, onNeed }: Sc
       )}
     </g>
     {need && (
-      <g transform={`translate(${x} ${Math.max(24, top - 24)})`}>
+      <g transform={`translate(${x} ${Math.max(limit, top - 24)})`}>
         <g
           className="art-need"
           role="button"

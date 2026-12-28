@@ -149,9 +149,9 @@ const GROUND: Record<Season, { sky: string; far: string; near: string; grass: st
 const DULL: WeatherKind[] = ['rain', 'fog', 'snow'];
 
 /** Капли или снежинки. Два одинаковых слоя сдвигаются вниз, чтобы движение не прерывалось */
-const Precipitation = ({ snow }: { snow: boolean }) => (
+const Precipitation = ({ snow, shifts = [-300, 0] }: { snow: boolean; shifts?: number[] }) => (
   <g className={snow ? 'art-snow' : 'art-rain'}>
-    {[-300, 0].flatMap((shift) => Array.from({ length: 34 }, (_, i) => {
+    {shifts.flatMap((shift) => Array.from({ length: 34 }, (_, i) => {
       const x = rnd(i) * 420 - 10;
       const y = rnd(i + 50) * 300 + shift;
       return snow
@@ -161,10 +161,12 @@ const Precipitation = ({ snow }: { snow: boolean }) => (
   </g>
 );
 
-export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeather, view, isFestive = false }: {
+export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeather, view, isFestive = false, tall }: {
   night: boolean; season: Season; weather: WeatherKind; view?: string;
   /** В новогодние праздники вокруг сада лежит снег. На растения он не влияет */
   isFestive?: boolean;
+  /** Сколько неба сверху и земли снизу добавить для высокой картинки */
+  tall?: { top: number; bottom: number };
 }) => {
   const season = isFestive ? 'winter' : realSeason;
   const weather = isFestive && (realWeather === 'heat' || realWeather === 'rain') ? 'cloudy' : realWeather;
@@ -176,7 +178,7 @@ export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeathe
   const cloudy = dull || weather === 'cloudy';
   return (
     <g>
-      <rect width={400} height={300} fill={shade(sky)} />
+      <rect y={-(tall?.top ?? 0)} width={400} height={300 + (tall?.top ?? 0)} fill={shade(sky)} />
       {night && !dull && (
         <>
           <circle cx={338} cy={44} r={15} fill="#f5efcf" />
@@ -210,12 +212,12 @@ export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeathe
           <path d="M 0 212 Q 120 180 230 206 Q 320 186 400 206 L 400 300 L 0 300 Z" fill={shade(ground.near)} />
         </>
       )}
-      <rect y={238} width={400} height={62} fill={shade(ground.soil)} />
+      <rect y={238} width={400} height={Math.max(62, tall?.bottom ?? 0)} fill={shade(ground.soil)} />
       <path d="M 0 238 q 10 -7 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 t 20 0 L 400 244 L 0 244 Z" fill={shade(ground.grass)} />
       {weather === 'fog' && [96, 140, 186].map((y, i) => (
         <rect key={y} x={i % 2 ? 40 : -30} y={y} width={390} height={26} rx={13} fill={shade('#eef2f4')} opacity={0.6} />
       ))}
-      {(weather === 'rain' || weather === 'snow' || isFestive) && <Precipitation snow={weather === 'snow' || isFestive} />}
+      {(weather === 'rain' || weather === 'snow' || isFestive) && <Precipitation snow={weather === 'snow' || isFestive} shifts={tall ? [-600, -300, 0, 300] : undefined} />}
     </g>
   );
 };

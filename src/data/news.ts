@@ -9,14 +9,14 @@ export const NEWS: { id: number; items: NewsItem[] } = {
   id: 17,
   items: [
     {
-      image: '/images/seeds/packet-sunflower-yellow.webp',
-      title: 'Растения-соседи',
-      text: 'Цветущий подсолнух зовёт шмелей, и томаты, перцы и клубника дают до 10% больше урожая. Базилик отпугивает тлю и белокрылку.',
+      image: '/images/equipment/real/box-greenhouse-small.webp',
+      title: 'Сад на весь экран',
+      text: 'Растения стали крупнее и видны все сразу. Подарки, дела и помощники теперь ниже – листайте вниз.',
     },
     {
-      image: '/images/equipment/real/box-greenhouse-small.webp',
-      title: 'Подсолнуху – простор',
-      text: 'Теперь его сажают только в открытом грунте и теплице. Те, что уже растут в гроубоксе, спокойно дозреют.',
+      image: '/images/seeds/packet-sunflower-yellow.webp',
+      title: 'Растения-соседи',
+      text: 'Подсолнух зовёт шмелей и прибавляет соседям урожай, базилик отпугивает вредителей. Подсолнух теперь сажают только на улице и в теплице.',
     },
     {
       image: '/images/seeds/packet-strawberry-white.webp',

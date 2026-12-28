@@ -26,6 +26,8 @@ import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { Estate } from '../components/Garden/Estate';
+import { SceneActions } from '../components/Garden/SceneActions';
+import { HintCard } from '../components/UI/HintCard';
 import { TodoCard } from '../components/Garden/TodoCard';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
@@ -39,6 +41,10 @@ import { HarvestKit } from '../components/Rewards/HarvestKit';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { hasSoilFor } from '../utils/soil';
 import { useNotification } from '../hooks/useNotification';
+
+/** Поля под кнопками сверху и под меню снизу, в точках экрана */
+const MARGINS = { top: 56, bottom: 92 };
+const LEARNING_MARGINS = { top: 56, bottom: 8 };
 
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
@@ -62,6 +68,7 @@ export const Garden = () => {
   const [harvested, setHarvested] = useState<HarvestResult | null>(null);
   const [coinTarget, setCoinTarget] = useState<DOMRect | null>(null);
   const coinsRef = useRef<HTMLSpanElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
@@ -151,25 +158,29 @@ export const Garden = () => {
     );
   };
 
+  // Новичку нужны кнопки под садом, поэтому при обучении сад ниже
+  const isLearning = tutorialStep !== null;
+
   return (
     <div className="min-h-screen bg-gradient-green pb-28">
-      <div className="max-w-md mx-auto px-4 py-6">
-        {/* Шапка */}
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center gap-2">
-            <h1 className="page-title">
-              <Icon name="ui.garden" size="lg" className="mr-2 hidden min-[400px]:inline-block" /> Сад
-            </h1>
-            <button
-              onClick={() => setShowEquipmentModal(true)}
-              aria-label="Экипированное оборудование"
-              className="tile w-9 h-9"
-              title="Экипированное оборудование"
-            >
-              <Icon name="ui.settings" size="md" />
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
+      <h1 className="sr-only">Сад</h1>
+      {/* Сад выходит за поля страницы и занимает весь экран */}
+      <div className={`relative -mt-4 left-1/2 w-screen max-w-md -translate-x-1/2 ${isLearning ? 'h-[52svh] min-h-[380px]' : 'h-[100svh] min-h-[480px]'}`}>
+        <GardenScene
+          onPlantClick={handlePlantClick}
+          onNeed={handleNeed}
+          full={isLearning ? LEARNING_MARGINS : MARGINS}
+        />
+        <div className="pointer-events-none absolute inset-x-3 top-[calc(0.6rem+env(safe-area-inset-top))] flex items-center justify-between">
+          <button
+            onClick={() => setShowEquipmentModal(true)}
+            aria-label="Экипированное оборудование"
+            className="tile pointer-events-auto h-10 w-10 shadow-card"
+            title="Экипированное оборудование"
+          >
+            <Icon name="ui.settings" size="md" />
+          </button>
+          <div className="pointer-events-auto flex items-center gap-2">
             <span
               ref={coinsRef}
               className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1"
@@ -181,17 +192,22 @@ export const Garden = () => {
             <Link to="/help" aria-label="Как играть" className="w-9 h-9 rounded-full bg-primary-200 dark:bg-primary-800 ring-2 ring-white dark:ring-surface-700 flex items-center justify-center text-primary-800 dark:text-primary-200 font-bold">?</Link>
           </div>
         </div>
+        {!isLearning && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))]">
+            <SceneActions
+              plants={displayPlants}
+              canPlant={canPlant && remainingSlots > 0}
+              onPlant={() => setShowSeedModal(true)}
+              onDown={() => detailsRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
+            />
+          </div>
+        )}
+      </div>
 
+      <div ref={detailsRef} className="max-w-md mx-auto px-4 pt-4 scroll-mt-0">
         {tutorialStep && <TutorialCard step={tutorialStep} />}
+        <div className="-mx-4 mb-3 empty:hidden"><HintCard /></div>
         <HarvestKit />
-
-        {/* Бокс с растением */}
-        <div className="relative">
-          <GardenScene
-            onPlantClick={handlePlantClick}
-            onNeed={handleNeed}
-          />
-        </div>
         <CopperCan plants={displayPlants} />
         <HelpersCard />
         {!tutorialStep && <TodoCard plants={displayPlants} onNeed={handleNeed} />}
