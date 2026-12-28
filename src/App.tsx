@@ -18,6 +18,7 @@ import { NewsWindow } from './components/Layout/NewsWindow';
 import { MainLayout } from './components/Layout/MainLayout';
 
 // Сад загружается сразу, остальные разделы – следом, когда игра уже открыта
+const Lab = lazyPart(() => import('./pages/Lab').then((m) => m.Lab));
 const Shop = lazyPart(() => import('./pages/Shop').then((m) => m.Shop));
 const Inventory = lazyPart(() => import('./pages/Inventory').then((m) => m.Inventory));
 const Settings = lazyPart(() => import('./pages/Settings').then((m) => m.Settings));
@@ -79,6 +80,7 @@ function App() {
             <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Garden />} />
+              <Route path="/lab" element={<Lab />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/inventory" element={<Inventory />} />
               <Route path="/settings" element={<Settings />} />

@@ -9,11 +9,11 @@ import { useTutorialStep } from '../../hooks/useTutorial';
 
 const tabs: { path: string; icon: IconName; label: string }[] = [
   { path: '/', icon: 'nav.garden', label: 'Сад' },
+  { path: '/lab', icon: 'nav.lab', label: 'Опыты' },
   { path: '/shop', icon: 'nav.shop', label: 'Магазин' },
   { path: '/inventory', icon: 'nav.inventory', label: 'Инвентарь' },
   { path: '/settings', icon: 'nav.settings', label: 'Настройки' },
   { path: '/rewards', icon: 'nav.rewards', label: 'Награды' },
-  { path: '/profile', icon: 'nav.profile', label: 'Профиль' },
 ];
 
 export const TabBar = () => {

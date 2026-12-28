@@ -24,7 +24,7 @@ import { dryFlood, getFloodDamage, isDead } from './flooding';
 import { findSubstrate } from './soil';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
-import { FLOWERING_DELAY_DAYS } from '../config/seeds/build';
+import { getLifeStage, STAGE_APPETITE } from './lifeStage';
 import { getOutdoorTemperature, getWeather } from './weather';
 import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumidity } from './air';
 
@@ -428,118 +428,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
     const elapsedDays = growOlder(plant, plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay, (sinceLastUpdate / msPerDay) * growthSpeed);
 
-    const seedDuration = plant.seedDurationDays ?? (1 + Math.floor(Math.random() * 3));
-    const sproutDuration = plant.sproutDurationDays ?? stages.defaultSproutDuration;
-    const vegDuration = plant.vegDurationDays ?? strain.autoflowerTransitionDays;
-    const floweringDuration = plant.floweringDurationDays ?? stages.defaultFloweringDuration;
-    const fruitingDuration = plant.fruitingDurationDays ?? stages.defaultFruitingDuration;
+    const life = getLifeStage(plant, strain, elapsedDays, getDayLength(selectedEquipment) <= FLOWERING_HOURS);
+    const { stage: currentStage } = life;
 
-    let currentStage = plant.stage;
-    let seedElapsed = plant.seedElapsedDays;
-    let sproutElapsed = plant.sproutElapsedDays;
-    let daysInVeg = plant.daysInVeg;
-    let daysInFlowering = plant.daysInFlowering;
-    let daysInFruiting = plant.daysInFruiting;
-    let floweringTriggerDay = plant.floweringTriggerDay;
-    let progress = 0;
-
-    const isPhotoperiod = plant.isPhotoperiod;
-    const isFloweringLight = getDayLength(selectedEquipment) <= FLOWERING_HOURS;
-
-    const minVegDays = strain.minVegDaysForFlowering ?? stages.defaultMinVegDaysForFlowering;
-
-    if (isPhotoperiod && isFloweringLight && floweringTriggerDay === null) {
-      // Пока игрока не было, растение могло дорасти до цветения: считаем с того дня, а не с возвращения
-      if (elapsedDays >= minVegDays) floweringTriggerDay = Math.max(minVegDays, Math.min(elapsedDays, plant.growthDays ?? elapsedDays));
-    }
-    // Длинный день останавливает только подготовку к цветению. Бутоны, которые уже есть, не пропадают
-    if (isPhotoperiod && !isFloweringLight && plant.stage !== 'flowering' && plant.stage !== 'fruiting') {
-      floweringTriggerDay = null;
-    }
-
-    let daysSincePlanting = elapsedDays;
-
-    if (daysSincePlanting < seedDuration) {
-      currentStage = PlantStageEnum.SEED;
-      seedElapsed = daysSincePlanting;
-      progress = (seedElapsed / seedDuration) * 100;
-    }
-    else if (daysSincePlanting < seedDuration + sproutDuration) {
-      currentStage = PlantStageEnum.SPROUT;
-      sproutElapsed = daysSincePlanting - seedDuration;
-      progress = (sproutElapsed / sproutDuration) * 100;
-    }
-    else {
-      const vegStart = seedDuration + sproutDuration;
-      const vegElapsed = daysSincePlanting - vegStart;
-      daysInVeg = vegElapsed;
-
-      if (!isPhotoperiod) {
-        const maxVeg = vegDuration ?? stages.defaultVegDurationAuto;
-        if (vegElapsed < maxVeg) {
-          currentStage = PlantStageEnum.VEGETATIVE;
-          progress = (vegElapsed / maxVeg) * 100;
-        } else {
-          const flowerStart = vegStart + maxVeg;
-          const flowerElapsed = daysSincePlanting - flowerStart;
-          if (flowerElapsed < floweringDuration) {
-            currentStage = PlantStageEnum.FLOWERING;
-            daysInFlowering = flowerElapsed;
-            progress = (flowerElapsed / floweringDuration) * 100;
-          } else {
-            const fruitStart = flowerStart + floweringDuration;
-            const fruitElapsed = daysSincePlanting - fruitStart;
-            if (fruitElapsed < fruitingDuration) {
-              currentStage = PlantStageEnum.FRUITING;
-              daysInFruiting = fruitElapsed;
-              progress = (fruitElapsed / fruitingDuration) * 100;
-            } else {
-              currentStage = PlantStageEnum.FRUITING;
-              daysInFruiting = fruitingDuration;
-              progress = 100;
-            }
-          }
-        }
-      } else {
-        if (isPhotoperiod && floweringTriggerDay !== null) {
-          if (elapsedDays - floweringTriggerDay >= FLOWERING_DELAY_DAYS) {
-            const flowerStart = floweringTriggerDay + FLOWERING_DELAY_DAYS;
-            const flowerElapsed = daysSincePlanting - flowerStart;
-            if (flowerElapsed < floweringDuration) {
-              currentStage = PlantStageEnum.FLOWERING;
-              daysInFlowering = flowerElapsed;
-              progress = (flowerElapsed / floweringDuration) * 100;
-            } else {
-              const fruitStart = flowerStart + floweringDuration;
-              const fruitElapsed = daysSincePlanting - fruitStart;
-              if (fruitElapsed < fruitingDuration) {
-                currentStage = PlantStageEnum.FRUITING;
-                daysInFruiting = fruitElapsed;
-                progress = (fruitElapsed / fruitingDuration) * 100;
-              } else {
-                currentStage = PlantStageEnum.FRUITING;
-                daysInFruiting = fruitingDuration;
-                progress = 100;
-              }
-            }
-          } else {
-            currentStage = PlantStageEnum.VEGETATIVE;
-            progress = Math.min(100, (vegElapsed / Math.max(1, minVegDays - vegStart)) * 100);
-          }
-        } else {
-          currentStage = PlantStageEnum.VEGETATIVE;
-          progress = Math.min(100, (vegElapsed / Math.max(1, minVegDays - vegStart)) * 100);
-        }
-      }
-    }
-
-    const stageMultiplier = {
-      [PlantStageEnum.SEED]: { water: 0.05, nutrition: 0, npk: 0 },
-      [PlantStageEnum.SPROUT]: { water: 0.3, nutrition: 0.3, npk: 0.3 },
-      [PlantStageEnum.VEGETATIVE]: { water: 0.7, nutrition: 0.7, npk: 0.7 },
-      [PlantStageEnum.FLOWERING]: { water: 1.0, nutrition: 1.0, npk: 1.0 },
-      [PlantStageEnum.FRUITING]: { water: 1.0, nutrition: 0.8, npk: 0.8 },
-    }[currentStage] || { water: 0.5, nutrition: 0.5, npk: 0.5 };
+    const stageMultiplier = STAGE_APPETITE[currentStage];
 
     const substrate = findSubstrate(plant.substrateId);
     const hydro = findSystem(plant.potId);
@@ -748,19 +640,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     if (ripe) newHealth = Math.max(plant.health, newHealth);
 
     // Шмели прилетают, только пока подсолнух и сосед цветут одновременно
-    const bloomed = plant.stage === 'flowering' ? (currentStage === PlantStageEnum.FLOWERING ? daysInFlowering : floweringDuration) - (plant.daysInFlowering ?? 0) : 0;
+    const bloomed = plant.stage === 'flowering' ? (currentStage === PlantStageEnum.FLOWERING ? life.daysInFlowering : plant.floweringDurationDays ?? stages.defaultFloweringDuration) - (plant.daysInFlowering ?? 0) : 0;
     const beeDays = (plant.beeDays ?? 0) + (needsBees(plant.variety) ? Math.max(0, bloomed) * bees : 0);
 
     const grown = {
       ...plant,
-      stage: currentStage,
-      progress: Math.min(100, Math.max(0, progress)),
-      seedElapsedDays: seedElapsed,
-      sproutElapsedDays: sproutElapsed,
-      daysInVeg: daysInVeg,
-      floweringTriggerDay: floweringTriggerDay,
-      daysInFlowering: daysInFlowering,
-      daysInFruiting: daysInFruiting,
+      ...life,
       growthDays: elapsedDays,
       lastGrowthUpdate: nowMs,
       waterLevel: newWater,

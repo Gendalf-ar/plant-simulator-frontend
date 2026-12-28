@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -32,6 +32,16 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Растения растут и когда игра закрыта. Без вас они не погибнут: в худшем случае уснут и подождут. Погубить растение может только перелив.',
     ],
     link: { to: '/', label: 'В сад' },
+  },
+  {
+    id: 'lab', title: 'Лаборатория', icon: 'nav.lab',
+    text: [
+      'Здесь можно проверить догадку, не рискуя садом. Два или три одинаковых растения растут рядом и отличаются только одним: поливом, светом, теплом или питанием.',
+      'Сначала угадайте, какое даст лучший урожай. Вся жизнь растений пройдёт за полминуты, её можно остановить и отмотать на день, когда что-то пошло не так.',
+      'Начните с уроков: каждый объясняет одну частую ошибку. Потом ставьте свои опыты с любым сортом. Семена и монеты на них не тратятся.',
+      'Удачные условия можно перенести в сад. Таймер и климат-контроль настроятся сами, если они у вас есть.',
+    ],
+    link: { to: '/lab', label: 'В лабораторию' },
   },
   {
     id: 'water', title: 'Полив', icon: 'status.water',

@@ -25,6 +25,7 @@ import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/Ha
 import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
+import { LabCard } from '../components/Lab/LabCard';
 import { Estate } from '../components/Garden/Estate';
 import { SceneActions } from '../components/Garden/SceneActions';
 import { HintCard } from '../components/UI/HintCard';
@@ -180,6 +181,7 @@ export const Garden = () => {
           >
             <Icon name="ui.settings" size="md" />
           </button>
+          <Link to="/profile" aria-label="Профиль" title="Профиль" className="tile pointer-events-auto ml-2 mr-auto h-10 w-10 shadow-card"><Icon name="nav.profile" size="md" /></Link>
           <div className="pointer-events-auto flex items-center gap-2">
             <span
               ref={coinsRef}
@@ -207,6 +209,7 @@ export const Garden = () => {
       <div ref={detailsRef} className="max-w-md mx-auto px-4 pt-4 scroll-mt-0">
         {tutorialStep && <TutorialCard step={tutorialStep} />}
         <div className="-mx-4 mb-3 empty:hidden"><HintCard /></div>
+        <LabCard />
         <HarvestKit />
         <CopperCan plants={displayPlants} />
         <HelpersCard />

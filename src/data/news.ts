@@ -6,8 +6,13 @@ export interface NewsItem {
 
 /** Главное в последнем обновлении: два-три пункта. Чтобы окно показалось снова, увеличьте id */
 export const NEWS: { id: number; items: NewsItem[] } = {
-  id: 18,
+  id: 19,
   items: [
+    {
+      image: '/icons/ui/lab.svg',
+      title: 'Лаборатория',
+      text: 'Проверьте догадку за полминуты: растения проживут всю жизнь у вас на глазах. Шесть уроков для начинающих и свои опыты с любым сортом. Вход – вкладка «Опыты».',
+    },
     {
       image: '/images/seeds/packet-strawberry-red.webp',
       title: 'Новые события недели',

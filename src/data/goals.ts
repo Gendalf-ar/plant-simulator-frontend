@@ -17,6 +17,7 @@ const hasTraces = ({ batches, rosin, rosinStats, prepNotes }: GameState) =>
 
 /** Путь садовода: от первого урожая до своих сортов. Выполнение видно по самой игре, отдельно его не храним */
 export const GOALS: Goal[] = [
+  { title: 'Поставьте первый опыт', level: 1, text: 'За полминуты увидите, что бывает с растением от перелива и от засухи.', to: '/lab?lesson=water', isDone: (g) => g.labLessons.length > 0 || g.labNotes.length > 0 },
   { title: 'Соберите первый урожай', level: 1, text: 'Посадите скороспелку, поливайте её и подкормите.', to: '/', isDone: (g) => g.profile.totalHarvests > 0 },
   {
     title: 'Заведите второй горшок', level: 1, text: 'Два растения сразу приносят вдвое больше.', to: '/shop?category=pots',

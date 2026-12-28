@@ -4,6 +4,7 @@ export type IconName =
   // Навигация
   | 'nav.garden'
   | 'nav.shop'
+  | 'nav.lab'
   | 'nav.inventory'
   | 'nav.settings'
   | 'nav.rewards'
@@ -97,6 +98,7 @@ export type IconName =
 export const ICONS: Record<IconName, string> = {
   'nav.garden': '/icons/ui/garden.svg',
   'nav.shop': '/icons/ui/shop.svg',
+  'nav.lab': '/icons/ui/lab.svg',
   'nav.inventory': '/icons/ui/inventory.svg',
   'nav.settings': '/icons/ui/settings.svg',
   'nav.rewards': '/icons/ui/rewards.svg',
@@ -190,6 +192,7 @@ export const ICONS: Record<IconName, string> = {
 export const EMOJI_FALLBACK: Record<IconName, string> = {
   'nav.garden': '🌱',
   'nav.shop': '🛒',
+  'nav.lab': '🧪',
   'nav.inventory': '🎒',
   'nav.settings': '⚙️',
   'nav.rewards': '🎁',

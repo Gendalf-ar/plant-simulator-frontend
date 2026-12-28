@@ -21,7 +21,11 @@ export const getBestLightHours = (plant: PlantState): number => {
   return (plant.isPhotoperiod && isBlooming ? ideal?.photoperiodFlower : ideal?.photoperiodVeg) ?? 16;
 };
 
-/** Как режим лампы меняет рост: спектр ±4%, таймер с подходящими часами +5%, с неподходящими до −10% */
+/** Подходящая длина дня ускоряет рост на 5%, неподходящая тормозит до 10% */
+export const getHoursSpeed = (hours: number, best: number): number =>
+  Math.max(0.9, 1.05 - 0.02 * Math.max(0, Math.abs(hours - best) - 1));
+
+/** Как режим лампы меняет рост: спектр ±4% и длина дня по таймеру */
 const getLampSpeed = (plant: PlantState): number => {
   const { selectedEquipment } = useGameStore.getState();
   const light = EQUIPMENT_SHOP.lights.find((l) => l.id === selectedEquipment.lightId);
@@ -34,8 +38,7 @@ const getLampSpeed = (plant: PlantState): number => {
   const spectrumSpeed = spectrum === 'full' ? 1 : (spectrum === 'flower') === isBlooming ? 1.04 : 0.96;
 
   const usesTimer = hours !== null && selectedEquipment.lightManualOverride === null;
-  const missedHours = usesTimer ? Math.max(0, Math.abs(hours - getBestLightHours(plant)) - 1) : 0;
-  return spectrumSpeed * (usesTimer ? Math.max(0.9, 1.05 - 0.02 * missedHours) : 1);
+  return spectrumSpeed * (usesTimer ? getHoursSpeed(hours, getBestLightHours(plant)) : 1);
 };
 
 /** Скорость роста растения с учётом оборудования, питания, земли и климата: 1 – обычная */

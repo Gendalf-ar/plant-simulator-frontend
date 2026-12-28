@@ -7,7 +7,7 @@ import { SEASON_NAMES } from '../data/seasons';
 import { getStageLabel } from '../data/stageLabels';
 
 const SECTIONS: Record<string, string> = {
-  '/': 'Сад', '/shop': 'Магазин', '/inventory': 'Инвентарь', '/settings': 'Настройки', '/rewards': 'Награды', '/profile': 'Профиль',
+  '/': 'Сад', '/lab': 'Лаборатория', '/shop': 'Магазин', '/inventory': 'Инвентарь', '/settings': 'Настройки', '/rewards': 'Награды', '/profile': 'Профиль',
   '/workshop': 'Мастерская', '/kitchen': 'Кухня', '/album': 'Альбом', '/decor': 'Украшения', '/mastery': 'Мастерство', '/games': 'Мини-игры',
   '/event': 'Событие недели', '/friends': 'Сад друга', '/seeds': 'Свои сорта', '/contest': 'Турнир', '/help': 'Как играть',
   '/market': 'Барахолка', '/rarity': 'Лавка редкостей', '/soil': 'Смесь земли',

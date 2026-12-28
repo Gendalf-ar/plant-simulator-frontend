@@ -1,0 +1,39 @@
+import { describeStage, PLANT_NAMES } from '../../data/labText';
+import type { LabFrame } from '../../utils/lab';
+import { getTrainingLook } from '../../utils/training';
+import { PlantFigure } from '../Art/PlantFigure';
+import { PotFigure } from '../Art/PotFigure';
+import { getPot } from '../Art/artUtils';
+
+const CELL = 120;
+const HEIGHT = 196;
+const FLOOR = 184;
+const SCALE = 0.98;
+
+interface LabSceneProps {
+  frames: LabFrame[];
+  /** Свет в каждой ячейке, часов в сутки. Чем его меньше, тем темнее */
+  hours: number[];
+}
+
+/** Растения опыта рядом, каждое в своей ячейке */
+export const LabScene = ({ frames, hours }: LabSceneProps) => (
+  <svg viewBox={`0 0 ${CELL * frames.length} ${HEIGHT}`} className="block w-full" role="img"
+    aria-label={frames.map(({ plant }, i) => `Растение ${PLANT_NAMES[i]}: ${plant.health <= 0 ? 'погибло' : `${describeStage(plant.stage, plant.variety).toLowerCase()}, здоровье ${Math.round(plant.health)}%`}`).join('. ')}>
+    {frames.map(({ plant }, i) => (
+      <g key={i} transform={`translate(${CELL * i} 0)`}>
+        <rect x={2} y={2} width={CELL - 4} height={HEIGHT - 4} rx={12} fill="#fdf6d8" stroke="#d9cfae" />
+        <rect x={2} y={2} width={CELL - 4} height={HEIGHT - 4} rx={12} fill="#27364a" opacity={Math.min(0.42, (1 - hours[i] / 24) * 0.5)} />
+        <rect x={26} y={6} width={CELL - 52} height={5} rx={2.5} fill={hours[i] > 0 ? '#ffd75e' : '#8b93a0'} />
+        <path d={`M 4 ${FLOOR - 6} H ${CELL - 4} V ${HEIGHT - 14} Q ${CELL - 4} ${HEIGHT - 3} ${CELL - 15} ${HEIGHT - 3} H 15 Q 4 ${HEIGHT - 3} 4 ${HEIGHT - 14} Z`} fill="#c9a877" />
+        <g transform={`translate(${CELL / 2} ${FLOOR - getPot(plant.potId).height * SCALE}) scale(${SCALE})`}>
+          <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} />
+          <PlantFigure
+            variety={plant.variety} strainId={plant.strainId} stage={plant.stage} progress={Math.round(plant.progress)} health={Math.round(plant.health)}
+            water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getTrainingLook(plant)}
+          />
+        </g>
+      </g>
+    ))}
+  </svg>
+);

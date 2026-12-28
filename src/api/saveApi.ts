@@ -21,6 +21,8 @@ export interface GameProgress {
   decor?: Record<string, string>;
   takenDeliveries?: number[];
   journal?: number;
+  labLessons?: string[];
+  labNotes?: { at: number }[];
   frame?: string | null;
 }
 
