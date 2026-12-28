@@ -132,6 +132,7 @@ export const createKitchen = <T extends Owner>(setState: StoreApi<T>['setState']
         achievements: updateRosinAchievements(get().achievements, { ...get(), cookNotes: notes }),
       });
       get().addExperience(pot.exp * pot.count);
+      for (let i = 0; i < pot.count; i++) get().trackEvent({ kind: 'cook' });
       return { pot, ids: made.map((d) => d.id), isBest };
     },
 

@@ -437,7 +437,7 @@ export const usePlantStore = create<PlantStore>()(
         game.addAchievementProgress('harvest', 1);
         game.addAchievementProgress('strain', 1, plant.strainId);
         game.updateQuestProgress('harvest');
-        game.trackEvent({ kind: 'harvest', variety: strain.category, strainId: strain.id, quality, isKept: !!keep && keep !== 'pantry' });
+        game.trackEvent({ kind: 'harvest', variety: strain.category, strainId: strain.id, quality, isKept: !!keep && keep !== 'pantry', isStored: keep === 'pantry' });
         const news = game.recordHarvest(strain.id, quality);
         // В альбоме только сорта из магазина, а свои лежат в банке семян
         const albumNews = strain.own && news === 'new' ? null : news;

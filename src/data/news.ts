@@ -6,17 +6,12 @@ export interface NewsItem {
 
 /** Главное в последнем обновлении: два-три пункта. Чтобы окно показалось снова, увеличьте id */
 export const NEWS: { id: number; items: NewsItem[] } = {
-  id: 17,
+  id: 18,
   items: [
     {
-      image: '/images/equipment/real/box-greenhouse-small.webp',
-      title: 'Сад на весь экран',
-      text: 'Растения стали крупнее и видны все сразу. Подарки, дела и помощники теперь ниже – листайте вниз.',
-    },
-    {
-      image: '/images/seeds/packet-sunflower-yellow.webp',
-      title: 'Растения-соседи',
-      text: 'Подсолнух зовёт шмелей и прибавляет соседям урожай, базилик отпугивает вредителей. Подсолнух теперь сажают только на улице и в теплице.',
+      image: '/images/seeds/packet-strawberry-red.webp',
+      title: 'Новые события недели',
+      text: 'Неделя кухни начнётся 4 января, потом придут клубничная и неделя трав. Призы – самовар, клубничный домик и лейка с травами.',
     },
     {
       image: '/images/seeds/packet-strawberry-white.webp',

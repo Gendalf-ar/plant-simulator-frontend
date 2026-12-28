@@ -79,5 +79,41 @@ export const EventFigure = ({ id }: { id: string }) => (
         <g fill="#d4453a" stroke="none"><circle cx={-16} cy={-44} r={1.1} /><circle cx={16} cy={-44} r={1.1} /><circle cx={-9} cy={-41.6} r={1.1} /><circle cx={9} cy={-41.6} r={1.1} /></g>
       </g>
     )}
+    {id === 'figure-samovar' && (
+      <g stroke={GOLD_LINE} strokeWidth={1.2} strokeLinejoin="round">
+        <path d="M -12 0 L -9 -5 H 9 L 12 0 Z" fill="#e0a92e" /><rect x={-6} y={-11} width={12} height={6} fill="#c98f22" />
+        <path d="M -13 -28 Q -22 -34 -20 -25 Q -19 -20 -13 -21 M 13 -28 Q 22 -34 20 -25 Q 19 -20 13 -21" fill="none" strokeWidth={4} /><path d="M -13 -28 Q -22 -34 -20 -25 Q -19 -20 -13 -21 M 13 -28 Q 22 -34 20 -25 Q 19 -20 13 -21" fill="none" stroke={GOLD} strokeWidth={1.8} />
+        <path d="M -13 -36 Q -16 -20 -6 -11 H 6 Q 16 -20 13 -36 Z" fill={GOLD} /><path d="M -9.6 -33 Q -11 -22 -5 -15" fill="none" stroke="#fff6cf" strokeWidth={2.4} opacity={0.85} />
+        <path d="M -14.6 -36 H 14.6 L 11 -40 H -11 Z" fill="#e0a92e" /><path d="M -9 -40 Q -7 -46 -4 -46 H 4 Q 7 -46 9 -40 Z" fill={GOLD} />
+        <path d="M -2 -18 H 2 V -13 H 4 V -9 H 0 V -13 H -2 Z" fill="#b87a18" /><path d="M -3.4 -20 H 3.4 M 0 -20 V -17" strokeWidth={2} />
+        <path d="M -5 -47 H 5 Q 10 -48 9 -54 Q 6 -59 0 -59 Q -8 -59 -8.4 -52 Q -8 -48 -5 -47 Z" fill="#fff8ee" stroke="#9a5a4a" /><path d="M 8.6 -54 Q 13 -57 14 -52 M -8 -54 q -5 0 -4 4 q 1 3 5 1.6" fill="none" stroke="#9a5a4a" strokeWidth={1.6} /><path d="M -5 -60 Q 0 -63 5 -60 Z" fill="#fff8ee" stroke="#9a5a4a" />
+        <g fill="#d9473d" stroke="none"><circle cx={-3.4} cy={-53} r={1.8} /><circle cx={1.4} cy={-54.6} r={1.8} /><circle cx={4.4} cy={-51.6} r={1.6} /></g>
+        <path className="art-breeze" d="M 17 -58 q 3 -4 0 -7 q -3 -3 0 -6" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" opacity={0.75} />
+      </g>
+    )}
+    {id === 'figure-strawberry' && (
+      <g stroke="#8c1f27" strokeWidth={1.3} strokeLinejoin="round">
+        <ellipse cy={-1} rx={23} ry={3.6} fill="#7cbf57" stroke="#3f7f35" />
+        <path d="M -20 -37 C -23 -18 -14 -2 -7 -1 H 7 C 14 -2 23 -18 20 -37 Q 0 -44 -20 -37 Z" fill="#e8323f" /><path d="M -16 -33 Q -17 -21 -12 -13" fill="none" stroke="#fff" strokeWidth={2.8} opacity={0.5} />
+        <path d="M -9 -31 v 2 M 0 -33 v 2 M 9 -31 v 2 M -14 -23 v 2 M 15 -24 v 2 M 14 -14 v 2 M -11 -8 v 2" stroke="#ffe08a" strokeWidth={1.9} strokeLinecap="round" />
+        <path d="M -6 -1 V -13 Q -6 -20 0 -20 Q 6 -20 6 -13 V -1 Z" fill="#a8693a" stroke="#4b2f1d" /><path d="M -2 -18.6 V -1 M 2 -18.6 V -1" stroke="#4b2f1d" strokeWidth={0.7} opacity={0.6} /><circle cx={3.8} cy={-9} r={1.1} fill={GOLD} stroke="none" />
+        <circle cx={11.5} cy={-20} r={4} fill="#ffe9a0" stroke="#fff" strokeWidth={1.8} /><path d="M 11.5 -24 V -16 M 7.5 -20 H 15.5" stroke="#fff" strokeWidth={1.1} />
+        <path d="M 0 -52 Q -7 -52 -9 -46 Q -20 -50 -27 -38 Q -19 -40 -16 -33 Q -11 -40 -7 -35 Q -3 -41 0 -33 Q 3 -41 7 -35 Q 11 -40 16 -33 Q 19 -40 27 -38 Q 20 -50 9 -46 Q 7 -52 0 -52 Z" fill="#5aa845" stroke="#2f6a2a" /><path d="M 0 -51 Q -1 -58 5 -61" fill="none" stroke="#2f6a2a" strokeWidth={3.6} strokeLinecap="round" />
+        <path d="M -19 -2 V -9 M 19 -2 V -7" stroke="#3f7f35" strokeWidth={1.6} /><g fill="#fff" stroke="#c9a7a0" strokeWidth={0.6}><circle cx={-19} cy={-10} r={2.8} /><circle cx={19} cy={-8} r={2.8} /></g><circle cx={-19} cy={-10} r={1.1} fill={GOLD} stroke="none" /><circle cx={19} cy={-8} r={1.1} fill={GOLD} stroke="none" />
+      </g>
+    )}
+    {id === 'figure-herbs' && (
+      <g stroke="#2e6a72" strokeWidth={1.3} strokeLinejoin="round">
+        <g stroke="#2f6a2a"><path d="M -6 -24 Q -10 -38 -9 -46 M 1 -24 Q 1 -42 2 -52 M 7 -24 Q 11 -36 12 -43" fill="none" strokeWidth={2} />
+          {[[-9, -46, -100], [-9, -39, -165], [-8, -38, -20], [2, -52, -88], [1.6, -45, -170], [1.6, -44, -12], [1.2, -36, -160], [1.2, -35, -22], [12, -43, -75], [10, -36, -10], [9, -34, -165]].map(([x, y, angle], i) => (
+            <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`}><path d="M 0 0 Q 5 -5.4 12 0 Q 5 5.4 0 0 Z" fill={i % 3 ? '#62b14a' : '#8fd06a'} strokeWidth={1} /><path d="M 1.6 0 H 9" stroke="#d3f0ab" strokeWidth={0.8} /></g>
+          ))}
+        </g>
+        <path d="M 12 -21 Q 27 -26 25 -13 Q 23 -4 12 -5" fill="none" strokeWidth={4.6} /><path d="M 12 -21 Q 27 -26 25 -13 Q 23 -4 12 -5" fill="none" stroke="#7fd0d6" strokeWidth={2.2} />
+        <path d="M -12 -7 L -25 -25 L -21 -27 L -11 -17 Z" fill="#58b5bd" /><path d="M -29 -24 L -20 -31 L -18.6 -28 L -26.6 -21.6 Z" fill="#7fd0d6" />
+        <path d="M -13 -25 H 13 L 15 0 H -15 Z" fill="#6cc4cb" /><ellipse cy={-25} rx={13} ry={3} fill="#4b3426" /><path d="M -10 -20 L -11 -4" stroke="#fff" strokeWidth={2.4} opacity={0.55} strokeLinecap="round" />
+        <path d="M -14.4 -7 H 14.4" stroke="#fff" strokeWidth={1.8} opacity={0.7} /><path d="M 0 -10.4 C -6 -14 -4 -19 0 -16 C 4 -19 6 -14 0 -10.4 Z" fill="#fff3b8" stroke="none" />
+      </g>
+    )}
   </>
 );

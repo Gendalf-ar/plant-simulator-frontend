@@ -122,7 +122,7 @@ export const WeekEvent = () => {
           <TaskList progress={event} isPast={false} />
         </Card>
         <p className="text-center text-xs text-surface-500 dark:text-surface-400">
-          С понедельника: {getWeekEvent(event.week + 1).name}. Если не успеете, ничего не потеряете: каждое событие возвращается через восемь недель.
+          С понедельника: {getWeekEvent(event.week + 1).name}. Если не успеете, ничего не потеряете: каждое событие ещё вернётся.
         </p>
       </div>
       <TabBar />

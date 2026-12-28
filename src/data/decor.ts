@@ -94,6 +94,9 @@ export const DECOR: DecorItem[] = [
   { id: 'figure-barrel', kind: 'figure', name: 'Бочка с огурцами', price: 0, level: 1, isPrize: true },
   { id: 'figure-hive', kind: 'figure', name: 'Улей', price: 0, level: 1, isPrize: true },
   { id: 'figure-cactus', kind: 'figure', name: 'Кактус в сомбреро', price: 0, level: 1, isPrize: true },
+  { id: 'figure-samovar', kind: 'figure', name: 'Самовар', price: 0, level: 1, isPrize: true },
+  { id: 'figure-strawberry', kind: 'figure', name: 'Клубничный домик', price: 0, level: 1, isPrize: true },
+  { id: 'figure-herbs', kind: 'figure', name: 'Лейка с травами', price: 0, level: 1, isPrize: true },
 
   // Из лавки редкостей
   { id: 'figure-fox', kind: 'figure', name: 'Спящая лиса', price: 0, level: 1, isRare: true },
