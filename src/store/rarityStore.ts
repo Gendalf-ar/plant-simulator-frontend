@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { getInitData } from '../api/http';
-import { buyRarity, loadRarity, sendCode } from '../api/rarityApi';
+import { BETA_CODE, buyRarity, loadRarity, sendCode } from '../api/rarityApi';
 import type { CodeAnswer, RarityInfo } from '../api/rarityApi';
 import { createNonce } from '../utils/nonce';
+import { useCloudStore } from './cloudStore';
 
 interface RarityShopState {
   info: RarityInfo | null;
@@ -47,6 +48,7 @@ export const useRarityStore = create<RarityShopState>()((set) => ({
     try {
       const { code: answer, ...info } = await sendCode(code);
       set({ info });
+      if (answer.itemId === BETA_CODE) useCloudStore.setState({ isTester: true });
       return answer;
     } catch {
       return null;

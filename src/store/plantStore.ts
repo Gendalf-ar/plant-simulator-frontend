@@ -11,7 +11,7 @@ import { calculateQuality } from '../utils/qualityCalculator';
 import { getRays } from '../utils/climateLog';
 import { getFilterEffect } from '../utils/airFilter';
 import { EQUIPMENT_SHOP } from '../config/equipment';
-import { canCross } from '../config/seeds/breeding';
+import { BREEDING_LEVEL, canCross } from '../config/seeds/breeding';
 import { MAX_OWN_STRAINS } from './breeding';
 import type { SeedLot } from './breeding';
 import type { AlbumNews } from './daily';
@@ -120,7 +120,6 @@ interface PlantStore {
 /** Растение тратит силы на семена, поэтому урожая меньше */
 export const POLLINATED_CROP = 0.4;
 /** С этого уровня открывается скрещивание */
-export const BREEDING_LEVEL = 3;
 
 const generatePlantId = () => 'plant_' + getNow() + '_' + Math.random().toString(36).substr(2, 9);
 

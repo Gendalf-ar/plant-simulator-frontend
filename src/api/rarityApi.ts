@@ -1,6 +1,8 @@
 import { request } from './http';
 
 export type RarityKind = 'seeds' | 'equipment' | 'decor' | 'frame';
+/** Код с таким подарком открывает бета-режим */
+export const BETA_CODE = 'beta';
 export type TokenSource = 'event' | 'contest' | 'help' | 'orders';
 
 export interface RarityOffer {
@@ -49,7 +51,7 @@ export interface GiftCode {
   createdAt: number;
 }
 export interface GiftCodes {
-  items: { id: string; kind: RarityKind }[];
+  items: { id: string; kind: RarityKind | typeof BETA_CODE }[];
   codes: GiftCode[];
 }
 export type GiftCodeInput = Pick<GiftCode, 'itemId' | 'tokens' | 'uses' | 'note'>;

@@ -80,6 +80,8 @@ interface InventoryItem {
 interface GameState extends ProcessingState, DailyState, BreedingState, DecorState, EventState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
+  /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
+  betaMode: boolean;
   /** Игрок подтвердил, что ему есть 18 лет */
   isAdult: boolean;
   confirmAdult: () => void;
@@ -323,6 +325,7 @@ export const useGameStore = create<GameState>()(
       ...createJournal<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
+      betaMode: false,
       isAdult: false,
       confirmAdult: () => set({ isAdult: true }),
       tutorialDone: [],

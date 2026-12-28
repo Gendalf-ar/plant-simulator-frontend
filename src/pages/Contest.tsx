@@ -20,6 +20,7 @@ const formatLeft = (ms: number) => {
 export const Contest = () => {
   const { info, failed, refresh } = useContestStore();
   const receiveGift = useGameStore((s) => s.receiveGift);
+  const betaMode = useGameStore((s) => s.betaMode);
   const prizes = useNewPrizes();
   const { success } = useNotification();
   const now = useNow();
@@ -60,7 +61,9 @@ export const Contest = () => {
                 Призы: {info.placeCoins.join(', ')} монет за первые места и {info.joinCoins} всем участникам. До конца: {formatLeft(info.endsAt - now)}
               </p>
             </Card>
-            <ContestBench key={info.endsAt} info={info} />
+            {betaMode
+              ? <Card><p className="text-sm text-surface-700 dark:text-surface-200">Турнир идёт только в обычном саду. Вернуться в него можно в профиле, попытки вас дождутся.</p></Card>
+              : <ContestBench key={info.endsAt} info={info} />}
             <ContestTable info={info} />
           </>
         )}

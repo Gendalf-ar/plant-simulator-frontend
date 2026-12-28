@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getInitData } from '../api/http';
 import type { RarityOffer } from '../api/rarityApi';
+import { BetaCard } from '../components/UI/TrialCard';
 import { CodeCard } from '../components/Rarity/CodeCard';
 import { RarityPicture } from '../components/Rarity/RarityPicture';
 import { Button, Card, Icon, TabBar } from '../components/UI';
@@ -104,6 +105,7 @@ export const RarityShop = () => {
             </Card>
 
             <CodeCard />
+            <BetaCard />
           </>
         ) : (
           <Card className="text-center">

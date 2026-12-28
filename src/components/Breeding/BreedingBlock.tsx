@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { canCross, formatGeneration, getAutoForecast, getDescent, getForecast, getStability, MAX_SEEDS, MIN_SEEDS } from '../../config/seeds/breeding';
+import { BREEDING_LEVEL, canCross, formatGeneration, getAutoForecast, getDescent, getForecast, getStability, MAX_SEEDS, MIN_SEEDS } from '../../config/seeds/breeding';
 import { isHerb } from '../../config/seeds/waves';
 import { findStrain } from '../../config/seeds/registry';
 import type { SeedStrain } from '../../config/seeds/types';
@@ -8,7 +8,7 @@ import { TRAITS } from '../../data/traits';
 import { useNotification } from '../../hooks/useNotification';
 import { MAX_NAME, MAX_OWN_STRAINS, MAX_POLLEN } from '../../store/breeding';
 import { useGameStore } from '../../store/gameStore';
-import { BREEDING_LEVEL, POLLINATED_CROP, usePlantStore } from '../../store/plantStore';
+import { POLLINATED_CROP, usePlantStore } from '../../store/plantStore';
 import { PlantVariety } from '../../types/plant';
 import type { PlantState } from '../../types/plant';
 import { Button } from '../UI';

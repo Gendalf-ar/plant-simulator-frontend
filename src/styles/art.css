@@ -97,3 +97,8 @@
 /* Капли в «Точном pH» */
 .game-drop { animation: game-drop 0.45s linear infinite; }
 @keyframes game-drop { from { transform: translateY(0); } to { transform: translateY(58px); } }
+
+/* Крылья шмеля в «Опылении» */
+.bee-wing { animation: bee-wing 0.09s linear infinite alternate; }
+@keyframes bee-wing { from { transform: scaleX(1); } to { transform: scaleX(0.72); } }
+@media (prefers-reduced-motion: reduce) { .bee-wing { animation: none; } }

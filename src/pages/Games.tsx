@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Beaker } from '../components/Games/Beaker';
 import { PhGame } from '../components/Games/PhGame';
+import { PollenGame } from '../components/Games/PollenGame';
+import { PruneGame } from '../components/Games/PruneGame';
 import { SortGame } from '../components/Games/SortGame';
 import { Stars } from '../components/Games/Stars';
 import type { GameResult } from '../components/Games/types';
@@ -12,12 +14,15 @@ import { useNotification } from '../hooks/useNotification';
 import { useGameStore } from '../store/gameStore';
 import { formatCoins } from '../utils/formatCoins';
 import { PH_STAR_SECONDS } from '../utils/phGame';
+import { POLLEN_STAR_SECONDS } from '../utils/pollenGame';
+import { PRUNE_STAR_SECONDS } from '../utils/pruneGame';
 import { SORT_STAR_SECONDS } from '../utils/sortGame';
 
 type Screen = { kind: 'list' } | { kind: 'play'; id: GameId } | { kind: 'result'; id: GameId; result: GameResult; isRecord: boolean };
 
-const SCENES = { ph: PhGame, sort: SortGame };
-const THREE_STARS = { ph: PH_STAR_SECONDS[0], sort: SORT_STAR_SECONDS[0] };
+const SCENES = { ph: PhGame, sort: SortGame, pollen: PollenGame, prune: PruneGame };
+const THREE_STARS = { ph: PH_STAR_SECONDS[0], sort: SORT_STAR_SECONDS[0], pollen: POLLEN_STAR_SECONDS[0], prune: PRUNE_STAR_SECONDS[0] };
+const COVERS = { sort: '/images/seeds/seed-tomato.webp', pollen: '/images/games/bumblebee.webp', prune: '/images/games/shoot.webp' };
 const SAMPLE_JAR = { liters: 5, ph: 6, shown: 6, min: 5.8, max: 6.2 };
 const formatSeconds = (seconds: number) => `${seconds.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} с`;
 
@@ -96,7 +101,7 @@ export const Games = () => {
                     <Card>
                       <div className="flex items-center gap-3">
                         <span className="tile h-20 w-20 overflow-hidden">
-                          {game.id === 'ph' ? <Beaker jar={SAMPLE_JAR} pour={0} /> : <img src="/images/seeds/seed-tomato.webp" alt="" className="h-14 w-14" />}
+                          {game.id === 'ph' ? <Beaker jar={SAMPLE_JAR} pour={0} /> : <img src={COVERS[game.id]} alt="" className="h-16 w-16 object-contain" />}
                         </span>
                         <div className="min-w-0 flex-1">
                           <h2 className="font-bold">{game.name}</h2>

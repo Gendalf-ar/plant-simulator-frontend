@@ -11,7 +11,9 @@ import { getLevelStart } from '../utils/levels';
 import { Link } from 'react-router-dom';
 import { useAdsStore } from '../store/adsStore';
 import { FeedbackCard } from '../components/UI/FeedbackCard';
-import { DevCard } from '../components/UI/DevCard';
+import { BetaCard, DevCard } from '../components/UI/TrialCard';
+import { CodeCard } from '../components/Rarity/CodeCard';
+import { getInitData } from '../api/http';
 import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
@@ -66,7 +68,10 @@ export const Profile = () => {
           )}
         </motion.div>
 
-        <div className="mb-4"><FeedbackCard /></div>
+        <div className="mb-4 space-y-4">
+          <BetaCard />
+          <FeedbackCard />
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -128,6 +133,7 @@ export const Profile = () => {
           {isOwner && <Link to="/codes" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Подарочные коды</Link>}
           {isOwner && <Link to="/market/manage" className="btn text-sm px-4 py-2.5 rounded-2xl w-full">Управление барахолкой</Link>}
           {isOwner && <DevCard />}
+          {getInitData() && <CodeCard />}
           <CloudStatusCard />
           <PrivacyCard />
         </div>

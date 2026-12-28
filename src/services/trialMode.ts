@@ -7,11 +7,17 @@ import { getLevelStart } from '../utils/levels';
 /** На этом уровне открыто всё, что есть в игре */
 const TOP_LEVEL = 25;
 
+const BETA_COINS = 10_000_000;
+
+/** dev – режим разработчика, beta – сад бета-тестера */
+export type TrialMode = 'dev' | 'beta';
+
 /** Даёт монеты и уровень. Обычный сад к этому времени уже отложен на сервере */
-export const startDevMode = () => {
+export const startTrial = (mode: TrialMode) => {
   const { profile, addExperience } = useGameStore.getState();
-  useGameStore.setState({ devMode: true });
+  useGameStore.setState(mode === 'dev' ? { devMode: true } : { betaMode: true });
   addExperience(Math.max(0, getLevelStart(TOP_LEVEL) - profile.experience));
+  if (mode === 'beta') useGameStore.setState((s) => ({ profile: { ...s.profile, coins: Math.max(s.profile.coins, BETA_COINS) } }));
 };
 
 /** Чуть дальше границы стадии, чтобы округление не оставило растение на прежней */

@@ -7,7 +7,7 @@ import { findStrain } from '../config/seeds/registry';
 import { shopService } from '../services/shopService';
 import { MAX_OWN_STRAINS } from '../store/breeding';
 import { useGameStore } from '../store/gameStore';
-import { BREEDING_LEVEL } from '../store/plantStore';
+import { BREEDING_LEVEL } from '../config/seeds/breeding';
 
 const STEPS = [
   'Когда растение зацветёт, откройте его карточку в саду и соберите пыльцу. Она хранится здесь сколько угодно.',

@@ -1,3 +1,4 @@
+import type { TrialMode } from '../services/trialMode';
 import type { HarvestReminder } from '../utils/reminders';
 import { syncClock } from '../utils/clock';
 import { request } from './http';
@@ -46,11 +47,11 @@ export interface MissedDeals {
   rewindTo?: number;
 }
 
-/** journal – номер последней сделки игрока */
-export const loadSave = async (): Promise<{ save: ServerSave | null; journal: number }> => {
+/** journal – номер последней сделки игрока, isTester – игрок ввёл код бета-тестера */
+export const loadSave = async (): Promise<{ save: ServerSave | null; journal: number; isTester: boolean }> => {
   const { body } = await request('GET', '/save');
   syncClock(body.now);
-  return { save: body.save, journal: body.journal ?? 0 };
+  return { save: body.save, journal: body.journal ?? 0, isTester: body.isTester === true };
 };
 
 /** Удаляет с сервера всё об игроке */
@@ -58,10 +59,10 @@ export const deletePlayer = async (): Promise<void> => {
   await request('DELETE', '/me');
 };
 
-/** Режим разработчика, только для владельца. Сервер откладывает обычный сад и возвращает его при выключении */
-export const switchDevMode = async (on: boolean): Promise<ServerSave> => {
-  const { conflict, body } = await request(on ? 'PUT' : 'DELETE', '/admin/dev');
-  if (conflict) throw new Error('Режим разработчика не переключился');
+/** Пробный сад. Сервер откладывает обычный и возвращает его при выключении */
+export const switchTrial = async (mode: TrialMode, on: boolean): Promise<ServerSave> => {
+  const { conflict, body } = await request(on ? 'PUT' : 'DELETE', mode === 'dev' ? '/admin/dev' : '/beta');
+  if (conflict) throw new Error('Пробный сад не переключился');
   return body.save;
 };
 

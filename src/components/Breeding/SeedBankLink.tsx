@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BREEDING_LEVEL } from '../../store/plantStore';
+import { BREEDING_LEVEL } from '../../config/seeds/breeding';
 import { useGameStore } from '../../store/gameStore';
 import { Icon } from '../UI';
 

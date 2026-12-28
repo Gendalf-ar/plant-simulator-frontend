@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { createCode, loadCodes, removeCode } from '../api/rarityApi';
+import { BETA_CODE, createCode, loadCodes, removeCode } from '../api/rarityApi';
 import type { GiftCode, GiftCodeInput, GiftCodes } from '../api/rarityApi';
 import { Button, Card, TabBar } from '../components/UI';
 import { NumberStepper } from '../components/UI/NumberStepper';
@@ -8,6 +8,7 @@ import { describeRarity } from '../data/rarity';
 import { useNotification } from '../hooks/useNotification';
 
 const NEW_CODE: GiftCodeInput = { itemId: null, tokens: 10, uses: 1, note: '' };
+const describe = ({ id, kind }: GiftCodes['items'][number]) => (kind === BETA_CODE ? 'Бета-режим: 25 уровень и 10 000 000 монет' : describeRarity(id, kind)?.name ?? id);
 const formatCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 
 const CodeRow = ({ item, gift, busy, onRemove }: { item: GiftCode; gift: string; busy: boolean; onRemove: () => void }) => {
@@ -75,7 +76,7 @@ export const ManageCodes = () => {
   };
   const describeGift = ({ itemId, tokens }: Pick<GiftCode, 'itemId' | 'tokens'>) => {
     const item = data?.items.find((i) => i.id === itemId);
-    return item ? describeRarity(item.id, item.kind)?.name ?? item.id : `Жетоны: ${tokens}`;
+    return item ? describe(item) : `Жетоны: ${tokens}`;
   };
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -94,7 +95,7 @@ export const ManageCodes = () => {
                   Что подарить
                   <select className="field" value={form.itemId ?? ''} onChange={(e) => setForm({ ...form, itemId: e.target.value || null })}>
                     <option value="">Жетоны</option>
-                    {data.items.map((i) => <option key={i.id} value={i.id}>{describeRarity(i.id, i.kind)?.name ?? i.id}{i.kind === 'seeds' && ' (семена)'}</option>)}
+                    {data.items.map((i) => <option key={i.id} value={i.id}>{describe(i)}{i.kind === 'seeds' && ' (семена)'}</option>)}
                   </select>
                 </label>
                 {!form.itemId && (

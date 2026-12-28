@@ -11,7 +11,7 @@ import { useNow } from '../../hooks/useNow';
 import { countAllRewards, countDoneTasks } from '../../store/events';
 import { useGameStore } from '../../store/gameStore';
 import { useMarketStore } from '../../store/marketStore';
-import { BREEDING_LEVEL } from '../../store/plantStore';
+import { BREEDING_LEVEL } from '../../config/seeds/breeding';
 import { needsAiring } from '../../utils/curing';
 import { isFree } from '../../utils/rosin';
 import { DecorPicture } from '../Decor/DecorPicture';

@@ -1,8 +1,9 @@
 import { repairFutureDates } from './repairDates';
 import { getNow, isClockDoubtful } from '../utils/clock';
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
-import { startDevMode } from './devMode';
-import { deletePlayer, loadSave, storeSave, switchDevMode } from '../api/saveApi';
+import { startTrial } from './trialMode';
+import type { TrialMode } from './trialMode';
+import { deletePlayer, loadSave, storeSave, switchTrial } from '../api/saveApi';
 import type { MissedDeals, SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
 import type { ProgressSummary } from '../store/cloudStore';
@@ -207,7 +208,8 @@ const run = async (task: () => Promise<void>) => {
 
 /** Сверяется с сервером: вдруг играли на другом устройстве */
 const check = () => run(async () => {
-  const { save, journal } = await loadSave();
+  const { save, journal, isTester } = await loadSave();
+  setCloud({ isTester });
   repairFutureDates();
   await reconcile(save);
   // Пока игра была закрыта, прошла сделка: запись сада вернёт её подробности
@@ -270,8 +272,8 @@ export const deleteMyData = async (): Promise<boolean> => {
   }
 };
 
-/** Включает и выключает режим разработчика. false – не получилось, всё осталось как было */
-export const setDevMode = async (on: boolean): Promise<boolean> => {
+/** Открывает пробный сад и возвращает обычный. false – не получилось, всё осталось как было */
+export const setTrialMode = async (mode: TrialMode, on: boolean): Promise<boolean> => {
   while (running) await new Promise((done) => setTimeout(done, 50));
   if (useCloudStore.getState().status !== 'saved') return false;
   running = true;
@@ -282,10 +284,10 @@ export const setDevMode = async (on: boolean): Promise<boolean> => {
       // Сервер отложит то, что у него записано, поэтому сначала отправляем последние изменения
       await push(meta.revision);
       if (useCloudStore.getState().status !== 'saved') return false;
-      await switchDevMode(true);
-      startDevMode();
+      await switchTrial(mode, true);
+      startTrial(mode);
     } else {
-      pull(await switchDevMode(false));
+      pull(await switchTrial(mode, false));
       repairFutureDates();
     }
     return true;

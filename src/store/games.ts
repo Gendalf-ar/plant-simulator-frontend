@@ -1,6 +1,8 @@
 import type { StoreApi } from 'zustand';
-import { DAILY_TRIES, getGameReward, pickGiftSeed, SEED_CHANCE } from '../data/games';
+import { BREEDING_LEVEL } from '../config/seeds/breeding';
+import { DAILY_TRIES, getGameReward, pickGiftPollen, pickGiftSeed, SEED_CHANCE } from '../data/games';
 import type { GameId } from '../data/games';
+import { MAX_POLLEN } from './breeding';
 
 export interface GameGift {
   coins: number;
@@ -24,15 +26,17 @@ interface Owner extends GamesState {
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
   addSeed: (strainId: string) => boolean;
+  pollen: Record<string, number>;
+  addPollen: (strainId: string) => boolean;
   buyEquipment: (type: string, id: string, price?: number) => boolean;
   getTodayDate: () => string;
 }
 
 export const createGames = <T extends Owner>(setState: StoreApi<T>['setState'], get: () => T): GamesState => {
   const set = (games: GamesState['games']) => setState({ games } as Partial<T>);
+  const count = (id: string) => get().inventory.find((i) => i.id === id)?.quantity ?? 0;
+  // Дарим тот флакон, которого меньше
   const giveBottle = (): string | null => {
-    const count = (id: string) => get().inventory.find((i) => i.id === id)?.quantity ?? 0;
-    // Дарим тот, которого меньше
     const isDown = count('ph-down') <= count('ph-up');
     return get().buyEquipment('phAdjuster', isDown ? 'ph-down' : 'ph-up', 0) ? `Флакон ${isDown ? 'PH-' : 'PH+'}` : null;
   };
@@ -41,6 +45,17 @@ export const createGames = <T extends Owner>(setState: StoreApi<T>['setState'], 
     const seed = pickGiftSeed(level);
     return get().addSeed(seed.id) ? `Семя «${seed.name}»` : null;
   };
+
+  const giveFertilizer = (): string | null => {
+    const isVeg = count('fertilizer-veg-basic') <= count('fertilizer-bloom-basic');
+    return get().buyEquipment('fertilizer', isVeg ? 'fertilizer-veg-basic' : 'fertilizer-bloom-basic', 0) ? `Удобрение для ${isVeg ? 'роста' : 'цветения'}` : null;
+  };
+  const givePollen = (level: number): string | null => {
+    if (level < BREEDING_LEVEL) return null;
+    const strain = pickGiftPollen(level, (id) => (get().pollen[id] ?? 0) < MAX_POLLEN);
+    return strain && get().addPollen(strain.id) ? `Пыльца «${strain.name}»` : null;
+  };
+  const EXTRAS: Record<GameId, (level: number) => string | null> = { ph: giveBottle, sort: giveSeed, pollen: givePollen, prune: giveFertilizer };
 
   return {
     games: { date: '', claimed: 0, best: {} },
@@ -62,7 +77,7 @@ export const createGames = <T extends Owner>(setState: StoreApi<T>['setState'], 
       const today = getTodayDate();
       set(today > games.date ? { ...games, date: today, claimed: 1 } : { ...games, claimed: games.claimed + 1 });
       const reward = getGameReward(level, stars);
-      const extra = stars < 3 ? null : id === 'ph' ? giveBottle() : giveSeed(level);
+      const extra = stars < 3 ? null : EXTRAS[id](level);
       get().addCoins(reward.coins);
       get().addExperience(reward.exp);
       return { ...reward, extra };

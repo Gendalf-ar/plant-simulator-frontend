@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { BETA_CODE } from '../../api/rarityApi';
 import type { CodeAnswer } from '../../api/rarityApi';
 import { useNotification } from '../../hooks/useNotification';
 import { useRarityStore } from '../../store/rarityStore';
@@ -27,8 +28,10 @@ export const CodeCard = () => {
     const answer = await enterCode(code);
     setBusy(false);
     if (!answer) return error('Нет связи с сервером, попробуйте позже');
+    if (answer.result === 'owned' && answer.itemId === BETA_CODE) return error('Бета-режим у вас уже есть, он в профиле. Код не потрачен');
     if (answer.result !== 'ok') return error(REFUSALS[answer.result]);
     setCode('');
+    if (answer.itemId === BETA_CODE) success('Код принят! Нажмите «Начать проверку»');
     // О вещи скажет useDeliveries, когда положит её в сад
     if (answer.tokens) success(`Код принят, жетонов: +${answer.tokens}`);
   };
@@ -44,7 +47,7 @@ export const CodeCard = () => {
           />
           <Button type="submit" disabled={busy || !code.trim()}>Ввести</Button>
         </div>
-        <p className="mt-2 text-xs text-surface-500 dark:text-surface-400">Коды получают за хорошие идеи и найденные ошибки.</p>
+        <p className="mt-2 text-xs text-surface-500 dark:text-surface-400">Коды получают за хорошие идеи и найденные ошибки. Сюда же вводят код бета-тестера.</p>
       </form>
     </Card>
   );

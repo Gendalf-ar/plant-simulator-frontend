@@ -3,6 +3,7 @@ import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Button, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { NumberStepper } from '../components/UI/NumberStepper';
+import { SensorList } from '../components/UI/SensorList';
 import { SectionContent, SectionHeader } from '../components/UI/SettingsSection';
 import { Slider } from '../components/UI/Slider';
 import { useState } from 'react';
@@ -118,17 +119,14 @@ export const Settings = () => {
   const filterItem = getEquippedItem(selectedEquipment.filterId);
   const air = getFilterEffect(selectedEquipment);
 
-  const sensorCo2 = getEquippedItem(selectedEquipment.sensorCo2Id);
-  const sensorTemp = getEquippedItem(selectedEquipment.sensorTempId);
-  const sensorHumidity = getEquippedItem(selectedEquipment.sensorHumidityId);
-  const sensorSubstrate = getEquippedItem(selectedEquipment.sensorSubstrateId);
-
   const fertilizers = inventory.filter(item => item.type === 'fertilizer' && item.quantity > 0);
   const phAdjusters = inventory.filter(item => item.type === 'phAdjuster' && item.quantity > 0);
   const phMeterItem = getEquippedItem(phMeterId);
   const tdsMeterItem = getEquippedItem(tdsMeterId);
   const autoPHMeterItem = getEquippedItem(autoPHMeterId);
   const autoTDSMeterItem = getEquippedItem(autoTDSMeterId);
+  const { sensorTempId, sensorHumidityId, sensorCo2Id, sensorSubstrateId } = selectedEquipment;
+  const sensorCount = [sensorTempId, sensorHumidityId, sensorCo2Id, sensorSubstrateId, phMeterId, tdsMeterId, autoPHMeterId, autoTDSMeterId].filter(Boolean).length;
 
   const getPHAdjusterType = (id: string): 'up' | 'down' | null => {
     const found = EQUIPMENT_SHOP.phAdjusters.find(item => item.id === id);
@@ -378,32 +376,20 @@ export const Settings = () => {
                   <div className="mb-3">
                     <NumberStepper label="Влажность" unit="%" value={selectedEquipment.targetHumidity} min={0} max={100} step={1} start={60} onChange={setTargetHumidity} onClear={() => setTargetHumidity(null)} />
                   </div>
-                  <div className="text-xs space-y-1 border-t border-surface-200 dark:border-surface-700 pt-2">
-                    <div className="flex items-center gap-2">
-                      <span>Датчик температуры:</span>
-                      {selectedEquipment.sensorTempId ? (
-                        <span className="text-success font-medium">установлен</span>
-                      ) : (
-                        <span className="text-danger font-medium">не установлен</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span>Датчик влажности:</span>
-                      {selectedEquipment.sensorHumidityId ? (
-                        <span className="text-success font-medium">установлен</span>
-                      ) : (
-                        <span className="text-danger font-medium">не установлен</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span>Датчик CO₂:</span>
-                      {selectedEquipment.sensorCo2Id ? (
-                        <span className="text-success font-medium">установлен</span>
-                      ) : (
-                        <span className="text-surface-400 font-medium">не требуется</span>
-                      )}
-                    </div>
-                  </div>
+                  <ul className="space-y-1.5 border-t border-surface-200 dark:border-surface-700 pt-3 text-sm">
+                    {[
+                      { label: 'Датчик температуры', id: sensorTempId, isNeeded: true },
+                      { label: 'Датчик влажности', id: sensorHumidityId, isNeeded: true },
+                      { label: 'Датчик CO₂', id: sensorCo2Id, isNeeded: false },
+                    ].map(({ label, id, isNeeded }) => (
+                      <li key={label} className="flex items-center justify-between gap-3">
+                        <span className="text-surface-700 dark:text-surface-200">{label}</span>
+                        <span className={`font-bold ${id ? 'text-green-700 dark:text-green-400' : isNeeded ? 'text-red-700 dark:text-red-400' : 'text-surface-500 dark:text-surface-300'}`}>
+                          {id ? '✓ установлен' : isNeeded ? 'не установлен' : 'не требуется'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </SectionContent>
               </Card>
             )}
@@ -797,19 +783,10 @@ export const Settings = () => {
             </Card>
 
             {/* ДАТЧИКИ */}
-            {(sensorCo2 || sensorTemp || sensorHumidity || sensorSubstrate || phMeterItem || tdsMeterItem || autoPHMeterItem || autoTDSMeterItem) && (
+            {sensorCount > 0 && (
               <Card className="!p-0 overflow-hidden">
-                <SectionHeader section="sensors" icon="equipment.sensor" label="Датчики" count={[sensorCo2, sensorTemp, sensorHumidity, sensorSubstrate, phMeterItem, tdsMeterItem, autoPHMeterItem, autoTDSMeterItem].filter(Boolean).length} />
-                <SectionContent section="sensors">
-                  {sensorCo2 && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {sensorCo2.name} <span className="text-success text-xs">активен</span></div>}
-                  {sensorTemp && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {sensorTemp.name} <span className="text-success text-xs">активен</span></div>}
-                  {sensorHumidity && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {sensorHumidity.name} <span className="text-success text-xs">активен</span></div>}
-                  {sensorSubstrate && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {sensorSubstrate.name} <span className="text-success text-xs">активен</span></div>}
-                  {phMeterItem && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {phMeterItem.name} <span className="text-success text-xs">активен (ручной)</span></div>}
-                  {tdsMeterItem && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {tdsMeterItem.name} <span className="text-success text-xs">активен (ручной)</span></div>}
-                  {autoPHMeterItem && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {autoPHMeterItem.name} <span className="text-success text-xs">активен (автодозатор)</span></div>}
-                  {autoTDSMeterItem && <div className="flex items-center gap-2 text-sm"><Icon name="equipment.sensor" size="sm" /> {autoTDSMeterItem.name} <span className="text-success text-xs">активен (автодозатор)</span></div>}
-                </SectionContent>
+                <SectionHeader section="sensors" icon="equipment.sensor" label="Датчики" count={sensorCount} />
+                <SectionContent section="sensors"><SensorList /></SectionContent>
               </Card>
             )}
           </motion.div>

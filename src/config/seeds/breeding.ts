@@ -12,6 +12,9 @@ type Pair<T> = [T, T];
 interface Base { growth: number; level: number }
 type Ideal = SeedConfig['idealConditions'];
 
+/** С этого уровня можно скрещивать растения */
+export const BREEDING_LEVEL = 3;
+
 /** Всё, что передаётся по наследству: по одному гену от матери и отца */
 export interface Dna {
   genes: Genes;

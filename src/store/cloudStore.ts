@@ -24,6 +24,8 @@ interface CloudState {
   ready: boolean;
   savedAt: number | null;
   conflict: { local: ProgressSummary; server: ProgressSummary } | null;
+  /** Игрок ввёл код бета-тестера */
+  isTester: boolean;
 }
 
 export const useCloudStore = create<CloudState>()(() => ({
@@ -31,4 +33,5 @@ export const useCloudStore = create<CloudState>()(() => ({
   ready: true,
   savedAt: null,
   conflict: null,
+  isTester: false,
 }));
