@@ -40,6 +40,7 @@ const ManageCodes = lazyPart(() => import('./pages/ManageCodes').then((m) => m.M
 const RarityShop = lazyPart(() => import('./pages/RarityShop').then((m) => m.RarityShop));
 const SoilMixing = lazyPart(() => import('./pages/SoilMixing').then((m) => m.SoilMixing));
 const Profile = lazyPart(() => import('./pages/Profile').then((m) => m.Profile));
+const Report = lazyPart(() => import('./pages/Report').then((m) => m.Report));
 const Help = lazyPart(() => import('./pages/Help').then((m) => m.Help));
 
 const PRELOAD_DELAY_MS = 3000;
@@ -94,6 +95,7 @@ function App() {
               <Route path="/seeds" element={<SeedBank />} />
               <Route path="/contest" element={<Contest />} />
               <Route path="/help" element={<Help />} />
+              <Route path="/report" element={<Report />} />
               <Route path="/ads" element={<ManageAds />} />
               <Route path="/stats" element={<ManageStats />} />
               <Route path="/codes" element={<ManageCodes />} />

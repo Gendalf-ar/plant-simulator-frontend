@@ -161,7 +161,13 @@ const Precipitation = ({ snow }: { snow: boolean }) => (
   </g>
 );
 
-export const OutdoorBackdrop = ({ night, season, weather, view }: { night: boolean; season: Season; weather: WeatherKind; view?: string }) => {
+export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeather, view, isFestive = false }: {
+  night: boolean; season: Season; weather: WeatherKind; view?: string;
+  /** В новогодние праздники вокруг сада лежит снег. На растения он не влияет */
+  isFestive?: boolean;
+}) => {
+  const season = isFestive ? 'winter' : realSeason;
+  const weather = isFestive && (realWeather === 'heat' || realWeather === 'rain') ? 'cloudy' : realWeather;
   const ground = GROUND[season];
   const dull = DULL.includes(weather);
   const shade = (c: string) => (night ? mix(c, '#14233f', 0.62) : c);
@@ -209,7 +215,7 @@ export const OutdoorBackdrop = ({ night, season, weather, view }: { night: boole
       {weather === 'fog' && [96, 140, 186].map((y, i) => (
         <rect key={y} x={i % 2 ? 40 : -30} y={y} width={390} height={26} rx={13} fill={shade('#eef2f4')} opacity={0.6} />
       ))}
-      {(weather === 'rain' || weather === 'snow') && <Precipitation snow={weather === 'snow'} />}
+      {(weather === 'rain' || weather === 'snow' || isFestive) && <Precipitation snow={weather === 'snow' || isFestive} />}
     </g>
   );
 };

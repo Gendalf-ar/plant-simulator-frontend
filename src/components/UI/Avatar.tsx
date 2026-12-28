@@ -1,5 +1,7 @@
 const LEAVES = Array.from({ length: 16 }, (_, i) => i * 22.5);
 const GEMS = [0, 90, 180, 270];
+const FIRS = Array.from({ length: 20 }, (_, i) => i * 18);
+const TOYS = ['#e5493a', '#f4bf3a', '#4aa3df', '#e5493a', '#f4bf3a', '#4aa3df'];
 const SPRIGS = Array.from({ length: 8 }, (_, i) => i * 45);
 
 /** Рамка вокруг портрета. Середина в 0,0, край портрета на 44 */
@@ -18,6 +20,14 @@ const Frame = ({ id }: { id: string }) => (
         <circle r={48} fill="none" stroke="#8a5a10" strokeWidth={10} /><circle r={48} fill="none" stroke="#f3bf3a" strokeWidth={7.6} /><circle r={50} fill="none" stroke="#fff0b0" strokeWidth={1.6} />
         <circle r={48} fill="none" stroke="#b97a1f" strokeWidth={1.6} strokeDasharray="2 5.5" />
         {GEMS.map((angle) => <g key={angle} transform={`rotate(${angle}) translate(0 -49)`}><path d="M 0 -8 L 7 0 L 0 8 L -7 0 Z" fill="#2fa886" stroke="#8a5a10" strokeWidth={1.8} /><path d="M 0 -5 L 4 0 H -4 Z" fill="#b8f3df" /></g>)}
+      </g>
+    )}
+    {id === 'frame-newyear' && (
+      <g strokeWidth={1.1} strokeLinejoin="round">
+        <circle r={47} fill="none" stroke="#2c7040" strokeWidth={6} />
+        {FIRS.map((angle, i) => <path key={angle} transform={`rotate(${angle}) translate(0 -47) rotate(${i % 2 ? -62 : -118})`} d="M 0 0 L 4 -4 L 4 -1.6 L 9 -4 L 9 -1.4 L 15 0 L 9 1.4 L 9 4 L 4 1.6 L 4 4 Z" fill={i % 2 ? '#3f9152' : '#2f7a42'} stroke="#1f5230" />)}
+        {TOYS.map((color, i) => <g key={i} transform={`rotate(${i * 60 + 30}) translate(0 -47)`}><circle r={5.4} fill={color} stroke="#5a2a1c" /><circle cx={-1.8} cy={-1.8} r={1.5} fill="#fff" opacity={0.8} /></g>)}
+        <g transform="translate(0 -49)" fill="#d9412f" stroke="#7d2a22"><path d="M 0 0 Q -14 -11 -13 0 Q -14 9 0 0 Z M 0 0 Q 14 -11 13 0 Q 14 9 0 0 Z M -1 1 L -7 12 L -2 10 L 1 2 Z M 1 1 L 7 12 L 2 10 L -1 2 Z" /><circle r={3.4} /></g>
       </g>
     )}
     {id === 'frame-berries' && (

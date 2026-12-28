@@ -1,6 +1,7 @@
 import { getNow } from '../utils/clock';
 import { getStation } from '../utils/cooking';
 import type { Dish } from '../utils/cooking';
+import { HOLIDAY_CUSTOMERS, isHoliday } from './holiday';
 import { KITCHEN_LEVEL, RECIPES } from './recipes';
 
 /** Заказ на готовые блюда. Платят за каждое отданное блюдо */
@@ -41,12 +42,13 @@ export const fillDishOrders = (orders: DishOrder[], { level, inventory }: Cook):
     const count = 1 + Math.floor(Math.random() * (recipe.station === 'dryer' ? 2 : 3));
     result.push({
       id: `dish_order_${getNow()}_${Math.random().toString(36).slice(2, 8)}`,
-      customer: pick(CUSTOMERS.filter((c) => !result.some((o) => o.customer === c))),
+      customer: pick((isHoliday() ? HOLIDAY_CUSTOMERS : CUSTOMERS).filter((c) => !result.some((o) => o.customer === c))),
       recipeId: recipe.id,
       count,
       delivered: 0,
       minQuality: pick([0, 50, 60, 70]),
-      bonus: pick([0.3, 0.4, 0.5]),
+      // В праздник вся плата на четверть больше
+      bonus: isHoliday() ? pick([0.6, 0.75, 0.9]) : pick([0.3, 0.4, 0.5]),
       exp: Math.round(8 * count * (1 + level * 0.15)),
       expiresAt: getNow() + 48 * HOUR_MS,
     });

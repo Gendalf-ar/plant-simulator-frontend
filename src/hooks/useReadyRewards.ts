@@ -1,4 +1,5 @@
 import { getReadyRewards } from '../data/album';
+import { countHolidayGifts } from '../data/holiday';
 import { isOrderDone } from '../data/orders';
 import { useReadyChannelTasks } from '../store/channelsStore';
 import { useNewPrizes } from '../store/contestStore';
@@ -9,7 +10,7 @@ import { useGameStore } from '../store/gameStore';
 export type RewardTab = 'rewards' | 'orders' | 'friends' | 'achievements';
 
 export interface ReadyReward {
-  id: 'channel' | 'calendar' | 'quests' | 'event' | 'album' | 'contest' | 'orders' | 'friends' | 'achievements';
+  id: 'channel' | 'holiday' | 'calendar' | 'quests' | 'event' | 'album' | 'contest' | 'orders' | 'friends' | 'achievements';
   label: string;
   count: number;
   /** Вкладка «Наград», где лежит награда */
@@ -22,6 +23,7 @@ export interface ReadyReward {
 export const useReadyRewards = (): ReadyReward[] => {
   const all: ReadyReward[] = [
     { id: 'channel', label: 'За подписку', tab: 'rewards', count: useReadyChannelTasks().length },
+    { id: 'holiday', label: 'Новогодний подарок', tab: 'rewards', count: useGameStore((s) => countHolidayGifts(s.holiday)) },
     { id: 'calendar', label: 'Подарок дня', tab: 'rewards', count: useGameStore((s) => (s.getCalendar().canClaim ? 1 : 0)) },
     { id: 'quests', label: 'Задания дня', tab: 'rewards', count: useGameStore((s) => s.dailyQuests.filter((q) => q.completed).length) },
     { id: 'event', label: 'Событие недели', tab: 'rewards', page: '/event', count: useGameStore(countAllRewards) },

@@ -25,6 +25,7 @@ import {
 } from '../Art/EquipmentFigures';
 import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
 import { TALL_FIGURES } from '../../data/decor';
+import { isHoliday } from '../../data/holiday';
 import type { DecorSetup } from '../../data/decor';
 import type { PlantState } from '../../types/plant';
 import type { GardenView } from '../../utils/gardenView';
@@ -76,6 +77,8 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
   const night = hour < 6 || hour >= 21;
 
   const weather = getWeather(season, day).kind;
+  // На примерке показываем сад таким, каким он будет и после праздника
+  const isFestive = !tryOn && isHoliday();
 
   // Свет
   const lamp = EQUIPMENT_SHOP.lights.find((l) => l.id === eq.lightId);
@@ -140,7 +143,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
         {/* Фон */}
         {outdoor ? (
           <>
-            <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
+            <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} isFestive={isFestive} />
             <g style={night ? { filter: 'brightness(0.55) saturate(0.8)' } : undefined}>
               {decor.fence && <FenceLayer id={decor.fence} />}
               {decor.path && <PathLayer id={decor.path} />}
@@ -159,7 +162,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
             {/* Окно с погодой, между кондиционером и баком */}
             <rect x={3} y={100} width={left - 18} height={80} rx={7} fill="#fffdf6" stroke="#c9a972" strokeWidth={1.3} />
             <svg x={8} y={105} width={left - 28} height={66} viewBox={decor.view ? '232 44 140 176' : '232 0 140 176'} preserveAspectRatio="xMidYMid slice">
-              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
+              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} isFestive={isFestive} />
             </svg>
             <path d={`M ${8 + (left - 28) / 2} 104 V 172 M 8 137 H ${left - 20}`} stroke="#fffdf6" strokeWidth={3} />
             <rect x={0} y={173} width={left - 12} height={8} rx={3} fill="#fffaf0" stroke="#c9a972" strokeWidth={1.2} />
@@ -249,7 +252,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit }: GardenSceneProps) =
           <g transform={`translate(${left + 6} ${ceiling + 4})`}><SensorFigure lines={sensorLines} /></g>
         )}
 
-        {decor.garland && <GarlandLayer id={decor.garland} night={night} />}
+        {(decor.garland || isFestive) && <GarlandLayer id={decor.garland ?? 'garland-newyear'} night={night} />}
 
         {/* Растения или пустой горшок */}
         {visible.map((plant, i) => (

@@ -34,6 +34,7 @@ const OrderCard = ({ order, now }: { order: CustomerOrder; now: number }) => {
             Собрано {order.delivered} из {order.count}
             {order.minQuality > 0 && `, качество от ${order.minQuality}%`}
           </p>
+          {order.isFestive && <p className="mt-0.5 text-xs font-bold text-red-700 dark:text-red-300">Новогодний заказ: платят на 25% больше</p>}
         </div>
       </div>
       <div

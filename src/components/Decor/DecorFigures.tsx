@@ -1,5 +1,6 @@
 import { EventFigure } from './EventFigures';
 import { RareFigure } from './RareFigures';
+import { HolidayFigure } from './HolidayFigures';
 import { ink, mix, OUTLINE, rnd } from '../Art/artUtils';
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -25,6 +26,7 @@ export const DecorFigure = ({ id, night }: { id: string; night: boolean }) => {
       <ellipse cy={0.5} rx={18} ry={3.4} fill="#2a1c0e" opacity={0.25} />
       <EventFigure id={id} />
       <RareFigure id={id} />
+      <HolidayFigure id={id} night={night} />
       {id === 'figure-mushrooms' && <><Mushroom x={5} h={20} r={13} /><Mushroom x={-9} h={10} r={8} /><Mushroom x={16} h={6} r={5} /></>}
       {id === 'figure-gnome' && (
         <g stroke="#4b3426" strokeWidth={1.2}>
@@ -282,6 +284,17 @@ export const GarlandLayer = ({ id, night }: { id: string; night: boolean }) => {
         const [drop, size] = [[6, 5.4], [15, 7], [9, 4.4]][i % 3];
         const star = range(10).map((k) => { const r = k % 2 ? size * 0.45 : size; const a = (k * Math.PI) / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(' ');
         return <g key={i} transform={`translate(${x} ${y})`}><path d={`M 0 -1 V ${drop}`} stroke="#8a7a5a" strokeWidth={0.8} /><g transform={`translate(0 ${drop + size * 0.8})`}><g className="art-breeze" style={{ animationDelay: `${-(i % 5) * 0.5}s` }}><Glow y={0} r={night ? 15 : 9} color="#ffe58a" /></g><polygon points={star} fill="#ffd84d" stroke="#a9781a" strokeWidth={0.9} /></g></g>;
+      })}
+      {id === 'garland-newyear' && points.map(({ x, y }, i) => {
+        const color = LIGHTS[i % 5];
+        return (
+          <g key={i}>
+            <path d={`M ${x - 12} ${y - 1} q 6 -4 12 0 q 6 4 12 0`} fill="none" stroke="#2f7a42" strokeWidth={5} strokeDasharray="1.6 1.1" />
+            {i % 3 === 1
+              ? <g transform={`translate(${x} ${y + 12})`} stroke="#8fc4e8" strokeWidth={3.2}><path d="M 0 -12 V -7" strokeWidth={0.8} />{[0, 60, 120].map((a) => <path key={a} d="M 0 -7 V 7 M -2.4 -5 L 0 -3 L 2.4 -5 M -2.4 5 L 0 3 L 2.4 5" transform={`rotate(${a})`} fill="none" />)}{[0, 60, 120].map((a) => <path key={`w${a}`} d="M 0 -7 V 7 M -2.4 -5 L 0 -3 L 2.4 -5 M -2.4 5 L 0 3 L 2.4 5" transform={`rotate(${a})`} fill="none" stroke="#fff" strokeWidth={1.6} />)}</g>
+              : <g><g className="art-breeze" style={{ animationDelay: `${-(i % 4) * 0.4}s` }}><Glow x={x} y={y + 9} r={night ? 14 : 9} color={color} /></g><rect x={x - 1.8} y={y + 1.4} width={3.6} height={3} fill="#c79a3a" /><circle cx={x} cy={y + 9} r={5} fill={color} stroke={ink(color)} strokeWidth={0.9} /><circle cx={x - 1.6} cy={y + 7.4} r={1.4} fill="#fff" opacity={0.8} /></g>}
+          </g>
+        );
       })}
       {id === 'garland-peppers' && points.map(({ x, y }, i) => {
         const color = ['#e23c2c', '#f08a24', '#e23c2c', '#f0c52e', '#4f9a3c'][i % 5];

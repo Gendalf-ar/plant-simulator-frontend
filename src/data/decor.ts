@@ -13,7 +13,12 @@ export interface DecorItem {
   isPrize?: boolean;
   /** Бывает только в лавке редкостей */
   isRare?: boolean;
+  /** Новогодний подарок */
+  isHoliday?: boolean;
 }
+
+/** Такое украшение не купить за монеты: его можно только получить */
+export const isGiftOnly = ({ isPrize, isRare, isHoliday }: DecorItem): boolean => !!(isPrize || isRare || isHoliday);
 
 /** Где украшение видно: под открытым небом (грунт и теплица), в комнате с гроубоксом или везде */
 export const DECOR_KINDS: { kind: DecorKind; label: string; scene: 'outdoor' | 'room' | 'any' }[] = [
@@ -94,11 +99,16 @@ export const DECOR: DecorItem[] = [
   { id: 'figure-fox', kind: 'figure', name: 'Спящая лиса', price: 0, level: 1, isRare: true },
   { id: 'figure-windmill', kind: 'figure', name: 'Ветряная мельница', price: 0, level: 1, isRare: true },
   { id: 'garland-stars', kind: 'garland', name: 'Звёздное небо', price: 0, level: 1, isRare: true },
+
+  // Новогодние подарки
+  { id: 'figure-newyear-tree', kind: 'figure', name: 'Новогодняя ёлка', price: 0, level: 1, isHoliday: true },
+  { id: 'figure-snowman', kind: 'figure', name: 'Снеговик', price: 0, level: 1, isHoliday: true },
+  { id: 'garland-newyear', kind: 'garland', name: 'Новогодняя гирлянда', price: 0, level: 1, isHoliday: true },
 ];
 
 export const findDecor = (id?: string | null) => DECOR.find((d) => d.id === id);
 
 /** Фигурки, которые заметно выше остальных */
-export const TALL_FIGURES = ['figure-lamp', 'figure-birdhouse'];
+export const TALL_FIGURES = ['figure-lamp', 'figure-birdhouse', 'figure-newyear-tree'];
 
 export const getDecorPlaces = (kind: DecorKind): DecorPlace[] => (kind === 'figure' ? ['left', 'right'] : [kind]);

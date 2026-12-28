@@ -1,4 +1,5 @@
 import { getNow } from '../utils/clock';
+import { HOLIDAY_CUSTOMERS, HOLIDAY_ORDER_BONUS, isHoliday } from './holiday';
 import { SEED_STRAINS } from './seedData';
 import { VARIETY_NAMES } from './seasons';
 import type { SeedStrain } from '../config/seeds/types';
@@ -26,6 +27,8 @@ export interface CustomerOrder {
   coins: number;
   exp: number;
   expiresAt: number;
+  /** Новогодний заказ: платят больше обычного */
+  isFestive?: boolean;
 }
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
@@ -59,8 +62,9 @@ const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): 
   const count = quick ? 2 + Math.floor(Math.random() * 2) : anyStrain ? 1 + Math.floor(Math.random() * 2) : 1;
   const minQuality = quick ? pick([0, 0, 60]) : pick([0, 60, 70]);
   const reward = getHarvestReward(priced, 75, 1);
-  const share = ORDER_SHARE * count * (1 + minQuality / 200);
-  const customers = CUSTOMERS.filter((c) => !existing.some((o) => o.customer === c));
+  const isFestive = isHoliday();
+  const share = ORDER_SHARE * count * (1 + minQuality / 200) * (isFestive ? HOLIDAY_ORDER_BONUS : 1);
+  const customers = (isFestive ? HOLIDAY_CUSTOMERS : CUSTOMERS).filter((c) => !existing.some((o) => o.customer === c));
   return {
     id: `order_${getNow()}_${Math.random().toString(36).slice(2, 8)}`,
     customer: pick(customers),
@@ -72,6 +76,7 @@ const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): 
     coins: Math.round((reward.coins * share) / 5) * 5,
     exp: Math.max(1, Math.round(reward.exp * share)),
     expiresAt: getNow() + (quick ? 24 : 48) * HOUR_MS,
+    ...(isFestive && { isFestive }),
   };
 };
 

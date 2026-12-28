@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { openFeedbackGroup } from '../../api/feedback';
+import { Link } from 'react-router-dom';
 import { useNotification } from '../../hooks/useNotification';
 import { setTrialMode } from '../../services/cloudSave';
 import { finishWaiting, growPlants, startNewDay } from '../../services/trialMode';
@@ -26,7 +26,7 @@ const TEXTS: Record<TrialMode, { title: string; off: string; on: string; started
   beta: {
     title: 'Бета-режим',
     off: 'Пробный сад с 25 уровнем и 10 000 000 монет, чтобы проверить всё, что есть в игре. Ваш обычный сад сохранится отдельно, и вы вернётесь в него, когда захотите.',
-    on: 'Вы в пробном саду. Нашли ошибку или есть идея? Напишите в группу отзывов. Турнир, жетоны и барахолка работают только в обычном саду.',
+    on: 'Вы в пробном саду. Нашли ошибку? Нажмите «Сообщить об ошибке»: игра сама соберёт, что нужно для проверки. Турнир, жетоны и барахолка работают только в обычном саду.',
     started: 'Пробный сад готов. Удачной проверки!',
   },
 };
@@ -56,7 +56,7 @@ const TrialCard = ({ mode, isOn }: { mode: TrialMode; isOn: boolean }) => {
           {TOOLS.map(({ label, done, run }) => (
             <Button key={label} size="sm" variant="outline" onClick={() => { run(); success(done); }}>{label}</Button>
           ))}
-          {mode === 'beta' && <Button size="sm" onClick={openFeedbackGroup}>Написать в группу отзывов</Button>}
+          {mode === 'beta' && <Link to="/report" className="btn rounded-xl px-3 py-2 text-sm">Сообщить об ошибке</Link>}
         </div>
       )}
       {leaving ? (

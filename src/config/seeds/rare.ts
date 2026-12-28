@@ -42,6 +42,21 @@ const configs: SeedConfig[] = [
     idealConditions: VEGETABLE, floweringType: 'auto',
   },
   {
+    id: 'strawberry-snow-maiden', name: 'Снегурочка', category: PlantVariety.STRAWBERRY,
+    description: 'Белая клубника с крупными ягодами. Прохлады не боится и плодоносит волнами. Семена дарят на Новый год.',
+    growth: 180, genes: genes(4, 4, 5, 4, 3, 'white'), requiredLevel: 3,
+    idealConditions: {
+      tempMin: 16, tempMax: 24,
+      humidityMin: 50, humidityMax: 70,
+      co2Min: 400, co2Max: 1000,
+      npk: { n: 2, p: 1, k: 3 },
+      photoperiodVeg: 16,
+      photoperiodFlower: 16,
+      lightPreference: { veg: 0.8, flower: 0.9 },
+    },
+    floweringType: 'auto',
+  },
+  {
     id: 'cactus-ruby', name: 'Рубин', category: PlantVariety.CACTUS,
     description: 'Семейка кактусов с красными цветками. Почти не требует ухода.',
     growth: 480, genes: genes(3, 4, 5, 4, 5, 'red'), form: 'cluster', requiredLevel: 3,
@@ -72,5 +87,5 @@ const configs: SeedConfig[] = [
   },
 ];
 
-/** Сорта из лавки редкостей. В магазине, альбоме и заказах их нет */
+/** Сорта из лавки редкостей и новогодний подарок. В магазине, альбоме и заказах их нет */
 export const RARE_STRAINS: SeedStrain[] = configs.map(buildStrain);

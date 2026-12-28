@@ -9,6 +9,7 @@ export const FRAMES = [
   { id: 'frame-leaves', name: 'Рамка «Листва»' },
   { id: 'frame-gold', name: 'Золотая рамка' },
   { id: 'frame-berries', name: 'Рамка «Ягоды»' },
+  { id: 'frame-newyear', name: 'Рамка «Новый год»' },
 ];
 
 const EXTRA: Record<string, string> = {

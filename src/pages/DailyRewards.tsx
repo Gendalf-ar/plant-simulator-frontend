@@ -10,6 +10,7 @@ import { AlbumLink } from '../components/Rewards/AlbumLink';
 import { MasteryLink } from '../components/Rewards/MasteryLink';
 import { GamesLink } from '../components/Games/GamesLink';
 import { EventLink } from '../components/Rewards/EventLink';
+import { HolidayCard } from '../components/Rewards/HolidayCard';
 import { CalendarCard } from '../components/Rewards/CalendarCard';
 import { RarityLink } from '../components/Rarity/RarityLink';
 import { ContestLink } from '../components/Contest/ContestLink';
@@ -111,6 +112,7 @@ export const DailyRewards = () => {
               transition={{ duration: 0.2 }}
             >
               <div id={getRewardAnchor('channel')}><ChannelTasks /></div>
+              <div id={getRewardAnchor('holiday')}><HolidayCard /></div>
               <EventLink className="mb-4" />
               <GamesLink className="mb-4" />
               <RarityLink />

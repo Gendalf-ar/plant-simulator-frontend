@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand';
-import { findDecor, getDecorPlaces } from '../data/decor';
+import { findDecor, getDecorPlaces, isGiftOnly } from '../data/decor';
 import type { DecorPlace, DecorSetup } from '../data/decor';
 import type { Achievement } from '../types/game';
 import { updateRosinAchievements } from '../utils/rosinAchievements';
@@ -42,7 +42,7 @@ export const createDecor = <T extends Owner>(setState: StoreApi<T>['setState'], 
     buyDecor: (id, place) => {
       const item = findDecor(id);
       const { profile, decorOwned, decor } = get();
-      if (!item || item.isPrize || item.isRare || decorOwned.includes(id) || profile.level < item.level || profile.coins < item.price) return false;
+      if (!item || isGiftOnly(item) || decorOwned.includes(id) || profile.level < item.level || profile.coins < item.price) return false;
       set({ profile: { ...profile, coins: profile.coins - item.price }, decorOwned: [...decorOwned, id], decor: withDecor(decor, id, place) });
       set({ achievements: updateRosinAchievements(get().achievements, get()) });
       return true;

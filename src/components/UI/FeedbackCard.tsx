@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { openFeedbackGroup } from '../../api/feedback';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -12,5 +13,6 @@ export const FeedbackCard = () => (
       </div>
       <Button size="sm" className="shrink-0" onClick={openFeedbackGroup}>Подписаться</Button>
     </div>
+    <Link to="/report" className="btn btn-outline mt-3 w-full rounded-xl px-3 py-2 text-sm">Сообщить об ошибке</Link>
   </Card>
 );
