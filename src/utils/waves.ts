@@ -27,6 +27,7 @@ export const startNextWave = (plant: PlantState): PlantState | null => {
     boosters: { ...(organic !== undefined && { organic }), ...(root !== undefined && { root }) },
     pollenTaken: undefined,
     pollinated: undefined,
+    beeDays: undefined,
   };
 };
 

@@ -19,6 +19,7 @@ import { SeedPacket } from '../components/Art/SeedPacket';
 import { HABIT_NAMES } from '../config/seeds/look';
 import { getWaves } from '../config/seeds/waves';
 import { SEED_STRAINS } from '../data/seedData';
+import { isOutdoorOnly } from '../utils/neighbors';
 import { StrainBadges, StrainTraits } from '../components/UI/StrainTraits';
 import { getEquipmentSpecs } from '../utils/equipmentSpecs';
 import { EQUIPMENT_SHOP } from '../config/equipment';
@@ -289,6 +290,7 @@ export const Shop = () => {
                                 Растёт {formatGrowthTime(strain)}, урожай до {getHarvestReward(strain, 100, playerLevel).coins} монет{getWaves(strain.category) > 1 && `, ${getWaves(strain.category)} сбора с куста`}
                               </p>
                             )}
+                            {isOutdoorOnly(strain?.category) && <p className="text-xs text-surface-500">Только для улицы и теплицы</p>}
                             {plantSlots && <p className="text-xs text-primary-700">Мест для растений: {plantSlots}</p>}
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1.5 pl-2">

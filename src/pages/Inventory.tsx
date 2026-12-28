@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { usePlantStore } from '../store/plantStore';
+import { blocksBox } from '../utils/neighbors';
 import { useGameStore } from '../store/gameStore';
 import { SeedPacket } from '../components/Art/SeedPacket';
 import { getEquipmentImage } from '../data/imagePaths';
@@ -50,6 +52,10 @@ export const Inventory = () => {
       const requiredLevel = getRequiredLevel(item.id);
       if (playerLevel < requiredLevel) {
         error(`Требуется уровень ${requiredLevel}`);
+        return;
+      }
+      if (type === 'box' && blocksBox(usePlantStore.getState().plants, item.id)) {
+        error('В саду растёт подсолнух, в гроубоксе он не поместится. Сначала соберите его');
         return;
       }
       equipItem(type, item.id);

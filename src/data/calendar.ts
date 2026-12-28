@@ -1,4 +1,5 @@
 import { SEED_STRAINS } from '../config/seeds';
+import { isOutdoorOnly } from '../utils/neighbors';
 import { getDailyScale } from '../utils/levels';
 import type { SeedStrain } from '../config/seeds/types';
 
@@ -40,8 +41,9 @@ export const getCalendarReward = (day: number, level: number): CalendarDay => {
   return { ...reward, coins: Math.round(reward.coins * scale), exp: Math.round(reward.exp * scale) };
 };
 
+/** Подарок должен расти в любом саду, поэтому подсолнухов здесь нет */
 export const getBestStrain = (level: number): SeedStrain =>
-  SEED_STRAINS.filter((s) => s.requiredLevel <= level).reduce((a, b) => (b.price > a.price ? b : a));
+  SEED_STRAINS.filter((s) => s.requiredLevel <= level && !isOutdoorOnly(s.category)).reduce((a, b) => (b.price > a.price ? b : a));
 
 export const getGiftName = (gift: CalendarGift, level: number): string => {
   if (gift.kind === 'item') return gift.name;

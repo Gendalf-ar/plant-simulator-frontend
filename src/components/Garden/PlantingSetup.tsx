@@ -5,6 +5,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../../utils/equipSlot';
 import { getEquipmentImage, seedImages } from '../../data/imagePaths';
 import { getPotLiters, hasSoilFor } from '../../utils/soil';
+import { blocksBox } from '../../utils/neighbors';
 import { Button } from '../UI';
 
 const REQUIRED = [
@@ -34,7 +35,7 @@ export const PlantingSetup = () => {
       <div className="space-y-3">
         {missing.map(({ slot, label, image }) => {
           const owned = inventory.find(
-            (i) => getEquipSlot(i.id) === slot && i.quantity > 0 && getRequiredEquipmentLevel(i.id) <= profile.level
+            (i) => getEquipSlot(i.id) === slot && i.quantity > 0 && (slot !== 'box' || !blocksBox(usePlantStore.getState().plants, i.id)) && getRequiredEquipmentLevel(i.id) <= profile.level
           );
           return (
             <div key={slot} className="flex items-center gap-3">

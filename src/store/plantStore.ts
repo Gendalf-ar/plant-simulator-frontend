@@ -24,6 +24,7 @@ import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import { getPortions } from '../utils/cooking';
 import type { KeepMethod } from '../utils/rosin';
+import { canGrowIn, getBeeFactor } from '../utils/neighbors';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
 import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
@@ -226,6 +227,7 @@ export const usePlantStore = create<PlantStore>()(
         }
 
         const selectedEquipment = useGameStore.getState().selectedEquipment;
+        if (!canGrowIn(strain.category, selectedEquipment.boxId)) return false;
         const potId = chosenPotId ? get().getFreePotIds().find((id) => id === chosenPotId) : get().getFreePotId();
         if (!potId) {
           console.warn('[plantSeed] Нет свободного горшка');
@@ -392,7 +394,7 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant)
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant)
           * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
           strain, quality, inSeason,

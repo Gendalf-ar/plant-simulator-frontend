@@ -38,6 +38,7 @@ import { findStrain, setOwnStrains } from '../config/seeds/registry';
 import { createDaily, fillDailyState } from './daily';
 import type { DailyState } from './daily';
 import { usePlantStore } from './plantStore';
+import { blocksBox } from '../utils/neighbors';
 import { DAY_DURATION_SECONDS } from '../utils/constants';
 import { SEED_STRAINS } from '../data/seedData';
 import { ACHIEVEMENTS } from '../data/achievements';
@@ -463,7 +464,7 @@ export const useGameStore = create<GameState>()(
         const { orders, nextOrdersAt, profile } = get();
         const now = getNow();
         const active = orders.filter((o) => isOrderDone(o) || o.expiresAt > now);
-        if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level) });
+        if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level, get().selectedEquipment.boxId) });
         else if (active.length < orders.length) set({ orders: active });
       },
 
@@ -670,7 +671,7 @@ export const useGameStore = create<GameState>()(
 
       equipItem: (type, id) => {
         const key = SLOT_KEYS[type];
-        if (!key) return;
+        if (!key || (type === 'box' && blocksBox(usePlantStore.getState().plants, id))) return;
         set((state) => {
           let co2Remaining = state.selectedEquipment.co2Remaining;
           if (type === 'co2' && co2Remaining === null) {

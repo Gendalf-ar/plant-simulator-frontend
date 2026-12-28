@@ -2,6 +2,7 @@ import { getNow } from '../utils/clock';
 import { SEED_STRAINS } from '../config/seeds';
 import type { SeedStrain } from '../config/seeds/types';
 import { PlantVariety } from '../types/plant';
+import { isOutdoorOnly } from '../utils/neighbors';
 
 /** Что сделал игрок. Из этого складываются задания недели */
 export type EventAction =
@@ -115,7 +116,7 @@ export const getWeekEvent = (week: number): WeekEvent => {
 /** Семя в подарок: лучший сорт темы, можно чуть раньше его уровня */
 const EARLY_LEVELS = 2;
 export const getEventSeed = ({ variety }: WeekEvent, level: number): SeedStrain => {
-  const allowed = SEED_STRAINS.filter((s) => (variety ? s.category === variety && s.requiredLevel <= level + EARLY_LEVELS : s.requiredLevel <= level));
+  const allowed = SEED_STRAINS.filter((s) => (variety ? s.category === variety && s.requiredLevel <= level + EARLY_LEVELS : s.requiredLevel <= level && !isOutdoorOnly(s.category)));
   return allowed.reduce((a, b) => (b.price > a.price ? b : a));
 };
 

@@ -1,4 +1,5 @@
 import { getNow } from '../utils/clock';
+import { canGrowIn } from '../utils/neighbors';
 import { getStation } from '../utils/cooking';
 import type { Dish } from '../utils/cooking';
 import { HOLIDAY_CUSTOMERS, isHoliday } from './holiday';
@@ -28,12 +29,14 @@ const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list
 interface Cook {
   level: number;
   inventory: { id: string; quantity: number }[];
+  boxId?: string | null;
 }
 
 /** Просят только то, что игрок уже может приготовить */
-export const fillDishOrders = (orders: DishOrder[], { level, inventory }: Cook): DishOrder[] => {
+export const fillDishOrders = (orders: DishOrder[], { level, inventory, boxId }: Cook): DishOrder[] => {
   if (level < KITCHEN_LEVEL) return orders;
-  const known = RECIPES.filter((r) => r.requiredLevel <= level && getStation(r.station, inventory));
+  const known = RECIPES.filter((r) => r.requiredLevel <= level && getStation(r.station, inventory)
+    && Object.keys(r.parts).every((variety) => canGrowIn(variety, boxId)));
   const result = [...orders];
   while (result.length < MAX_DISH_ORDERS) {
     const fresh = known.filter((r) => !result.some((o) => o.recipeId === r.id));

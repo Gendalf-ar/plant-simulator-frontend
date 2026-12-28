@@ -1,4 +1,5 @@
 import { SEED_STRAINS } from '../config/seeds';
+import { isOutdoorOnly } from '../utils/neighbors';
 import { BREEDING_LEVEL } from '../config/seeds/breeding';
 import type { SeedStrain } from '../config/seeds/types';
 import { isHerb } from '../config/seeds/waves';
@@ -63,7 +64,7 @@ export const getGameReward = (level: number, stars: number) => {
 /** Сорта, которые не дороже самой награды */
 const getGiftStrains = (level: number): SeedStrain[] => {
   const { coins } = getGameReward(level, 3);
-  const open = SEED_STRAINS.filter((s) => s.requiredLevel <= level).sort((a, b) => a.price - b.price);
+  const open = SEED_STRAINS.filter((s) => s.requiredLevel <= level && !isOutdoorOnly(s.category)).sort((a, b) => a.price - b.price);
   const fitting = open.filter((s) => s.price <= coins);
   return fitting.length > 0 ? fitting : open.slice(0, 1);
 };

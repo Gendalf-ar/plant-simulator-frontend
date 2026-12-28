@@ -37,6 +37,8 @@ export interface Ailment {
   cureName: string;
   /** Кто справляется с ней без химии */
   helper?: HelperKind;
+  /** Не любит запах базилика */
+  hatesBasil?: boolean;
   /** За сколько игровых дней плохих условий появляется */
   startDays: number;
   /** Насколько мешает растению, в долях здоровья */
@@ -75,7 +77,7 @@ export const AILMENTS: Ailment[] = [
   },
   {
     id: 'aphids', name: 'Тля', kind: 'pest', icon: 'status.pest', level: 1,
-    cure: 'insecticide', cureName: 'инсектицид', helper: 'ladybugs', startDays: 0.4, drain: rules.drainAphids,
+    cure: 'insecticide', cureName: 'инсектицид', helper: 'ladybugs', hatesBasil: true, startDays: 0.4, drain: rules.drainAphids,
     looks: 'Мелкие зелёные насекомые пьют сок. Нападают на слабые растения в сухом воздухе и на перекормленные.',
     warning: 'На растение поглядывает тля',
     prevention: 'Поднимите влажность, верните растению силы и не перекармливайте его',
@@ -95,10 +97,10 @@ export const AILMENTS: Ailment[] = [
   },
   {
     id: 'whitefly', name: 'Белокрылка', kind: 'pest', icon: 'status.pest', level: 6,
-    cure: 'insecticide', cureName: 'инсектицид', helper: 'encarsia', startDays: 1.5, drain: rules.drainWhitefly,
+    cure: 'insecticide', cureName: 'инсектицид', helper: 'encarsia', hatesBasil: true, startDays: 1.5, drain: rules.drainWhitefly,
     looks: 'Крошечные белые мушки под листьями. Прилетает с улицы весной и летом.',
     warning: 'Рядом летает белокрылка',
-    prevention: 'Держите растения в закрытом боксе или теплице',
+    prevention: 'Держите растения в закрытом боксе или теплице, а рядом посадите базилик',
     cured: 'Белокрылки больше нет',
     isLikely: ({ plant, stage, temperature, season, isOpen }) =>
       isOpen && (season === 'spring' || season === 'summer') && !isYoung(stage) && !isCactus(plant) && temperature >= rules.whiteflyTemp,

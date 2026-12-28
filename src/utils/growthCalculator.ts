@@ -9,6 +9,7 @@ import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurre
 import { addToLog, applyWatering, getBurn, getDiet, getFeedScore, getFeedState } from './nutrition';
 import { readSensor } from './sensors';
 import { rangeScore } from './conditions';
+import { getBasilShare, getPollinatorShare, needsBees } from './neighbors';
 import { getAilmentDrain, stepAilments, tireHelpers } from './ailments';
 import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
@@ -404,6 +405,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   if (Object.keys(helpers).length > 0 && passed > 0 && passed <= absence.afterSeconds) {
     useGameStore.setState({ helpers: tireHelpers(helpers, passed / DAY_DURATION_SECONDS) });
   }
+  const bees = getPollinatorShare(plants, boxId, season);
+  const basil = getBasilShare(plants);
   const updatedPlants = plants.map((plant) => {
     if (plant.plantId === 'virtual') {
       return {
@@ -650,7 +653,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const ideal = strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
     const health = stepAilments(
       { plant, stage: currentStage, ideal, temperature: newCommonTemp, humidity: newCommonHumidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
-      { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, isCalm: away || ripe },
+      { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, basil, isCalm: away || ripe },
     );
     const diseaseHealthDrain = getAilmentDrain(health.diseases);
 
@@ -744,6 +747,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHealth = Math.max(0, newHealth - floodDamage);
     if (ripe) newHealth = Math.max(plant.health, newHealth);
 
+    // Шмели прилетают, только пока подсолнух и сосед цветут одновременно
+    const bloomed = plant.stage === 'flowering' ? (currentStage === PlantStageEnum.FLOWERING ? daysInFlowering : floweringDuration) - (plant.daysInFlowering ?? 0) : 0;
+    const beeDays = (plant.beeDays ?? 0) + (needsBees(plant.variety) ? Math.max(0, bloomed) * bees : 0);
+
     const grown = {
       ...plant,
       stage: currentStage,
@@ -767,6 +774,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       health: newHealth,
       diseases: health.diseases,
       pests: health.pests,
+      ...(beeDays > 0 && { beeDays }),
       helped: health.helped.length > 0 ? health.helped : undefined,
       photoperiod: effectivePhotoperiod,
       lastAutoWaterTime: newLastAutoWaterTime,

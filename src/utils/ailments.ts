@@ -4,6 +4,7 @@ import { SIMULATION } from '../config/simulation';
 import type { HelperKind } from '../types/equipment';
 import type { PlantState } from '../types/plant';
 import { DAY_DURATION_SECONDS } from './constants';
+import { BASIL_SLOWDOWN } from './neighbors';
 
 const rules = SIMULATION.diseases;
 
@@ -18,6 +19,8 @@ interface Step {
   /** Защита бокса, 0–100 */
   protection: number;
   helpers: Helpers;
+  /** Насколько сад закрыт запахом базилика, 0–1 */
+  basil?: number;
   /** Игрока не было или растение уже созрело: новые напасти не заводятся */
   isCalm: boolean;
 }
@@ -57,7 +60,8 @@ export const stepAilments = (around: Surroundings, step: Step): AilmentState => 
       level -= step.days / (rules.helperDays * (uneasy ? 2 : 1));
     } else if (!isLikely) level -= step.days / rules.retreatDays;
     else if (wasIll) level = 1;
-    else if (!step.isCalm) level += (step.days / (ailment.startDays * getStrength(plant.plantId))) * (1 - step.protection / 200);
+    else if (!step.isCalm) level += (step.days / (ailment.startDays * getStrength(plant.plantId))) * (1 - step.protection / 200)
+      * (ailment.hatesBasil ? 1 - (1 - 1 / BASIL_SLOWDOWN) * (step.basil ?? 0) : 1);
     level = Math.min(1, level);
     if (level <= 1e-6) continue;
     pests[id] = level;

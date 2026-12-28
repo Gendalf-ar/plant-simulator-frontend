@@ -44,6 +44,7 @@ export interface KitchenState {
 }
 
 interface Owner extends KitchenState, Pick<MasteryState, 'mastery'>, Pick<EventState, 'trackEvent'>, Pick<ProcessingState, 'rosinStats' | 'pressNotes'> {
+  selectedEquipment: { boxId: string | null };
   profile: { level: number };
   inventory: { id: string; quantity: number }[];
   achievements: Achievement[];
@@ -148,7 +149,7 @@ export const createKitchen = <T extends Owner>(setState: StoreApi<T>['setState']
       const { dishOrders, nextDishOrdersAt, profile, inventory } = get();
       const now = getNow();
       const active = dishOrders.filter((o) => o.expiresAt > now);
-      const next = now >= nextDishOrdersAt ? fillDishOrders(active, { level: profile.level, inventory }) : active;
+      const next = now >= nextDishOrdersAt ? fillDishOrders(active, { level: profile.level, inventory, boxId: get().selectedEquipment.boxId }) : active;
       if (next.length !== dishOrders.length || active.length < dishOrders.length) set({ dishOrders: next });
     },
 

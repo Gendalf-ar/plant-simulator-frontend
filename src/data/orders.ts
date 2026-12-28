@@ -4,6 +4,7 @@ import { SEED_STRAINS } from './seedData';
 import { VARIETY_NAMES } from './seasons';
 import type { SeedStrain } from '../config/seeds/types';
 import { PlantVariety } from '../types/plant';
+import { canGrowIn } from '../utils/neighbors';
 import { getHarvestReward } from '../utils/harvestReward';
 
 export const MAX_ORDERS = 3;
@@ -49,8 +50,9 @@ export const getOrderTitle = (order: CustomerOrder): string => {
   return `${any} ${name}${quick ? `, кроме сорта «${quick.name}»` : ''}`;
 };
 
-const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): CustomerOrder => {
-  const strains = ORDER_STRAINS.filter((s) => s.requiredLevel <= level && isQuick(s) === quick);
+const createOrder = (level: number, quick: boolean, existing: CustomerOrder[], boxId: string | null): CustomerOrder => {
+  // То, что в этом саду не растёт, не просят
+  const strains = ORDER_STRAINS.filter((s) => s.requiredLevel <= level && isQuick(s) === quick && canGrowIn(s.category, boxId));
   // Не повторяем вид, на который уже есть заказ
   const fresh = strains.filter((s) => !existing.some((o) => o.variety === s.category && (o.strainId !== null) === quick));
   const strain = pick(fresh.length > 0 ? fresh : strains);
@@ -81,12 +83,12 @@ const createOrder = (level: number, quick: boolean, existing: CustomerOrder[]): 
 };
 
 /** Дополняет список до трёх заказов. Один из них всегда можно выполнить быстро */
-export const fillOrders = (orders: CustomerOrder[], level: number): CustomerOrder[] => {
+export const fillOrders = (orders: CustomerOrder[], level: number, boxId: string | null = null): CustomerOrder[] => {
   const result = [...orders];
   const quickIds = SEED_STRAINS.filter(isQuick).map((s) => s.id);
   while (result.length < MAX_ORDERS) {
     const hasQuick = result.some((o) => o.strainId !== null && quickIds.includes(o.strainId));
-    result.push(createOrder(level, !hasQuick, result));
+    result.push(createOrder(level, !hasQuick, result, boxId));
   }
   return result;
 };

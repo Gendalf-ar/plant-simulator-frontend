@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -145,6 +145,17 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Высокому подсолнуху нужен большой горшок, иначе урожая будет меньше. Махровые сорта низкие, им хватит любого.',
     ],
     link: { to: '/shop', label: 'В магазин' },
+  },
+  {
+    id: 'neighbors', title: 'Растения-соседи', icon: 'plant.flowering',
+    text: [
+      'Некоторые растения помогают соседям. Одного подсолнуха или куста базилика хватает на 4 растения, для большого сада посадите несколько.',
+      'Цветущий подсолнух зовёт шмелей. Томаты, перцы, клубника и кактусы, которые цветут вместе с ним, дадут до 10% больше урожая: чем дольше цветут рядом, тем больше. Зимой шмели спят.',
+      'Канну опыляет ветер, травы срезают до цветения, а огурцам в игре опылители не нужны. Им подсолнух не поможет.',
+      'Подсолнуху нужны солнце и высота, поэтому сажайте его в открытом грунте или в теплице. В гроубоксе ему не место.',
+      'Запах базилика не нравится тле и белокрылке: они заводятся вдвое медленнее. Базилик помогает и в гроубоксе. Уже больное растение он не вылечит.',
+    ],
+    link: { to: '/shop', label: 'Семена в магазине' },
   },
   {
     id: 'harvest', title: 'Урожай и качество', icon: 'action.harvest',

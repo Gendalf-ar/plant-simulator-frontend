@@ -8,6 +8,7 @@ import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
 import { HydroPanel } from '../Plant/HydroPanel';
 import { findSystem } from '../../utils/hydro';
+import { NeighborLine } from '../Plant/NeighborLine';
 import { BloomLine } from '../Plant/BloomLine';
 import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
@@ -174,6 +175,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
           <CropLine plant={plant} />
+          <NeighborLine plant={plant} />
           <BloomLine plant={plant} />
           {!system && <SoilLine plant={plant} />}
 

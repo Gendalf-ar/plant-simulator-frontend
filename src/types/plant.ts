@@ -78,6 +78,8 @@ export interface PlantState {
   boosters?: Partial<Record<BoosterKind, number>>;
   /** С цветов уже собрали пыльцу */
   pollenTaken?: boolean;
+  /** Сколько игровых дней цветения рядом летали шмели */
+  beeDays?: number;
   /** Чьей пыльцой опылено и как назвать потомков */
   pollinated?: { fatherId: string; name: string };
   photoperiod: number;

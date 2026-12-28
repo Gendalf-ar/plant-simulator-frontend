@@ -15,6 +15,7 @@ import { formatCoins } from '../../utils/formatCoins';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
 import { willRipenInSeason } from '../../utils/weather';
+import { canGrowIn } from '../../utils/neighbors';
 import { SEASON_BONUS } from '../../data/seasons';
 
 interface SeedSelectionModalProps {
@@ -47,8 +48,10 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
 
   /** undefined – игрок не выбирал, и игра предлагает лучшую смесь для сорта */
   const [ownMixId, setOwnMixId] = useState<string | null | undefined>(startMixId ?? undefined);
+  const boxId = useGameStore((s) => s.selectedEquipment.boxId);
   const hasPlain = useGameStore((s) => !!s.selectedEquipment.substrateId);
   const variety = availableStrains.find((s) => s.id === tempSelectedId)?.category;
+  const isWrongPlace = !canGrowIn(variety, boxId);
   // Выбранной смеси могло не хватить на другой горшок
   const ownMix = ownMixId && mixes.some((m) => m.id === ownMixId && m.liters >= potLiters) ? ownMixId : ownMixId === null && hasPlain ? null : undefined;
   const mixId = ownMix !== undefined || !variety ? ownMix ?? null : chooseMix(mixes, variety, potLiters, hasPlain);
@@ -126,11 +129,12 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
                 <div className="flex justify-between items-center gap-3">
                   <SeedPacket strainId={strain.id} className="w-12 h-12 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium">{strain.name}</p>
+                    <p className="font-medium text-surface-800 dark:text-surface-100">{strain.name}</p>
                     <p className="text-xs text-gray-500">{count} шт. в инвентаре, растёт {formatGrowthTime(strain)}</p>
                     {willRipenInSeason(season, day, strain) && (
                       <p className="text-xs font-medium text-green-700 dark:text-green-400">Должен созреть в свой сезон: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
                     )}
+                    {!canGrowIn(strain.category, boxId) && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Не для гроубокса: только улица или теплица</p>}
                     <StrainBadges strain={strain} />
                   </div>
                   <Icon
@@ -148,10 +152,11 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
         {system && partId && tempSelectedId && <PartChoice system={system} strainId={tempSelectedId} value={partId} onChange={setPartId} />}
         {variety && !system && <SoilChoice variety={variety} liters={potLiters} value={mixId} onChange={setOwnMixId} />}
 
-        {noSoil && <p className="mt-2 text-xs text-red-600 dark:text-red-300">В этот горшок нужно {potLiters} л земли. Замесите ещё или выберите горшок поменьше.</p>}
+        {isWrongPlace && <p className="mt-2 text-xs text-red-600 dark:text-red-300">Подсолнуху нужны солнце и высота, в гроубоксе он не поместится. Посадите его в открытом грунте или в теплице.</p>}
+        {noSoil && !isWrongPlace && <p className="mt-2 text-xs text-red-600 dark:text-red-300">В этот горшок нужно {potLiters} л земли. Замесите ещё или выберите горшок поменьше.</p>}
 
         <div className="flex gap-2 mt-4">
-          <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId || noSoil}>
+          <Button variant="primary" className="flex-1" onClick={handleConfirm} disabled={!tempSelectedId || noSoil || isWrongPlace}>
             {packs > 0 ? `Купить и посадить, ${formatCoins(packsPrice)}` : 'Посадить'}
           </Button>
           <Button variant="outline" className="flex-1" onClick={onClose}>
