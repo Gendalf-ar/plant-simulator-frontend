@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand';
-import { breedSeeds, getDescent, getStability, isSameDna, mixIdeal } from '../config/seeds/breeding';
+import { breedSeeds, getDescent, getOwnDna, getStability, isSameDna, mixIdeal } from '../config/seeds/breeding';
 import type { OwnStrain } from '../config/seeds/breeding';
 import { findStrain } from '../config/seeds/registry';
 import type { Achievement } from '../types/game';
@@ -27,6 +27,8 @@ export interface BreedingState {
   createSeeds: (motherId: string, fatherId: string, name: string, quality: number) => SeedLot[];
   renameStrain: (id: string, name: string) => boolean;
   setStrainNote: (id: string, note: string) => void;
+  /** Дописывает форму плодов старым сортам: по чужой родословной покупатель её не узнает */
+  settleForm: (id: string) => void;
   /** Почему карточку нельзя удалить. null – можно */
   getDeleteProblem: (id: string) => string | null;
   deleteStrain: (id: string) => boolean;
@@ -113,6 +115,11 @@ export const createBreeding = <T extends Owner>(setState: StoreApi<T>['setState'
     },
 
     setStrainNote: (id, note) => change(id, { note: note.slice(0, MAX_NOTE) }),
+
+    settleForm: (id) => {
+      const own = get().ownStrains.find((s) => s.id === id);
+      if (own && !own.dna.form && getOwnDna(own).form) change(id, { dna: getOwnDna(own) });
+    },
 
     getDeleteProblem: (id) => {
       const { batches, rosin } = get();

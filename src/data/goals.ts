@@ -27,6 +27,6 @@ export const GOALS: Goal[] = [
   { title: 'Высушите или заморозьте канну', level: 2, text: 'Выберите это, когда будете собирать урожай.', to: '/workshop', isDone: hasTraces },
   { title: 'Приготовьте блюдо', level: KITCHEN_LEVEL, text: 'Уберите урожай томатов и огурцов в кладовую и сделайте салат.', to: '/kitchen', isDone: (g) => g.cookNotes.length > 0 },
   { title: 'Отожмите розин', level: 5, text: 'Понадобятся пресс, бумага и мешок.', to: '/workshop?tab=press', isDone: (g) => g.rosinStats.presses > 0 },
-  { title: 'Выведите свой сорт', level: 3, text: 'Скрестите два растения одного вида и дайте сорту имя.', to: '/seeds', isDone: (g) => g.ownStrains.length > 0 },
+  { title: 'Выведите свой сорт', level: 3, text: 'Скрестите два растения одного вида и дайте сорту имя.', to: '/seeds', isDone: (g) => g.ownStrains.some((s) => !s.isBought) },
   { title: 'Украсьте сад', level: 1, text: 'Украшения немного повышают качество урожая.', to: '/decor', isDone: (g) => g.decorOwned.length > 0 },
 ];

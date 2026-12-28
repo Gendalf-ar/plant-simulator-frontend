@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadMarketReport, setMarketOpen, setMarketTester } from '../api/marketApi';
+import { judgeStrain, loadMarketReport, setMarketOpen, setMarketTester, setSeedsOpen } from '../api/marketApi';
 import type { MarketReport } from '../api/marketApi';
 import { MarketLink } from '../components/Market/MarketLink';
 import { Button, Card, TabBar } from '../components/UI';
@@ -65,6 +65,37 @@ export const ManageMarket = () => {
                 ) : <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>{data.isOpen ? 'Закрыть' : 'Открыть для всех'}</Button>}
               </div>
             </Card>
+
+            <Card>
+              <h2 className={TITLE}>{data.isSeedsOpen ? 'Семена своих сортов продаются' : 'Семена своих сортов не продаются'}</h2>
+              <p className={`mt-1 ${TEXT}`}>{data.isSeedsOpen
+                ? 'Если запретить, пакеты семян сразу вернутся хозяевам. Оборудование останется на прилавке.'
+                : 'Когда барахолка откроется, на ней будет только оборудование. Пока она закрыта, вы и проверяющие можете продавать семена и так.'}</p>
+              <Button size="sm" variant="outline" className="mt-3" disabled={busy} onClick={() => void run(() => setSeedsOpen(!data.isSeedsOpen), data.isSeedsOpen ? 'Семена больше не продаются' : 'Семена можно продавать')}>{data.isSeedsOpen ? 'Запретить' : 'Разрешить'}</Button>
+            </Card>
+
+            {(data.complaints.length > 0 || data.hidden.length > 0) && (
+              <Card>
+                <h2 className={TITLE}>Жалобы на названия сортов</h2>
+                <ul className="mt-2 space-y-3">
+                  {data.complaints.map(({ itemId, name, parents, count }) => (
+                    <li key={itemId} className={TEXT}>
+                      <p className="break-words"><b>{name}</b>. Жалоб: {count}. Предки: {parents.join(' и ')}</p>
+                      <div className="mt-1 flex gap-2">
+                        <Button size="sm" variant="danger" disabled={busy} onClick={() => void run(() => judgeStrain(itemId, true), 'Сорт убран с прилавка')}>Убрать</Button>
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => judgeStrain(itemId, false), 'Сорт остаётся на прилавке')}>Оставить</Button>
+                      </div>
+                    </li>
+                  ))}
+                  {data.hidden.map(({ itemId, name }) => (
+                    <li key={itemId} className={`flex items-center justify-between gap-3 ${TEXT}`}>
+                      <span className="min-w-0 break-words">Убран: {name}</span>
+                      <Button size="sm" variant="outline" disabled={busy} ariaLabel={`Вернуть: ${name}`} onClick={() => void run(() => judgeStrain(itemId, false), 'Сорт снова можно продавать')}>Вернуть</Button>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
 
             <Card>
               <h2 className={TITLE}>Проверяющие</h2>

@@ -25,8 +25,9 @@ const PROGRESS: Record<string, (state: RosinProgress) => number> = {
   cook_many: ({ cookNotes = [] }) => cookNotes.reduce((sum, n) => sum + n.cooked, 0),
   cook_book: ({ cookNotes = [] }) => cookNotes.length,
   cook_exact: ({ cookNotes = [] }) => cookNotes.filter((n) => n.skill >= 98 && !NO_SKILL.has(n.recipeId)).length,
-  breed_first: ({ ownStrains = [] }) => ownStrains.length,
-  breed_stable: ({ ownStrains = [] }) => Math.max(0, ...ownStrains.map((s) => getStability(buildOwnStrain(s)))),
+  // Купленные сорта вывел другой игрок
+  breed_first: ({ ownStrains = [] }) => ownStrains.filter((s) => !s.isBought).length,
+  breed_stable: ({ ownStrains = [] }) => Math.max(0, ...ownStrains.filter((s) => !s.isBought).map((s) => getStability(buildOwnStrain(s)))),
 };
 
 export const updateRosinAchievements = (achievements: Achievement[], state: RosinProgress): Achievement[] =>

@@ -1,3 +1,4 @@
+import type { OwnStrain } from '../config/seeds/breeding';
 import type { TrialMode } from '../services/trialMode';
 import type { HarvestReminder } from '../utils/reminders';
 import { syncClock } from '../utils/clock';
@@ -39,7 +40,7 @@ export interface ServerSave {
 /** Запись в журнале сделок. Положительное число вещей – получить, отрицательное – отдать */
 export type JournalEntry =
   | { id: number; kind: 'delivery'; deliveryId: number }
-  | { id: number; kind: 'deal'; coins: number; items: { id: string; type: string; count: number }[] };
+  | { id: number; kind: 'deal'; coins: number; items: { id: string; type: string; count: number; strain?: OwnStrain }[] };
 
 export interface MissedDeals {
   entries: JournalEntry[];

@@ -3,7 +3,7 @@ import type { FruitForm } from './forms';
 import { expressColor } from './genetics';
 import type { FruitColor } from './genetics';
 import { findStrain } from './registry';
-import type { Habit } from './types';
+import type { Habit, SeedStrain } from './types';
 
 export const HABIT_NAMES: Record<Habit, string> = { indica: 'Индика', sativa: 'Сатива', hybrid: 'Гибрид' };
 
@@ -14,9 +14,12 @@ export interface StrainLook {
   form?: FruitForm;
 }
 
-/** Цвет и форма плодов, вид куста. undefined – сорт неизвестен */
+/** Цвет и форма плодов, вид куста */
+export const getLook = (strain: SeedStrain): StrainLook =>
+  ({ variety: strain.category, fruit: expressColor(strain.genes.color), habit: strain.habit, form: strain.form ?? getDefaultForm(strain.category) });
+
+/** undefined – сорт неизвестен */
 export const getStrainLook = (strainId?: string): StrainLook | undefined => {
   const strain = findStrain(strainId);
-  if (!strain) return undefined;
-  return { variety: strain.category, fruit: expressColor(strain.genes.color), habit: strain.habit, form: strain.form ?? getDefaultForm(strain.category) };
+  return strain && getLook(strain);
 };

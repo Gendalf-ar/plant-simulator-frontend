@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand';
 import type { JournalEntry } from '../api/saveApi';
+import type { BreedingState } from './breeding';
 import type { RarityState } from './rarity';
 
 /** Сделки с сервера. Часть игрового хранилища */
@@ -13,7 +14,7 @@ export interface JournalState {
   applyEntry: (entry: JournalEntry, force: boolean) => boolean;
 }
 
-interface Owner extends JournalState, Pick<RarityState, 'takenDeliveries'> {
+interface Owner extends JournalState, Pick<RarityState, 'takenDeliveries'>, Pick<BreedingState, 'ownStrains'> {
   profile: { coins: number };
   inventory: { id: string; quantity: number }[];
   selectedEquipment: object;
@@ -57,8 +58,13 @@ export const createJournal = <T extends Owner>(setState: StoreApi<T>['setState']
       inventory: left.filter((owned) => !gone.includes(owned.id)),
       ...(gone.length > 0 && { selectedEquipment: unequip(selectedEquipment, gone) }),
     } as unknown as Partial<T>);
-    for (const { id, type, count } of entry.items) {
+    for (const { id, type, count, strain } of entry.items) {
       if (count <= 0) continue;
+      // Вместе с семенами приходит карточка сорта. Если лот вернулся, а карточка на месте, она остаётся прежней
+      if (strain && !get().ownStrains.some((own) => own.id === id)) {
+        const card = { ...strain, createdAt: Date.now(), ...(entry.coins < 0 && { isBought: true }) };
+        setState({ ownStrains: [...get().ownStrains, card] } as unknown as Partial<T>);
+      }
       const quantity = (get().inventory.find((owned) => owned.id === id)?.quantity ?? 0) + count;
       if (!(type === 'seed' ? get().addSeed(id) : get().buyEquipment(type, id, 0))) {
         // Старая версия игры не знает этой вещи. Сделка остаётся неучтённой, чтобы вещь не пропала

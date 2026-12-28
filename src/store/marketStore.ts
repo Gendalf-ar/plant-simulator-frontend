@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { getInitData } from '../api/http';
-import { buyLot, cancelLot, listItem, loadMarket } from '../api/marketApi';
+import { buyLot, cancelLot, complainLot, listItem, listSeeds, loadMarket } from '../api/marketApi';
 import type { MarketInfo, MarketResult } from '../api/marketApi';
 import { syncNow } from '../services/cloudSave';
 import { createNonce } from '../utils/nonce';
+import { useGameStore } from './gameStore';
 
 /** offline – сад не удалось сверить с сервером, поэтому сделка даже не началась или её итог пока неизвестен */
 export type TradeResult = MarketResult | 'offline';
@@ -14,6 +15,9 @@ interface MarketState {
   busy: boolean;
   refresh: () => Promise<void>;
   list: (itemId: string, percent: number) => Promise<TradeResult>;
+  /** Пакет семян своего сорта */
+  listSeeds: (strainId: string, percent: number) => Promise<TradeResult>;
+  complain: (lotId: number) => Promise<TradeResult>;
   buy: (lotId: number) => Promise<TradeResult>;
   cancel: (lotId: number) => Promise<TradeResult>;
 }
@@ -42,6 +46,16 @@ export const useMarketStore = create<MarketState>()((set, get) => {
     }
   };
 
+  /** Повтор после обрыва связи идёт под тем же номером, и сервер второй раз вещь не выставит */
+  const offer = async (itemId: string, percent: number, send: typeof listItem): Promise<TradeResult> => {
+    const key = `${itemId}:${percent}`;
+    const nonce = nonces.get(key) ?? createNonce();
+    nonces.set(key, nonce);
+    const result = await trade(() => send(itemId, percent, nonce));
+    if (result !== 'offline') nonces.delete(key);
+    return result;
+  };
+
   return {
     info: null,
     failed: false,
@@ -56,14 +70,12 @@ export const useMarketStore = create<MarketState>()((set, get) => {
       }
     },
 
-    list: async (itemId, percent) => {
-      const key = `${itemId}:${percent}`;
-      const nonce = nonces.get(key) ?? createNonce();
-      nonces.set(key, nonce);
-      const result = await trade(() => listItem(itemId, percent, nonce));
-      if (result !== 'offline') nonces.delete(key);
-      return result;
+    list: (itemId, percent) => offer(itemId, percent, listItem),
+    listSeeds: (strainId, percent) => {
+      useGameStore.getState().settleForm(strainId);
+      return offer(strainId, percent, listSeeds);
     },
+    complain: (lotId) => trade(() => complainLot(lotId)),
     buy: (lotId) => trade(() => buyLot(lotId)),
     cancel: (lotId) => trade(() => cancelLot(lotId)),
   };

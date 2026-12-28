@@ -72,7 +72,7 @@ export const OwnStrainCard = ({ own }: { own: OwnStrain }) => {
         <span className="flex-1 min-w-0">
           <span className="block font-bold leading-tight break-words text-surface-800 dark:text-surface-100">{own.name}</span>
           <span className="block text-xs text-surface-500 dark:text-surface-400">
-            <b>{formatGeneration(own.generation)}</b>, семян: {seeds}, стабильность {getStability(strain)}%
+            <b>{formatGeneration(own.generation)}</b>, семян: {seeds}, стабильность {getStability(strain)}%{own.isBought && ', куплен на барахолке'}
           </span>
           <StrainBadges strain={strain} />
         </span>

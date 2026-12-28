@@ -47,6 +47,8 @@ export interface OwnStrain {
   recurrent?: string;
   note: string;
   createdAt: number;
+  /** Семена куплены у другого игрока */
+  isBought?: boolean;
 }
 
 const twice = <T>(value: T): Pair<T> => [value, value];
@@ -57,7 +59,7 @@ const getOldForm = (own: OwnStrain): Pair<FruitForm> | undefined => {
   return form && twice(form);
 };
 
-const getOwnDna = (own: OwnStrain): Dna => (own.dna.form ? own.dna : { ...own.dna, form: getOldForm(own) });
+export const getOwnDna = (own: OwnStrain): Dna => (own.dna.form ? own.dna : { ...own.dna, form: getOldForm(own) });
 const getForm = (strain: SeedStrain) => strain.form ?? getDefaultForm(strain.category);
 
 export const getDna = (strain: SeedStrain): Dna => (strain.own ? getOwnDna(strain.own) : {
