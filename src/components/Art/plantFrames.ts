@@ -27,8 +27,6 @@ export interface PlantLook {
   tops?: number;
   /** Ветки притянуты к краям горшка */
   tied?: boolean;
-  /** Пасынки, которые пора убрать */
-  shoots?: number;
   /** Куст уже собирали: травы после этого отрастают заново */
   cut?: boolean;
 }

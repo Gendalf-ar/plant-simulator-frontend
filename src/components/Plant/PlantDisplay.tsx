@@ -21,7 +21,6 @@ interface PlantDisplayProps {
   flood?: number;
   tops?: number;
   tied?: boolean;
-  shoots?: number;
   potId?: string;
   substrateId?: string;
   className?: string;
@@ -111,7 +110,6 @@ export const PlantDisplay = ({
   strainId,
   tops,
   tied,
-  shoots,
   className = '',
   interactive = false,
   showLabels = true,
@@ -148,7 +146,6 @@ export const PlantDisplay = ({
             diseases={diseases}
             tops={tops}
             tied={tied}
-            shoots={shoots}
             potId={potId}
             substrateId={substrateId}
             animated

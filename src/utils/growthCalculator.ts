@@ -24,7 +24,7 @@ import { dryFlood, getFloodDamage, isDead } from './flooding';
 import { findSubstrate } from './soil';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
-import { getLifeStage, STAGE_APPETITE } from './lifeStage';
+import { getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { getOutdoorTemperature, getWeather } from './weather';
 import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumidity } from './air';
 
@@ -455,7 +455,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const hunger = appetite * getDiet(plant.strainId);
     // Сухой и тёплый воздух тянет воду, сырой почти не берёт. Погода и утепление бокса уже учтены в этом воздухе
     const thirst = getThirst(next, strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety]);
-    const baseWaterDrain = (dailyDrain.water / daySeconds) * stageMultiplier.water * appetite * thirst;
+    const baseWaterDrain = (dailyDrain.water / daySeconds) * getWaterAppetite(currentStage, life.progress) * appetite * thirst;
     const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * hunger;
     const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * hunger;
 

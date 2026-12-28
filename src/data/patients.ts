@@ -32,7 +32,7 @@ export interface Patient {
 
 export const PATIENTS: Patient[] = [
   {
-    id: 'flood', strainId: 'tomato-cherny-prince', setup: { watering: 1 }, since: 0, day: 4.6,
+    id: 'flood', strainId: 'tomato-cherny-prince', setup: { watering: 1 }, since: 8, day: 11.6,
     story: '«Поливаю каждый день, а он вянет всё сильнее. Может, воды мало?»',
     signs: [
       { place: 'Листья', text: 'Повисли, но мягкие и не сухие. Нижние желтеют.' },
@@ -70,7 +70,7 @@ export const PATIENTS: Patient[] = [
     rule: 'Сначала вода, и только потом еда.',
   },
   {
-    id: 'burn', strainId: 'pepper-california-wonder', setup: { feed: 300 }, since: 20, day: 29.2,
+    id: 'burn', strainId: 'pepper-california-wonder', setup: { feed: 300 }, since: 20, day: 31.8,
     story: '«Лью удобрение втрое крепче, чтобы рос быстрее. А он сохнет».',
     signs: [
       { place: 'Листья', text: 'Тёмные, а кончики бурые, будто их прижгли.' },
@@ -89,7 +89,7 @@ export const PATIENTS: Patient[] = [
     rule: 'Бурые кончики листьев и налёт на земле – повод промыть, а не кормить.',
   },
   {
-    id: 'hunger', strainId: 'cucumber-zozulya-f1', setup: { feed: 0 }, since: 20, day: 48.3,
+    id: 'hunger', strainId: 'cucumber-zozulya-f1', setup: { feed: 0 }, since: 20, day: 39.5,
     story: '«Поливаю вовремя, чистой водой. Раньше рос хорошо, а теперь побледнел».',
     signs: [
       { place: 'Листья', text: 'Бледные, нижние совсем жёлтые. Верхние мелкие.' },
@@ -100,7 +100,7 @@ export const PATIENTS: Patient[] = [
     causes: ['Не хватает питания', 'Корни гниют от перелива', 'На листьях грибок'],
     hint: 'Корни здоровы, вода есть. Чего нет в чистой воде?',
     cures: [
-      { label: 'Подкормить по норме', setup: { feed: 100 } },
+      { label: 'Подкормить по норме', setup: { feed: 100 }, act: 'feed' },
       { label: 'Поливать чаще', setup: { watering: 3 } },
       { label: 'Опрыскать от грибка', act: 'spray' },
     ],

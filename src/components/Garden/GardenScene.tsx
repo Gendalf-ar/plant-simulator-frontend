@@ -32,11 +32,16 @@ import type { DecorSetup } from '../../data/decor';
 import type { PlantState } from '../../types/plant';
 import type { GardenView } from '../../utils/gardenView';
 import type { PlantNeed } from '../../utils/plantNeeds';
+import type { SettingsRow } from '../../utils/settingsLink';
+import { GearHits } from './GearHits';
+import type { GearHit } from './GearHits';
 import { ScenePlant } from './ScenePlant';
 
 interface GardenSceneProps {
   onPlantClick: (index: number) => void;
   onNeed: (plant: PlantState, need: PlantNeed) => void;
+  /** Нажатие на прибор. Без него приборы не нажимаются: на примерке и в гостях настраивать нечего */
+  onGear?: (row: SettingsRow) => void;
   /** Примерка украшений: другой набор и другое место вместо выбранных игроком */
   tryOn?: { decor: DecorSetup; boxId: string | null };
   /** Сад друга вместо своего */
@@ -70,7 +75,7 @@ const getLampColor = (type: string, mode: string) => {
 /** Фонарь и скворечник и так высокие, а рядом с баком или баллоном места меньше */
 const getFigureScale = (id: string, isCornerBusy: boolean) => (TALL_FIGURES.includes(id) ? 1.2 : isCornerBusy ? 1.25 : 1.6);
 
-const GardenScene = ({ onPlantClick, onNeed, tryOn, visit, full }: GardenSceneProps) => {
+const GardenScene = ({ onPlantClick, onNeed, onGear, tryOn, visit, full }: GardenSceneProps) => {
   const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = { ...useGameStore(), ...visit };
   const ownPlants = usePlantStore((s) => s.plants);
   const plants = visit?.plants ?? ownPlants;
@@ -144,6 +149,20 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit, full }: GardenScenePr
   // Земля начинается чуть дальше заднего ряда, а холмы и небо подстраиваются под неё
   const horizon = Math.min((grid?.rows[0].floor ?? 0) - 30, height * 0.62);
   const backdrop = full ? { transform: `translate(-110 ${horizon - 238 * 1.55}) scale(1.55)`, tall: { top: 300, bottom: (height - horizon) / 1.55 } } : { transform: undefined, tall: undefined };
+
+  /** Где на картинке нарисованы приборы */
+  const hits: GearHit[] = [
+    ...(lamp ? [{ row: 'light' as const, label: 'Лампа', x: 200, y: ceiling - 4 + 22 * gear, width: 112 * gear, height: 34 * gear }] : []),
+    ...(hasExhaust ? [{ row: eq.variableExhaustId ? 'exhaust' as const : 'ventilation' as const, label: 'Вытяжка', x: right - 24 * gear, y: ceiling + 14 * gear, width: 36 * gear, height: 42 * gear }] : []),
+    ...(eq.filterId ? [{ row: 'filter' as const, label: 'Угольный фильтр', x: right - 24 * gear, y: ceiling + 56 * gear, width: 32 * gear, height: 40 * gear }] : []),
+    ...(eq.fanId ? [{ row: 'ventilation' as const, label: 'Вентилятор', x: right - 19, y: full ? ceiling + 150 : 128, width: 34 * gear, height: 34 * gear }] : []),
+    ...(sensorLines.length > 0 ? [{ row: 'sensors' as const, label: 'Датчики', x: left + 6 + 21 * gear, y: ceiling + 4 + 13 * gear, width: 44 * gear, height: 28 * gear }] : []),
+    ...(eq.coolerId ? [{ row: 'cooler' as const, label: 'Кондиционер', x: (full ? left + 6 : 6) + 23 * gear, y: (full ? ceiling + 52 : 44) + 13 * gear, width: 48 * gear, height: 24 * gear }] : []),
+    ...(eq.timerId ? [{ row: 'timer' as const, label: 'Таймер', x: full ? left + 78 : 382, y: full ? ceiling + 20 : 64, width: 34, height: 36 }] : []),
+    ...(eq.humidifierId ? [{ row: 'humidifier' as const, label: 'Увлажнитель', x: left + 17, y: floor - 16, width: 36, height: 42 }] : []),
+    ...(hasTank ? [{ row: 'tank' as const, label: 'Бак', x: 28, y: 258 + (full ? lift + 4 : 0), width: 54, height: 58 }] : []),
+    ...(eq.co2GeneratorId ? [{ row: 'co2' as const, label: 'Углекислый газ', x: full ? 372 : 379, y: ground - 36, width: 42, height: 58 }] : []),
+  ];
 
   return (
     <div ref={ref} className={`relative w-full mx-auto overflow-hidden ${full ? 'h-full' : 'rounded-2xl shadow-card-hover ring-4 ring-white dark:ring-surface-700'}`}>
@@ -362,6 +381,7 @@ const GardenScene = ({ onPlantClick, onNeed, tryOn, visit, full }: GardenScenePr
           </g>
         )}
         {eq.timerId && <g transform={full ? `translate(${left + 78} ${ceiling + 20})` : 'translate(382 64)'}><TimerFigure hour={hour} /></g>}
+        {onGear && <GearHits hits={hits} onGear={onGear} />}
       </svg>
 
       {plants.length > visible.length && (

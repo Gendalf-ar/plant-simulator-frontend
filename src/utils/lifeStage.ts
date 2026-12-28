@@ -14,6 +14,13 @@ export const STAGE_APPETITE: Record<PlantStage, { water: number; nutrition: numb
   fruiting: { water: 1, nutrition: 0.8, npk: 0.8 },
 };
 
+/** Вода в веге: маленький куст пьёт мало, а к цветению – как взрослый */
+const VEG_WATER = { from: 0.4, to: 1 };
+
+/** Сколько воды пьёт растение сейчас: 1 – столько же, сколько цветущее */
+export const getWaterAppetite = (stage: PlantStage, progress: number): number =>
+  stage === 'vegetative' ? VEG_WATER.from + (VEG_WATER.to - VEG_WATER.from) * Math.min(1, progress / 100) : STAGE_APPETITE[stage].water;
+
 type LifeStage = Pick<PlantState, 'stage' | 'progress' | 'seedElapsedDays' | 'sproutElapsedDays' | 'daysInVeg' | 'daysInFlowering' | 'daysInFruiting' | 'floweringTriggerDay'>;
 
 const percent = (done: number, total: number) => Math.min(100, Math.max(0, (done / total) * 100));

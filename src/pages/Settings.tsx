@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Button, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
+import { useSettingsRow } from '../hooks/useSettingsRow';
 import { NumberStepper } from '../components/UI/NumberStepper';
 import { SensorList } from '../components/UI/SensorList';
 import { SectionContent, SectionHeader } from '../components/UI/SettingsSection';
@@ -19,6 +20,7 @@ import { getPpm, getPpmPerMl } from '../utils/nutrition';
 import { readMeter } from '../utils/sensors';
 
 export const Settings = () => {
+  useSettingsRow();
   const {
     selectedEquipment,
     inventory,
@@ -116,6 +118,8 @@ export const Settings = () => {
   const manualSpeed = selectedEquipment.exhaustManualSpeed;
   const varExhaustData = varExhaustItem?.equipment && 'minPower' in varExhaustItem.equipment ? varExhaustItem.equipment : null;
 
+  const exhaustItem = getEquippedItem(selectedEquipment.exhaustId);
+  const fanItem = getEquippedItem(selectedEquipment.fanId);
   const filterItem = getEquippedItem(selectedEquipment.filterId);
   const air = getFilterEffect(selectedEquipment);
 
@@ -239,7 +243,8 @@ export const Settings = () => {
           >
             {/* ЛАМПА */}
             {lightItem && lightData && (
-              <div id="section-light">
+              <div>
+                <div id="section-light" className="scroll-mt-4 rounded-2xl">
                 <Card className="!p-0 overflow-hidden">
                   <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
                   <SectionContent section="light">
@@ -336,11 +341,13 @@ export const Settings = () => {
                     </div>
                   </SectionContent>
                 </Card>
+                </div>
               </div>
             )}
 
             {/* ТАЙМЕР */}
             {timerItem && (
+              <div id="section-timer" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
                 <SectionContent section="timer">
@@ -356,10 +363,12 @@ export const Settings = () => {
                   </p>
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* КЛИМАТ-КОНТРОЛЬ */}
             {climateItem && (
+              <div id="section-climate" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="climate" icon="equipment.climate" label={climateItem.name} />
                 <SectionContent section="climate">
@@ -392,10 +401,12 @@ export const Settings = () => {
                   </ul>
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* УВЛАЖНИТЕЛЬ */}
             {humidifierItem && humidifierData && (
+              <div id="section-humidifier" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="humidifier" icon="equipment.humidifier" label={humidifierItem.name} />
                 <SectionContent section="humidifier">
@@ -446,10 +457,12 @@ export const Settings = () => {
                   </div>
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* РЕГУЛИРУЕМАЯ ВЫТЯЖКА */}
             {varExhaustItem && varExhaustData && (
+              <div id="section-exhaust" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="exhaust" icon="equipment.ventilation" label={varExhaustItem.name} />
                 <SectionContent section="exhaust">
@@ -490,10 +503,27 @@ export const Settings = () => {
                   </p>
                 </SectionContent>
               </Card>
+              </div>
+            )}
+
+            {/* ВЕНТИЛЯЦИЯ БЕЗ НАСТРОЕК */}
+            {(exhaustItem || fanItem) && (
+              <div id="section-ventilation" className="scroll-mt-4 rounded-2xl">
+              <Card>
+                <div className="flex items-center gap-2">
+                  <Icon name="equipment.ventilation" size="md" />
+                  <span className="font-semibold text-surface-800 dark:text-surface-100">Вентиляция</span>
+                </div>
+                {exhaustItem && <p className="text-sm text-surface-600 dark:text-surface-300 mt-2"><b>{exhaustItem.name}</b> выводит лишнее тепло и влагу.</p>}
+                {fanItem && <p className="text-sm text-surface-600 dark:text-surface-300 mt-2"><b>{fanItem.name}</b> гоняет воздух между листьями и бережёт их от грибка.</p>}
+                <p className="text-xs text-surface-500 dark:text-surface-400 mt-1">Работает всегда, настраивать ничего не нужно.</p>
+              </Card>
+              </div>
             )}
 
             {/* УГОЛЬНЫЙ ФИЛЬТР */}
             {filterItem && (
+              <div id="section-filter" className="scroll-mt-4 rounded-2xl">
               <Card>
                 <div className="flex items-center gap-2">
                   <Icon name="equipment.filter" size="md" />
@@ -510,10 +540,12 @@ export const Settings = () => {
                   </p>
                 )}
               </Card>
+              </div>
             )}
 
             {/* АВТОМАТИЗАЦИЯ */}
             {(autoWaterItem || autoFertilizerItem) && (
+              <div id="section-automation" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="automation" icon="equipment.automation" label="Автоматизация" />
                 <SectionContent section="automation">
@@ -595,10 +627,12 @@ export const Settings = () => {
                   )}
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* КОНДИЦИОНЕР */}
             {coolerItem && coolerData && (
+              <div id="section-cooler" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
@@ -632,10 +666,12 @@ export const Settings = () => {
                   </div>
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* CO₂-ГЕНЕРАТОР */}
             {co2Item && co2Data && (
+              <div id="section-co2" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="co2" icon="equipment.co2" label={co2Item.name} />
                 <SectionContent section="co2">
@@ -684,9 +720,11 @@ export const Settings = () => {
                   </div>
                 </SectionContent>
               </Card>
+              </div>
             )}
 
             {/* БАК И ПОЛИВ (с отображением NPK) */}
+            <div id="section-tank" className="scroll-mt-4 rounded-2xl">
             <Card className="!p-0 overflow-hidden">
               <SectionHeader section="tank" icon="status.water" label="Бак и полив" />
               <SectionContent section="tank">
@@ -781,13 +819,16 @@ export const Settings = () => {
                 </div>
               </SectionContent>
             </Card>
+            </div>
 
             {/* ДАТЧИКИ */}
             {sensorCount > 0 && (
+              <div id="section-sensors" className="scroll-mt-4 rounded-2xl">
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="sensors" icon="equipment.sensor" label="Датчики" count={sensorCount} />
                 <SectionContent section="sensors"><SensorList /></SectionContent>
               </Card>
+              </div>
             )}
           </motion.div>
         )}

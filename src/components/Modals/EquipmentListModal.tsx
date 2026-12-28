@@ -1,6 +1,8 @@
 // src/components/Modals/EquipmentListModal.tsx
 
 import { useGameStore } from '../../store/gameStore';
+import { Link } from 'react-router-dom';
+import { getSettingsLink, SLOT_ROWS } from '../../utils/settingsLink';
 import { Icon, Button } from '../UI';
 
 interface EquipmentListModalProps {
@@ -81,6 +83,7 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
                   <p className="font-medium text-gray-800">{item.label}</p>
                   <p className="text-xs text-gray-500">{item.name}</p>
                 </div>
+                {SLOT_ROWS[item.key] && <Link to={getSettingsLink(SLOT_ROWS[item.key]!)} aria-label={`${item.label}: настройки`} className="btn shrink-0 rounded-xl px-3 py-2 text-xs">Настроить</Link>}
               </div>
             ))}
           </div>

@@ -18,6 +18,7 @@ export type Section =
 interface UIState {
   openSections: Section[];
   toggleSection: (section: Section) => void;
+  openSection: (section: Section) => void;
   isOpen: (section: Section) => boolean;
 }
 
@@ -32,6 +33,9 @@ export const useUIStore = create<UIState>()(
         } else {
           set({ openSections: [...current, section] });
         }
+      },
+      openSection: (section) => {
+        if (!get().openSections.includes(section)) set({ openSections: [...get().openSections, section] });
       },
       isOpen: (section) => {
         return get().openSections.includes(section);

@@ -9,9 +9,9 @@ import { getThirst } from './air';
 import { addClimate } from './climateLog';
 import { rangeScore } from './conditions';
 import { addPoint, trackCare } from './diary';
-import { addFlood, dryFlood, getFloodDamage, getFloodSpeed, getFloodState } from './flooding';
+import { addFlood, dryFlood, getFloodDamage, getFloodSpeed, getFloodState, isWetEnough } from './flooding';
 import { getBestLightHours, getHoursSpeed } from './growthTime';
-import { getLifeStage, STAGE_APPETITE } from './lifeStage';
+import { getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { FLOWERING_HOURS } from './lighting';
 import { addToLog, applyWatering, flushSoil, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -45,8 +45,8 @@ export interface LabSetup {
 export interface LabChange {
   day: number;
   setup: Partial<LabSetup>;
-  /** repot – свежая сухая земля, flush – промывка, spray – средство от болезней и вредителей */
-  act?: 'repot' | 'flush' | 'spray';
+  /** repot – свежая сухая земля, flush – промывка, spray – средство от болезней и вредителей, feed – накормить сразу, не дожидаясь полива */
+  act?: 'repot' | 'flush' | 'spray' | 'feed';
 }
 
 export type LabFactor = keyof LabSetup;
@@ -85,6 +85,9 @@ const DROUGHT_DAYS = 3;
 const DYING_DAYS = 4;
 /** Во сколько раз дольше обычного ждём урожая, прежде чем закончить опыт */
 const PATIENCE = 2.2;
+/** В саду лишняя вода уходит быстро, чтобы не наказывать за одну ошибку. Здесь земля сохнет дольше, и тем дольше, чем меньше пьёт растение, а полив по сырой земле всегда вредит */
+const DRYING = { soil: 0.25, roots: 0.35 };
+const WET_POUR = 40;
 const FRAMES = 240;
 /** За столько дней тля расселяется по всему растению и за столько пропадает после обработки */
 const PEST_SPREAD = 6;
@@ -211,6 +214,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
         plant = { ...plant, diseases: [], pests: undefined, diseaseProtection: Object.fromEntries(AILMENTS.map(({ id }) => [id, (plant.growthDays ?? 0) + 3])) };
       }
     }
+    const isFedNow = applied > 0 && changes[applied - 1].act === 'feed' && day - days < changes[applied - 1].day;
     const canBloom = plant.isPhotoperiod && (plant.growthDays ?? 0) >= strain.minVegDaysForFlowering;
     const hours = canBloom ? setup.bloomHours : setup.hours;
     const isLit = (day % 1) * 24 < hours;
@@ -245,28 +249,29 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
 
     // Расход воды и питания
     const appetite = STAGE_APPETITE[life.stage];
+    const drinks = getWaterAppetite(life.stage, life.progress);
     const soil = findSubstrate(SOIL)!;
     const hunger = strain.appetite * getDiet(strain.id);
     const drain = (level: number, perDay: number) => Math.max(0, level - perDay * days);
     const npkDrain = (dailyDrain.npk * appetite.npk * hunger) / (soil.cec / 20);
     const before = plant.flood ?? 0;
-    const flood = dryFlood(before, seconds, SOIL, thirst);
+    const flood = dryFlood(before, seconds * (DRYING.soil + DRYING.roots * drinks), SOIL, thirst);
     const floodDamage = getFloodDamage(before, flood, seconds);
     let next: PlantState = {
       ...plant, ...life, growthDays: age, isLit, photoperiod: hours, flood,
-      waterLevel: drain(plant.waterLevel, (dailyDrain.water * appetite.water * strain.appetite * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
+      waterLevel: drain(plant.waterLevel, (dailyDrain.water * drinks * strain.appetite * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
       nutrition: drain(plant.nutrition, (dailyDrain.nutrition * appetite.nutrition * hunger) / (0.5 + 0.5 * soil.nutritionBonus)),
       nitrogen: drain(plant.nitrogen, npkDrain), phosphorus: drain(plant.phosphorus, npkDrain), potassium: drain(plant.potassium, npkDrain),
     };
 
     // Полив раствором
     sinceWater += days;
-    if (setup.watering === 0 ? next.waterLevel < DRY_AT : sinceWater >= setup.watering) {
+    if (isFedNow || (setup.watering === 0 ? next.waterLevel < DRY_AT : sinceWater >= setup.watering)) {
       sinceWater = 0;
       const plan = getFeedPlan(next);
       const share = setup.feed / 100;
       next = {
-        ...next, flood: addFlood(next),
+        ...next, flood: isFedNow ? flood : isWetEnough(next) ? Math.min(100, Math.max(addFlood(next), flood + WET_POUR)) : addFlood(next),
         ...applyWatering(next, POUR_LITERS, { npk: { n: plan.n * share, p: plan.p * share, k: plan.k * share }, ph: setup.ph, micro: share > 0 ? 0.65 : 0 }),
       };
     }

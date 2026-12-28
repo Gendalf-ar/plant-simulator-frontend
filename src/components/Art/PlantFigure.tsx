@@ -139,23 +139,6 @@ const Ties = ({ base }: { base: string }) => {
   );
 };
 
-/** Пасынки: молодые светлые побеги у стебля */
-const SideShoots = ({ base, count }: { base: string; count: number }) => {
-  const top = PLANT_SHOTS[base]?.[1] ?? -60;
-  return (
-    <g>
-      {[[1, 0.2], [-1, 0.36], [1, 0.5]].slice(0, count).map(([side, y]) => (
-        <g key={y} transform={`translate(${side * 1.5} ${top * y}) scale(${side * 1.7} 1.7) rotate(-38)`} stroke="#3f6a14" strokeWidth={0.6} fill="#cdf06a">
-          <path d="M 0 0 Q 6 -1.4 13 0" fill="none" stroke="#7fae35" strokeWidth={1.7} strokeLinecap="round" />
-          <path d="M 6 -0.6 Q 6 -6 11 -7.6 Q 11.4 -2.6 7 -0.5 Z" />
-          <path d="M 7 0 Q 8 5 13 5.6 Q 13 1 8 -0.2 Z" />
-          <path d="M 12 0 Q 15 -4.4 21 -2.4 Q 18.4 2.6 12 0 Z" />
-        </g>
-      ))}
-    </g>
-  );
-};
-
 /** Растение целиком. Точка 0,0 – место, где стебель выходит из земли */
 export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated = false, ...look }: PlantFigureProps) => {
   const { base, scale, layers } = getPlantFrame(look);
@@ -174,7 +157,6 @@ export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated 
         {diseases.includes('mites') && <Mites points={points} size={size} />}
         {diseases.includes('whitefly') && <Whiteflies points={points.slice(0, 7)} size={size} />}
         {hasLadybugs && <Ladybugs points={points} size={size} />}
-        {!!look.shoots && <SideShoots base={base} count={look.shoots} />}
         {look.tied && <Ties base={base} />}
       </g>
     </g>

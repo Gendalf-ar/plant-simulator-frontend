@@ -25,6 +25,7 @@ import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/Ha
 import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
+import { getSettingsLink } from '../utils/settingsLink';
 import { ProfileLink } from '../components/Garden/ProfileLink';
 import { LabCard } from '../components/Lab/LabCard';
 import { Estate } from '../components/Garden/Estate';
@@ -170,6 +171,7 @@ export const Garden = () => {
       <div className={`relative -mt-4 left-1/2 w-screen max-w-md -translate-x-1/2 ${isLearning ? 'h-[52svh] min-h-[380px]' : 'h-[100svh] min-h-[480px]'}`}>
         <GardenScene
           onPlantClick={handlePlantClick}
+          onGear={(row) => navigate(getSettingsLink(row))}
           onNeed={handleNeed}
           full={isLearning ? LEARNING_MARGINS : MARGINS}
         />
