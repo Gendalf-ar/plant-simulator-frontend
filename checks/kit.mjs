@@ -1,0 +1,20 @@
+import {pathToFileURL} from 'url';import fs from 'fs';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);console.warn=()=>{};
+let now=new Date(2026,11,26,12).getTime();const RD=Date;globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/kit',logLevel:'error',esbuild:{jsx:'automatic'}});const L=p=>s.ssrLoadModule(p);
+const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,{STARTER_KITS:K}=await L('/src/data/starterKits.ts'),E=(await L('/src/config/equipment/index.ts')).EQUIPMENT_SHOP,{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),{getEquipmentImage:IMG}=await L('/src/data/imagePaths.ts'),{getGrowthSpeed:GS}=await L('/src/utils/growthTime.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState(),q=i=>g().inventory.find(x=>x.id===i)?.quantity??0;
+const all=[...Object.values(E).flat(),...S];const price=k=>K[k].reduce((a,i)=>a+all.find(x=>x.id===i.id).price*i.count,0);console.log('INFO worth',price('harvest'),price('subscribe'));
+ok(Object.values(K).flat().every(i=>{const x=all.find(y=>y.id===i.id);return x&&!x.retired&&(x.requiredLevel??1)===1&&(i.type==='seed'||fs.existsSync(root+'/public'+IMG(i.id)))}),'all items exist, level 1, with pictures');
+ok(!g().claimKit('harvest')&&!g().kitsTaken.length,'nothing before the first harvest');
+P.getState().plantSeed(1,'tomato-skorospelka');const pl=()=>P.getState().plants[0];g().completeTutorialStep('water');P.setState({plants:[{...pl(),growthDays:999,stage:'fruiting',progress:100}]});P.getState().harvest(pl().plantId);ok(g().profile.totalHarvests===1&&g().tutorialDone.length===5,'harvest finishes the tutorial');
+const c=g().profile.coins,pot=q('pot-small'),seed=q('tomato-skorospelka'),fert=q('fertilizer-bloom-basic');
+ok(g().claimKit('harvest')&&q('pot-small')===pot+2&&q('tomato-skorospelka')===seed+3&&q('fertilizer-bloom-basic')===fert+1000&&g().profile.coins===c,'first part',`pots ${q('pot-small')}`);ok(!g().claimKit('harvest')&&q('pot-small')===pot+2,'only once');
+for(let i=0;i<3;i++)P.getState().plantSeed(1,'tomato-skorospelka');ok(P.getState().plants.length===3,'three plants at once');
+const bare={...g().selectedEquipment};ok(g().claimKit('subscribe')&&!g().claimKit('subscribe'),'second part once');const e=g().selectedEquipment;ok(e.lightId==='led-t1'&&e.timerId==='timer-basic'&&e.sensorTempId==='sensor-thermometer-basic'&&e.sensorHumidityId==='sensor-hygrometer-basic','devices are in the garden');ok(q('treatment-fungicide')===1&&q('treatment-insecticide')===1&&g().profile.coins===c,'medicine');
+const sp=[];for(let h=0;h<24;h+=3){now=new RD(2026,11,27,h).getTime();G.setState({selectedEquipment:bare});const a=GS(pl());G.setState({selectedEquipment:e});sp.push(GS(pl())/a)}ok(Math.min(...sp)>=1&&Math.max(...sp)>1,'lamp never slows growth',sp.map(x=>x.toFixed(2)).join());
+// у опытного игрока ничего не снимается
+G.setState({kitsTaken:[],selectedEquipment:{...e,lightId:'led-t5',timerId:null}});g().claimKit('subscribe');ok(g().selectedEquipment.lightId==='led-t5'&&g().selectedEquipment.timerId==='timer-basic','better lamp stays');
+// старое сохранение и сохранение после перезапуска
+const old=JSON.parse(localStorage.getItem('game-storage'));ok(old.state.kitsTaken.join()==='subscribe','saved');delete old.state.kitsTaken;localStorage.setItem('game-storage',JSON.stringify(old));await G.persist.rehydrate();ok(Array.isArray(g().kitsTaken),'old save');
+await s.close();process.exit(f?1:0);

@@ -1,0 +1,16 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=new Date(2026,5,10,12).getTime();const RD=Date;globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/decbonus',logLevel:'error',esbuild:{jsx:'automatic'}});
+console.warn=()=>{};const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,N=await L('/src/utils/nutrition.ts'),GC=await L('/src/utils/growthCalculator.ts'),GT=await L('/src/utils/growthTime.ts'),{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),PN=await L('/src/utils/plantNeeds.ts'),SV=await L('/src/utils/saveSync.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const eq=o=>G.setState(s=>({selectedEquipment:{...s.selectedEquipment,...o}}));
+const init=G.getInitialState();const pl=()=>P.getState().plants[0];const sum=o=>o.n+o.p+o.k;
+const D=await L('/src/data/decor.ts');const all=D.DECOR.map(d=>d.id);
+const b=n=>D.getDecorBonus(all.slice(0,n));ok([0,4,5,9,10,24,25,all.length].map(b).join()==='0,0,1,1,2,4,5,5','steps',[0,4,5,9,10,24,25,all.length].map(b).join());
+ok([0,4,5,24,25,all.length].map(n=>D.getDecorsToNextBonus(all.slice(0,n))).join()==='5,1,5,1,0,0','to next');
+G.setState(init,true);P.setState({plants:[]});const sid='tomato-skorospelka';g().addSeed(sid);ok(P.getState().plantSeed(1,sid),'planted');
+const set=o=>P.setState(s=>({plants:s.plants.map(p=>({...p,stage:'fruiting',progress:100,health:70,...o}))}));const pre=n=>{G.setState({decorOwned:all.slice(0,n)});return P.getState().previewHarvest(P.getState().plants[0].plantId)};
+set({});const q0=pre(0),q10=pre(10),q25=pre(all.length);ok(q10.quality===q0.quality+2&&q25.quality===q0.quality+5&&q25.reward.coins>q0.reward.coins,'quality and coins',[q0.quality,q10.quality,q25.quality,q0.reward.coins,q25.reward.coins].join());
+G.setState({decor:{}});ok(pre(25).quality===q25.quality,'works from storage');
+const Q=(await L('/src/utils/qualityCalculator.ts')).calculateQuality;ok(Q(P.getState().plants[0],500)===100,'never above 100');
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);
