@@ -34,10 +34,14 @@ export const AdBanner = () => {
       // Открытое окно закрыло бы собой рекламу, а она – помешала бы игроку
       const isReady = () => !stopped && !document.hidden && !isWindowOpen();
       if (now - (startedAt.current ?? now) < FIRST_AD_MS || !isReady()) return;
-      if (!pickAd(useAdsStore.getState().ads, readHistory(now), now)) return;
-      // Владелец мог за это время остановить показ или поменять текст
+      const pick = () => {
+        const { ads, schedule } = useAdsStore.getState();
+        return pickAd(ads, schedule, readHistory(now), now);
+      };
+      if (!pick()) return;
+      // Владелец мог за это время остановить показ, поменять текст или частоту
       await useAdsStore.getState().refresh();
-      const next = pickAd(useAdsStore.getState().ads, readHistory(now), now);
+      const next = pick();
       if (!next || !isReady()) return;
       rememberShow(next.id, now);
       setAd(next);
