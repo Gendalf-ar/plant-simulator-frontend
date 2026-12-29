@@ -25,8 +25,10 @@ export interface PlantLook {
   flood?: number;
   /** Сколько раз прищипнули верхушку */
   tops?: number;
-  /** Ветки притянуты к краям горшка */
+  /** Ветки притянуты к краям горшка, а огурец – к шпалере */
   tied?: boolean;
+  /** Клубника пустила усы */
+  runners?: boolean;
   /** Куст уже собирали: травы после этого отрастают заново */
   cut?: boolean;
 }
@@ -144,8 +146,8 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
   return { base: body, scale, layers };
 };
 
-/** Прищипанный и подвязанный куст ниже и шире обычного */
-export const getSpread = ({ tops = 0, tied = false }: PlantLook): [x: number, y: number] => [1 + 0.08 * tops + (tied ? 0.14 : 0), 1 - 0.08 * tops - (tied ? 0.08 : 0)];
+/** Прищипанный и подвязанный куст ниже и шире обычного, а огурец на шпалере выше */
+export const getSpread = ({ variety, tops = 0, tied = false }: PlantLook): [x: number, y: number] => tied && variety === 'cucumber' ? [1, 1.06] : [1 + 0.08 * tops + (tied ? 0.14 : 0), 1 - 0.08 * tops - (tied ? 0.08 : 0)];
 
 /** Высота растения над землёй */
 export const getPlantTop = (look: PlantLook): number => {

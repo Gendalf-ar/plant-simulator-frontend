@@ -68,9 +68,9 @@ export const PlanForm = ({ plan: first, onStart }: { plan: ExperimentPlan; onSta
             </li>
           ))}
         </ul>
-        <Button size="sm" variant="outline" className="mt-2" onClick={() => setPlan({ ...plan, values: values.length > MIN_PLANTS ? values.slice(0, -1) : [...values, info.getStart(base)[2]] })}>
+        {info.getStart(base).length > MIN_PLANTS && <Button size="sm" variant="outline" className="mt-2" onClick={() => setPlan({ ...plan, values: values.length > MIN_PLANTS ? values.slice(0, -1) : [...values, info.getStart(base)[2]] })}>
           {values.length > MIN_PLANTS ? 'Убрать третье растение' : 'Добавить третье растение'}
-        </Button>
+        </Button>}
       </Card>
 
       <Card>

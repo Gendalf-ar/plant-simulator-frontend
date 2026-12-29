@@ -36,6 +36,7 @@ import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
+import { EarlyHarvest } from '../components/Garden/EarlyHarvest';
 import { HarvestChoice } from '../components/Garden/HarvestChoice';
 import { PantryChoice } from '../components/Kitchen/PantryChoice';
 import { isEdible, KITCHEN_LEVEL } from '../data/recipes';
@@ -75,6 +76,7 @@ export const Garden = () => {
   const reducedMotion = useReducedMotion();
 
   const [choosingId, setChoosingId] = useState<string | null>(null);
+  const [earlyId, setEarlyId] = useState<string | null>(null);
   const [pantryId, setPantryId] = useState<string | null>(null);
 
   const collect = (plantId: string, keep?: KeepMethod) => {
@@ -86,9 +88,11 @@ export const Garden = () => {
     setHarvested(result);
   };
 
-  const handleHarvest = (plantId: string) => {
+  const handleHarvest = (plantId: string, isSure = false) => {
     const preview = previewHarvest(plantId);
     if (!preview) return;
+    if (preview.early && !isSure) return setEarlyId(plantId);
+    setEarlyId(null);
     const variety = preview.strain.category;
     if (variety === PlantVariety.WEED) return setChoosingId(plantId);
     const canCook = profile.level >= KITCHEN_LEVEL && isEdible(variety);
@@ -115,6 +119,8 @@ export const Garden = () => {
   };
 
   const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
+
+  const earlyPlant = displayPlants.find((p) => p.plantId === earlyId);
 
   const hasPlants = displayPlants.length > 0;
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
@@ -294,6 +300,7 @@ export const Garden = () => {
           />
         )}
       </div>
+      {earlyPlant && <EarlyHarvest plant={earlyPlant} onHarvest={() => handleHarvest(earlyPlant.plantId, true)} onClose={() => setEarlyId(null)} />}
       {choosingId && <HarvestChoice plantId={choosingId} onChoose={(keep) => collect(choosingId, keep)} onClose={() => setChoosingId(null)} />}
       {pantryId && <PantryChoice plantId={pantryId} onChoose={(keep) => collect(pantryId, keep)} onClose={() => setPantryId(null)} />}
       {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}

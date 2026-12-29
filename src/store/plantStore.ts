@@ -27,12 +27,14 @@ import type { KeepMethod } from '../utils/rosin';
 import { canGrowIn, getBeeFactor } from '../utils/neighbors';
 import { applyWatering, flushSoil, getYieldFactor } from '../utils/nutrition';
 import { SIMULATION } from '../config/simulation';
-import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
+import { getTrainingFactor, TRAINING_LEVEL, TRAININGS } from '../utils/training';
+import type { TrainingKind } from '../utils/training';
+import { canHarvest, getLateLoss, getUnripe, getUnripeMass, getUnripeQuality } from '../utils/ripeness';
 import { addCare } from '../utils/diary';
 import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
-import type { QualityReport } from '../utils/qualityReport';
+import type { QualityLine, QualityReport } from '../utils/qualityReport';
 import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { Pot } from '../types/equipment';
@@ -69,6 +71,9 @@ export interface HarvestResult extends HarvestReward {
 interface HarvestPreview {
   strain: SeedStrain;
   quality: number;
+  report: QualityReport;
+  /** Урожай ещё не дозрел: какое качество вышло бы у спелого и сколько веса он набрал, 0–1 */
+  early: { quality: number; mass: number } | null;
   reward: HarvestReward;
   inSeason: boolean;
   grams: number;
@@ -88,11 +93,11 @@ interface PlantStore {
   /** mixId – своя смесь земли. Без неё берётся обычная земля */
   plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
-  /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
-  /** Качество, если собрать растение сейчас, и из чего оно сложилось */
+  /** Качество урожая при таком уходе и из чего оно сложилось. Перезревшее теряет качество */
   getQualityReport: (plant: PlantState) => QualityReport;
+  /** Собирает урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
-  /** Что даст спелое растение, если собрать его сейчас */
+  /** Что даст растение, если собрать его сейчас. null, если собирать совсем рано */
   previewHarvest: (plantId: string) => HarvestPreview | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
   /** Промывает землю чистой водой из крана: уносит соли после передозировки */
@@ -101,8 +106,8 @@ interface PlantStore {
   fertilizePlant: (plantId: string) => 'fed' | 'full' | 'empty';
   /** Вносит особое удобрение из запаса */
   boostPlant: (plantId: string, boosterId: string) => boolean;
-  /** Формирует куст: top – прищипка, tie – подвязка, shoots – пасынки */
-  trainPlant: (plantId: string, how: 'top' | 'tie' | 'shoots') => boolean;
+  /** Формирует куст: top – прищипка канны, tie – подвязка, shoots – пасынки, bud – первый цветок перца, runners – усы клубники, pinch – прищипка базилика */
+  trainPlant: (plantId: string, how: TrainingKind) => boolean;
   /** Собирает порцию пыльцы с цветущего растения */
   collectPollen: (plantId: string) => boolean;
   /** Опыляет цветущее растение. Семена появятся вместе с урожаем */
@@ -121,6 +126,11 @@ interface PlantStore {
 /** Растение тратит силы на семена, поэтому урожая меньше */
 export const POLLINATED_CROP = 0.4;
 /** С этого уровня открывается скрещивание */
+
+/** Добавляет к разбору качества строку о том, что урожай сняли не вовремя */
+const addRipeness = ({ quality, lines }: QualityReport, line: Omit<QualityLine, 'key'>): QualityReport => ({
+  quality: quality + line.points, lines: [...lines, { key: 'ripeness' as const, ...line }].sort((a, b) => a.points - b.points),
+});
 
 const generatePlantId = () => 'plant_' + getNow() + '_' + Math.random().toString(36).substr(2, 9);
 
@@ -381,23 +391,32 @@ export const usePlantStore = create<PlantStore>()(
       getQualityReport: (plant) => {
         const { decorOwned, selectedEquipment } = useGameStore.getState();
         const bonus = { decor: getDecorBonus(decorOwned), filter: Math.round(getFilterEffect(selectedEquipment).quality) };
-        return explainQuality(plant, calculateQuality(plant, bonus.decor + bonus.filter), bonus);
+        const report = explainQuality(plant, calculateQuality(plant, bonus.decor + bonus.filter), bonus);
+        const loss = Math.min(report.quality, getLateLoss(plant));
+        return loss ? addRipeness(report, { points: -loss, title: 'Перезрело', advice: 'Спелый урожай ждёт сутки без потерь. Соберите его за это время.' }) : report;
       },
 
       previewHarvest: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const strain = findStrain(plant?.strainId);
-        if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
+        if (!plant || !strain || !canHarvest(plant)) return null;
 
         const game = useGameStore.getState();
-        const { quality } = get().getQualityReport(plant);
+        const ripe = get().getQualityReport(plant);
+        const unripe = getUnripe(plant);
+        const mass = getUnripeMass(unripe);
+        const report = unripe > 0
+          ? addRipeness(ripe, { points: Math.round(ripe.quality * getUnripeQuality(unripe)) - ripe.quality, title: 'Собрано раньше срока', advice: 'Дождитесь полной спелости: в последние дни урожай набирает вес и аромат.' })
+          : ripe;
+        const { quality } = report;
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant)
+        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * mass * getBeeFactor(plant)
           * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
-          strain, quality, inSeason,
+          strain, quality, report, inSeason,
+          early: unripe > 0 ? { quality: ripe.quality, mass } : null,
           reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * getMasteryBonus(game.mastery, 'science')) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
@@ -411,11 +430,10 @@ export const usePlantStore = create<PlantStore>()(
         const plant = get().plants.find((p) => p.plantId === plantId);
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
-        const { strain, quality, reward, inSeason, grams, resinBoost } = preview;
+        const { strain, quality, report, reward, inSeason, grams, resinBoost } = preview;
 
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
-        const report = get().getQualityReport(plant);
         if (keep === 'pantry') {
           if (!game.storeHarvest(strain.category, quality, reward.coins)) return null;
         } else if (keep) {
@@ -564,7 +582,7 @@ export const usePlantStore = create<PlantStore>()(
       trainPlant: (plantId, how) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         if (!plant || useGameStore.getState().profile.level < TRAINING_LEVEL) return false;
-        const trained = { top: cutTop, tie: tieBranches, shoots: removeShoots }[how](plant);
+        const trained = TRAININGS[how](plant);
         if (trained === plant) return false;
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? trained : p)) }));
         return true;

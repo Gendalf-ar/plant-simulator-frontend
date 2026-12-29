@@ -16,7 +16,7 @@ export const DiaryPanel = ({ plant }: { plant: PlantState }) => {
     <section className="rounded-xl bg-surface-50 p-3 text-sm text-surface-700 dark:bg-surface-700 dark:text-surface-200">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 w-full items-center justify-between gap-3 text-left font-bold">
         <span>Дневник</span>
-        <span className="whitespace-nowrap font-medium">{alive && `Качество сейчас ${report.quality}% `}<span aria-hidden="true">{open ? '▴' : '▾'}</span></span>
+        <span className="whitespace-nowrap font-medium">{alive && `Качество выходит ${report.quality}% `}<span aria-hidden="true">{open ? '▴' : '▾'}</span></span>
       </button>
       {open && (
         <div className="mt-2 space-y-4">

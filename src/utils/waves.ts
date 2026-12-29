@@ -4,6 +4,7 @@ import type { PlantState } from '../types/plant';
 import { findStrain } from '../config/seeds/registry';
 import { getWaves } from '../config/seeds/waves';
 import { getNow } from './clock';
+import { startNextTraining } from './training';
 
 /** Сколько ещё раз с этого куста можно собрать урожай, считая ближайший */
 export const getWavesLeft = (plant: PlantState): number => Math.max(1, getWaves(plant.variety) - (plant.wavesDone ?? 0));
@@ -22,6 +23,8 @@ export const startNextWave = (plant: PlantState): PlantState | null => {
     vegDurationDays: age - plant.seedDurationDays - plant.sproutDurationDays,
     daysInFlowering: 0,
     daysInFruiting: 0,
+    ripeAt: undefined,
+    training: startNextTraining(plant.training),
     lastGrowthUpdate: getNow(),
     // Бустер цветения действует на один сбор
     boosters: { ...(organic !== undefined && { organic }), ...(root !== undefined && { root }) },

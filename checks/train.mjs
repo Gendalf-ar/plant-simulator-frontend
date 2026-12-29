@@ -31,7 +31,7 @@ const st=(stage,progress)=>P.setState({plants:[{...p(),stage,progress}]});st('ve
 mk('tomato-skorospelka',{stage:'flowering',progress:80});ok(T.getShoots(p()).count===3&&t('shoots')&&p().training.crop===5,'late: less');
 mk('tomato-skorospelka',{stage:'fruiting',progress:50});ok(t('shoots')&&p().training.crop===3,'overgrown');
 mk('tomato-skorospelka',{progress:50,health:0});ok(!t('shoots'),'dead');
-for(const c of['pepper','cucumber','cactus']){mk(SEED_STRAINS.find(x=>x.category===c).id,{progress:60});ok(!t('top')&&!t('tie')&&!t('shoots'),c)}
+for(const c of['pepper','cucumber','cactus']){mk(SEED_STRAINS.find(x=>x.category===c).id,{progress:60});ok(!t('top')&&t('tie')===(c==='cucumber')&&!t('shoots'),c)}
 lvl(2);mk(photo);ok(!t('top'),'from level 3');lvl(20);
 // real growth: one long step equals many short ones, and the wound costs exactly its share
 const run=(n,cut)=>{mk(auto);const t0=now;if(cut)t('top');const from=p().growthDays;for(let i=0;i<n;i++){now+=12e5/n;P.setState({plants:GC.updatePlants(P.getState().plants.map(q=>({...q,waterLevel:70,nitrogen:90,phosphorus:90,potassium:90,nutrition:90,temperature:24,humidity:60})))})}now=t0;return p().growthDays-from};
