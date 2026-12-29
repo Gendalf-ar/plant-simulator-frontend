@@ -1,0 +1,21 @@
+import { createRequire } from 'module';
+const R = process.argv[2]; const { createServer } = await import('file:///' + createRequire(R + '/package.json').resolve('vite').replace('index.cjs', 'node/index.js'));
+const s = await createServer({ root: R, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'silent' });
+const L = (p) => s.ssrLoadModule('/src/config/seeds/' + p); const { SEED_STRAINS } = await L('index.ts'), B = await L('breeding.ts'), G = await L('registry.ts'), K = await L('look.ts');
+const ok = (c, m) => console.log(c ? 'PASS' : 'FAIL', m), by = (id) => G.findStrain(id); let n = 0;
+const mk = (m, f, dna) => ({ id: 'own' + ++n, name: 'x', category: m.category, dna, ideal: m.idealConditions, motherId: m.id, fatherId: f.id, motherName: m.name, fatherName: f.name, generation: { kind: 'F', n: 1 }, family: 'x', note: '', createdAt: n });
+const look = (id) => K.getStrainLook(id).form;
+ok(look('tomato-cherry') === 'cherry' && look('tomato-khurma') === 'round' && look('pepper-jalapeno') === 'chili' && look('cactus-opuntia') === 'pads', 'shop forms');
+ok(SEED_STRAINS.filter((x) => x.category === 'weed').every((x) => !x.form && !B.getDna(x).form && !K.getStrainLook(x.id).form), 'weed has none');
+ok(SEED_STRAINS.filter((x) => x.category === 'cactus').every((x) => x.form), 'every cactus has a shape');
+const c = by('tomato-cherry'), b = by('tomato-bychie-serdtse'), f1 = mk(c, b, B.breedSeeds(c, b, 100)[0].dna); G.setOwnStrains([f1]);
+ok(look(f1.id) === 'cherry' && f1.dna.form.join() === 'cherry,beef', 'F1: strong form shows');
+const own = by(f1.id), seen = {}; for (let i = 0; i < 800; i++) for (const l of B.breedSeeds(own, own, 0)) { const k = l.dna.form.slice().sort().join('+'); seen[k] = (seen[k] ?? 0) + 1; } console.log(seen);
+const total = Object.values(seen).reduce((a, x) => a + x, 0); ok(Math.abs(seen['beef+beef'] / total - 0.25) < 0.05, 'S1: a quarter shows the hidden form');
+// Старое сохранение: формы в генах нет
+const old = structuredClone(f1); old.id = 'old'; delete old.dna.form; const weird = { ...structuredClone(old), id: 'orphan', motherId: 'gone' }, kid = { ...structuredClone(old), id: 'kid', motherId: 'old', createdAt: 9 }; G.setOwnStrains([kid, old, weird]);
+ok(look('old') === 'cherry' && look('orphan') === 'round' && look('kid') === 'cherry', 'old saves get a form ' + look('kid'));
+ok(B.isSameDna(old.dna, B.getDna(by('old'))) && B.isSameDna(f1.dna, f1.dna) && !B.isSameDna(f1.dna, { ...f1.dna, form: ['beef', 'beef'] }), 'same dna compare');
+const odd = SEED_STRAINS.filter((x) => B.getStability(x) !== 100); console.log(odd.map((x) => x.id + ' ' + B.getStability(x)).join(', ')); ok(odd.every((x) => Object.values(x.genes).some(([a, b]) => a !== b)), 'only hybrids are unstable');
+const pure = { ...structuredClone(old), id: 'pure', dna: { ...B.getDna(c), form: undefined } }; G.setOwnStrains([pure]); ok(B.getStability(by('pure')) === 100, 'old stable strain stays 100%');
+await s.close(); process.exit();

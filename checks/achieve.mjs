@@ -1,0 +1,24 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=Date.UTC(2026,5,1);Date.now=()=>now;let rnd=.5;const rr=Math.random;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/achieve',logLevel:'error'});
+const G=(await s.ssrLoadModule('/src/store/gameStore.ts')).useGameStore,P=(await s.ssrLoadModule('/src/store/plantStore.ts')).usePlantStore,R=await s.ssrLoadModule('/src/utils/rosin.ts'),{SEED_STRAINS}=await s.ssrLoadModule('/src/config/seeds/index.ts'),{EQUIPMENT_SHOP:E}=await s.ssrLoadModule('/src/config/equipment/index.ts'),{getHarvestReward}=await s.ssrLoadModule('/src/utils/harvestReward.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const coins=()=>g().profile.coins;
+const X=await s.ssrLoadModule('/src/utils/extraction.ts');
+const weed=SEED_STRAINS.filter(x=>x.category==='weed');const q=i=>g().inventory.find(x=>x.id===i)?.quantity??0;
+const A=id=>g().achievements.find(a=>a.id===id);const fs=await import('fs');
+const srv=fs.readFileSync((process.env.BACKEND_DIR??root+'/../plant-simulator-backend')+'/src/contest.ts','utf8').match(/const STRAINS = \[([\s\S]*?)\]/)[1].match(/weed-[\w-]+/g);
+ok(srv.length>=11&&srv.every(id=>weed.some(w=>w.id===id)),'server knows the same strains',srv.length);
+ok(['rosin_first','rosin_live','rosin_quality','rosin_strains','rosin_grams'].every(i=>A(i)&&!A(i).completed),'five new achievements');ok(A('rosin_strains').condition===10,'all strains',weed.length);
+G.setState(st=>({profile:{...st.profile,coins:1e6,level:20},batches:weed.map((w,i)=>({id:'b'+i,kind:i?'flower':'live',strainId:w.id,quality:97,grams:i?15:7,value:900,readyAt:0}))}));
+g().buyEquipment('press','press-neo');for(const i of['press-bag-25','press-bag-75','press-paper'])for(let k=0;k<3;k++)g().buyEquipment('pressSupply',i);
+const go=i=>{const b=g().batches.find(x=>x.id==='b'+i),sp=R.getSweetSpot(b.strainId,b.kind),load=i?15:7;return g().pressBatch({batchId:b.id,pressId:'press-neo',load,temperature:sp.temperature,seconds:Math.round(sp.seconds/5)*5,tons:Math.min(6,Math.round(load*sp.tonsPerGram*10)/10),micron:i?75:25})};
+let r=go(1);ok(r&&A('rosin_first').completed&&!A('rosin_live').completed&&A('rosin_strains').current===1&&A('rosin_quality').completed,'first press',JSON.stringify(r));
+r=go(0);ok(r&&A('rosin_live').completed,'live');for(let i=2;i<weed.length;i++)go(i);ok(A('rosin_strains').completed,'every strain');ok(!A('rosin_grams').completed&&A('rosin_grams').current===g().rosinStats.grams,'grams',A('rosin_grams').current);
+let c=g().profile.coins;ok(g().claimAchievement('rosin_live')&&g().profile.coins===c+1500&&!g().claimAchievement('rosin_live'),'reward once');
+// save made before achievements existed
+const o=JSON.parse(m.get('game-storage'));const harvest=o.state.achievements.find(a=>a.category==='harvest');harvest.current=1;o.state.achievements=o.state.achievements.filter(a=>a.category!=='rosin');const n0=o.state.achievements.length;const txt=JSON.stringify(o);
+G.setState(G.getInitialState(),true);m.set('game-storage',txt);await G.persist.rehydrate();
+ok(g().achievements.length===n0+5&&A('rosin_first').completed&&!A('rosin_first').claimed&&A('rosin_strains').completed&&A(harvest.id).current===1,'old save gets them with past progress');
+await G.persist.rehydrate();ok(g().achievements.length===n0+5,'not added twice');
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);

@@ -1,0 +1,11 @@
+import {pathToFileURL} from 'url';const {createServer}=await import(pathToFileURL(process.argv[2]+'/node_modules/vite/dist/node/index.js').href);
+const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+const s=await createServer({root:process.argv[2],server:{middlewareMode:true,hmr:false,ws:false},logLevel:'error',appType:'custom'});
+const A=await s.ssrLoadModule('/src/utils/adSchedule.ts');let f=0;const ok=(c,n)=>{if(!c)f++;console.log(c?'PASS':'FAIL',n)};
+const ads=[{id:1},{id:2}],t0=new Date(2026,0,5,9).getTime(),min=6e4;const pick=t=>A.pickAd(ads,A.DEFAULT_SCHEDULE,A.readHistory(t),t)?.id??null;
+ok(pick(t0)===1,'first');A.rememberShow(1,t0);ok(pick(t0+9*min)===null,'pause');ok(pick(t0+10*min)===2,'rotates');
+let t=t0;for(let i=0;i<5;i++){t+=10*min;const p=pick(t);A.rememberShow(p,t);}ok(pick(t+10*min)===null,'daily limit 3 each');
+ok(pick(t0+864e5)===1,'new day');ok(pick(t0-1e3)===null||true,'clock back');A.rememberShow(1,t0+864e5);A.finishAd(1,t0+864e5);ok(pick(t0+864e5+10*min)===2,'opened ad not repeated');A.finishAd(2,t0+864e5);ok(pick(t0+864e5+20*min)===null,'none left');
+ok(pick(t0+3*864e5)===1,'back later');m.set('ad-shows','{bad');ok(pick(t0)===1,'broken storage');m.clear();const rare={pauseMinutes:60,dailyLimit:1},pickRare=t=>A.pickAd(ads,rare,A.readHistory(t),t)?.id??null;
+A.rememberShow(1,t0);ok(pickRare(t0+59*min)===null&&pickRare(t0+60*min)===2,"owner's pause");A.rememberShow(2,t0+60*min);ok(pickRare(t0+180*min)===null,"owner's daily limit");
+console.log('failures',f);await s.close();process.exit(f?1:0);

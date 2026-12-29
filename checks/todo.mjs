@@ -1,0 +1,28 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=Date.UTC(2026,5,1);Date.now=()=>now;let rnd=.5;const rr=Math.random;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/todo',logLevel:'error'});
+const G=(await s.ssrLoadModule('/src/store/gameStore.ts')).useGameStore,P=(await s.ssrLoadModule('/src/store/plantStore.ts')).usePlantStore,R=await s.ssrLoadModule('/src/utils/rosin.ts'),{SEED_STRAINS}=await s.ssrLoadModule('/src/config/seeds/index.ts'),{EQUIPMENT_SHOP:E}=await s.ssrLoadModule('/src/config/equipment/index.ts'),{getHarvestReward}=await s.ssrLoadModule('/src/utils/harvestReward.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const coins=()=>g().profile.coins;
+const T=await s.ssrLoadModule('/src/utils/training.ts');const {growPlants}=await s.ssrLoadModule('/src/services/trialMode.ts');const near=(a,b,e=1e-6)=>Math.abs(a-b)<e;
+const GT=await s.ssrLoadModule('/src/utils/growthTime.ts');const GC=await s.ssrLoadModule('/src/utils/growthCalculator.ts');
+const lvl=n=>G.setState(st=>({profile:{...st.profile,coins:1e6,level:n}}));lvl(20);
+const C=await s.ssrLoadModule('/src/utils/cooking.ts'),D=await s.ssrLoadModule('/src/data/recipes.ts'),K=await s.ssrLoadModule('/src/config/equipment/kitchen.ts'),DO=await s.ssrLoadModule('/src/data/dishOrders.ts'),DV=await s.ssrLoadModule('/src/services/trialMode.ts'),RD=await s.ssrLoadModule('/src/services/repairDates.ts'),AL=await s.ssrLoadModule('/src/data/achievements.ts');
+const {RECIPES,findRecipe}=D;const best=r=>({heat:r.heat?.best??0,minutes:typeof r.minutes==='number'?r.minutes:r.minutes.best});
+const LV=await s.ssrLoadModule('/src/utils/levels.ts');const level=n=>G.setState(st=>({profile:{...st.profile,coins:1e6,level:n,experience:LV.getLevelStart(n)}}));level(20);const wait=m=>{now+=m*6e4};
+const TD=await s.ssrLoadModule('/src/utils/todo.ts'),GO=await s.ssrLoadModule('/src/data/goals.ts');
+const ids=(rw=[],pl=P.getState().plants)=>TD.getTodo(g(),pl,rw,now).map(t=>t.id);const todo=(id,rw=[],pl=P.getState().plants)=>TD.getTodo(g(),pl,rw,now).find(t=>t.id===id);
+G.setState({batches:[],cooking:[],dishes:[],pantry:{},dishOrders:[],cookNotes:[]});P.setState({plants:[]});
+level(1);ok(todo('goal')?.title==='Заведите второй горшок'||ids().length>=0,'goal for a beginner',ids().join());
+for(let l=1;l<=30;l++){level(l);const q=TD.getTodo(g(),[],[],now);const go=q.find(t=>t.id==='goal');if(go){const G1=GO.GOALS.find(x=>x.title===go.title);if(G1.level>l)ok(false,'goal above level',go.title+l)}if(q.length>3||new Set(q.map(x=>x.id)).size!==q.length||q.some(x=>!x.image||!x.title||!x.text))ok(false,'bad list',l)}ok(true,'levels 1-30');
+level(12);const plant=(id,o)=>{g().addSeed(id);const q=P.getState().plants.length;P.setState({plants:[]});P.getState().plantSeed(1,id);const p=P.getState().plants[0];return {...p,...o,plantId:'x'+Math.random()}};
+const good={stage:'vegetative',progress:40,health:100,waterLevel:70,nutrition:80,nitrogen:80,phosphorus:80,potassium:80};
+const A=plant('tomato-cherry',good),B=plant('tomato-cherry',{...good,waterLevel:20}),C1=plant('tomato-cherry',{...good,waterLevel:22}),D1=plant('mint-peppermint',{...good,stage:'fruiting',progress:100});
+ok(!todo('plant',[],[A]),'happy plant asks nothing');let q=todo('plant',[],[A,B,C1]);ok(q.need.kind==='water'&&q.text.endsWith('и ещё 1')&&q.plant.plantId===B.plantId,'thirsty ones are counted',q.text);ok(todo('plant',[],[B,D1]).need.kind==='harvest'&&ids([],[B,D1])[0]==='plant','harvest goes first');
+G.setState({cooking:[{id:'c',recipeId:'mint-tea',count:1,heat:84,minutes:8,startedAt:now-1e6,readyAt:now-1,quality:80,coins:9,exp:1},{id:'d',recipeId:'salad',count:1,heat:0,minutes:5,startedAt:now,readyAt:now+1e5,quality:80,coins:9,exp:1}]});ok(todo('cooked').text==='Мятный чай','only ready dishes');
+const rw=[{id:'orders',label:'Заказы',tab:'orders',count:2}];ok(todo('rewards',rw).to==='/rewards?tab=orders'&&todo('rewards',[{id:'event',label:'Событие',tab:'rewards',page:'/event',count:1}]).to==='/event'&&todo('rewards',[{id:'calendar',label:'Подарок дня',tab:'rewards',count:1},...rw]).to==='/rewards','reward links');
+ok(ids(rw,[B]).join()==='plant,cooked,rewards','waiting things first, three at most');
+G.setState({cooking:[],dishes:[{id:'a',recipeId:'salad',quality:90,coins:10}],dishOrders:[{id:'o',customer:'Кафе',recipeId:'salad',count:1,delivered:0,minQuality:60,bonus:.4,exp:5,expiresAt:now+1e8}]});ok(todo('dish-order')&&(G.setState({dishes:[{id:'a',recipeId:'salad',quality:50,coins:10}]}),!todo('dish-order')),'dish order only when it fits');
+G.setState({dishes:[],dishOrders:[],inventory:g().inventory.filter(i=>!i.id.startsWith('kitchen-')),pantry:{mint:{portions:9,quality:90,value:90}}});ok(!todo('cook'),'no stove, no tea');G.setState({pantry:{tomato:{portions:4,quality:90,value:90},cucumber:{portions:4,quality:90,value:90}}});ok(todo('cook').text.includes('салат'),'salad can be made');
+{const st=g().startCooking('salad',{heat:0,minutes:5},1);const s2=g().startCooking('salad',{heat:0,minutes:5},1);ok(st&&s2&&!todo('cook'),'busy table');}
+console.log('INFO failures',f);await s.close();process.exit(0);

@@ -1,0 +1,33 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/beta',logLevel:'error',esbuild:{jsx:'automatic'}});
+const RQ=(await import('module')).createRequire(root+'/package.json');const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,D=await L('/src/data/decor.ts'),SY=await L('/src/utils/saveSync.ts'),FG=await L('/src/components/Decor/DecorFigures.tsx');
+const {renderToStaticMarkup:rs}=RQ('react-dom/server'),{createElement:h}=RQ('react');
+
+const B='file:///'+(process.env.BACKEND_DIR??root+'/../plant-simulator-backend')+'/src/',I=n=>import(B+n+'.ts');
+const db=(await I('database')).openDatabase(':memory:'),saves=(await I('saves')).createSaves(db);
+const app=(await I('app')).createApp({saves,devMode:(await I('devMode')).createDevMode(db,saves),ownerId:7,botToken:'1:t',fairness:(await I('fairness')).createFairness(db),friends:(await I('friends')).createFriends(db),reminders:(await I('reminders')).createReminders(db),stats:(await I('stats')).createStats(db),ads:(await I('ads')).createAds(db),contest:(await I('contest')).createContest(db),rarity:(await I('rarity')).createRarity(db),journal:(await I("journal")).createJournal(db),market:(await I("market")).createMarket(db,(await I("journal")).createJournal(db)),channelRewards:(await I('channels')).createChannelRewards(db),removePlayer:(await I('players')).createPlayerRemoval(db)});
+await new Promise(r=>app.listen(0,'127.0.0.1',r));const rf=fetch,url='http://127.0.0.1:'+app.address().port;let down=false;globalThis.fetch=(u,o)=>{if(down)throw new Error('off');return rf(String(u).startsWith('/api')?url+u:u,{...o,keepalive:false})};
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();
+globalThis.addEventListener=()=>{};globalThis.document={hidden:false,addEventListener:()=>{}};
+globalThis.Telegram={WebApp:{initData:(await I('telegram')).createInitData({id:7,first_name:'O'},'1:t'),initDataUnsafe:{user:{id:7}}}};
+const C=await L('/src/services/cloudSave.ts'),V=await L('/src/services/trialMode.ts'),CS=(await L('/src/store/cloudStore.ts')).useCloudStore,PSM=await L('/src/store/plantStore.ts'),P=PSM.usePlantStore,U=await L('/src/utils/growthCalculator.ts'),{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),EQ=(await L('/src/config/equipment/index.ts')).EQUIPMENT_SHOP;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));const tick=()=>P.setState({plants:U.updatePlants(P.getState().plants)});
+const R=(await L('/src/store/rarityStore.ts')).useRarityStore,PG=await L('/src/components/UI/TrialCard.tsx');
+await rf(url+'/api/save');const code=(await(await rf(url+'/api/admin/codes',{method:'PUT',headers:{Authorization:'tma '+(await I('telegram')).createInitData({id:7,first_name:'O'},'1:t')},body:JSON.stringify({itemId:'beta',tokens:0,uses:5,note:''})})).json()).codes[0].code;
+globalThis.Telegram={WebApp:{initData:(await I('telegram')).createInitData({id:8,first_name:'T'},'1:t'),initDataUnsafe:{user:{id:8}}}};
+C.startCloudSave();await wait(500);g().addSeed('tomato-de-barao');P.getState().plantSeed(1,'tomato-de-barao');tick();g().addCoins(37);const honest={...g().profile},inv=JSON.stringify(g().inventory);
+ok(rs(h(PG.BetaCard))===''&&!(await C.setTrialMode('beta',true))&&!g().betaMode,'no code: no card, no mode');CS.setState({status:'saved'});
+const a=await R.getState().enterCode(code.toLowerCase());ok(a?.result==='ok'&&CS.getState().isTester,'code accepted',JSON.stringify(a));
+ok((await R.getState().enterCode(code))?.itemId==='beta','second entry says already have');
+ok(await C.setTrialMode('beta',true)&&g().betaMode&&!g().devMode,'on');ok(g().profile.level===25&&g().profile.coins===1e7,'level 25 and 10 000 000',JSON.stringify(g().profile));
+const box=EQ.boxes.find(b=>b.plantSlots===20);ok(g().buyEquipment('box',box.id)&&g().profile.coins===1e7-box.price,'coins are spent',g().profile.coins);
+await wait(2600);ok(CS.getState().status==='saved'&&saves.get(8).data.game.state.betaMode===true,'server keeps trial garden');
+V.growPlants(true);tick();ok(!!P.getState().previewHarvest(P.getState().plants[0].plantId),'tools work');V.startNewDay();V.finishWaiting();
+// закрыли и открыли игру
+const kept=g().profile.coins;C.startCloudSave();await wait(500);ok(g().betaMode&&g().profile.coins===kept&&CS.getState().isTester,'reopen keeps trial garden');
+await wait(2600);down=true;ok(!(await C.setTrialMode('beta',false))&&g().betaMode,'offline exit changes nothing');down=false;CS.setState({status:'saved'});
+ok(await C.setTrialMode('beta',false),'off');ok(!g().betaMode&&g().profile.coins===honest.coins&&g().profile.level===honest.level&&JSON.stringify(g().inventory)===inv&&P.getState().plants.length===1,'old garden is back',g().profile.coins);
+g().addCoins(20);await wait(2600);ok(saves.get(8).data.game.state.profile.coins===honest.coins+20&&CS.getState().status==='saved','plays on honestly');
+ok(await C.setTrialMode('beta',true)&&g().profile.coins===1e7&&!g().inventory.some(x=>x.id===box.id),'second visit starts afresh');
+await s.close();process.exit(f?1:0);

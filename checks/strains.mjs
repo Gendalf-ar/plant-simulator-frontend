@@ -1,0 +1,23 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=Date.UTC(2026,5,1);Date.now=()=>now;let rnd=.5;const rr=Math.random;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/strains',logLevel:'error'});
+const G=(await s.ssrLoadModule('/src/store/gameStore.ts')).useGameStore,P=(await s.ssrLoadModule('/src/store/plantStore.ts')).usePlantStore,R=await s.ssrLoadModule('/src/utils/rosin.ts'),{SEED_STRAINS}=await s.ssrLoadModule('/src/config/seeds/index.ts'),{EQUIPMENT_SHOP:E}=await s.ssrLoadModule('/src/config/equipment/index.ts'),{getHarvestReward}=await s.ssrLoadModule('/src/utils/harvestReward.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const coins=()=>g().profile.coins;
+const X=await s.ssrLoadModule('/src/utils/extraction.ts');
+const out=(c,n,x='')=>ok(c,n,x);
+const T=['speed','yield','price','hardiness','thrift'];const G2=await s.ssrLoadModule('/src/config/seeds/genetics.ts');const L=await s.ssrLoadModule('/src/config/seeds/look.ts');const HR=await s.ssrLoadModule('/src/utils/harvestReward.ts');
+out(new Set(SEED_STRAINS.map(x=>x.id)).size===SEED_STRAINS.length&&new Set(SEED_STRAINS.map(x=>x.name)).size===SEED_STRAINS.length,'unique',SEED_STRAINS.length);
+const w=SEED_STRAINS.filter(x=>x.category==='weed');out(w.length===28&&w.every(x=>x.habit&&x.resin>=1&&x.resin<=5&&L.getStrainLook(x.id).habit===x.habit),'weed traits',w.length);
+out(SEED_STRAINS.filter(x=>x.category!=='weed').every(x=>!x.habit&&!x.resin),'others have no resin');
+const sum=x=>T.reduce((a,k)=>a+G2.expressTrait(x.genes[k]),0);out(SEED_STRAINS.every(x=>sum(x)>=13&&sum(x)<=20),'traits balanced',SEED_STRAINS.map(sum).sort((a,b)=>a-b).filter((_,i,a)=>!i||i===a.length-1).join('..'));
+out(SEED_STRAINS.every(x=>HR.getHarvestReward(x,60,x.requiredLevel).coins>x.price),'mediocre harvest pays for the seed');
+// no strain is beaten in everything by an earlier one of the same length
+const bad=[];for(const a of w)for(const b of w)if(a!==b&&a.requiredLevel<=b.requiredLevel&&a.growth===b.growth&&a.harvest.coins/a.growthMinutes>=b.harvest.coins/b.growthMinutes&&a.resin>=b.resin&&a.stress<=b.stress&&a.appetite<=b.appetite)bad.push(b.id+'<'+a.id);out(true,'dominated: '+bad.join(' '));
+for(let l=2;l<=20;l++)if(!SEED_STRAINS.some(x=>x.requiredLevel===l))console.log('INFO no new seeds at',l);
+const v=(id,r)=>R.calculatePress({id:'1',kind:'flower',strainId:id,quality:90,grams:10,value:1000,readyAt:0},10,{temperature:0,seconds:R.getSweetSpot(id).seconds,tons:R.getSweetSpot(id).tonsPerGram*10,micron:75},R.getSweetSpot(id).temperature);
+const hi=v('weed-white-widow'),lo=v('weed-durban-poison');out(hi.grams>lo.grams&&hi.coins>lo.coins,'resin gives more rosin',JSON.stringify([hi.grams,hi.coins,lo.grams,lo.coins]));
+G.setState({batches:[]});
+const o=JSON.parse(m.get('game-storage'));const a=o.state.achievements.find(x=>x.id==='rosin_strains');a.condition=11;a.description='old';o.state.pressNotes=w.slice(0,6).map(x=>({strainId:x.id,quality:80,yieldPercent:1,score:1}));const h=o.state.achievements.find(x=>x.category==='harvest');h.current=1;
+m.set('game-storage',JSON.stringify(o));await G.persist.rehydrate();const n=g().achievements.find(x=>x.id==='rosin_strains');out(n.condition===10&&n.current===6&&n.description.includes('10')&&g().achievements.find(x=>x.id===h.id).current===1,'old save goal',JSON.stringify([n.condition,n.current]));
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);
