@@ -5,6 +5,7 @@ import type { Lesson } from '../../data/labText';
 import { useGameStore } from '../../store/gameStore';
 import { findWinners, getFrame, runLab } from '../../utils/lab';
 import type { LabEvent, LabFactor, LabSetup } from '../../utils/lab';
+import { describeShared, encodePlan } from '../../utils/labShare';
 import { applyToGarden } from '../../utils/labToGarden';
 import { Button, Card } from '../UI';
 import { LabChart } from './LabChart';
@@ -137,7 +138,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
             )}
             <div className="mt-4 flex flex-col gap-2">
               {onNext && <Button onClick={onNext}>Следующий урок</Button>}
-              {!lesson && <ShareButton plan={plan} best={Math.max(...runs.map((run) => run.harvest))} />}
+              {!lesson && <ShareButton code={encodePlan(plan)} text={describeShared(plan, Math.max(...runs.map((run) => run.harvest)))} />}
               <Button variant="outline" onClick={onChange}>Поменять условия</Button>
               {winners.length > 0 && !applied && <Button variant="outline" onClick={() => setApplied(applyToGarden(factor, values[winners[0]]))}>Как у {PLANT_NAMES[winners[0]]} – в мой сад</Button>}
               {applied && <p className={`rounded-xl bg-primary-100 p-3 text-primary-900 dark:bg-primary-900/50 dark:text-primary-100 text-sm`} role="status">{applied}</p>}

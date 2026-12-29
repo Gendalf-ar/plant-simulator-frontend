@@ -13,6 +13,17 @@ export interface LabNote {
   isRight: boolean | null;
 }
 
+/** Значения, которые игрок выбрал сам */
+export type LabValues = Partial<Record<LabFactor, number>>;
+
+/** Рекорд в опыте недели */
+export interface LabWeekRecord {
+  week: number;
+  harvest: number;
+  values: LabValues;
+  tries: number;
+}
+
 /** Больше в журнале не хранится: сохранение должно оставаться небольшим */
 const MAX_NOTES = 20;
 
@@ -22,6 +33,9 @@ export interface LabState {
   labNotes: LabNote[];
   /** Спасённые растения */
   labRescued: string[];
+  /** Опыт недели. null – игрок ещё не пробовал */
+  labWeek: LabWeekRecord | null;
+  addLabTry: (week: number, harvest: number, values: LabValues) => void;
   finishLesson: (id: string) => void;
   addRescued: (id: string) => void;
   addLabNote: (note: Omit<LabNote, 'at'>) => void;
@@ -33,6 +47,13 @@ export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'],
     labLessons: [],
     labNotes: [],
     labRescued: [],
+    labWeek: null,
+    addLabTry: (week, harvest, values) => {
+      const last = get().labWeek;
+      const record = last?.week === week ? last : null;
+      const isBetter = !record || harvest > record.harvest;
+      set({ labWeek: { week, harvest: isBetter ? harvest : record.harvest, values: isBetter ? values : record.values, tries: (record?.tries ?? 0) + 1 } });
+    },
     addRescued: (id) => {
       if (!get().labRescued.includes(id)) set({ labRescued: [...get().labRescued, id] });
     },

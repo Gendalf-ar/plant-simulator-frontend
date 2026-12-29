@@ -1,4 +1,6 @@
 import { findStrain, isGameStrain } from '../config/seeds/registry';
+import { getLabStars, MAX_STARS } from '../data/labWeeks';
+import type { LabWeek } from '../data/labWeeks';
 import { findFactor, getFactors, LAB_FACTORS, PLANT_NAMES } from '../data/labText';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import { getIdealSetup } from './lab';
@@ -62,3 +64,12 @@ export const describeShared = ({ strain, factor, values }: ExperimentPlan, best:
     best > 0 ? `У меня лучший дал ${best}% урожая. Угадаешь, какой?${best < TOP_HARVEST ? ' А вырастишь лучше?' : ''}` : 'У меня урожая не дал ни один. А у тебя получится?',
   ].join('\n');
 };
+
+/** Приглашение в опыт недели: какая неделя и сколько вырастил друг */
+export const encodeWeek = (week: number, harvest: number): string => `weekly-${week}-${String(harvest).padStart(4, '0')}`;
+export const decodeWeek = (code: string | null): { week: number; harvest: number } | null => {
+  const parts = /^weekly-(\d{4})-(\d{4})$/.exec(code ?? '');
+  return parts && Number(parts[2]) <= 100 ? { week: Number(parts[1]), harvest: Number(parts[2]) } : null;
+};
+export const describeWeek = (task: LabWeek, best: number): string =>
+  `🔬 Опыт недели: ${task.title.toLowerCase()}\n${task.story}\nУ меня ${best}% урожая. ${getLabStars(best, task) === MAX_STARS ? 'Сможешь так же?' : 'Сможешь лучше?'}`;

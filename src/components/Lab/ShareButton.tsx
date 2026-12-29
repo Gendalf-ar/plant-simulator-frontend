@@ -2,15 +2,14 @@ import { useState } from 'react';
 import { getInitData, openTelegramLink } from '../../api/http';
 import { useNotification } from '../../hooks/useNotification';
 import { useFriendsStore } from '../../store/friendsStore';
-import { describeShared, encodePlan } from '../../utils/labShare';
 import { Button } from '../UI';
-import type { ExperimentPlan } from './Experiment';
+
+interface ShareButtonProps { code: string | null; text: string; label?: string; variant?: 'primary' | 'outline' }
 
 /** Отправляет опыт в чат Telegram. Друг откроет по ссылке те же растения */
-export const ShareButton = ({ plan, best }: { plan: ExperimentPlan; best: number }) => {
+export const ShareButton = ({ code, text, label = 'Отправить другу', variant = 'primary' }: ShareButtonProps) => {
   const [busy, setBusy] = useState(false);
   const { error } = useNotification();
-  const code = encodePlan(plan);
   if (!code || !getInitData()) return null;
 
   const handleShare = async () => {
@@ -24,8 +23,8 @@ export const ShareButton = ({ plan, best }: { plan: ExperimentPlan; best: number
       error('Нет связи с ботом. Попробуйте чуть позже');
       return;
     }
-    openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`${bot}?start=e_${code}`)}&text=${encodeURIComponent(describeShared(plan, best))}`);
+    openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`${bot}?start=e_${code}`)}&text=${encodeURIComponent(text)}`);
   };
 
-  return <Button disabled={busy} onClick={() => void handleShare()}>Отправить другу</Button>;
+  return <Button variant={variant} disabled={busy} onClick={() => void handleShare()}>{label}</Button>;
 };

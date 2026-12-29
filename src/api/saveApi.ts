@@ -24,6 +24,7 @@ export interface GameProgress {
   labLessons?: string[];
   labRescued?: string[];
   labNotes?: { at: number }[];
+  labWeek?: { week: number; tries: number } | null;
   frame?: string | null;
 }
 

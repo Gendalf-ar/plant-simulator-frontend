@@ -4,13 +4,14 @@ import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import { createPlan, PlanForm } from '../components/Lab/PlanForm';
 import { Rescue } from '../components/Lab/Rescue';
+import { Weekly, WeeklyCard } from '../components/Lab/Weekly';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
 import { findFactor, LESSONS, PLANT_NAMES } from '../data/labText';
 import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
-import { decodePlan } from '../utils/labShare';
+import { decodePlan, decodeWeek } from '../utils/labShare';
 import type { LabNote } from '../store/lab';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -50,6 +51,8 @@ export const Lab = () => {
   const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
   const code = params.get('try');
   const shared = useMemo(() => decodePlan(code), [code]);
+  const invite = decodeWeek(code);
+  const isWeekly = !lesson && !patient && (invite !== null || params.has('week'));
   const isOwn = !lesson && !patient && params.has('own');
   const tab = params.get('tab') ?? 'lessons';
 
@@ -69,6 +72,8 @@ export const Lab = () => {
     <>
       <p className="text-sm text-surface-700 dark:text-surface-200">Задайте вопрос, а растения ответят. Вся их жизнь проходит за полминуты, сад при этом ничем не рискует.</p>
       <Button size="lg" className="w-full" onClick={() => openOwn(createPlan())}>Поставить свой опыт</Button>
+
+      <WeeklyCard onOpen={() => open({ week: '1' })} />
 
       <div className="flex gap-2" role="group" aria-label="Что показать">
         {([['lessons', 'Уроки'], ['rescue', 'Больные'], ['journal', 'Журнал']] as const).map(([key, label]) => (
@@ -137,13 +142,15 @@ export const Lab = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <div className="flex items-center gap-3">
-          {(lesson || patient || isOwn || shared) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
-          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
+          {(lesson || patient || isOwn || shared || isWeekly) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
+          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isWeekly ? 'Опыт недели' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
         </div>
         {lesson ? (
           <Experiment key={lesson.id} plan={lessonPlans.get(lesson.id)!} onBack={() => open({})} onChange={() => openOwn(lessonPlans.get(lesson.id)!)} onNext={nextLesson && (() => open({ lesson: nextLesson.id }))} />
         ) : patient ? (
           <Rescue key={patient.id} patient={patient} onBack={() => open({ tab: 'rescue' })} onNext={nextPatient && (() => open({ patient: nextPatient.id }))} />
+        ) : isWeekly ? (
+          <Weekly key={code} from={invite} onBack={() => open({})} />
         ) : isOwn && own.isRunning ? (
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
         ) : isOwn ? (
