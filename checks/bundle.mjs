@@ -1,0 +1,7 @@
+import {createRequire} from 'node:module';import path from 'node:path';import {pathToFileURL} from 'node:url';import zlib from 'node:zlib';
+const root=path.resolve(process.argv[2]);const {build}=await import(pathToFileURL(path.join(root,'node_modules/vite/dist/node/index.js')));process.chdir(root);
+const out=await build({root,logLevel:'error',build:{write:false}});const chunks=out.output.filter(o=>o.type==='chunk');
+for(const c of chunks.sort((a,b)=>b.code.length-a.code.length).slice(0,14))console.log((c.code.length/1024|0)+'K',(zlib.gzipSync(c.code).length/1024|0)+'K gz',c.isEntry?'ENTRY':'',c.name);
+const e=chunks.find(c=>c.isEntry);const st=new Set();const walk=f=>{if(st.has(f))return;st.add(f);chunks.find(c=>c.fileName===f)?.imports.forEach(walk)};walk(e.fileName);let a=0,b=0;for(const f of st){const c=chunks.find(c=>c.fileName===f);a+=c.code.length;b+=zlib.gzipSync(c.code).length}console.log('START',(a/1024|0)+'K',(b/1024|0)+'K gz');
+const g={};for(const f of st)for(const [id,m] of Object.entries(chunks.find(c=>c.fileName===f).modules)){const k=id.includes('node_modules')?'lib '+id.split('node_modules/').pop().split(/[/\\]/).slice(0,id.includes('node_modules/@')?2:1).join('/'):path.relative(root,id).replace(/\\/g,'/');g[k]=(g[k]||0)+m.renderedLength}
+for(const [k,v] of Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,+process.argv[3]||25))console.log((v/1024).toFixed(0)+'K',k);

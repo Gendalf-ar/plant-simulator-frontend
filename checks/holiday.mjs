@@ -1,0 +1,30 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=new Date(2026,5,10,12).getTime();const RD=Date;globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/holiday',logLevel:'error',esbuild:{jsx:'automatic'}});
+console.warn=()=>{};const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,N=await L('/src/utils/nutrition.ts'),GC=await L('/src/utils/growthCalculator.ts'),GT=await L('/src/utils/growthTime.ts'),{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),PN=await L('/src/utils/plantNeeds.ts'),SV=await L('/src/utils/saveSync.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const eq=o=>G.setState(s=>({selectedEquipment:{...s.selectedEquipment,...o}}));
+const init=G.getInitialState();const pl=()=>P.getState().plants[0];const sum=o=>o.n+o.p+o.k;
+const H=await L('/src/data/holiday.ts'),O=await L('/src/data/orders.ts'),DO=await L('/src/data/dishOrders.ts'),D=await L('/src/data/decor.ts'),B=await L('/src/services/bugReport.ts');
+const day=(y,m,d,hh=12)=>{now=new RD(y,m-1,d,hh).getTime()};const wait=()=>H.countHolidayGifts(g().holiday);
+const at=(y,m,d,hh)=>{day(y,m,d,hh);const h=H.getHoliday();return h?h.year+':'+h.opened:'-'};
+ok([at(2026,12,27,23),at(2026,12,28,0),at(2026,12,30,23),at(2026,12,31,0),at(2027,1,1,0),at(2027,1,8),at(2027,1,14,23),at(2027,1,15,0),at(2027,6,1)].join()==='-,2027:0,2027:0,2027:1,2027:2,2027:9,2027:9,-,-','dates',H.getHoliday());
+G.setState(init,true);day(2026,12,30);ok(!g().claimHolidayGift(),'too early');
+day(2026,12,31);let r=g().claimHolidayGift();ok(r&&!r.isRepeat&&g().decorOwned.includes('figure-newyear-tree')&&g().decor.left==='figure-newyear-tree','tree is placed',JSON.stringify(g().decor));ok(!g().claimHolidayGift(),'one a day');
+G.setState({decor:{...g().decor,garland:'garland-flags',right:'figure-gnome'}});day(2027,1,5);ok(wait()===5,'missed gifts wait',wait());
+for(let i=0;i<5;i++)ok(!!g().claimHolidayGift(),'gift '+(i+2));ok(g().decor.garland==='garland-flags'&&g().decor.right==='figure-gnome'&&g().decorOwned.includes('figure-snowman'),'own decorations stay');
+day(2027,1,14);const c0=g().profile.coins;while(g().claimHolidayGift());ok(g().holiday.claimed===9&&g().frames.includes('frame-newyear')&&g().frame==='frame-newyear'&&g().inventory.find(i=>i.id==='strawberry-snow-maiden')?.quantity===3,'all nine');ok(g().profile.coins>c0,'coins');
+G.setState({holiday:{year:2027,claimed:2}});day(2027,1,15);ok(!g().claimHolidayGift()&&wait()===0,'over');
+const lv=g().profile.level;day(2027,12,31);ok(wait()===1,'next year again');r=g().claimHolidayGift();ok(r.isRepeat&&r.coins===H.getHolidayReward(H.HOLIDAY_GIFTS[0],lv,true).coins&&g().holiday.year===2028,'repeat is paid',r.coins);ok(g().decorOwned.filter(x=>x==='figure-newyear-tree').length===1,'no duplicates');
+ok(P.getState().plantSeed(1,'strawberry-snow-maiden'),'new strain grows');ok(!g().sellItem('strawberry-snow-maiden'),'cannot sell');
+// экономика: все подарки против дневного дохода
+const SC=(await L('/src/utils/levels.ts')).getDailyScale;for(const l of [1,10,20])console.log('INFO level',l,'coins',H.HOLIDAY_GIFTS.reduce((a,x)=>a+H.getHolidayReward(x,l).coins,0));
+const avg=(d)=>{day(...d);let c=0,fest=0,names=new Set();for(let i=0;i<4000;i++){const o=O.fillOrders([],12);for(const x of o){c+=x.coins/x.count;fest+=!!x.isFestive;names.add(x.customer)}ok2(new Set(o.map(x=>x.customer)).size===3)}return{c,fest,names:[...names]}};let uniq=0;const ok2=x=>{if(!x)uniq++};
+const a=avg([2027,6,1]),b=avg([2027,1,3]);ok(!a.fest&&b.fest===12000&&!uniq,'festive customers',b.names.join());ok(Math.abs(b.c/a.c-1.25)<0.05,'orders pay 25% more',(b.c/a.c).toFixed(3));
+for(const it of D.DECOR.filter(D.isGiftOnly))ok(!g().buyDecor(it.id)||0,'not for sale '+it.id);
+// отчёт об ошибке
+globalThis.innerWidth=390;globalThis.innerHeight=844;B.noteSection('/kitchen');B.noteSection('/profile');B.noteSection('/report');ok(B.getLastSection()==='Кухня','section before report',B.getLastSection());B.noteSection('/friends/12');ok(B.getLastSection()==='Сад друга','nested page');
+const L0={};globalThis.addEventListener=(n,fn)=>{L0[n]=fn};B.watchErrors();L0.error({error:new Error('boom')});const rep=B.createReport('Сад',' не поливает ');ok(rep.startsWith('#ошибка Сад\nне поливает\n\nВерсия')&&rep.includes('Снегурочка')&&rep.includes('Сбой: boom')&&!/undefined|NaN|null/.test(rep)&&rep.length<4096,'report');console.log('INFO',rep);
+const {renderToStaticMarkup:rs}=(await import('module')).createRequire(root+'/package.json')('react-dom/server'),{createElement:hh}=(await import('module')).createRequire(root+'/package.json')('react');const AV=await L('/src/components/UI/Avatar.tsx'),DP=await L('/src/components/Decor/DecorPicture.tsx');
+ok(rs(hh(AV.Avatar,{name:'A',frame:'frame-newyear'})).length>3000,'frame drawn');ok(!/NaN|undefined/.test(D.DECOR.filter(x=>x.isHoliday).map(x=>rs(hh(DP.DecorPicture,{item:x}))).join()),'pictures');
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);

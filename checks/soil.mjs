@@ -1,0 +1,38 @@
+import {pathToFileURL} from 'url';import {readFileSync} from 'fs';const src=readFileSync(new URL('./nutri.mjs',import.meta.url),'utf8').split('\n').slice(0,14).join('\n').replace('vite-cache17','vite-cache40-'+(process.argv[3]??'a'));
+const head=src.slice(src.indexOf('const root'),src.indexOf('const FERT='));
+const body=`import {pathToFileURL} from 'url';`+head;
+const AF=Object.getPrototypeOf(async()=>{}).constructor;
+const part=process.argv[3]??'a';
+const rest=`
+const FERT=t=>[{id:'fertilizer-veg-'+t,type:'fertilizer',quantity:3000},{id:'fertilizer-bloom-'+t,type:'fertilizer',quantity:3000}];
+const O=await L('/src/utils/soil.ts'),D=await L('/src/data/soil.ts'),T=D.SOIL_TASTES,V=Object.keys(T);
+if(part==='a'){
+for(const v of V){const r=O.parseMix(T[v].recipe),x=O.getSoilFit(r,v);ok(x.score>.97&&!x.trouble,'recipe '+v,x.score.toFixed(3)+' '+O.formatFit(x))}
+ok(O.getSoilFit(O.parseMix(T.cactus.recipe),'cucumber').score<=-.99,'cactus mix is bad for cucumber');ok(O.getSoilFit({u:9,p:1},'cactus').score===-1,'heavy for cactus');
+for(const v of V)ok(O.getSoilFit({u:1,k:9},v).score<0,'clay only '+v);for(const v of V)ok(O.getSoilFit({p:9,u:1},v).score<=0,'perlite only '+v);
+let best={},bad=0,all=0;const codes=D.SOIL_COMPONENTS.map(c=>c.code);const go=(i,l,r)=>{if(i===codes.length-1){if(l)r={...r,[codes[i]]:l};if(Object.keys(r).length<2)return;all++;const id=O.getMixId(r);if(O.getMixId(O.parseMix(id)??{})!==id||!/^[\\w-]{1,64}$/.test(id))bad++;for(const v of V){const x=O.getSoilFit(r,v);if(!(x.score>=-1&&x.score<=1))bad++;const e=O.getFitEffect(x);if(e.speed>8||e.speed<-10||e.quality>3||e.quality<-3)bad++;(best[v]??=[0,0]);best[v][x.score>.95?0:1]++}return}for(let n=0;n<=l;n++)go(i+1,l-n,n?{...r,[codes[i]]:n}:r)};go(0,10,{});ok(!bad,'every recipe is within limits',all);console.log('INFO great/other',JSON.stringify(best));
+for(const b of ['mix-','mix-u10','mix-u5','mix-u5-u5','mix-x5-u5','mix-u5-p6','mix-u0-p9','mix-constructor','substrate-perlite','',null,undefined,'mix-u5-p5-'])ok(O.parseMix(b)===null,'not a mix '+b);
+ok(O.findSubstrate('mix-u99')===null&&O.findSubstrate('substrate-peat').cec===40,'lookup');
+G.setState(init,true);const set=(level,coins,extra=[])=>G.setState(x=>({profile:{...x.profile,level,coins},mixes:[],inventory:[...init.inventory,...extra]}));const R=O.parseMix(T.tomato.recipe);
+set(2,1e4);ok(!g().mixSoil(R,10,'a'),'closed at level 2');set(3,3);ok(!g().mixSoil(R,10,'a')&&g().profile.coins===3,'too poor');set(3,100);const pr=O.getMixPrice(R,10);ok(g().mixSoil(R,10,'  Томатная  ')&&g().profile.coins===100-pr&&g().mixes[0].name==='Томатная'&&g().mixes[0].liters===10,'mixed',pr);
+ok(g().mixSoil(R,20,'')&&g().mixes.length===1&&g().mixes[0].liters===30&&g().mixes[0].name==='Томатная','same recipe tops up');for(const l of [0,-5,1.5,NaN,1e9])ok(!g().mixSoil(R,l,'x'),'bad liters '+l);ok(!g().mixSoil({u:5,p:4},10,'x')&&!g().mixSoil({u:10},10,'x')&&!g().mixSoil({u:11,p:-1},10,'x'),'bad recipes');
+ok(!g().mixSoil({l:5,p:5},10,'x'),'living needs level');set(12,1e4);ok(!g().mixSoil({l:5,p:5},10,'x'),'living needs buying');g().buyEquipment('substrate','substrate-soil-living');ok(g().mixSoil({l:5,p:5},10,'x'),'living in a mix');
+set(3,1e6);let n=0;for(let i=1;i<=9;i++)for(const c of ['p','k'])if(g().mixSoil({u:i,[c]:10-i},7,'n'+i))n++;ok(n===12&&g().getMixProblem({u:5,t:5},7),'twelve recipes');g().deleteMix(g().mixes[0].id);ok(g().mixes.length===11,'delete');
+set(5,1e4,[{id:'tomato-cherry',name:'x',type:'seed',quantity:9}]);P.setState({plants:[]});const M=T.tomato.recipe;g().mixSoil(R,8,'t');ok(P.getState().plantSeed(1,'tomato-cherry',M),'planted in a mix');ok(g().mixes[0].liters===1&&pl().substrateId===M&&pl().nitrogen>=40,'pot takes 7 l',g().mixes[0].liters);
+P.setState({plants:[]});const seeds=g().getSeedCount('tomato-cherry');ok(!P.getState().plantSeed(1,'tomato-cherry',M)&&g().getSeedCount('tomato-cherry')===seeds&&g().mixes[0].liters===1,'too little soil: nothing is lost');ok(!P.getState().plantSeed(1,'tomato-cherry','mix-u1-p9'),'unknown mix');ok(P.getState().plantSeed(1,'tomato-cherry')&&pl().substrateId==='substrate-soil-universal','plain soil still works');
+ok(O.getSoilSpeed(pl())===1&&O.getSoilQuality(pl())===0,'plain soil changes nothing');ok(O.chooseMix(g().mixes,'tomato',7)===null&&O.chooseMix([{id:T.cactus.recipe,liters:50},{id:M,liters:50}],'tomato',7)===M&&O.chooseMix([{id:T.cactus.recipe,liters:50}],'cucumber',7)===null,'best mix offered');
+const H={...pl(),substrateId:'mix-u5-t5',strainId:'cactus-mammillaria',variety:'cactus'};const wet=O.getSoilSpeed({...H,waterLevel:100}),dry=O.getSoilSpeed({...H,waterLevel:35});ok(wet<.91&&dry>.96&&O.isSoaked({...H,waterLevel:90})&&!O.isSoaked({...H,waterLevel:50}),'heavy soil hurts while wet',wet.toFixed(3)+' '+dry.toFixed(3));
+{const {mixes,...old}=JSON.parse(JSON.stringify(g()));localStorage.setItem('game-storage',JSON.stringify({state:old,version:5}));G.setState(init,true);localStorage.setItem('game-storage',JSON.stringify({state:old,version:5}));await G.persist.rehydrate();ok(Array.isArray(g().mixes)&&g().mixes.length===0,'old saves get an empty shelf')}
+}else{
+const life=(id,sub,feed)=>{G.setState(init,true);P.setState({plants:[]});now=new Date(2026,5,10,12).getTime();G.setState(x=>({profile:{...x.profile,experience:1e7,level:50,coins:1e6},inventory:[...x.inventory.filter(i=>i.type!=='fertilizer'&&i.type!=='seed'),{id,name:id,type:'seed',quantity:5},...(feed?FERT('basic').map(i=>({name:i.id,...i})):[])]}));eq({tankCapacity:10,tankWater:10,tankPH:6.3});
+const mix=sub?.startsWith('mix-')?sub:null;if(mix)g().mixSoil(O.parseMix(mix),50,'m');else if(sub){g().buyEquipment('substrate',sub,0);eq({substrateId:sub})}if(!P.getState().plantSeed(1,id,mix))throw Error(id);const t0=now;let pours=0;const HOLD={temperature:24,humidity:65,co2:700};
+for(let i=0;i<6000&&!PN.isRipe(pl());i++){now+=20000;G.setState({climate:HOLD});P.setState({plants:GC.updatePlants(P.getState().plants)});const p=pl();if(p.waterLevel<50){pours++;if(feed)g().mixTank(P.getState().plants);if(g().selectedEquipment.tankWater<2)g().refillTank();P.getState().waterPlant(p.plantId)}}
+const h=P.getState().previewHarvest(pl().plantId);const base=h.reward.coins/(h.quality>90?1.2:1);return{base:base/(now-t0),min:Math.round((now-t0)/6e4),q:h.quality,c:h.reward.coins,pours,perH:Math.round(h.reward.coins/((now-t0)/36e5))}};
+const auto=v=>S.filter(x=>x.category===v&&x.floweringType!=='photoperiod'&&x.growth>=80).sort((a,b)=>a.growth-b.growth)[0].id;
+const mine=part==='b'?['tomato','cucumber']:part==='c'?['pepper','weed']:['cactus'];
+for(const v of mine){const id=auto(v),plain=life(id,'substrate-soil-universal',true),good=life(id,T[v].recipe,true),bad=life(id,v==='cactus'?'mix-u5-t5':'mix-u1-p9',true),rich=life(id,'substrate-soil-living',true);
+console.log('INFO',id,'\\n plain '+JSON.stringify(plain)+'\\n good  '+JSON.stringify(good)+'\\n bad   '+JSON.stringify(bad)+'\\n living '+JSON.stringify(rich));
+ok(good.min<plain.min*.95&&good.min>plain.min*.9,v+' grows faster',(good.min/plain.min).toFixed(3));ok(good.q>=plain.q+1&&good.q<=plain.q+7,v+' better quality');ok(good.base<plain.base*1.19,v+' income is sane',(good.base/plain.base).toFixed(3));ok(bad.min>plain.min&&bad.min<plain.min*1.3&&bad.q<=good.q&&bad.base<good.base*.93,v+' bad mix is slower, not deadly')}
+}
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);`;
+await new AF('pathToFileURL','part','process',(head+rest).replace(/^const root=process\.argv\[2\];/,'const root=process.argv[2];').replace(/await import\(/g,'await imp(').replace(/^/,'const imp=(u)=>import(u);'))(pathToFileURL,part,process);

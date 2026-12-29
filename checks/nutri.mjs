@@ -1,0 +1,38 @@
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
+let now=new Date(2026,5,10,12).getTime();const RD=Date;globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/vite-cache17',logLevel:'error',esbuild:{jsx:'automatic'}});
+console.warn=()=>{};const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,N=await L('/src/utils/nutrition.ts'),GC=await L('/src/utils/growthCalculator.ts'),GT=await L('/src/utils/growthTime.ts'),{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),PN=await L('/src/utils/plantNeeds.ts'),SV=await L('/src/utils/saveSync.ts');
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const eq=o=>G.setState(s=>({selectedEquipment:{...s.selectedEquipment,...o}}));
+const init=G.getInitialState();const pl=()=>P.getState().plants[0];const sum=o=>o.n+o.p+o.k;
+const life=(id,{care,substrate=null,stock=[],setup={},extra=()=>{}})=>{G.setState(init,true);P.setState({plants:[]});G.setState(x=>({profile:{...x.profile,experience:1e7,level:50},inventory:[...x.inventory.filter(i=>i.type!=='fertilizer'&&i.type!=='seed'),{id,name:id,type:'seed',quantity:5},...stock.map(i=>({name:i.id,...i}))]}));
+ if(substrate){g().buyEquipment('substrate',substrate,0)}eq({substrateId:substrate,tankCapacity:10,tankWater:10,...setup});G.setState({climate:{temperature:24,humidity:65,co2:700}});
+ if(!substrate)eq({substrateId:'substrate-soil-universal'});if(!P.getState().plantSeed(1,id))throw Error('seed '+id);if(!substrate){eq({substrateId:null});P.setState({plants:P.getState().plants.map(p=>({...p,substrateId:undefined,nitrogen:50,phosphorus:50,potassium:50}))})}const t0=now;let max=0,feeds=0,pours=0;
+ for(let i=0;i<4000&&!PN.isRipe(pl());i++){now+=20000;G.setState({climate:{temperature:24,humidity:65,co2:700},helpers:{ladybugs:9,encarsia:9,bacillus:9,phytoseiulus:9}});P.setState({plants:GC.updatePlants(P.getState().plants)});const p=pl();if(p.waterLevel<50){pours++;care?.pour?.(p);if(g().selectedEquipment.tankWater<2)g().refillTank();care?.pour||0;P.getState().waterPlant(p.plantId)}if(care?.feed&&Math.min(p.nitrogen,p.phosphorus,p.potassium)<50&&P.getState().fertilizePlant(p.plantId)==='fed')feeds++;extra(p);max=Math.max(max,pl().salts??0)}
+ const h=P.getState().previewHarvest(pl().plantId);return {min:Math.round((now-t0)/6e4),q:h?.quality,g:h?.grams,c:h?.reward.coins,feeding:h?+h.feeding.toFixed(2):null,salts:Math.round(max),hp:Math.round(pl().health),feeds,pours,npk:[pl().nitrogen,pl().phosphorus,pl().potassium].map(Math.round).join('/')}};
+const FERT=t=>[{id:`fertilizer-veg-${t}`,type:'fertilizer',quantity:3000},{id:`fertilizer-bloom-${t}`,type:'fertilizer',quantity:3000}];
+const mix=()=>g().mixTank(P.getState().plants);
+const pick=['tomato','weed','cactus'].map(c=>S.filter(x=>x.category===c&&x.floweringType!=='photoperiod').sort((a,b)=>a.requiredLevel-b.requiredLevel));
+const ids=[pick[0][0].id,pick[0].find(x=>x.growth>=100)?.id,pick[1].find(x=>x.growth>=100)?.id??pick[1][0].id];
+const R={};for(const id of ids){const r=R[id]={};
+ r.none=life(id,{});r.bottle=life(id,{stock:FERT('basic'),care:{feed:true}});r.plan=life(id,{stock:FERT('basic'),care:{pour:mix}});
+ r.adv=life(id,{stock:FERT('adv'),care:{pour:mix}});r.advPh=life(id,{stock:FERT('adv'),care:{pour:()=>{mix();eq({tankPH:6.2})}}});
+ r.badPh=life(id,{stock:FERT('basic'),care:{pour:()=>{mix();eq({tankPH:8.6})}}});
+ r.double=life(id,{stock:FERT('basic'),care:{pour:p=>{const q=N.getFeedPlan(p);eq({tankWater:10,tankPH:6.5,tankNPK:{n:q.n*2.5,p:q.p*2.5,k:q.k*2.5}})}}});
+ r.vegOnly=life(id,{stock:FERT('basic').slice(0,1),care:{pour:mix}});r.weakHalf=life(id,{care:{pour:p=>{const q=N.getFeedPlan(p);eq({tankWater:10,tankPH:6.5,tankNPK:{n:q.n*.4,p:q.p*.4,k:q.k*.4}})}}});
+ console.log('INFO',id,'\n'+Object.entries(r).map(([k,v])=>k.padEnd(9)+JSON.stringify(v)).join('\n'))}
+for(const sub of ['substrate-soil-universal','substrate-perlite','substrate-clay','substrate-soil-living'])console.log('INFO',sub,JSON.stringify(life(ids[1],{substrate:sub,stock:FERT('basic'),care:{pour:mix}})),JSON.stringify(life(ids[1],{substrate:sub})));
+
+{const T=R[ids[1]],W=R[ids[2]];for(const [n,r] of [['tomato',T],['weed',W]]){
+ok(r.plan.q>=80&&r.plan.feeding>.9,n+' plan is good',r.plan.q);ok(r.weakHalf.g<r.plan.g*.75&&r.weakHalf.q<r.plan.q-20&&r.weakHalf.min>r.plan.min,n+' underfed: slower, lighter, worse');
+ok(r.double.g<r.plan.g*.8&&r.double.q<r.plan.q-20&&r.double.min>r.plan.min*1.3&&r.double.salts>60,n+' overfed: burn');ok(r.vegOnly.q<r.plan.q-10,n+' wrong stage fertilizer');ok(r.badPh.q<r.plan.q-20,n+' bad pH');ok(r.advPh.feeding>r.plan.feeding&&r.adv.q<=r.advPh.q&&r.adv.min+r.adv.q*-.1>r.advPh.min-r.advPh.q*.1-6,n+' advanced fertilizer wants pH')}}
+{G.setState(init,true);const p={stage:'vegetative',strainId:ids[1],waterLevel:50,nutrition:50,nitrogen:50,phosphorus:50,potassium:50,salts:80,micro:0,health:100};const q=N.getFeedPlan(p);
+const w=N.applyWatering(p,.5,{npk:{n:0,p:0,k:0},ph:7,micro:0});ok(w.salts<50&&w.nitrogen===50&&w.waterLevel===90,'plain water washes salts');ok(N.flushSoil(p).salts===20,'flush');
+ok(N.applyWatering({...p,salts:0},.5,{npk:q,ph:6.2,micro:1}).salts===0,'plan never salts');ok(sum(N.getFeedPlan({...p,substrateId:'substrate-perlite'}))>sum(q)&&sum(N.getFeedPlan({...p,substrateId:'substrate-soil-living'}))<sum(q),'soil changes plan');
+const fl=N.getFeedPlan({...p,stage:'flowering'});ok(q.n>q.p*2&&fl.p>fl.n,'stage changes ratio');ok(N.getUptake(6)===1&&N.getUptake(8.6)<.5&&N.getUptake(3.5)<.5,'uptake');
+ok(N.getYieldFactor({})===1,'old plants keep yield');ok(N.getTankPlan([{...p,stage:'seed'}])===null,'seeds need nothing');
+eq({tankWater:5,tankCapacity:10,tankPH:6.4,tankNPK:{n:100,p:50,k:50}});g().refillTank();let so=g().getSolution();ok(Math.abs(so.npk.n-50)<1e-9&&Math.abs(so.ph-6.9)<1e-9,'refill dilutes both');
+const tds=g().selectedEquipment.tankTDS;ok(Math.abs(tds-100)<1e-9,'tds follows water');g().drainTank();ok(sum(g().getSolution().npk)===0,'drain');
+G.setState(x=>({inventory:[...x.inventory.filter(i=>i.type!=='fertilizer'),...FERT('basic').map(i=>({name:i.id,...i,quantity:3}))]}));const ml=g().mixTank([{...p,progress:1}]);ok(ml<=6.001&&g().inventory.every(i=>i.quantity>0),'mix uses only what is left',ml.toFixed(1));
+for(const [name,o,lo,hi] of [['blind',{},.7,.9],['sensor',{autoTDSMeterId:'auto-tds-meter-pro',autoPHMeterId:'auto-ph-meter-pro'},.95,1.02]]){G.setState(init,true);G.setState(x=>({inventory:[...x.inventory,...FERT('adv').map(i=>({name:i.id,...i})),{id:'ph-down',name:'',type:'phAdjuster',quantity:500}]}));eq({autoFertilizerId:'auto-fertilizer',autoFertilizerEnabled:true,tankCapacity:10,tankWater:10,tankPH:7.4,...o});for(let i=0;i<60;i++)g().runDoser([{...p,progress:1}]);const s2=g().getSolution(),k=sum(s2.npk)/sum(q);ok(k>=lo&&k<=hi,'doser '+name,k.toFixed(2)+' pH '+s2.ph.toFixed(2));if(o.autoPHMeterId)ok(Math.abs(s2.ph-6.2)<.16,'doser holds pH')}}
+console.log('INFO failures',f);await s.close();process.exit(f?1:0);

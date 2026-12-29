@@ -1,0 +1,24 @@
+import {readFileSync} from 'fs';import {pathToFileURL} from 'url';
+const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};const out=console.log;console.log=console.warn=()=>{};
+const RD=Date;let now=new RD(2026,5,10,12).getTime();globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/bloom',logLevel:'error'});
+const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,U=(await L('/src/utils/growthCalculator.ts')).updatePlants,{SEED_STRAINS:S}=await L('/src/config/seeds/index.ts'),{EQUIPMENT_SHOP:E}=await L('/src/config/equipment/index.ts');
+const init=G.getInitialState();const pl=()=>P.getState().plants[0];const eq=o=>G.setState(x=>({selectedEquipment:{...x.selectedEquipment,...o}}));
+let f=0;const ok=(c,n,x='')=>{if(!c)f++;out(c?'PASS':'FAIL',n,x)};
+const plant=(id,set)=>{G.setState(init,true);P.setState({plants:[]});G.setState(x=>({profile:{...x.profile,level:50,experience:1e7},inventory:[...x.inventory,{id,name:'x',type:'seed',quantity:3}]}));eq(set);if(!P.getState().plantSeed(1,id))throw Error(id)};
+const go=(min,step=20)=>{for(let i=0;i<min*60/step;i++){now+=step*1000;P.setState({plants:U(P.getState().plants).map(p=>({...p,waterLevel:90,nutrition:90,nitrogen:80,phosphorus:80,potassium:80}))})}};
+const LONG={timerId:'timer-basic',timerOnHour:6,timerOffHour:0,lightId:'led-t2',lightManualOverride:null},SHORT={...LONG,timerOffHour:18};
+const photo=S.filter(x=>x.floweringType==='photoperiod'),auto=S.filter(x=>x.floweringType!=='photoperiod');
+let a=[],b=[],c=[],e=[];
+for(const x of photo){const M=x.growthMinutes;plant(x.id,LONG);go(M*1.5,60);if(['flowering','fruiting'].includes(pl().stage))a.push(x.id);eq(SHORT);go(25,20);if(pl().stage!=='flowering')b.push(x.id+':'+pl().stage);go(M*1.2,60);if(!(pl().stage==='fruiting'&&pl().progress>=100))c.push(x.id+':'+pl().stage+pl().progress.toFixed(0))}
+ok(!a.length,'photoperiod strains wait on 18 h, of '+photo.length,a.join());ok(!b.length,'bloom soon after 12 h',b.join());ok(!c.length,'then ripen',c.join());
+for(const x of auto){plant(x.id,LONG);go(x.growthMinutes*1.3,60);if(!(pl().stage==='fruiting'&&pl().progress>=100))e.push(x.id+':'+pl().stage)}ok(!e.length,'auto strains ripen on 18 h, of '+auto.length,e.join());
+const id=photo.find(x=>x.growthMinutes<900)?.id??photo[0].id,X=S.find(x=>x.id===id);
+plant(id,{...SHORT,lightManualOverride:'on'});go(X.growthMinutes*1.5,60);ok(pl().stage==='vegetative','lamp forced on = 24 h, no bloom',pl().stage);
+eq({lightManualOverride:null});go(25);ok(pl().stage==='flowering','back to the timer: blooms',pl().stage);
+plant(id,{timerId:null,timerOnHour:6,timerOffHour:0,lightManualOverride:null});go(X.growthMinutes*1.5,60);ok(pl().stage!=='vegetative','no timer: natural day, blooms',pl().stage);
+plant(id,SHORT);go(X.growthMinutes*.9,60);const pr=pl();eq(LONG);go(3);ok(pl().stage===pr.stage&&pl().growthDays>=pr.growthDays,'a long day does not throw away the bloom',pr.stage+pr.progress.toFixed(0)+' -> '+pl().stage+pl().progress.toFixed(0));
+plant(id,SHORT);now+=X.growthMinutes*60e3*1.6;P.setState({plants:U(P.getState().plants)});ok(pl().stage==='fruiting','ripens while the player is away',pl().stage+pl().progress.toFixed(0));
+plant(id,LONG);go(X.growthMinutes*.35,60);const v=pl();out('INFO veg progress',v.progress.toFixed(0),'growthDays',v.growthDays.toFixed(1),'min',X.minVegDaysForFlowering.toFixed(1),id,X.growthMinutes);
+out('INFO failures',f);await s.close();process.exit(f?1:0);
