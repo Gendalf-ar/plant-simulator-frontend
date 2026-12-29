@@ -36,19 +36,21 @@ interface ExperimentProps {
   /** Те же условия, но их можно поменять */
   onChange: () => void;
   onNext?: () => void;
+  /** Свои подписи к планам. С ними это разбор урожая: угадывать нечего */
+  labels?: string[];
   /** Опыт прислал другой игрок */
   isShared?: boolean;
 }
 
 /** Опыт: догадка, жизнь растений за полминуты и разбор */
-export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }: ExperimentProps) => {
+export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, isShared = false }: ExperimentProps) => {
   const { strain, base, factor, values, plans, lesson } = plan;
   const { finishLesson, addLabNote } = useGameStore();
   const [guess, setGuess] = useState<number | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
   const info = findFactor(factor);
-  const labels = plans ? plans.map((_, i) => `План ${PLANT_NAMES[i]}`) : values.map(info.format);
+  const labels = ownLabels ?? (plans ? plans.map((_, i) => `План ${PLANT_NAMES[i]}`) : values.map(info.format));
 
   const runs = useMemo(() => (plans ? plans.map((care) => runCare(strain, care)) : values.map((value) => runLab(strain, { ...base, [factor]: value }))), [strain, base, factor, values, plans]);
   const winners = useMemo(() => findWinners(runs), [runs]);
@@ -81,8 +83,8 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
       <Card>
         {isShared && <p className={TEXT}>Этот опыт прислали вам. Угадайте итог, а потом попробуйте свои условия.</p>}
         {lesson && <p className={TEXT}>{lesson.story}</p>}
-        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (plans ? CARE_QUESTION : info.question)}</h2>
-        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
+        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (ownLabels ? 'Что было бы без ошибки' : plans ? CARE_QUESTION : info.question)}</h2>
+        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {ownLabels ? 'Лаборатория строже сада: сильная ошибка здесь губит растение.' : plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
         <div className="mt-3"><LabScene frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
         <ul className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
           {frames.map(({ plant }, i) => (
@@ -96,7 +98,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
 
         {plans && <div className="mt-4"><CareTable plans={plans} /></div>}
 
-        {!isStarted ? (
+        {!isStarted && ownLabels ? <Button className="mt-4 w-full" onClick={() => start(null)}>Посмотреть</Button> : !isStarted ? (
           <div className="mt-4">
             <p className={TEXT}>Сначала угадайте. Какое растение даст лучший урожай?</p>
             <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>

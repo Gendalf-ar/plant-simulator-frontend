@@ -1,6 +1,7 @@
 import type { SeedStrain } from '../config/seeds/types';
 import { CARE_FACTORS, CARE_STAGES, getIdealCare, runCare } from '../utils/lab';
-import type { CareFactor, CarePlan, CareStage } from '../utils/lab';
+import type { CareStage } from '../types/plant';
+import type { CareFactor, CarePlan } from '../utils/lab';
 
 export const CARE_STAGE_NAMES: Record<CareStage, string> = { young: 'Росток', growth: 'Рост', bloom: 'Цветение' };
 export const CARE_STAGE_HINTS: Record<CareStage, string> = {

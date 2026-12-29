@@ -14,6 +14,14 @@ export enum PlantVariety {
 
 export type PlantStage = 'seed' | 'sprout' | 'vegetative' | 'flowering' | 'fruiting';
 
+/** Этапы жизни, на которых за растением ухаживают по-разному: росток, рост и цветение вместе с плодами */
+export type CareStage = 'young' | 'growth' | 'bloom';
+/** Что было не так на каждом этапе: суммы за дни, порядок в careLog.ts */
+export type CareLog = Partial<Record<CareStage, number[]>>;
+export type MistakeKind = 'hot' | 'cold' | 'damp' | 'arid' | 'hungry' | 'salty' | 'flooded' | 'dry';
+/** amount – на сколько градусов или процентов в среднем вышли за норму, а для остального – доля этапа */
+export interface CareMistake { stage: CareStage; kind: MistakeKind; amount: number }
+
 export type DiaryPoint = [day: number, temperature: number, humidity: number, co2: number, water: number, feed: number, health: number];
 export interface PlantCare { pours: number; excess: number; feeds: number; sick: number; flooded: number; slept: number }
 
@@ -61,6 +69,7 @@ export interface PlantState {
   diary?: DiaryPoint[];
   /** Уход за всю жизнь: поливы вручную, из них лишние, подкормки; дни с болезнью и с залитыми корнями; минуты сна */
   care?: PlantCare;
+  careLog?: CareLog;
   training?: PlantTraining;
   /** Сколько урожаев с этого куста уже собрано */
   wavesDone?: number;

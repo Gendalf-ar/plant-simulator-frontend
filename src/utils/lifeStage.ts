@@ -1,7 +1,7 @@
 import { FLOWERING_DELAY_DAYS } from '../config/seeds/build';
 import type { SeedStrain } from '../config/seeds/types';
 import { SIMULATION } from '../config/simulation';
-import type { PlantStage, PlantState } from '../types/plant';
+import type { CareStage, PlantStage, PlantState } from '../types/plant';
 
 const { stages } = SIMULATION;
 
@@ -13,6 +13,8 @@ export const STAGE_APPETITE: Record<PlantStage, { water: number; nutrition: numb
   flowering: { water: 1, nutrition: 1, npk: 1 },
   fruiting: { water: 1, nutrition: 0.8, npk: 0.8 },
 };
+
+export const getCareStage = (stage: PlantStage): CareStage => (stage === 'seed' || stage === 'sprout' ? 'young' : stage === 'vegetative' ? 'growth' : 'bloom');
 
 /** Вода в веге: маленький куст пьёт мало, а к цветению – как взрослый */
 const VEG_WATER = { from: 0.4, to: 1 };

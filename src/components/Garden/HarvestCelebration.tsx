@@ -6,6 +6,7 @@ import { getStrainLook } from '../../config/seeds/look';
 import { HarvestFruit } from '../Art/PlantFigure';
 import { OUTLINE, rnd } from '../Art/artUtils';
 import { DiaryChart } from '../Plant/DiaryChart';
+import { ReviewButton } from '../Plant/ReviewButton';
 import { QualityBreakdown } from '../Plant/QualityBreakdown';
 import { Button, Icon } from '../UI';
 import { isOrderDone } from '../../data/orders';
@@ -103,6 +104,9 @@ const Basket = ({ result, still }: { result: HarvestResult; still: boolean }) =>
     <path d="M -82 14 C -60 34 60 34 82 14" fill="none" stroke="#e0a868" strokeWidth={6} strokeLinecap="round" />
   </svg>
 );
+
+/** Ниже этого качества предлагаем разобрать, что пошло не так */
+const REVIEW_BELOW = 85;
 
 /** Экран сбора урожая: плоды падают в корзину, награда считается на глазах */
 export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult; onClose: () => void }) => {
@@ -210,6 +214,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
             </div>
           )}
           <button type="button" aria-expanded={showDiary} onClick={() => setShowDiary(!showDiary)} className="min-h-9 w-full text-sm font-medium text-primary-700 underline dark:text-primary-300">{showDiary ? 'Свернуть' : 'Как рос этот урожай'}</button>
+          {result.quality < REVIEW_BELOW && <ReviewButton plant={result.plant} className="mt-1" />}
         </div>
 
         <Button variant="primary" className="w-full mt-4" onClick={close}>Забрать</Button>

@@ -3,7 +3,7 @@ import { SIMULATION } from '../config/simulation';
 import { AILMENTS, findAilment } from '../data/ailments';
 import { NEVER_TREAT } from '../data/labLimits';
 import { describeStage } from '../data/labText';
-import type { PlantState } from '../types/plant';
+import type { CareStage, PlantState } from '../types/plant';
 import { getAilmentDrain, stepAilments } from './ailments';
 import { getThirst } from './air';
 import { addClimate } from './climateLog';
@@ -11,7 +11,7 @@ import { rangeScore } from './conditions';
 import { addPoint, trackCare } from './diary';
 import { addFlood, dryFlood, getFloodDamage, getFloodSpeed, getFloodState, isWetEnough } from './flooding';
 import { getBestLightHours, getHoursSpeed } from './growthTime';
-import { getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
+import { getCareStage, getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { FLOWERING_HOURS } from './lighting';
 import { addToLog, applyWatering, flushSoil, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -49,8 +49,6 @@ export interface LabChange {
   act?: 'repot' | 'flush' | 'spray' | 'feed';
 }
 
-/** Этапы жизни, на которых за растением ухаживают по-разному: росток, рост и цветение вместе с плодами */
-export type CareStage = 'young' | 'growth' | 'bloom';
 export const CARE_STAGES: CareStage[] = ['young', 'growth', 'bloom'];
 
 /** Условия, которые можно менять от этапа к этапу */
@@ -59,8 +57,6 @@ export const CARE_FACTORS: CareFactor[] = ['watering', 'hours', 'temperature', '
 
 /** Уход по этапам. Свет на цветении для фотопериодного сорта включается, когда он подрос и может зацвести */
 export type CarePlan = Record<CareStage, Pick<LabSetup, CareFactor>>;
-
-const getCareStage = (stage: PlantState['stage']): CareStage => (stage === 'seed' || stage === 'sprout' ? 'young' : stage === 'vegetative' ? 'growth' : 'bloom');
 
 export type LabFactor = keyof LabSetup;
 

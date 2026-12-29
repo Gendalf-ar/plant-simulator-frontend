@@ -11,6 +11,7 @@ import { readSensor } from './sensors';
 import { rangeScore } from './conditions';
 import { getBasilShare, getPollinatorShare, needsBees } from './neighbors';
 import { getAilmentDrain, stepAilments, tireHelpers } from './ailments';
+import { addCareLog } from './careLog';
 import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
@@ -678,6 +679,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       ...grown,
       feedLog: addToLog(plant.feedLog, lived, grown),
       climateLog: addClimate(plant.climateLog, lived, grown),
+      careLog: addCareLog(plant.careLog, lived, sinceLastUpdate / msPerDay, grown, strain),
       care: trackCare(grown, lived, sinceLastUpdate / 1000, growthSpeed === 0),
       diary: grown.stage === 'seed' ? plant.diary : addPoint(plant.diary, elapsedDays, grown),
     };

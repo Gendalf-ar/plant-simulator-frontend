@@ -5,6 +5,7 @@ import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import { PlanForm } from '../components/Lab/PlanForm';
 import { Rescue } from '../components/Lab/Rescue';
+import { Review } from '../components/Lab/Review';
 import { Weekly, WeeklyCard } from '../components/Lab/Weekly';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
@@ -12,6 +13,7 @@ import { findFactor, LESSONS, PLANT_NAMES } from '../data/labText';
 import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
+import { decodeReview } from '../utils/careLog';
 import { createCarePlan, createPlan } from '../utils/labPlan';
 import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
 import type { LabNote } from '../store/lab';
@@ -61,6 +63,8 @@ export const Lab = () => {
   const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
   const code = params.get('try');
   const shared = useMemo(() => decodePlan(code), [code]);
+  const reviewCode = params.get('review');
+  const review = useMemo(() => decodeReview(reviewCode), [reviewCode]);
   const invite = decodeWeek(code);
   const isWeekly = !lesson && !patient && (invite !== null || params.has('week'));
   const isOwn = !lesson && !patient && params.has('own');
@@ -157,13 +161,15 @@ export const Lab = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <div className="flex items-center gap-3">
-          {(lesson || patient || isOwn || shared || isWeekly) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
-          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isWeekly ? 'Опыт недели' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
+          {(lesson || patient || review || isOwn || shared || isWeekly) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
+          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : review ? 'Разбор урожая' : isWeekly ? 'Опыт недели' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
         </div>
         {lesson ? (
           <Experiment key={lesson.id} plan={lessonPlans.get(lesson.id)!} onBack={() => open({})} onChange={() => openOwn(lessonPlans.get(lesson.id)!)} onNext={nextLesson && (() => open({ lesson: nextLesson.id }))} />
         ) : patient ? (
           <Rescue key={patient.id} patient={patient} onBack={() => open({ tab: 'rescue' })} onNext={nextPatient && (() => open({ patient: nextPatient.id }))} />
+        ) : review ? (
+          <Review key={reviewCode} {...review} onBack={() => open({})} onChange={openOwn} />
         ) : isWeekly ? (
           <Weekly key={code} from={invite} onBack={() => open({})} />
         ) : isOwn && own.isRunning ? (

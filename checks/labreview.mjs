@@ -1,0 +1,37 @@
+// Разбор урожая: сад запоминает ошибки по этапам, а лаборатория показывает их вред
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};const out=console.log;console.log=console.warn=()=>{};
+const RD=Date;let now=new RD(2026,5,10,12).getTime();globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/labreview',logLevel:'error'});
+const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,U=(await L('/src/utils/growthCalculator.ts')).updatePlants,{EQUIPMENT_SHOP:E}=await L('/src/config/equipment/index.ts'),A=await L('/src/utils/air.ts'),N=await L('/src/utils/nutrition.ts'),W=await L('/src/utils/weather.ts'),C=await L('/src/utils/climateLog.ts'),{calculateQuality:Q}=await L('/src/utils/qualityCalculator.ts'),{getGrowthSpeed:V}=await L('/src/utils/growthTime.ts'),Li=await L('/src/utils/lighting.ts');
+let bad=0;const ok=(c,t,x='')=>{if(!c)bad++;out((c?'ok   ':'FAIL ')+t+' '+x)};const f=(v,d=2)=>v.toFixed(d);
+const all=Object.values(E).flat(),init=G.getInitialState();
+const setup=({hour=12,box='box-growbox-medium',gear={},strain='weed-blue-dream',n=1,set={},climate={temperature:24,humidity:60,co2:420},season='spring',day=3,plant={}}={})=>{now=new RD(2026,5,10,hour).getTime();G.setState(init,true);P.setState({plants:[]});const ids=[box,...Object.values(gear)];
+ G.setState(x=>({season,day,climate:{...climate},externalTemperature:22,profile:{...x.profile,level:50,experience:1e7},inventory:[...x.inventory,{id:strain,name:'x',type:'seed',quantity:30},...ids.map(id=>({id,type:'equipment',name:id,quantity:20,equipment:all.find(e=>e.id===id)}))].map(i=>i.id==='pot-small'?{...i,quantity:30}:i),selectedEquipment:{...x.selectedEquipment,boxId:box,potId:'pot-small',...gear,co2Remaining:24,...set}}));
+ for(let i=0;i<n;i++)P.getState().plantSeed(day,strain);P.setState(x=>({plants:x.plants.map(p=>({...p,growthDays:p.seedDurationDays+p.sproutDurationDays+2,stage:'vegetative',...plant}))}))};
+const go=(sec,step=1,hold)=>{for(let t=0;t<sec;t+=step){now+=step*1000;if(hold)G.setState(x=>({climate:{...hold,at:now-1000*step}}));P.setState({plants:U(P.getState().plants)})}};const p0=()=>P.getState().plants[0],eq=()=>G.getState().selectedEquipment;
+const K=await L('/src/utils/careLog.ts'),B=await L('/src/utils/labReview.ts'),A2=await L('/src/utils/lab.ts'),T=await L('/src/data/labText.ts'),H=await L('/src/utils/labShare.ts'),R=await L('/src/config/seeds/registry.ts');
+const J=JSON.stringify,good={temperature:23,humidity:63,co2:900},say=l=>l.map(m=>`${m.stage}.${m.kind}.${m.amount}`).join(' ');
+// Жизнь в саду. climate(этап) – воздух, water – поливать ли, feed – кормить ли
+const live=(climate,{water=true,feed=true,step=10,pause=0}={})=>{setup({strain:'tomato-cherny-prince',climate:good,plant:{growthDays:0,stage:'seed'}});G.setState({tutorialDone:['plant','water']});
+ for(let t=0;t<20000&&!(p0().stage==='fruiting'&&p0().progress>=100);t+=step){go(step,step,climate(p0().stage));const p=p0();if(pause&&t===4000){P.setState(x=>({plants:x.plants.map(q=>({...q,waterLevel:0}))}));go(pause,60,good)}if((water||t<3000)&&p.waterLevel<45){G.getState().refillTank();P.getState().waterPlant(p.plantId)}if(feed&&p.stage!=='seed'&&Math.min(p.nitrogen,p.potassium,p.phosphorus)<62)P.getState().fertilizePlant(p.plantId)}return p0()};
+const bloom=s=>s==='flowering'||s==='fruiting';
+{const p=live(()=>good),m=K.findMistakes(p);ok(p.progress>=100&&!m.length,'good care has nothing to review',say(m)+' '+J(p.careLog));ok(J(p.careLog).length<400,'small in save',J(p.careLog).length)}
+{const p=live(s=>bloom(s)?{...good,humidity:92}:good),m=K.findMistakes(p);ok(m[0]?.stage==='bloom'&&m[0].kind==='damp'&&m.every(x=>x.stage==='bloom'),'damp bloom is named',say(m));
+ const st=R.findStrain(p.strainId),r=B.buildReview(st,m),[a,b]=r.plans.map(c=>A2.runCare(st,c).harvest);ok(b>a+30,'the lab shows its harm',a+' '+b);
+ const res=P.getState().harvest(p.plantId);ok(J(K.findMistakes(res.plant))===J(m),'harvest keeps the record','quality '+res.quality)}
+{const p=live(s=>s==='sprout'?{...good,temperature:10}:good),m=K.findMistakes(p);ok(m[0]?.stage==='young'&&m[0].kind==='cold','cold sprout is named',say(m))}
+{const m=K.findMistakes(live(()=>good,{feed:false}));ok(m.some(x=>x.kind==='hungry')&&!m.some(x=>x.stage==='young'),'hunger is named, but not for a sprout',say(m))}
+{const m=K.findMistakes(live(()=>good,{pause:9000}));ok(m.some(x=>x.kind==='dry'),'sleep without water is named',say(m))}
+{const a=K.findMistakes(live(s=>bloom(s)?{...good,humidity:92}:good,{step:30}));ok(a[0]?.kind==='damp','does not depend on the tick',say(a))}
+{setup({strain:'tomato-cherny-prince'});G.setState({tutorialDone:['plant','water']});for(let i=0;i<400&&p0().health>0;i++){G.getState().refillTank();P.getState().waterPlant(p0().plantId);go(5,1,good)}const m=K.findMistakes(p0());ok(p0().health<=0&&m[0]?.kind==='flooded'&&m[0].stage==='growth','drowned plant: overwatering first',say(m))}
+ok(!K.findMistakes({stage:'fruiting',health:80}).length&&K.findMistakes({stage:'fruiting',health:0})[0].kind==='flooded','plants from old saves');
+// Любая ошибка у любого сорта: без неё лучше, числа помещаются на ползунки
+{const bad=[],none={};let slow=0,n=0;const amounts={hot:6,cold:6,damp:20,arid:25,hungry:1,salty:1,flooded:1,dry:1},all=R.getAllStrains();
+ for(const [i,st] of all.entries())for(const stage of ['young','growth','bloom'])for(const [j,kind] of Object.keys(amounts).entries()){if((i+j)%4)continue;const t=RD.now(),r=B.buildReview(st,[{stage,kind,amount:amounts[kind]}]);slow=Math.max(slow,RD.now()-t);n++;if(!r){none[stage+'.'+kind]=(none[stage+'.'+kind]??0)+1;continue}
+  const [a,b]=r.plans.map(c=>A2.runCare(st,c));if(!(b.harvest>a.harvest||b.harvest===a.harvest&&b.days<a.days)||J(H.decodeCare(st,H.encodeCare(st,r.plans)))!==J(r.plans))bad.push(st.id+stage+kind+' '+a.harvest+' '+b.harvest)}
+ ok(!bad.length&&n>400,'without the mistake it is better',n+' '+bad.slice(0,4)+' no harm: '+J(none));ok(slow<1500,'fast enough',slow+' ms');ok(!Object.keys(none).some(k=>k.startsWith('bloom')&&none[k]>8),'mistakes in bloom always show')}
+{const st=R.findStrain('pepper-california-wonder'),m=[{stage:'bloom',kind:'flooded',amount:1},{stage:'bloom',kind:'dry',amount:.5},{stage:'growth',kind:'hungry',amount:1},{stage:'young',kind:'cold',amount:8}],r=B.buildReview(st,m),[a,b]=r.plans.map(c=>A2.runCare(st,c).harvest);ok(b>a&&r.fixed.length===2&&r.rest.length===1,'several mistakes: fixes until it lives',a+' '+b+' fixed '+say(r.fixed)+' rest '+say(r.rest));
+ const code=K.encodeReview(st.id,m),d=K.decodeReview(code);ok(J(d)===J({strainId:st.id,mistakes:m}),'link',code)}
+ok([null,'','x','x~','x~bloom','x~bloom.nope.1','x~z.hot.1','x~bloom.hot.-1','x~bloom.hot.99999','~bloom.hot.1','x'+'~bloom.hot.1'.repeat(5),'x~bloom.toString.1'].every(c=>K.decodeReview(c)===null),'broken links');
+out('fails',bad);await s.close();process.exit(bad?1:0);
