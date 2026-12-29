@@ -10,6 +10,7 @@ import { Button, Card } from '../UI';
 import { LabChart } from './LabChart';
 import { LabScene } from './LabScene';
 import { PlantBadge } from './PlantBadge';
+import { ShareButton } from './ShareButton';
 import { usePlayback } from './usePlayback';
 
 export interface ExperimentPlan {
@@ -30,10 +31,12 @@ interface ExperimentProps {
   /** Те же условия, но их можно поменять */
   onChange: () => void;
   onNext?: () => void;
+  /** Опыт прислал другой игрок */
+  isShared?: boolean;
 }
 
 /** Опыт: догадка, жизнь растений за полминуты и разбор */
-export const Experiment = ({ plan, onBack, onChange, onNext }: ExperimentProps) => {
+export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }: ExperimentProps) => {
   const { strain, base, factor, values, lesson } = plan;
   const { finishLesson, addLabNote } = useGameStore();
   const [guess, setGuess] = useState<number | null>(null);
@@ -69,8 +72,9 @@ export const Experiment = ({ plan, onBack, onChange, onNext }: ExperimentProps) 
   return (
     <div className="space-y-4">
       <Card>
+        {isShared && <p className={TEXT}>Этот опыт прислали вам. Угадайте итог, а потом попробуйте свои условия.</p>}
         {lesson && <p className={TEXT}>{lesson.story}</p>}
-        <h2 className={`${TITLE} ${lesson ? 'mt-2' : ''}`}>{lesson?.question ?? info.question}</h2>
+        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? info.question}</h2>
         <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. Отличается только одно: {info.label.toLowerCase()}. Всё остальное одинаково.</p>
         <div className="mt-3"><LabScene frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
         <ul className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
@@ -133,6 +137,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext }: ExperimentProps) 
             )}
             <div className="mt-4 flex flex-col gap-2">
               {onNext && <Button onClick={onNext}>Следующий урок</Button>}
+              {!lesson && <ShareButton plan={plan} best={Math.max(...runs.map((run) => run.harvest))} />}
               <Button variant="outline" onClick={onChange}>Поменять условия</Button>
               {winners.length > 0 && !applied && <Button variant="outline" onClick={() => setApplied(applyToGarden(factor, values[winners[0]]))}>Как у {PLANT_NAMES[winners[0]]} – в мой сад</Button>}
               {applied && <p className={`rounded-xl bg-primary-100 p-3 text-primary-900 dark:bg-primary-900/50 dark:text-primary-100 text-sm`} role="status">{applied}</p>}

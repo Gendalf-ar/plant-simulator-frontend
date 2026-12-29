@@ -17,4 +17,7 @@ export const setOwnStrains = (strains: OwnStrain[]) => {
 /** Сорт из магазина, лавки редкостей или выведенный игроком */
 export const findStrain = (id?: string | null): SeedStrain | undefined => gameStrains.get(id ?? '') ?? ownStrains.get(id ?? '');
 
+/** Сорт есть у всех игроков, а не только у того, кто его вывел */
+export const isGameStrain = (id: string): boolean => gameStrains.has(id);
+
 export const getAllStrains = (): SeedStrain[] => [...gameStrains.values(), ...ownStrains.values()];

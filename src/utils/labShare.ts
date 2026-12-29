@@ -1,0 +1,64 @@
+import { findStrain, isGameStrain } from '../config/seeds/registry';
+import { findFactor, getFactors, LAB_FACTORS, PLANT_NAMES } from '../data/labText';
+import type { ExperimentPlan } from '../components/Lab/Experiment';
+import { getIdealSetup } from './lab';
+import type { LabFactor, LabSetup } from './lab';
+
+/** Опыт в ссылке. Telegram пропускает не больше 64 знаков вместе с пометкой e_ */
+export const MAX_CODE = 62;
+/** Значение, которое любит сам сорт */
+const IDEAL = '_';
+
+/** Номер деления ползунка одним знаком */
+const pack = (factor: LabFactor, value: number, ideal: LabSetup): string => {
+  if (value === ideal[factor]) return IDEAL;
+  const { min, step } = findFactor(factor);
+  return Math.round((value - min) / step).toString(36);
+};
+const unpack = (factor: LabFactor, mark: string, ideal: LabSetup): number | null => {
+  if (mark === IDEAL) return ideal[factor];
+  const { min, max, step } = findFactor(factor);
+  const value = Number((min + parseInt(mark, 36) * step).toFixed(1));
+  return value <= max ? value : null;
+};
+
+/** Код опыта для ссылки: что проверяем, условия и сорт. null – сорт вывел сам игрок, у друга его нет */
+export const encodePlan = ({ strain, base, factor, values }: ExperimentPlan): string | null => {
+  if (!isGameStrain(strain.id)) return null;
+  const ideal = getIdealSetup(strain);
+  const code = [
+    LAB_FACTORS.findIndex((f) => f.key === factor), values.length,
+    ...values.map((value) => pack(factor, value, ideal)), ...LAB_FACTORS.map(({ key }) => pack(key, base[key], ideal)), strain.id,
+  ].join('');
+  return code.length <= MAX_CODE ? code : null;
+};
+
+/** Опыт из ссылки. Её мог набрать кто угодно, поэтому всё непонятное – null */
+export const decodePlan = (code: string | null): ExperimentPlan | null => {
+  const parts = /^(\d)([23])([0-9a-z_]+?)$/.exec(code?.slice(0, 2 + 3 + LAB_FACTORS.length) ?? '');
+  if (!code || !parts) return null;
+  const count = Number(parts[2]);
+  const start = 2 + count;
+  const strain = findStrain(code.slice(start + LAB_FACTORS.length));
+  if (!strain || !isGameStrain(strain.id)) return null;
+  const info = getFactors(strain).find((f) => f === LAB_FACTORS[Number(parts[1])]);
+  if (!info) return null;
+  const ideal = getIdealSetup(strain);
+  const values = [...code.slice(2, start)].map((mark) => unpack(info.key, mark, ideal));
+  const conditions = LAB_FACTORS.map(({ key }, i) => [key, unpack(key, code[start + i], ideal)] as const);
+  if (values.includes(null) || conditions.some(([, value]) => value === null)) return null;
+  return { strain, base: Object.fromEntries(conditions) as unknown as LabSetup, factor: info.key, values: values as number[] };
+};
+
+/** Выше этого расти уже некуда, и звать «вырасти лучше» нечестно */
+const TOP_HARVEST = 95;
+
+/** Сообщение другу. Кто победил, в нём не сказано: пусть угадает */
+export const describeShared = ({ strain, factor, values }: ExperimentPlan, best: number): string => {
+  const { question, format } = findFactor(factor);
+  return [
+    `🔬 ${question} ${strain.name}`,
+    ...values.map((value, i) => `${PLANT_NAMES[i]} – ${format(value)}`),
+    best > 0 ? `У меня лучший дал ${best}% урожая. Угадаешь, какой?${best < TOP_HARVEST ? ' А вырастишь лучше?' : ''}` : 'У меня урожая не дал ни один. А у тебя получится?',
+  ].join('\n');
+};

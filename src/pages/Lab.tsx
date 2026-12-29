@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
@@ -10,6 +10,7 @@ import { findFactor, LESSONS, PLANT_NAMES } from '../data/labText';
 import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
+import { decodePlan } from '../utils/labShare';
 import type { LabNote } from '../store/lab';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -47,6 +48,8 @@ export const Lab = () => {
   const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: createPlan(), isRunning: false, run: 0 }));
   const patient = PATIENTS.find((p) => p.id === params.get('patient'));
   const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
+  const code = params.get('try');
+  const shared = useMemo(() => decodePlan(code), [code]);
   const isOwn = !lesson && !patient && params.has('own');
   const tab = params.get('tab') ?? 'lessons';
 
@@ -134,8 +137,8 @@ export const Lab = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <div className="flex items-center gap-3">
-          {(lesson || patient || isOwn) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
-          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isOwn ? 'Свой опыт' : 'Лаборатория'}</h1>
+          {(lesson || patient || isOwn || shared) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
+          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
         </div>
         {lesson ? (
           <Experiment key={lesson.id} plan={lessonPlans.get(lesson.id)!} onBack={() => open({})} onChange={() => openOwn(lessonPlans.get(lesson.id)!)} onNext={nextLesson && (() => open({ lesson: nextLesson.id }))} />
@@ -145,7 +148,14 @@ export const Lab = () => {
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
         ) : isOwn ? (
           <PlanForm key={own.run} plan={own.plan} onStart={(plan) => { setOwn({ plan, isRunning: true, run: own.run + 1 }); window.scrollTo(0, 0); }} />
-        ) : renderHome()}
+        ) : shared ? (
+          <Experiment key={code} plan={shared} isShared onBack={() => open({})} onChange={() => openOwn(shared)} />
+        ) : (
+          <>
+            {code && <Card><p className="text-sm text-surface-700 dark:text-surface-200" role="status">Опыт по ссылке не открылся: она повреждена или такого сорта в игре нет. Зато можно поставить свой.</p></Card>}
+            {renderHome()}
+          </>
+        )}
       </div>
       <TabBar />
     </div>
