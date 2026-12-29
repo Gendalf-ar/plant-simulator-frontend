@@ -139,17 +139,55 @@ const Ties = ({ base }: { base: string }) => {
   );
 };
 
+/** Бамбуковая шпалера за огурцом: две стойки, перекладины и верёвочные петли */
+const Trellis = ({ base }: { base: string }) => {
+  const [, top, width] = PLANT_SHOTS[base] ?? [0, -60, 60, 60];
+  const side = Math.min(20, width * 0.24);
+  const height = top - 6;
+  const bars = [0.24, 0.5, 0.76].map((y) => height * y);
+  const stick = (d: string, key: string) => (
+    <g key={key}>
+      <path d={d} stroke="#6b4d20" strokeWidth={3.4} />
+      <path d={d} stroke="#d9b56c" strokeWidth={2.2} />
+    </g>
+  );
+  return (
+    <g fill="none" strokeLinecap="round">
+      {[-side, side].map((x) => stick(`M ${x} 2 L ${x * 0.9} ${height}`, `post${x}`))}
+      {bars.map((y) => stick(`M ${-side - 5} ${y} H ${side + 5}`, `bar${y}`))}
+      {bars.flatMap((y) => [-side, side].map((x) => <path key={`${x}${y}`} d={`M ${x - 2.4} ${y - 2.4} L ${x + 2.4} ${y + 2.4} M ${x + 2.4} ${y - 2.4} L ${x - 2.4} ${y + 2.4}`} stroke="#f3e6c4" strokeWidth={1.1} />))}
+    </g>
+  );
+};
+
+/** Усы клубники: свисают через край горшка, на концах розетки */
+const Runners = () => (
+  <g fill="none" strokeLinecap="round">
+    {[[1, 45, 17, 1], [-1, 40, 25, 0.85], [1, 31, 33, 0.7]].map(([side, x, y, size]) => (
+      <g key={x}>
+        <path d={`M ${side * 5} -5 C ${side * 20} -24 ${side * x} -18 ${side * x} ${y}`} stroke="#7a3d2c" strokeWidth={2.2} />
+        <path d={`M ${side * 5} -5 C ${side * 20} -24 ${side * x} -18 ${side * x} ${y}`} stroke="#b5654a" strokeWidth={1.2} />
+        <g transform={`translate(${side * x} ${y}) scale(${size})`} fill="#4f9a3a" stroke="#255c22" strokeWidth={0.7}>
+          {[-62, 62, 0].map((angle) => <path key={angle} d="M 0 0 C -7 -4 -6 -12 0 -14 C 6 -12 7 -4 0 0 Z M 0 -1 V -11" transform={`rotate(${angle})`} />)}
+        </g>
+      </g>
+    ))}
+  </g>
+);
+
 /** Растение целиком. Точка 0,0 – место, где стебель выходит из земли */
 export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated = false, ...look }: PlantFigureProps) => {
   const { base, scale, layers } = getPlantFrame(look);
   const [wide, high] = getSpread(look);
   const points = LEAF_POINTS[base] ?? [];
+  const onTrellis = look.tied && getKind(look.variety) === 'cucumber';
   // На ростке пятна и насекомые мельче
   const size = look.stage === 'sprout' ? 0.55 : 1;
   const sways = animated && (look.health ?? 100) > 0 && look.stage !== 'seed' && getKind(look.variety) !== 'cactus';
   return (
     <g className={sways ? 'art-sway-slow' : undefined}>
       <g transform={`scale(${(scale * wide).toFixed(3)} ${(scale * high).toFixed(3)})`} style={(look.health ?? 100) <= 0 ? { filter: 'sepia(0.9) saturate(0.7) brightness(0.62)' } : undefined}>
+        {onTrellis && <Trellis base={base} />}
         {layers.map((layer) => <Shot key={layer.name} {...layer} />)}
         {diseases.includes('phytophthora') && <Spots points={points} size={2.6 * size} />}
         {diseases.includes('aphids') && <Aphids points={points.slice(0, 6)} size={size} />}
@@ -157,7 +195,8 @@ export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated 
         {diseases.includes('mites') && <Mites points={points} size={size} />}
         {diseases.includes('whitefly') && <Whiteflies points={points.slice(0, 7)} size={size} />}
         {hasLadybugs && <Ladybugs points={points} size={size} />}
-        {look.tied && <Ties base={base} />}
+        {look.tied && !onTrellis && <Ties base={base} />}
+        {look.runners && <Runners />}
       </g>
     </g>
   );

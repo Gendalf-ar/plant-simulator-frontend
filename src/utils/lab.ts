@@ -2,7 +2,7 @@ import type { SeedStrain } from '../config/seeds/types';
 import { SIMULATION } from '../config/simulation';
 import { AILMENTS, findAilment } from '../data/ailments';
 import { NEVER_TREAT } from '../data/labLimits';
-import { describeStage } from '../data/labText';
+import { CARE_EVENTS, describeStage } from '../data/labText';
 import type { PlantState } from '../types/plant';
 import { getAilmentDrain, stepAilments } from './ailments';
 import { getThirst } from './air';
@@ -18,7 +18,9 @@ import { isAsleep, isRipe } from './plantNeeds';
 import { calculateQuality } from './qualityCalculator';
 import { explainQuality, getBestCo2 } from './qualityReport';
 import type { QualityLine } from './qualityReport';
+import { getUnripeMass, getUnripeQuality } from './ripeness';
 import { findSubstrate, getSoilSpeed } from './soil';
+import { getCareGain, giveCare } from './training';
 
 /** Условия, в которых растёт одно растение опыта. Держатся ровно от семени до урожая */
 export interface LabSetup {
@@ -39,6 +41,8 @@ export interface LabSetup {
   treat: number;
   /** Когда собрать урожай, в процентах от срока созревания */
   pick: number;
+  /** Уход, который нужен этой культуре: 1 – подвязали, прищипнули или обрезали вовремя, 0 – нет */
+  care: number;
 }
 
 /** Перемена посреди опыта: другие условия и что сделали один раз */
@@ -106,6 +110,7 @@ export const getIdealSetup = ({ idealConditions: ideal }: SeedStrain): LabSetup 
   pot: 1,
   treat: -1,
   pick: 100,
+  care: 1,
 });
 
 const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantState => {
@@ -247,6 +252,14 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     const life = getLifeStage(plant, strain, age, hours <= FLOWERING_HOURS);
     if (life.stage !== plant.stage) report(life.stage, day, 'stage', describeStage(life.stage, strain.category));
 
+    // Уход, которого ждёт эта культура: подвязка, прищипка или обрезка
+    const tended = giveCare(plant);
+    if (tended !== plant) {
+      const [done, missed] = CARE_EVENTS[strain.category]!;
+      report('care', day, setup.care ? 'stage' : 'warning', setup.care ? done : missed);
+      if (setup.care) plant = tended;
+    }
+
     // Расход воды и питания
     const appetite = STAGE_APPETITE[life.stage];
     const drinks = getWaterAppetite(life.stage, life.progress);
@@ -341,12 +354,14 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
   }
   // Недозрелому не хватает сахара и аромата, перезрелое портится
   const unripe = Math.max(0, 100 - setup.pick) / 100;
-  const quality = outcome === 'ripe' ? Math.round(calculateQuality(plant) * Math.max(0.1, 1 - 1.1 * unripe - 0.9 * overripe)) : 0;
+  const quality = outcome === 'ripe' ? Math.round(calculateQuality(plant) * Math.max(0.1, getUnripeQuality(unripe) - 0.9 * overripe)) : 0;
   const mass = getYieldFactor(plant) * (0.4 + (0.6 * quality) / 100) * (lightSum / steps) * (0.4 + 0.6 * (comfortSum / steps))
-    * (1 - 0.65 * (crowdedDays / day)) * Math.max(0.25, 1 - 1.6 * (bitten / day)) * (1 - 0.5 * unripe);
+    * (1 - 0.65 * (crowdedDays / day)) * Math.max(0.25, 1 - 1.6 * (bitten / day)) * getUnripeMass(unripe);
+  // Идеальный урожай считается с уходом, поэтому без него выходит меньше
+  const tended = plant.training ? 1 : 1 + getCareGain(strain.category) / 100;
   return {
     setup: start, frames, events, outcome, days: day, quality,
-    harvest: outcome === 'ripe' ? Math.min(100, Math.round(mass * 100)) : 0,
+    harvest: outcome === 'ripe' ? Math.round(Math.min(100, mass * 100) / tended) : 0,
     lines: outcome === 'ripe' ? explainQuality(plant, quality, { decor: 0, filter: 0 }).lines : [],
   };
 };

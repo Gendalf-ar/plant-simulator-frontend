@@ -3,6 +3,9 @@
 import { CropLine } from '../Plant/CropLine';
 import { AilmentCard } from '../Plant/AilmentCard';
 import { TrainingBlock } from '../Plant/TrainingBlock';
+import { canHarvest } from '../../utils/ripeness';
+import { isRipe } from '../../utils/plantNeeds';
+import { RipenessLine } from '../Plant/RipenessLine';
 import { getTrainingLook } from '../../utils/training';
 import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
@@ -93,12 +96,8 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
   };
 
   // ----- СБОР УРОЖАЯ -----
-  const canHarvest = plant.stage === 'fruiting' && plant.health > 0 && plant.progress >= 100;
-
-  const handleHarvest = () => {
-    if (!canHarvest) return;
-    onHarvest(plant.plantId);
-  };
+  const ripe = isRipe(plant);
+  const handleHarvest = () => onHarvest(plant.plantId);
   // ----- КОНЕЦ СБОРА -----
 
 
@@ -236,17 +235,17 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           </div>
 
           {/* 🔥 БЛОК СБОРА УРОЖАЯ */}
-          {canHarvest && (
+          {canHarvest(plant) && (
             <div className="border-t border-gray-200 dark:border-surface-700 pt-3 mt-2">
               <Button
-                variant="success"
+                variant={ripe ? 'success' : 'outline'}
                 className="w-full"
                 onClick={handleHarvest}
               >
-                <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
+                <Icon name="action.harvest" size="sm" className="mr-1" /> {ripe ? 'Собрать урожай' : 'Собрать раньше срока'}
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
-                Растение готово к сбору! Вы получите монеты и опыт.
+                {ripe ? <RipenessLine plant={plant} /> : 'Качество и вес будут меньше. Перед сбором покажем, насколько.'}
               </p>
             </div>
           )}

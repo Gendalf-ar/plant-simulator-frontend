@@ -25,6 +25,18 @@ type LifeStage = Pick<PlantState, 'stage' | 'progress' | 'seedElapsedDays' | 'sp
 
 const percent = (done: number, total: number) => Math.min(100, Math.max(0, (done / total) * 100));
 
+/** Возраст, с которого растение цветёт */
+const getFlowerStart = (plant: PlantState, strain: SeedStrain, floweringTriggerDay: number | null): number => {
+  const veg = plant.vegDurationDays ?? strain.autoflowerTransitionDays ?? stages.defaultVegDurationAuto;
+  const vegStart = (plant.seedDurationDays ?? stages.defaultSeedDuration) + (plant.sproutDurationDays ?? stages.defaultSproutDuration);
+  return !plant.isPhotoperiod ? vegStart + veg : floweringTriggerDay === null ? Infinity : floweringTriggerDay + FLOWERING_DELAY_DAYS;
+};
+
+/** Возраст, в котором урожай созревает */
+export const getRipeAge = (plant: PlantState, strain: SeedStrain): number =>
+  getFlowerStart(plant, strain, plant.floweringTriggerDay)
+    + (plant.floweringDurationDays ?? stages.defaultFloweringDuration) + (plant.fruitingDurationDays ?? stages.defaultFruitingDuration);
+
 /** Стадия растения по его возрасту. isShortDay – день достаточно короткий, чтобы фотопериодный сорт зацвёл */
 export const getLifeStage = (plant: PlantState, strain: SeedStrain, age: number, isShortDay: boolean): LifeStage => {
   const seed = plant.seedDurationDays ?? stages.defaultSeedDuration;
@@ -52,7 +64,7 @@ export const getLifeStage = (plant: PlantState, strain: SeedStrain, age: number,
   life.daysInVeg = age - vegStart;
 
   const veg = plant.vegDurationDays ?? strain.autoflowerTransitionDays ?? stages.defaultVegDurationAuto;
-  const flowerStart = !plant.isPhotoperiod ? vegStart + veg : floweringTriggerDay === null ? Infinity : floweringTriggerDay + FLOWERING_DELAY_DAYS;
+  const flowerStart = getFlowerStart(plant, strain, floweringTriggerDay);
   if (age < flowerStart) {
     return { ...life, stage: 'vegetative', progress: percent(age - vegStart, plant.isPhotoperiod ? Math.max(1, minVegDays - vegStart) : veg) };
   }

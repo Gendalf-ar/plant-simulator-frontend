@@ -30,7 +30,7 @@ export const PantryChoice = ({ plantId, onChoose, onClose }: PantryChoiceProps) 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Что сделать с урожаем">
       <div className="bg-white dark:bg-surface-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl max-h-full overflow-y-auto">
-        <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">{preview.strain.name}: урожай созрел</h2>
+        <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">{preview.strain.name}: {preview.early ? 'ранний урожай' : 'урожай созрел'}</h2>
         <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Качество {preview.quality}%. Что с ним сделать?</p>
         <div className="mt-4 space-y-3">
           <Button className="w-full" onClick={() => choose('sell')}>Продать сразу: +{preview.reward.coins} монет</Button>

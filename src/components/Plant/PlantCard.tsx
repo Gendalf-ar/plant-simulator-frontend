@@ -10,6 +10,8 @@ import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
+import { canHarvest } from '../../utils/ripeness';
+import { RipenessLine } from './RipenessLine';
 import { getTrainingLook } from '../../utils/training';
 import { getStageLabel } from '../../data/stageLabels';
 import { isDead } from '../../utils/flooding';
@@ -150,6 +152,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
                 {minutesToDemand === 0 && 'Сейчас '}цена +{Math.round((SEASON_BONUS - 1) * 100)}%{minutesToDemand > 0 && ` через ${formatMinutes(minutesToDemand)}`}
               </span>
             ) : <span />}
+            <RipenessLine plant={plant} />
             {!isRipe && minutesLeft !== null && (
               <span className="text-gray-600 whitespace-nowrap">Урожай через {formatMinutes(minutesLeft)}</span>
             )}
@@ -196,6 +199,11 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               <Icon name="action.remove" size="sm" />{isDead(plant) && ' Убрать растение'}
             </Button>
           </div>
+          {!isRipe && canHarvest(plant) && (
+            <button type="button" className="mt-1 min-h-9 w-full text-xs text-gray-600 underline underline-offset-2" onClick={(e) => { e.stopPropagation(); onHarvest(plant.plantId); }}>
+              Собрать раньше срока
+            </button>
+          )}
         </div>
       </div>
     </div>

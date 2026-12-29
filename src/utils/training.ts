@@ -1,4 +1,4 @@
-import type { PlantState, PlantTraining } from '../types/plant';
+import type { PlantState, PlantTraining, PlantVariety } from '../types/plant';
 import { isDead } from './flooding';
 
 /** С этого уровня игра предлагает формировать куст */
@@ -15,6 +15,11 @@ const HEALING_SHARE = 0.04;
 /** Когда у томата появляются пасынки */
 const SHOOTS = [['vegetative', 40], ['flowering', 10], ['flowering', 70]] as const;
 const ORDER = ['seed', 'sprout', 'vegetative', 'flowering', 'fruiting'];
+
+/** Что ещё прибавляет урожай, в процентах: шпалера огурцу, снятый первый цветок перцу, обрезка усов клубнике, прищипка базилику */
+const CARE_GAIN: Partial<Record<PlantVariety, number>> = { cucumber: 6, pepper: 5, strawberry: 4, basil: 5 };
+/** Прибавка от ухода, который нужен этой культуре. 0 – ухаживать не за чем */
+export const getCareGain = (variety: PlantVariety): number => CARE_GAIN[variety] ?? 0;
 
 const isGrowing = (plant: PlantState) => !isDead(plant) && !(plant.stage === 'fruiting' && plant.progress >= 100);
 /** Прищипка прошла, но куст ещё не оправился: сколько игровых дней роста осталось */
@@ -54,11 +59,32 @@ export const cutTop = (plant: PlantState): PlantState => {
   return change(plant, { tops: (plant.training?.tops ?? 0) + 1, healsAt }, offer.crop);
 };
 
-/** Ветки гнутся, пока куст растёт и только начинает цвести */
+/** Ветки канны и плети огурца гнутся, пока куст растёт и только начинает цвести */
 export const canTie = (plant: PlantState): boolean =>
-  plant.variety === 'weed' && isGrowing(plant) && !plant.training?.tied && (plant.stage === 'vegetative' || (plant.stage === 'flowering' && plant.progress < 50));
+  (plant.variety === 'weed' || plant.variety === 'cucumber') && isGrowing(plant) && !plant.training?.tied && (plant.stage === 'vegetative' || (plant.stage === 'flowering' && plant.progress < 50));
 
 export const tieBranches = (plant: PlantState): PlantState => (canTie(plant) ? change(plant, { tied: true }, TIE_GAIN) : plant);
+
+/** Первый цветок перца снимают, пока из него не завязался плод */
+export const canPickBud = (plant: PlantState): boolean =>
+  plant.variety === 'pepper' && isGrowing(plant) && !plant.training?.bud && plant.stage === 'flowering' && plant.progress < 50;
+export const pickBud = (plant: PlantState): PlantState => (canPickBud(plant) ? change(plant, { bud: true }, getCareGain(plant.variety)) : plant);
+
+/** Клубника пускает усы перед каждым урожаем */
+export const hasRunners = (plant: PlantState): boolean =>
+  plant.variety === 'strawberry' && isGrowing(plant) && !plant.training?.runners && ((plant.stage === 'flowering' && plant.progress >= 20) || plant.stage === 'fruiting');
+export const cutRunners = (plant: PlantState): PlantState => (hasRunners(plant) ? change(plant, { runners: true }, getCareGain(plant.variety)) : plant);
+
+/** Базилик прищипывают, пока он не вытянулся: до первой срезки */
+export const canPinch = (plant: PlantState): boolean =>
+  plant.variety === 'basil' && isGrowing(plant) && !plant.training?.tops && !plant.wavesDone && ((plant.stage === 'vegetative' && plant.progress >= 30) || plant.stage === 'flowering');
+export const pinch = (plant: PlantState): PlantState => (canPinch(plant) ? change(plant, { tops: 1 }, getCareGain(plant.variety)) : plant);
+
+/** Весь уход, который культуре пора дать прямо сейчас. Если ничего не нужно, растение то же самое */
+export const giveCare = (plant: PlantState): PlantState => (getCareGain(plant.variety) ? [tieBranches, pickBud, cutRunners, pinch].reduce((p, care) => care(p), plant) : plant);
+
+/** Обрезка усов помогает только одному сбору, остальное остаётся с кустом */
+export const startNextTraining = (training?: PlantTraining): PlantTraining | undefined => (training?.runners ? undefined : training);
 
 /** Пасынки томата: сколько выросло и сколько процентов урожая сохранится, если убрать их сейчас */
 export const getShoots = (plant: PlantState): { count: number; crop: number } => {
@@ -82,7 +108,11 @@ export const removeShoots = (plant: PlantState): PlantState => {
   return count ? change(plant, { shoots: (plant.training?.shoots ?? 0) + count }, crop) : plant;
 };
 
-/** Что на рисунке: прищипанный куст ниже и шире, подвязанный – ещё шире */
+/** Все способы формировки */
+export const TRAININGS = { top: cutTop, tie: tieBranches, shoots: removeShoots, bud: pickBud, runners: cutRunners, pinch };
+export type TrainingKind = keyof typeof TRAININGS;
+
+/** Что на рисунке: прищипанный куст ниже и шире, подвязанный – ещё шире, у клубники видны усы */
 export const getTrainingLook = (plant: PlantState) => ({
-  tops: plant.training?.tops ?? 0, tied: !!plant.training?.tied, cut: !!plant.wavesDone,
+  tops: plant.training?.tops ?? 0, tied: !!plant.training?.tied, cut: !!plant.wavesDone, runners: hasRunners(plant),
 });

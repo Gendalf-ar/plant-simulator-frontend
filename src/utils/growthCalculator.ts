@@ -24,7 +24,7 @@ import { dryFlood, getFloodDamage, isDead } from './flooding';
 import { findSubstrate } from './soil';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
-import { getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
+import { getLifeStage, getRipeAge, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { getOutdoorTemperature, getWeather } from './weather';
 import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumidity } from './air';
 
@@ -643,10 +643,15 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const bloomed = plant.stage === 'flowering' ? (currentStage === PlantStageEnum.FLOWERING ? life.daysInFlowering : plant.floweringDurationDays ?? stages.defaultFloweringDuration) - (plant.daysInFlowering ?? 0) : 0;
     const beeDays = (plant.beeDays ?? 0) + (needsBees(plant.variety) ? Math.max(0, bloomed) * bees : 0);
 
+    // Пока игрока не было, урожай мог созреть давно: считаем с того часа. Созревшее до обновления игры ждёт с этой минуты
+    const sinceRipe = ripe || growthSpeed <= 0 ? 0 : ((elapsedDays - getRipeAge({ ...plant, ...life }, strain)) * msPerDay) / growthSpeed;
+    const ripeAt = plant.ripeAt ?? (life.stage === 'fruiting' && life.progress >= 100 ? nowMs - Math.min(sinceLastUpdate, Math.max(0, sinceRipe)) : undefined);
+
     const grown = {
       ...plant,
       ...life,
       growthDays: elapsedDays,
+      ripeAt,
       lastGrowthUpdate: nowMs,
       waterLevel: newWater,
       nutrition: newNutrition,
