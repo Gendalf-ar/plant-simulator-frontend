@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { CareForm } from '../components/Lab/CareForm';
 import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
-import { createPlan, PlanForm } from '../components/Lab/PlanForm';
+import { PlanForm } from '../components/Lab/PlanForm';
 import { Rescue } from '../components/Lab/Rescue';
 import { Weekly, WeeklyCard } from '../components/Lab/Weekly';
 import { Button, Card, Icon, TabBar } from '../components/UI';
@@ -11,7 +12,8 @@ import { findFactor, LESSONS, PLANT_NAMES } from '../data/labText';
 import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
-import { decodePlan, decodeWeek } from '../utils/labShare';
+import { createCarePlan, createPlan } from '../utils/labPlan';
+import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
 import type { LabNote } from '../store/lab';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -19,9 +21,17 @@ const MUTED = 'text-xs text-surface-500 dark:text-surface-400';
 
 const planLesson = (lesson: Lesson): ExperimentPlan => ({ ...createPlan(lesson.strainId, lesson.factor), values: lesson.values, lesson });
 
-const describeNote = ({ factor, values, results }: LabNote) => {
+const describeNote = ({ factor, values, care, results }: LabNote) => {
   const { format } = findFactor(factor);
-  return values.map((value, i) => `${PLANT_NAMES[i]}: ${format(value)} – ${results[i].outcome === 'ripe' ? `${results[i].harvest}%` : results[i].outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
+  return results.map(({ outcome, harvest }, i) =>
+    `${PLANT_NAMES[i]}${care ? '' : `: ${format(values[i])}`} – ${outcome === 'ripe' ? `${harvest}%` : outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
+};
+
+/** Опыт из журнала, чтобы его повторить */
+const planNote = ({ strainId, factor, values, care }: LabNote): ExperimentPlan => {
+  if (!care) return { ...createPlan(strainId, factor), values };
+  const plan = createCarePlan(strainId);
+  return { ...plan, plans: decodeCare(plan.strain, care) ?? plan.plans };
 };
 
 interface RowProps { mark: string; isDone: boolean; title: string; text: string; onClick: () => void }
@@ -64,6 +74,10 @@ export const Lab = () => {
     setOwn({ ...own, plan, isRunning: false });
     open({ own: '1' });
   };
+  const start = (plan: ExperimentPlan) => {
+    setOwn({ plan, isRunning: true, run: own.run + 1 });
+    window.scrollTo(0, 0);
+  };
   const nextLesson = lesson && LESSONS[LESSONS.indexOf(lesson) + 1];
   // План урока не должен собираться заново на каждом кадре
   const [lessonPlans] = useState(() => new Map(LESSONS.map((l) => [l.id, planLesson(l)])));
@@ -72,6 +86,7 @@ export const Lab = () => {
     <>
       <p className="text-sm text-surface-700 dark:text-surface-200">Задайте вопрос, а растения ответят. Вся их жизнь проходит за полминуты, сад при этом ничем не рискует.</p>
       <Button size="lg" className="w-full" onClick={() => openOwn(createPlan())}>Поставить свой опыт</Button>
+      <Button variant="outline" className="w-full" onClick={() => openOwn(createCarePlan())}>Сравнить уход по этапам</Button>
 
       <WeeklyCard onOpen={() => open({ week: '1' })} />
 
@@ -115,8 +130,8 @@ export const Lab = () => {
               const strain = findStrain(note.strainId);
               return (
                 <li key={note.at} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
-                  <button type="button" disabled={!strain} onClick={() => openOwn({ ...createPlan(note.strainId, note.factor), values: note.values })} className="w-full py-2.5 text-left">
-                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
+                  <button type="button" disabled={!strain} onClick={() => openOwn(planNote(note))} className="w-full py-2.5 text-left">
+                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {note.care ? 'уход по этапам' : findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
                     <span className={`block ${MUTED}`}>{describeNote(note)}</span>
                   </button>
                 </li>
@@ -131,7 +146,7 @@ export const Lab = () => {
         <details className="text-sm text-surface-700 dark:text-surface-200">
           <summary className={`cursor-pointer ${TITLE}`}>Насколько это похоже на жизнь</summary>
           <p className="mt-2">Модель показывает, куда ведёт ошибка и по каким признакам её видно. Точный вес и сроки она не предскажет: в жизни растения зреют дольше, чем в игре, и каждое немного своё.</p>
-          <p className="mt-2">Условия в опыте не меняются от начала до конца. Поэтому лаборатория строже сада: там уснувшее растение вас дождётся, а здесь засуха, холод и голод его губят.</p>
+          <p className="mt-2">Условия в опыте держатся ровно, а в уходе по этапам меняются только вместе с возрастом растения. Поэтому лаборатория строже сада: там уснувшее растение вас дождётся, а здесь засуха, холод и голод его губят.</p>
           <p className="mt-2">Уроки про огородные растения близки к жизни. Канна растёт здесь только по правилам игры.</p>
         </details>
       </Card>
@@ -153,8 +168,10 @@ export const Lab = () => {
           <Weekly key={code} from={invite} onBack={() => open({})} />
         ) : isOwn && own.isRunning ? (
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
+        ) : isOwn && own.plan.plans ? (
+          <CareForm key={`care-${own.run}`} plan={own.plan} onStart={start} onSwitch={(id) => setOwn({ ...own, plan: createPlan(id) })} />
         ) : isOwn ? (
-          <PlanForm key={own.run} plan={own.plan} onStart={(plan) => { setOwn({ plan, isRunning: true, run: own.run + 1 }); window.scrollTo(0, 0); }} />
+          <PlanForm key={own.run} plan={own.plan} onStart={start} onSwitch={(id) => setOwn({ ...own, plan: createCarePlan(id) })} />
         ) : shared ? (
           <Experiment key={code} plan={shared} isShared onBack={() => open({})} onChange={() => openOwn(shared)} />
         ) : (

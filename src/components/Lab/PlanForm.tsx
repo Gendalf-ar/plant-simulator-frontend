@@ -1,32 +1,28 @@
 import { useState } from 'react';
-import { findStrain, getAllStrains } from '../../config/seeds/registry';
+import { findStrain } from '../../config/seeds/registry';
 import { findFactor, getFactors, PLANT_NAMES } from '../../data/labText';
-import { VARIETY_NAMES } from '../../data/seasons';
-import type { PlantVariety } from '../../types/plant';
-import { getIdealSetup } from '../../utils/lab';
-import type { LabFactor } from '../../utils/lab';
+import { createPlan } from '../../utils/labPlan';
 import { Button, Card } from '../UI';
 import { Slider } from '../UI/Slider';
 import type { ExperimentPlan } from './Experiment';
+import { ModeSwitch } from './ModeSwitch';
 import { PlantBadge } from './PlantBadge';
+import { StrainPicker } from './StrainPicker';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
-const SELECT = 'mt-2 w-full rounded-lg border border-surface-200 bg-white px-3 py-2.5 text-sm text-surface-800 dark:border-surface-600 dark:bg-surface-900 dark:text-surface-100';
-const FIRST_STRAIN = 'tomato-cherny-prince';
 const MIN_PLANTS = 2;
 
-export const createPlan = (strainId = FIRST_STRAIN, factor: LabFactor = 'watering'): ExperimentPlan => {
-  const strain = findStrain(strainId) ?? findStrain(FIRST_STRAIN)!;
-  const base = getIdealSetup(strain);
-  return { strain, base, factor, values: findFactor(factor).getStart(base) };
-};
+interface PlanFormProps {
+  plan: ExperimentPlan;
+  onStart: (plan: ExperimentPlan) => void;
+  /** Перейти к уходу по этапам с тем же сортом */
+  onSwitch: (strainId: string) => void;
+}
 
 /** Свой опыт: культура, что проверяем и чем растения отличаются */
-export const PlanForm = ({ plan: first, onStart }: { plan: ExperimentPlan; onStart: (plan: ExperimentPlan) => void }) => {
+export const PlanForm = ({ plan: first, onStart, onSwitch }: PlanFormProps) => {
   const [plan, setPlan] = useState<ExperimentPlan>({ ...first, lesson: undefined });
   const { strain, base, factor, values } = plan;
-  const strains = getAllStrains();
-  const varieties = [...new Set(strains.map((s) => s.category))];
   const factors = getFactors(strain);
   const info = findFactor(factor);
 
@@ -39,19 +35,8 @@ export const PlanForm = ({ plan: first, onStart }: { plan: ExperimentPlan; onSta
 
   return (
     <div className="space-y-4">
-      <Card>
-        <h2 className={TITLE}>Кого растим</h2>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {varieties.map((key: PlantVariety) => (
-            <button key={key} type="button" aria-pressed={strain.category === key} className={`chip ${strain.category === key ? 'chip-active' : ''}`}
-              onClick={() => strain.category !== key && setStrain(strains.find((s) => s.category === key)!.id)}>{VARIETY_NAMES[key][0].toUpperCase() + VARIETY_NAMES[key].slice(1)}</button>
-          ))}
-        </div>
-        <select aria-label="Сорт" value={strain.id} onChange={(e) => setStrain(e.target.value)} className={SELECT}>
-          {strains.filter((s) => s.category === strain.category).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        <p className="mt-2 text-xs text-surface-500 dark:text-surface-400">Здесь открыты все сорта. Семена не тратятся.</p>
-      </Card>
+      <ModeSwitch isCare={false} onSwitch={() => onSwitch(strain.id)} />
+      <StrainPicker strain={strain} onChange={setStrain} />
 
       <Card>
         <h2 className={TITLE}>Что проверяем</h2>

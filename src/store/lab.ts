@@ -8,6 +8,8 @@ export interface LabNote {
   strainId: string;
   factor: LabFactor;
   values: number[];
+  /** Планы ухода по этапам, если сравнивали их: см. encodeCare */
+  care?: string;
   results: { outcome: LabOutcome; harvest: number; days: number }[];
   /** Угадал ли игрок. null – не пробовал */
   isRight: boolean | null;

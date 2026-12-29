@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SeedStrain } from '../../config/seeds/types';
+import { CARE_QUESTION, CARE_STAGE_NAMES, findWeakSpots } from '../../data/labCare';
 import { describeRun, describeStage, findFactor, PLANT_NAMES } from '../../data/labText';
 import type { Lesson } from '../../data/labText';
 import { useGameStore } from '../../store/gameStore';
-import { findWinners, getFrame, runLab } from '../../utils/lab';
-import type { LabEvent, LabFactor, LabSetup } from '../../utils/lab';
-import { describeShared, encodePlan } from '../../utils/labShare';
+import { findWinners, getFrame, runCare, runLab } from '../../utils/lab';
+import type { CarePlan, LabEvent, LabFactor, LabSetup } from '../../utils/lab';
+import { describeShared, encodeCare, encodePlan } from '../../utils/labShare';
 import { applyToGarden } from '../../utils/labToGarden';
 import { Button, Card } from '../UI';
+import { CareTable } from './CareTable';
 import { LabChart } from './LabChart';
 import { LabScene } from './LabScene';
 import { PlantBadge } from './PlantBadge';
@@ -19,6 +21,8 @@ export interface ExperimentPlan {
   base: LabSetup;
   factor: LabFactor;
   values: number[];
+  /** Уход по этапам, свой у каждого растения. Тогда factor и values не нужны */
+  plans?: CarePlan[];
   lesson?: Lesson;
 }
 
@@ -38,18 +42,20 @@ interface ExperimentProps {
 
 /** Опыт: догадка, жизнь растений за полминуты и разбор */
 export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }: ExperimentProps) => {
-  const { strain, base, factor, values, lesson } = plan;
+  const { strain, base, factor, values, plans, lesson } = plan;
   const { finishLesson, addLabNote } = useGameStore();
   const [guess, setGuess] = useState<number | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
   const info = findFactor(factor);
+  const labels = plans ? plans.map((_, i) => `План ${PLANT_NAMES[i]}`) : values.map(info.format);
 
-  const runs = useMemo(() => values.map((value) => runLab(strain, { ...base, [factor]: value })), [strain, base, factor, values]);
+  const runs = useMemo(() => (plans ? plans.map((care) => runCare(strain, care)) : values.map((value) => runLab(strain, { ...base, [factor]: value }))), [strain, base, factor, values, plans]);
   const winners = useMemo(() => findWinners(runs), [runs]);
   const maxDay = Math.max(...runs.map((run) => run.days));
   const { day, isPlaying, isOver, isSeen, speed, setSpeed, jump, toggle, skip } = usePlayback(maxDay);
   const frames = runs.map((run) => getFrame(run, day));
+  const weakSpots = useMemo(() => (isSeen && plans ? plans.map((care) => findWeakSpots(strain, care)) : null), [isSeen, plans, strain]);
   const isRight = guess === null ? null : winners.includes(guess);
 
   const isNoted = useRef(false);
@@ -57,8 +63,8 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
     if (!isSeen || isNoted.current) return;
     isNoted.current = true;
     if (lesson) finishLesson(lesson.id);
-    addLabNote({ strainId: strain.id, factor, values, isRight, results: runs.map(({ outcome, harvest, days }) => ({ outcome, harvest, days: Math.round(days) })) });
-  }, [isSeen, lesson, finishLesson, addLabNote, strain.id, factor, values, isRight, runs]);
+    addLabNote({ strainId: strain.id, factor, values: plans ? [] : values, ...(plans && { care: encodeCare(strain, plans) }), isRight, results: runs.map(({ outcome, harvest, days }) => ({ outcome, harvest, days: Math.round(days) })) });
+  }, [isSeen, lesson, finishLesson, addLabNote, strain, factor, values, plans, isRight, runs]);
 
   const troubles = runs.flatMap((run, plant) => run.events.filter((e) => e.kind !== 'stage').map((e): LabEvent & { plant: number } => ({ ...e, plant }))).sort((a, b) => a.day - b.day);
   const happened = troubles.filter((e) => e.day <= day).reverse();
@@ -75,24 +81,26 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
       <Card>
         {isShared && <p className={TEXT}>Этот опыт прислали вам. Угадайте итог, а потом попробуйте свои условия.</p>}
         {lesson && <p className={TEXT}>{lesson.story}</p>}
-        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? info.question}</h2>
-        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. Отличается только одно: {info.label.toLowerCase()}. Всё остальное одинаково.</p>
+        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (plans ? CARE_QUESTION : info.question)}</h2>
+        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
         <div className="mt-3"><LabScene frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
         <ul className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
           {frames.map(({ plant }, i) => (
             <li key={i} className="flex flex-col items-center gap-1 text-center text-surface-700 dark:text-surface-200">
               <PlantBadge index={i} />
-              <span className="text-xs font-semibold">{info.format(values[i])}</span>
+              <span className="text-xs font-semibold">{labels[i]}</span>
               {isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{plant.health <= 0 ? 'Погибло' : runs[i].outcome === 'ripe' && day >= runs[i].days ? 'Урожай собран' : describeStage(plant.stage, plant.variety)}</span>}
             </li>
           ))}
         </ul>
 
+        {plans && <div className="mt-4"><CareTable plans={plans} /></div>}
+
         {!isStarted ? (
           <div className="mt-4">
             <p className={TEXT}>Сначала угадайте. Какое растение даст лучший урожай?</p>
             <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
-              {runs.map((_, i) => <Button key={i} size="sm" ariaLabel={`Растение ${PLANT_NAMES[i]}, ${info.format(values[i])}`} onClick={() => start(i)}>{PLANT_NAMES[i]}</Button>)}
+              {runs.map((_, i) => <Button key={i} size="sm" ariaLabel={`Растение ${PLANT_NAMES[i]}, ${labels[i]}`} onClick={() => start(i)}>{PLANT_NAMES[i]}</Button>)}
             </div>
             <button type="button" className="mt-2 w-full py-2 text-sm text-surface-600 underline underline-offset-2 dark:text-surface-300" onClick={() => start(null)}>Не знаю, покажите</button>
           </div>
@@ -121,14 +129,23 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
                 <li key={i} className="flex gap-2">
                   <PlantBadge index={i} />
                   <div className={`min-w-0 ${TEXT}`}>
-                    <p><b>{info.format(values[i])}</b>{winners.includes(i) && <span className="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900">Лучший</span>}</p>
+                    <p><b>{labels[i]}</b>{winners.includes(i) && <span className="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900">Лучший</span>}</p>
                     <p>{describeRun(run)}</p>
                     {run.lines.filter((line) => line.points <= -3).slice(0, 2).map((line) => <p key={line.key} className="text-xs text-surface-500 dark:text-surface-400">{line.title}: {Math.round(line.points)}% качества</p>)}
+                    {weakSpots && weakSpots[i].length > 0 && (
+                      <ul className="mt-1 space-y-0.5">
+                        {weakSpots[i].map(({ stage, factor: key, loss, delay }) => (
+                          <li key={stage + key} className="text-xs"><b>{CARE_STAGE_NAMES[stage]}, {findFactor(key).label.toLowerCase()} {findFactor(key).format(plans![i][stage][key])}:</b> {loss >= 100 ? 'урожая не будет' : loss > 0 ? `минус ${loss}% урожая` : `дольше на ${delay} дн.`}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {weakSpots && weakSpots[i].length === 0 && <p className="text-xs text-surface-500 dark:text-surface-400">{run.harvest >= 90 ? 'Заметных ошибок в уходе нет.' : 'Каждая ошибка по отдельности терпима, но вместе их слишком много.'}</p>}
                   </div>
                 </li>
               ))}
             </ul>
-            {winners.length === 0 && <p className={`mt-3 ${TEXT}`}>Урожая нет ни у кого. Попробуйте значения помягче.</p>}
+            {weakSpots?.some((spots) => spots.length > 0) && <p className="mt-3 text-xs text-surface-500 dark:text-surface-400">Каждую ошибку мы проверили отдельно, как если бы остальной уход был безупречным.</p>}
+            {winners.length === 0 && <p className={`mt-3 ${TEXT}`}>Урожая нет ни у кого. {plans ? 'Начните с ошибок, которые названы выше.' : 'Попробуйте значения помягче.'}</p>}
             {winners.length === runs.length && <p className={`mt-3 ${TEXT}`}>Разницы почти нет: в этих пределах растению всё равно.</p>}
             {lesson && (
               <div className="mt-3 border-t border-surface-200 pt-3 dark:border-surface-700">
@@ -140,7 +157,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, isShared = false }:
               {onNext && <Button onClick={onNext}>Следующий урок</Button>}
               {!lesson && <ShareButton code={encodePlan(plan)} text={describeShared(plan, Math.max(...runs.map((run) => run.harvest)))} />}
               <Button variant="outline" onClick={onChange}>Поменять условия</Button>
-              {winners.length > 0 && !applied && <Button variant="outline" onClick={() => setApplied(applyToGarden(factor, values[winners[0]]))}>Как у {PLANT_NAMES[winners[0]]} – в мой сад</Button>}
+              {winners.length > 0 && !plans && !applied && <Button variant="outline" onClick={() => setApplied(applyToGarden(factor, values[winners[0]]))}>Как у {PLANT_NAMES[winners[0]]} – в мой сад</Button>}
               {applied && <p className={`rounded-xl bg-primary-100 p-3 text-primary-900 dark:bg-primary-900/50 dark:text-primary-100 text-sm`} role="status">{applied}</p>}
               <button type="button" className="py-2 text-sm text-surface-600 underline underline-offset-2 dark:text-surface-300" onClick={onBack}>Ко всем опытам</button>
             </div>

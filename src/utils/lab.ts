@@ -49,6 +49,19 @@ export interface LabChange {
   act?: 'repot' | 'flush' | 'spray' | 'feed';
 }
 
+/** Этапы жизни, на которых за растением ухаживают по-разному: росток, рост и цветение вместе с плодами */
+export type CareStage = 'young' | 'growth' | 'bloom';
+export const CARE_STAGES: CareStage[] = ['young', 'growth', 'bloom'];
+
+/** Условия, которые можно менять от этапа к этапу */
+export type CareFactor = 'watering' | 'hours' | 'temperature' | 'humidity' | 'feed';
+export const CARE_FACTORS: CareFactor[] = ['watering', 'hours', 'temperature', 'humidity', 'feed'];
+
+/** Уход по этапам. Свет на цветении для фотопериодного сорта включается, когда он подрос и может зацвести */
+export type CarePlan = Record<CareStage, Pick<LabSetup, CareFactor>>;
+
+const getCareStage = (stage: PlantState['stage']): CareStage => (stage === 'seed' || stage === 'sprout' ? 'young' : stage === 'vegetative' ? 'growth' : 'bloom');
+
 export type LabFactor = keyof LabSetup;
 
 export type LabEventKind = 'stage' | 'warning' | 'danger' | 'end';
@@ -108,6 +121,13 @@ export const getIdealSetup = ({ idealConditions: ideal }: SeedStrain): LabSetup 
   pick: 100,
 });
 
+/** Уход, который любит сорт: на каждом этапе свой */
+export const getIdealCare = (strain: SeedStrain): CarePlan => {
+  const { watering, hours, bloomHours, temperature, humidity, feed } = getIdealSetup(strain);
+  const care = { watering, hours, temperature, humidity, feed };
+  return { young: care, growth: { ...care }, bloom: { ...care, hours: strain.floweringType === 'photoperiod' ? bloomHours : hours } };
+};
+
 const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantState => {
   const isPhotoperiod = strain.floweringType === 'photoperiod';
   return {
@@ -151,8 +171,8 @@ const findKiller = (plant: PlantState, setup: LabSetup, light: number, { idealCo
   return reasons.sort((a, b) => b[0] - a[0])[0][1];
 };
 
-/** Вся жизнь растения в заданных условиях. Правила те же, что в саду, но условия не меняются, а ошибки не прощаются */
-export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[] = []): LabRun => {
+/** Вся жизнь растения в заданных условиях. Правила те же, что в саду, но ошибки не прощаются. С care условия сменяются от этапа к этапу */
+export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[] = [], care?: CarePlan): LabRun => {
   let setup = start;
   const ideal = strain.idealConditions;
   const co2 = getBestCo2(ideal);
@@ -245,7 +265,13 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
         * (isCrowded || isSwamped ? 0.6 : 1) * (1 - 0.35 * harm);
     const age = (plant.growthDays ?? 0) + days * speed;
     const life = getLifeStage(plant, strain, age, hours <= FLOWERING_HOURS);
-    if (life.stage !== plant.stage) report(life.stage, day, 'stage', describeStage(life.stage, strain.category));
+    if (life.stage !== plant.stage) {
+      report(life.stage, day, 'stage', describeStage(life.stage, strain.category));
+      if (care && getCareStage(life.stage) !== getCareStage(plant.stage)) {
+        setup = { ...setup, ...care[getCareStage(life.stage)] };
+        ({ thirst, comfort, heatStress } = read(setup));
+      }
+    }
 
     // Расход воды и питания
     const appetite = STAGE_APPETITE[life.stage];
@@ -350,6 +376,10 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     lines: outcome === 'ripe' ? explainQuality(plant, quality, { decor: 0, filter: 0 }).lines : [],
   };
 };
+
+/** Жизнь растения, за которым на каждом этапе ухаживают по-своему */
+export const runCare = (strain: SeedStrain, care: CarePlan): LabRun =>
+  runLab(strain, { ...getIdealSetup(strain), ...care.young, bloomHours: care.bloom.hours }, [], care);
 
 /** Кадр в этот день. Растение, которое уже созрело или погибло, остаётся как есть */
 export const getFrame = ({ frames }: LabRun, day: number): LabFrame => {
