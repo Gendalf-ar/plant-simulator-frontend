@@ -11,6 +11,7 @@ import { useNow } from '../../hooks/useNow';
 import { countAllRewards, countDoneTasks } from '../../store/events';
 import { useGameStore } from '../../store/gameStore';
 import { useMarketStore } from '../../store/marketStore';
+import { useWheelReady } from '../../store/wheelStore';
 import { BREEDING_LEVEL } from '../../config/seeds/breeding';
 import { needsAiring } from '../../utils/curing';
 import { isFree } from '../../utils/rosin';
@@ -54,6 +55,7 @@ const Place = ({ label, status, ready = 0, isLocked = false, to, onClick, childr
 export const Estate = () => {
   const { event, orders, cooking, dishes, dishOrders, batches, ownStrains, decorOwned, profile, getGameTries } = useGameStore();
   const eventRewards = useGameStore(countAllRewards);
+  const canSpin = useWheelReady();
   const now = useNow();
   const market = useMarketStore((s) => s.info);
   const refresh = useMarketStore((s) => s.refresh);
@@ -75,12 +77,15 @@ export const Estate = () => {
   return (
     <section aria-label="Моя усадьба" className="mt-4 rounded-xl bg-white p-3 shadow-card dark:bg-surface-800">
       <h2 className="font-bold text-surface-800 dark:text-surface-100">Моя усадьба</h2>
-      <div className="mt-3 grid grid-cols-4 gap-x-1 gap-y-4">
+      <div className="mt-3 grid grid-cols-3 gap-x-1 gap-y-4">
         {event.week > 0 && (
           <Place to="/event" label="Событие" ready={eventRewards} status={event.claimed.includes('prize') ? 'приз ваш' : `${Math.min(countDoneTasks(event), TASKS_FOR_PRIZE)} из ${TASKS_FOR_PRIZE}`}>
             {prize && <DecorPicture item={prize} className="h-12 w-12" />}
           </Place>
         )}
+        <Place to="/wheel" label="Колесо удачи" ready={canSpin ? 1 : 0} status={canSpin ? 'можно крутить' : 'раз в день'}>
+          <Icon name="status.wheel" size="xl" />
+        </Place>
         <Place to="/rewards?tab=orders" label="Заказы" ready={orders.filter(isOrderDone).length} status={`есть ${orders.length}`}>
           <Icon name="status.quest" size="xl" />
         </Place>

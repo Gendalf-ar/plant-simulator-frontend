@@ -3,7 +3,7 @@ import { request } from './http';
 
 /** Почему игрок пока не может торговать */
 export type MarketProblem = 'level' | 'days' | 'harvests' | 'blocked' | 'dev' | 'no_save';
-export type MarketResult = 'ok' | 'closed' | 'bad_request' | 'limit' | 'no_item' | 'in_use' | 'recent' | 'gone' | 'level' | 'no_money'
+export type MarketResult = 'ok' | 'closed' | 'bad_request' | 'limit' | 'no_item' | 'in_use' | 'won' | 'recent' | 'gone' | 'level' | 'no_money'
   | 'few_seeds' | 'not_yours' | 'hidden' | 'seeds_closed' | 'bad_strain' | 'bad_name' | 'bank_full';
 
 export interface MarketLot {

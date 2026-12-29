@@ -11,6 +11,7 @@ import { Garden } from './pages/Garden';
 import { lazyPart, preloadParts } from './utils/lazyPage';
 import { AdBanner } from './components/Ads/AdBanner';
 import { useDeliveries } from './hooks/useDeliveries';
+import { useWheelRefresh } from './hooks/useWheelRefresh';
 import { useFriendHelp } from './hooks/useFriendHelp';
 import { AgeGate } from './components/Layout/AgeGate';
 import { CloudGate } from './components/Layout/CloudGate';
@@ -39,6 +40,7 @@ const ManageStats = lazyPart(() => import('./pages/ManageStats').then((m) => m.M
 const Market = lazyPart(() => import('./pages/Market').then((m) => m.Market));
 const ManageCodes = lazyPart(() => import('./pages/ManageCodes').then((m) => m.ManageCodes));
 const RarityShop = lazyPart(() => import('./pages/RarityShop').then((m) => m.RarityShop));
+const Wheel = lazyPart(() => import('./pages/Wheel').then((m) => m.Wheel));
 const SoilMixing = lazyPart(() => import('./pages/SoilMixing').then((m) => m.SoilMixing));
 const Profile = lazyPart(() => import('./pages/Profile').then((m) => m.Profile));
 const Report = lazyPart(() => import('./pages/Report').then((m) => m.Report));
@@ -51,6 +53,7 @@ const GameClock = () => {
   useGameClock();
   useFriendHelp();
   useDeliveries();
+  useWheelRefresh();
   // Сначала спокойно открывается сад, потом догружается остальное
   useEffect(() => {
     const timer = setTimeout(() => void preloadParts(), PRELOAD_DELAY_MS);
@@ -104,6 +107,7 @@ function App() {
               <Route path="/market" element={<Market />} />
               <Route path="/market/manage" element={<ManageMarket />} />
               <Route path="/rarity" element={<RarityShop />} />
+              <Route path="/wheel" element={<Wheel />} />
               <Route path="/soil" element={<SoilMixing />} />
             </Routes>
             </Suspense>

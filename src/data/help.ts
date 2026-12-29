@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -223,6 +223,16 @@ export const HELP_TOPICS: HelpTopic[] = [
     link: { to: '/rewards', label: 'К наградам' },
   },
   {
+    id: 'wheel', title: 'Колесо удачи', icon: 'status.wheel',
+    text: [
+      'Раз в день колесо можно крутить бесплатно. Новый день начинается в полночь по московскому времени.',
+      'Выпадают монеты, жетоны, семена, удобрения, лечение или главный приз. Монет тем больше, чем выше уровень.',
+      'Главный приз – дорогая вещь вашего уровня на выбор из трёх. Он выпадает не позже чем на тридцатом вращении, а пропущенные дни счёт не сбрасывают.',
+      'Купить лишнее вращение нельзя. Выигранные вещи остаются у вас: на барахолку их не выставить.',
+    ],
+    link: { to: '/wheel', label: 'К колесу' },
+  },
+  {
     id: 'games', title: 'Мини-игры', icon: 'status.quest',
     text: [
       'Пока растения растут, можно сыграть в «Точный pH», «Сортировку», «Опыление» или «Подрезку». Партия длится меньше минуты.',
@@ -234,7 +244,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: 'rarity', title: 'Жетоны и лавка редкостей', icon: 'common.token',
     text: [
-      'Жетоны дают за главный приз события недели, участие в турнире, выполненные заказы и полив садов друзей. Они не сгорают.',
+      'Жетоны дают за главный приз события недели, участие в турнире, выполненные заказы и полив садов друзей. Иногда они выпадают на колесе удачи. Они не сгорают.',
       'На жетоны в лавке берут то, чего нет в магазине: редкие семена, оборудование, украшения и рамки для портрета. Набор меняется раз в месяц, и вещи возвращаются.',
       'Продать эти вещи нельзя. Редкие сорта можно скрещивать.',
       'Подарочные коды вводят там же или в профиле.',

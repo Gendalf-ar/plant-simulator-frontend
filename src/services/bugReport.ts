@@ -10,7 +10,7 @@ const SECTIONS: Record<string, string> = {
   '/': 'Сад', '/lab': 'Лаборатория', '/shop': 'Магазин', '/inventory': 'Инвентарь', '/settings': 'Настройки', '/rewards': 'Награды', '/profile': 'Профиль',
   '/workshop': 'Мастерская', '/kitchen': 'Кухня', '/album': 'Альбом', '/decor': 'Украшения', '/mastery': 'Мастерство', '/games': 'Мини-игры',
   '/event': 'Событие недели', '/friends': 'Сад друга', '/seeds': 'Свои сорта', '/contest': 'Турнир', '/help': 'Как играть',
-  '/market': 'Барахолка', '/rarity': 'Лавка редкостей', '/soil': 'Смесь земли',
+  '/market': 'Барахолка', '/rarity': 'Лавка редкостей', '/soil': 'Смесь земли', '/wheel': 'Колесо удачи',
 };
 export const SECTION_NAMES = [...Object.values(SECTIONS), 'Игра не открывается', 'Другое'];
 
