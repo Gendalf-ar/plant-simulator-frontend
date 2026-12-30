@@ -8,7 +8,8 @@ import { getFrame, getIdealSetup, runLab } from '../../utils/lab';
 import type { LabRun } from '../../utils/lab';
 import { Button, Card } from '../UI';
 import { LabChart } from './LabChart';
-import { LabScene } from './LabScene';
+import { RootsFigure } from '../Art/RootsFigure';
+import { LabScene, ViewSwitch } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { usePlayback } from './usePlayback';
 
@@ -31,6 +32,7 @@ interface ResultProps {
 /** Что стало с растением после помощи и что было бы без неё */
 const Result = ({ patient, runs, cure, isRight, onRetry, onBack, onNext }: ResultProps) => {
   const addRescued = useGameStore((s) => s.addRescued);
+  const [isRoots, setIsRoots] = useState(false);
   const maxDay = Math.max(...runs.map((run) => run.days));
   const { day, isPlaying, isOver, isSeen, jump, toggle, skip } = usePlayback(maxDay, patient.day, true);
   const frames = runs.map((run) => getFrame(run, day));
@@ -42,7 +44,8 @@ const Result = ({ patient, runs, cure, isRight, onRetry, onBack, onNext }: Resul
     <>
       <Card>
         <h2 className={TITLE}>{cure.label}</h2>
-        <div className="mt-3"><LabScene frames={frames} hours={frames.map(({ plant }) => plant.photoperiod ?? 16)} /></div>
+        <div className="mt-3"><LabScene isRoots={isRoots} frames={frames} hours={frames.map(({ plant }) => plant.photoperiod ?? 16)} /></div>
+        <ViewSwitch isRoots={isRoots} onChange={setIsRoots} />
         <ul className="mt-2 grid grid-cols-2 gap-2">
           {frames.map(({ plant }, i) => (
             <li key={i} className="flex flex-col items-center gap-1 text-center text-surface-700 dark:text-surface-200">
@@ -118,7 +121,12 @@ export const Rescue = ({ patient, onBack, onNext }: { patient: Patient; onBack: 
           {patient.signs.map(({ place, text }, i) => (
             <li key={place}>
               {opened.includes(i)
-                ? <p className={`rounded-xl bg-surface-100 px-3 py-2.5 dark:bg-surface-700 ${TEXT}`}><b>{place}.</b> {text}</p>
+                ? (
+                  <div className={`rounded-xl bg-surface-100 px-3 py-2.5 dark:bg-surface-700 ${TEXT}`}>
+                    <p><b>{place}.</b> {text}</p>
+                    {place === 'Корни' && <RootsFigure plant={frame.plant} className="mx-auto mt-2 h-40 w-auto" />}
+                  </div>
+                )
                 : <button type="button" className={OPTION} onClick={() => setOpened([...opened, i])}>{place}: посмотреть</button>}
             </li>
           ))}

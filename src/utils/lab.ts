@@ -15,6 +15,7 @@ import { getCareStage, getLifeStage, getWaterAppetite, STAGE_APPETITE } from './
 import { FLOWERING_HOURS } from './lighting';
 import { addToLog, applyWatering, flushSoil, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
 import { isAsleep, isRipe } from './plantNeeds';
+import { isAutoflower } from './pots';
 import { calculateQuality } from './qualityCalculator';
 import { explainQuality, getBestCo2 } from './qualityReport';
 import type { QualityLine } from './qualityReport';
@@ -240,10 +241,12 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
 
     // Горшок: подросшему тесно в маленьком, а росток в большом горшке не успевает выпить воду, и земля закисает
     const isGrown = plant.stage === 'flowering' || plant.stage === 'fruiting' || (plant.stage === 'vegetative' && plant.progress >= 40);
+    // Автоцвет зацветает по возрасту: в тесноте он не отстаёт, а остаётся маленьким. Сеют его сразу в большой горшок
+    const isAuto = isAutoflower(plant);
     const isCrowded = setup.pot === 0 && isGrown;
     if (isCrowded) crowdedDays += days;
-    if (isCrowded) report('crowded', day, 'warning', 'Корням тесно, рост замедлился');
-    const isSwamped = setup.pot === 2 && !isGrown;
+    if (isCrowded) report('crowded', day, 'warning', isAuto ? 'Корням тесно, куст останется маленьким' : 'Корням тесно, рост замедлился');
+    const isSwamped = setup.pot === 2 && !isGrown && !isAuto;
     if (isSwamped && plant.stage === 'sprout') report('swamped', day, 'warning', 'Земли много, корней мало: она долго не сохнет');
     if (setup.pot === 1 && plant.potId === 'pot-small' && plant.stage === 'vegetative') plant = { ...plant, potId: 'pot-medium' };
 
@@ -258,7 +261,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
 
     const speed = isAsleep(plant) ? 0
       : getHoursSpeed(hours, getBestLightHours(plant)) * light * comfort * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getFloodSpeed(plant)
-        * (isCrowded || isSwamped ? 0.6 : 1) * (1 - 0.35 * harm);
+        * ((isCrowded && !isAuto) || isSwamped ? 0.6 : 1) * (1 - 0.35 * harm);
     const age = (plant.growthDays ?? 0) + days * speed;
     const life = getLifeStage(plant, strain, age, hours <= FLOWERING_HOURS);
     if (life.stage !== plant.stage) {

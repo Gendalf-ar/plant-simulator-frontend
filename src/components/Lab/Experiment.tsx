@@ -11,7 +11,7 @@ import { applyToGarden } from '../../utils/labToGarden';
 import { Button, Card } from '../UI';
 import { CareTable } from './CareTable';
 import { LabChart } from './LabChart';
-import { LabScene } from './LabScene';
+import { LabScene, ViewSwitch } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { ShareButton } from './ShareButton';
 import { usePlayback } from './usePlayback';
@@ -48,6 +48,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   const { finishLesson, addLabNote } = useGameStore();
   const [guess, setGuess] = useState<number | null>(null);
   const [isStarted, setIsStarted] = useState(false);
+  const [isRoots, setIsRoots] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
   const info = findFactor(factor);
   const labels = ownLabels ?? (plans ? plans.map((_, i) => `План ${PLANT_NAMES[i]}`) : values.map(info.format));
@@ -85,7 +86,8 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
         {lesson && <p className={TEXT}>{lesson.story}</p>}
         <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (ownLabels ? 'Что было бы без ошибки' : plans ? CARE_QUESTION : info.question)}</h2>
         <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {ownLabels ? 'Лаборатория строже сада: сильная ошибка здесь губит растение.' : plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
-        <div className="mt-3"><LabScene frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
+        <div className="mt-3"><LabScene isRoots={isRoots} frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
+        {isStarted && <ViewSwitch isRoots={isRoots} onChange={setIsRoots} />}
         <ul className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
           {frames.map(({ plant }, i) => (
             <li key={i} className="flex flex-col items-center gap-1 text-center text-surface-700 dark:text-surface-200">

@@ -18,7 +18,7 @@ for(const s of X){ok(RG.findStrain(s.id)===s&&!S.some(y=>y.id===s.id),'only rare
  const same=S.filter(y=>y.requiredLevel<=s.requiredLevel);const perHour=y=>y.harvest.coins/y.growthMinutes;const near=S.filter(y=>y.growth===s.growth);const norm=y=>perHour(y)/(1+.08*(y.requiredLevel-1));const best=Math.max(...near.map(norm));ok(norm(s)<=best*1.03,'not stronger '+s.id,(norm(s)/best).toFixed(2)+' of best, appetite '+s.appetite.toFixed(2))}
 ok(!SH.getAllItems().some(i=>X.some(s=>s.id===i.id)),'rare seeds not in shop');
 // gear
-const pots=Q.pots.filter(p=>!p.retired),gp=Q.pots.find(p=>p.id==='pot-glazed'),bp=Math.max(...pots.filter(p=>p.requiredLevel<=gp.requiredLevel).map(p=>p.bonusGrowth));ok(gp.bonusGrowth<=bp*1.03&&gp.bonusGrowth>bp,'pot power',gp.bonusGrowth/bp);
+const pots=Q.pots.filter(p=>!p.retired),gp=Q.pots.find(p=>p.id==='pot-glazed'),bp=Math.max(...pots.filter(p=>p.requiredLevel<=gp.requiredLevel).map(p=>1+p.bonusCrop/100)),gc=1+gp.bonusCrop/100;ok(gc<=bp*1.03&&gc>bp,'pot power',gc/bp);
 const gl=Q.lights.find(p=>p.id==='led-dawn'),bl=Math.max(...Q.lights.filter(p=>p.type==='led'&&!p.retired&&p.requiredLevel<=gl.requiredLevel).map(p=>p.lightEfficiency));ok(gl.lightEfficiency<=bl*1.03&&gl.lightEfficiency>bl,'lamp power',gl.lightEfficiency/bl);
 for(const c of ['Горшки','Освещение','Свет','Лампы'])ok(!(SH.getByCategory?.(c)??[]).some(i=>['pot-glazed','led-dawn','can-copper'].includes(i.id)),'hidden in shop '+c);
 {let bad=0;const mk=DS.createDayOffers;for(let i=0;i<400;i++){const o=mk('2027-'+i,{level:1+i%50,coins:1e6,inventory:[]});if((o.offers??o)?.some?.(x=>/glazed|dawn|copper/.test(x.itemId)||X.some(s=>s.id===x.itemId)))bad++}ok(!bad,'not in day shop',mk.name)}

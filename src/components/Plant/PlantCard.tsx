@@ -10,7 +10,7 @@ import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
-import { getTrainingLook } from '../../utils/training';
+import { getPlantLook } from '../../utils/plantLook';
 import { getStageLabel } from '../../data/stageLabels';
 import { isDead } from '../../utils/flooding';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
@@ -87,7 +87,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
             water={Math.round(plant.waterLevel)}
             flood={Math.round(plant.flood ?? 0)}
             diseases={plant.diseases}
-            {...getTrainingLook(plant)}
+            {...getPlantLook(plant)}
             potId={plant.potId}
             substrateId={plant.substrateId}
             label={stageLabel}
@@ -138,7 +138,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
           {/* Что нужно растению и сколько ждать урожая */}
           <div className="mt-1.5 text-xs flex flex-wrap items-center justify-between gap-x-2 gap-y-1 min-h-5">
             {need && !isRipe ? (
-              <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium ${need.kind === 'flood' || need.kind === 'dead' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}>
+              <span className={`inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium ${need.kind === 'flood' || need.kind === 'dead' ? 'bg-red-100 text-red-900' : 'bg-amber-100 text-amber-900'}`}>
                 <Icon name={need.icon} size="sm" /> {need.label}
               </span>
             ) : timely ? (

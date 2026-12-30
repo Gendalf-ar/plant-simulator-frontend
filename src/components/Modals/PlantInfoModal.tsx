@@ -3,7 +3,7 @@
 import { CropLine } from '../Plant/CropLine';
 import { AilmentCard } from '../Plant/AilmentCard';
 import { TrainingBlock } from '../Plant/TrainingBlock';
-import { getTrainingLook } from '../../utils/training';
+import { getPlantLook } from '../../utils/plantLook';
 import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
 import { HydroPanel } from '../Plant/HydroPanel';
@@ -25,12 +25,16 @@ import { useNotification } from '../../hooks/useNotification';
 import { BreedingBlock } from '../Breeding/BreedingBlock';
 import { BoosterList } from '../Plant/BoosterList';
 import PlantDisplay from '../Plant/PlantDisplay';
+import { RootsFigure } from '../Art/RootsFigure';
+import { describeRoots } from '../../utils/roots';
 import { getStageLabel } from '../../data/stageLabels';
 import { DAY_DURATION_SECONDS } from '../../utils/constants';
 
 interface PlantInfoModalProps {
   plants: PlantState[];
   initialIndex: number;
+  /** Открыть сразу на корнях */
+  showRoots?: boolean;
   onClose: () => void;
   onHarvest: (plantId: string) => void;
 }
@@ -39,8 +43,9 @@ const formatDate = (timestamp: number) => {
   return new Date(timestamp).toLocaleString();
 };
 
-export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: PlantInfoModalProps) => {
+export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClose, onHarvest }: PlantInfoModalProps) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [isRoots, setIsRoots] = useState(showRoots);
   const total = plants.length;
   const plant = plants[currentIndex];
   const { removePlant } = usePlantStore();
@@ -52,6 +57,7 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
 
   const strain = findStrain(plant.strainId);
   const system = findSystem(plant.potId);
+  const roots = describeRoots(plant);
   const daysSincePlanted = Math.floor((getNow() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
   const tankCapacity = selectedEquipment.tankCapacity ?? 5;
@@ -126,7 +132,14 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
           </button>
         </div>
 
-        <div className="flex justify-center mb-4">
+        {isRoots && (
+          <div className="mb-3">
+            <RootsFigure plant={plant} className="mx-auto h-56 w-auto max-w-full" />
+            <p className="mt-2 text-center font-bold text-surface-800 dark:text-surface-100">{roots.title}</p>
+            <p className="text-center text-sm text-surface-600 dark:text-surface-300">{roots.text}</p>
+          </div>
+        )}
+        <div className={isRoots ? 'hidden' : 'flex justify-center mb-3'}>
           <PlantDisplay
             stage={plant.stage}
             progress={plant.progress}
@@ -136,11 +149,18 @@ export const PlantInfoModal = ({ plants, initialIndex, onClose, onHarvest }: Pla
             health={plant.health}
             waterLevel={plant.waterLevel}
             flood={plant.flood}
-            {...getTrainingLook(plant)}
+            {...getPlantLook(plant)}
+            onPot={() => setIsRoots(true)}
             potId={plant.potId}
             substrateId={plant.substrateId}
             interactive={true}
           />
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          {[['Растение', false], ['Корни', true]].map(([label, value]) => (
+            <button key={String(label)} type="button" aria-pressed={isRoots === value} className={`chip justify-center ${isRoots === value ? 'chip-active' : ''}`} onClick={() => setIsRoots(!!value)}>{label}</button>
+          ))}
         </div>
 
         {total > 1 && (

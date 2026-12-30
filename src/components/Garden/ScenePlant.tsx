@@ -6,7 +6,7 @@ import { PotFigure } from '../Art/PotFigure';
 import { getPot, OUTLINE } from '../Art/artUtils';
 import { useGameStore } from '../../store/gameStore';
 import { ICONS } from '../../config/icons';
-import { getTrainingLook } from '../../utils/training';
+import { getPlantLook } from '../../utils/plantLook';
 import { getPlantNeed } from '../../utils/plantNeeds';
 import type { PlantNeed } from '../../utils/plantNeeds';
 
@@ -21,11 +21,13 @@ interface ScenePlantProps {
   /** Растений много: не шевелим их, чтобы телефон не грелся */
   isStill?: boolean;
   onClick: () => void;
+  /** Нажатие на горшок показывает корни */
+  onPot?: () => void;
   onNeed: (need: PlantNeed) => void;
 }
 
 /** Растение в саду: горшок, само растение и капли в момент полива */
-export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isStill, onClick, onNeed }: ScenePlantProps) => {
+export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isStill, onClick, onPot, onNeed }: ScenePlantProps) => {
   const need = getPlantNeed(plant);
   const hasLadybugs = useGameStore((s) => (s.helpers.ladybugs ?? 0) > 0);
   // Вода сама только убывает, поэтому любой заметный рост уровня – это полив
@@ -37,7 +39,7 @@ export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isSt
   }
 
   const ground = floor - getPot(plant.potId).height * scale;
-  const top = ground - getPlantTop({ ...plant, ...getTrainingLook(plant), water: plant.waterLevel }) * scale;
+  const top = ground - getPlantTop({ ...plant, ...getPlantLook(plant), water: plant.waterLevel }) * scale;
 
   return (
     <>
@@ -63,9 +65,10 @@ export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isSt
         flood={Math.round(plant.flood ?? 0)}
         diseases={plant.diseases}
         hasLadybugs={hasLadybugs && plant.stage !== 'seed' && plant.stage !== 'sprout'}
-        {...getTrainingLook(plant)}
+        {...getPlantLook(plant)}
         animated={!isStill}
       />
+      {onPot && <rect x={-46} y={4} width={92} height={getPot(plant.potId).height} fill="transparent" onClick={(e) => { e.stopPropagation(); onPot(); }} />}
       {pours > 0 && (
         <g key={pours}>
           {Array.from({ length: 12 }, (_, i) => (

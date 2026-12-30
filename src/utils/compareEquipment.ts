@@ -50,6 +50,8 @@ export const getDifferences = (item: Item, current: Item): Difference[] => {
   const result: Difference[] = [];
   const growth = Math.round((getGrowth(item) / getGrowth(current) - 1) * 100);
   if (growth) result.push({ text: `рост ${signed(growth, '%')}`, isBetter: growth > 0 });
+  const crop = Math.round(((1 + num(item, 'bonusCrop') / 100) / (1 + num(current, 'bonusCrop') / 100) - 1) * 100);
+  if (crop) result.push({ text: `урожай ${signed(crop, '%')}`, isBetter: crop > 0 });
   const food = Math.round((num(item, 'nutritionBonus', 1) / num(current, 'nutritionBonus', 1) - 1) * 100);
   if (food) result.push({ text: `питание ${signed(food, '%')}`, isBetter: food > 0 });
   const volume = Math.round((num(item, 'volumeMultiplier', 1) / num(current, 'volumeMultiplier', 1) - 1) * 100);

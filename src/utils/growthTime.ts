@@ -1,4 +1,3 @@
-import type { Pot } from '../types/equipment';
 import type { PlantState } from '../types/plant';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { findStrain } from '../config/seeds/registry';
@@ -13,6 +12,7 @@ import { isAsleep } from './plantNeeds';
 import { getFloodSpeed, isDead } from './flooding';
 import { getSoilSpeed } from './soil';
 import { getHydroSpeed } from './hydro';
+import { getPotSpeed } from './pots';
 
 /** Сколько часов света в сутки нужно растению. Автоцветам длинный день полезен всю жизнь */
 export const getBestLightHours = (plant: PlantState): number => {
@@ -43,11 +43,8 @@ const getLampSpeed = (plant: PlantState): number => {
 
 /** Скорость роста растения с учётом оборудования, питания, земли и климата: 1 – обычная */
 export const getGrowthSpeed = (plant: PlantState): number => {
-  const { inventory, selectedEquipment, getEquipmentBonus, getSolution } = useGameStore.getState();
-  const potGrowth = (id?: string | null): number =>
-    (inventory.find((i) => i.id === id)?.equipment as Pot | undefined)?.bonusGrowth || 1;
-  // Общий бонус считается с экипированным горшком, а растение растёт в своём
-  return Math.max(1, (getEquipmentBonus().growthMultiplier / potGrowth(selectedEquipment.potId)) * potGrowth(plant.potId)) * (1 + getBoost(plant, 'root'))
+  const { getEquipmentBonus, getSolution } = useGameStore.getState();
+  return Math.max(1, getEquipmentBonus().growthMultiplier * getPotSpeed(plant)) * (1 + getBoost(plant, 'root'))
     * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getHydroSpeed(plant, getSolution()) * getFloodSpeed(plant);
 };
 
@@ -64,7 +61,10 @@ export const getMinutesToHarvest = (plant: PlantState): number | null => {
     : plant.stage === 'flowering'
       ? flowering * (1 - progress) + fruiting
       : total - (plant.growthDays ?? 0);
-  return Math.max(0, ((days + getHealingDays(plant)) * DAY_DURATION_SECONDS) / 60 / getGrowthSpeed(plant));
+  // Взрослому кусту может стать тесно, и последние стадии пойдут медленнее
+  const late = Math.min(days, flowering + fruiting);
+  const slowdown = getPotSpeed(plant) / getPotSpeed({ ...plant, stage: 'flowering', progress: 50 });
+  return Math.max(0, ((days - late + late * slowdown + getHealingDays(plant)) * DAY_DURATION_SECONDS) / 60 / getGrowthSpeed(plant));
 };
 
 export const formatMinutes = (minutes: number): string => {

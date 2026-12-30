@@ -30,6 +30,7 @@ import { SIMULATION } from '../config/simulation';
 import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
 import { addCare } from '../utils/diary';
 import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
+import { getPotCrop } from '../utils/pots';
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
@@ -357,6 +358,7 @@ export const usePlantStore = create<PlantStore>()(
           daysInFruiting: 0,
           isPhotoperiod,
           growthDays: 0,
+          potRules: 2,
           lastGrowthUpdate: getNow(),
         };
 
@@ -394,11 +396,12 @@ export const usePlantStore = create<PlantStore>()(
         const inSeason = isInSeason(game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
-        const crop = (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant)
+        const potCrop = getPotCrop(plant);
+        const crop = potCrop * (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant)
           * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
           strain, quality, inSeason,
-          reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * getMasteryBonus(game.mastery, 'science')) },
+          reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * potCrop * getMasteryBonus(game.mastery, 'science')) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
           isPollinated,

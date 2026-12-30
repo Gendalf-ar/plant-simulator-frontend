@@ -35,8 +35,8 @@ reset(); G.setState(s=>({profile:{...s.profile,coins:0}})); ok(G.getState().addS
 ok(G.getState().buySeed('weed-blue-dream')===false,'2 purchase still needs coins');
 G.setState(s=>({profile:{...s.profile,coins:1000}})); ok(G.getState().buySeed('weed-blue-dream')&&G.getState().profile.coins===1000-SEED_STRAINS.find(s=>s.id==='weed-blue-dream').price,'2 purchase charges the price');
 // 3 speed
-reset(); a=plant('tomato-de-barao'); t+=10*DAY; let x=updatePlants([a])[0].growthDays; ok(Math.abs(x-10.5)<1e-6,'3 base speed '+x);
-G.setState(s=>({inventory:s.inventory.map(i=>i.id===pot.id?{...i,equipment:{...i.equipment,bonusGrowth:1.2}}:i)})); x=updatePlants([a])[0].growthDays; ok(Math.abs(x-12.6)<1e-6,'3 boosted speed '+x);
+reset(); a=plant('tomato-de-barao'); t+=10*DAY; let x=updatePlants([a])[0].growthDays; ok(Math.abs(x-10.5*1.07)<1e-6,'3 base speed '+x);
+x=updatePlants([{...a,potRules:undefined}])[0].growthDays; ok(Math.abs(x-10.5*1.05)<1e-6,'3 old plant keeps its speed '+x);
 // 4 clock
 const now=t/1000; G.setState({day:1,season:'spring',lastSyncTime:now}); for(let i=0;i<300*7;i++){t+=1000;G.getState().syncDay()} ok(G.getState().day===8&&G.getState().season==='summer','4 7 days of 1s ticks: day '+G.getState().day+' '+G.getState().season);
 t+=21*DAY; G.getState().syncDay(); ok(G.getState().day===29&&G.getState().season==='spring','4 offline catch-up '+G.getState().day+' '+G.getState().season);

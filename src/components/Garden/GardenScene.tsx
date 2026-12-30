@@ -40,6 +40,7 @@ import { ScenePlant } from './ScenePlant';
 
 interface GardenSceneProps {
   onPlantClick: (index: number) => void;
+  onPotClick?: (index: number) => void;
   onNeed: (plant: PlantState, need: PlantNeed) => void;
   /** Нажатие на прибор. Без него приборы не нажимаются: на примерке и в гостях настраивать нечего */
   onGear?: (row: SettingsRow) => void;
@@ -76,7 +77,7 @@ const getLampColor = (type: string, mode: string) => {
 /** Фонарь и скворечник и так высокие, а рядом с баком или баллоном места меньше */
 const getFigureScale = (id: string, isCornerBusy: boolean) => (TALL_FIGURES.includes(id) ? 1.2 : isCornerBusy ? 1.25 : 1.6);
 
-const GardenScene = ({ onPlantClick, onNeed, onGear, tryOn, visit, full }: GardenSceneProps) => {
+const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, full }: GardenSceneProps) => {
   const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = { ...useGameStore(), ...visit };
   const ownPlants = usePlantStore((s) => s.plants);
   const plants = visit?.plants ?? ownPlants;
@@ -340,6 +341,7 @@ const GardenScene = ({ onPlantClick, onNeed, onGear, tryOn, visit, full }: Garde
             top={ceiling - 2}
             isStill={visible.length > MAX_ANIMATED}
             onClick={() => onPlantClick(i)}
+            onPot={onPotClick && (() => onPotClick(i))}
             onNeed={(need) => onNeed(plant, need)}
           />
         ))}

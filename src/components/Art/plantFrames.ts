@@ -27,6 +27,12 @@ export interface PlantLook {
   tops?: number;
   /** Ветки притянуты к краям горшка */
   tied?: boolean;
+  /** Признак на листьях: не хватает азота (n), калия (k), фосфора (p) или ожог солями (b) */
+  sign?: 'n' | 'k' | 'p' | 'b';
+  /** Насколько он заметен, 0–1 */
+  signPower?: number;
+  /** Размер куста: в тесном горшке он меньше обычного */
+  size?: number;
   /** Куст уже собирали: травы после этого отрастают заново */
   cut?: boolean;
 }
@@ -71,7 +77,7 @@ const SHOT_FORMS: Record<string, FruitForm[]> = {
 /** Начало имени снимка: культура и, если нужно, форма */
 const getShape = (kind: string, form?: FruitForm) => (form && SHOT_FORMS[kind]?.includes(form) ? `${kind}-${form}` : kind);
 
-export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100, flood = 0, cut = false }: PlantLook): PlantFrame => {
+export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100, water = 100, flood = 0, cut = false, sign, signPower = 1, size = 1 }: PlantLook): PlantFrame => {
   const p = clamp(progress / 100);
   const kind = getKind(variety);
   const cactus = kind === 'cactus';
@@ -135,13 +141,14 @@ export const getPlantFrame = ({ variety, strainId, stage, progress, health = 100
   const dry = water < WILT_WATER || flood > ROT_LIMIT || health <= 0;
   const body = dry ? `${base}-d` : base;
   const layers = [{ name: body, opacity: 1 }];
+  if (sign && !dry) layers.push({ name: `${base}-${sign}`, opacity: signPower });
   // Слабое растение желтеет. Повисшие листья на снимке уже потускнели
   const yellow = Math.max(clamp((60 - health) / 60) * 0.95, clamp((40 - water) / 40) * 0.5, clamp((flood - FLOOD_LIMIT) / 30) * 0.8);
   if (yellow > 0 && !dry) layers.push({ name: `${base}-y`, opacity: yellow });
   for (const { name, opacity, wilts, raw } of top) {
     if (opacity > 0) layers.push({ name: wilts ? `${name}${dry ? '-d' : ''}-${raw ? 'raw' : color}` : name, opacity });
   }
-  return { base: body, scale, layers };
+  return { base: body, scale: scale * size, layers };
 };
 
 /** Прищипанный и подвязанный куст ниже и шире обычного */

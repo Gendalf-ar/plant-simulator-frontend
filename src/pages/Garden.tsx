@@ -64,6 +64,7 @@ export const Garden = () => {
   const tutorialStep = useTutorialStep();
 
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
+  const [showRoots, setShowRoots] = useState(false);
   const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   // Со страницы замесов приходят сразу сажать в выбранную смесь
   const [startMixId] = useState<string | null>((useLocation().state as { mixId?: string } | null)?.mixId ?? null);
@@ -131,12 +132,15 @@ export const Garden = () => {
   const canPlant = hasBox && hasPot && hasSubstrate
     && inventory.some((i) => i.type === 'seed' && i.quantity > 0);
 
-  const handlePlantClick = (index: number) => {
+  const handlePlantClick = (index: number, isPot = false) => {
     const activePlant = displayPlants[index];
-    if (activePlant) setSelectedPlantId(activePlant.plantId);
+    if (!activePlant) return;
+    setShowRoots(isPot);
+    setSelectedPlantId(activePlant.plantId);
   };
 
   const handleCardClick = (plant: PlantState) => {
+    setShowRoots(false);
     setSelectedPlantId(plant.plantId);
   };
 
@@ -176,7 +180,8 @@ export const Garden = () => {
       {/* Сад выходит за поля страницы и занимает весь экран */}
       <div className={`relative -mt-4 left-1/2 w-screen max-w-md -translate-x-1/2 ${isLearning ? 'h-[52svh] min-h-[380px]' : 'h-[100svh] min-h-[480px]'}`}>
         <GardenScene
-          onPlantClick={handlePlantClick}
+          onPlantClick={(index) => handlePlantClick(index)}
+          onPotClick={(index) => handlePlantClick(index, true)}
           onGear={(row) => navigate(getSettingsLink(row))}
           onNeed={handleNeed}
           full={isLearning ? LEARNING_MARGINS : MARGINS}
@@ -279,6 +284,7 @@ export const Garden = () => {
           <PlantInfoModal
             plants={displayPlants}
             initialIndex={displayPlants.findIndex(p => p.plantId === selectedPlantId)}
+            showRoots={showRoots}
             onClose={handleCloseModal}
             onHarvest={handleHarvest}
           />

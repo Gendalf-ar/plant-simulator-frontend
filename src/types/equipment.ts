@@ -5,6 +5,8 @@ export interface Pot {
   bonusHealth: number;
   bonusGrowth: number;
   volumeMultiplier: number;
+  /** На сколько процентов тяжелее урожай: корням просторно, и куст вырастает крупнее */
+  bonusCrop?: number;
   /** В магазине нет: снято с продажи или бывает только в лавке редкостей */
   retired?: boolean;
   price: number;

@@ -1058,7 +1058,6 @@ export const useGameStore = create<GameState>()(
         const fan = findEquip(selectedEquipment.fanId) as Ventilation | null;
 
         if (pot) {
-          bonus.growthMultiplier *= (pot.bonusGrowth || 1);
           bonus.healthBonus += (pot.bonusHealth || 0);
         }
         if (light && selectedEquipment.lightManualOverride !== 'off') {

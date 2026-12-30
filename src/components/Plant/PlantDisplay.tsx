@@ -7,6 +7,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
 import { PlantArt } from '../Art/PlantArt';
+import type { LeafSign } from '../../utils/plantLook';
 import { useGameStore } from '../../store/gameStore';
 import { getStageLabel } from '../../data/stageLabels';
 
@@ -21,6 +22,12 @@ interface PlantDisplayProps {
   flood?: number;
   tops?: number;
   tied?: boolean;
+  cut?: boolean;
+  sign?: LeafSign;
+  signPower?: number;
+  size?: number;
+  /** Нажатие на горшок */
+  onPot?: () => void;
   potId?: string;
   substrateId?: string;
   className?: string;
@@ -54,10 +61,10 @@ const SymptomTooltip = ({
   }
 
   return (
-    <div className="absolute z-20 bg-black/80 text-white text-xs rounded-lg p-2 w-48 pointer-events-none shadow-lg" style={{ bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)' }}>
+    <div role="status" className="mt-2 max-w-xs rounded-xl bg-amber-50 p-3 text-center text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
       <p className="font-bold">{title}</p>
-      <p className="text-gray-300 mt-1">{description}</p>
-      <p className="text-yellow-300 mt-1">{recommendationText}</p>
+      <p className="mt-1">{description}</p>
+      <p className="mt-1 font-medium">{recommendationText}</p>
     </div>
   );
 };
@@ -79,6 +86,26 @@ const symptomDescriptions: Record<string, { title: string; description: string; 
     description: 'Земля залита, корням нечем дышать. Листья желтеют и повисают, рост замедляется, а потом корни гниют.',
     recommendation: 'Не поливайте, пока земля не просохнет. Поливать пора, когда над растением появится капля.',
   },
+  sign_n: {
+    title: 'Не хватает азота',
+    description: 'Желтеют нижние, старые листья: растение отдаёт их запас молодым.',
+    recommendation: 'Подкормите удобрением для роста.',
+  },
+  sign_k: {
+    title: 'Не хватает калия',
+    description: 'Края листьев желтеют и буреют, будто подсохли.',
+    recommendation: 'Подкормите удобрением для цветения, в нём много калия.',
+  },
+  sign_p: {
+    title: 'Не хватает фосфора',
+    description: 'Листья тускло-тёмные, снизу лиловые. Корни и цветы развиваются слабо.',
+    recommendation: 'Подкормите удобрением для цветения, в нём есть фосфор.',
+  },
+  sign_b: {
+    title: 'Ожог удобрением',
+    description: 'Листья тёмные, кончики бурые: лишние соли жгут корни.',
+    recommendation: 'Промойте землю чистой водой. Кнопка есть в разделе «Питание».',
+  },
   dead: {
     title: 'Растение погибло',
     description: 'Корни сгнили от перелива.',
@@ -88,11 +115,12 @@ const symptomDescriptions: Record<string, { title: string; description: string; 
 };
 
 /** Самая важная проблема растения – о ней рассказывает подсказка */
-const getMainSymptom = (diseases: string[], health: number, waterLevel: number, flood: number): string | null => {
+const getMainSymptom = (diseases: string[], health: number, waterLevel: number, flood: number, sign?: LeafSign): string | null => {
   if (health <= 0) return 'dead';
   if (getFloodState({ flood }) !== 'none') return 'flooded';
   if (diseases.length > 0) return diseases[0];
   if (waterLevel < 20 || health < 30) return 'wilting';
+  if (sign) return `sign_${sign}`;
   if (health < 50) return 'yellowing';
   return null;
 };
@@ -110,6 +138,11 @@ export const PlantDisplay = ({
   strainId,
   tops,
   tied,
+  cut,
+  sign,
+  signPower,
+  size,
+  onPot,
   className = '',
   interactive = false,
   showLabels = true,
@@ -118,7 +151,7 @@ export const PlantDisplay = ({
   const level = useGameStore((state) => state.profile.level);
 
   const label = getStageLabel(stage, variety);
-  const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel, flood) : null;
+  const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel, flood, sign) : null;
   const symptom = symptomKey ? symptomDescriptions[symptomKey] : null;
 
   return (
@@ -130,10 +163,8 @@ export const PlantDisplay = ({
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 1.05, opacity: 0 }}
           transition={{ duration: 0.4 }}
-          className={`relative h-52 flex items-center justify-center ${symptom ? 'cursor-help' : ''}`}
-          onMouseEnter={() => setShowHint(true)}
-          onMouseLeave={() => setShowHint(false)}
-          onClick={() => setShowHint(true)}
+          className={`relative h-52 flex items-center justify-center ${symptom ? 'cursor-pointer' : ''}`}
+          onClick={() => setShowHint(!showHint)}
         >
           <PlantArt
             variety={variety}
@@ -146,23 +177,28 @@ export const PlantDisplay = ({
             diseases={diseases}
             tops={tops}
             tied={tied}
+            cut={cut}
+            sign={sign}
+            signPower={signPower}
+            size={size}
+            onPot={onPot}
             potId={potId}
             substrateId={substrateId}
             animated
             label={label}
             className="h-full w-auto"
           />
-          {symptom && (
-            <SymptomTooltip
-              visible={showHint}
-              title={symptom.title}
-              description={symptom.description}
-              recommendation={symptom.recommendation}
-              level={level}
-            />
-          )}
         </motion.div>
       </AnimatePresence>
+      {symptom && (
+        <SymptomTooltip
+          visible={showHint}
+          title={symptom.title}
+          description={symptom.description}
+          recommendation={symptom.recommendation}
+          level={level}
+        />
+      )}
 
       {showLabels && (
         <>

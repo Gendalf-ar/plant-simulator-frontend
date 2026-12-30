@@ -29,6 +29,7 @@ export const buildGardenView = (garden: FriendGarden): GardenView => {
     plantedAtDay: 0,
     totalGrowthTime: 0,
     totalDays: 0,
+    potRules: 2,
     lightLevel: 100,
     nutrition: 100,
     nitrogen: 100,

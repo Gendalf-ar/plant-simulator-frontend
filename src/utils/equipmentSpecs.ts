@@ -16,6 +16,8 @@ const NUMBERS: Record<string, [string, Format]> = {
   irIntensity: ['ИК-свет', percent],
   bonusHealth: ['Здоровье', (v) => `+${v}`],
   bonusGrowth: ['Скорость роста', times],
+  bonusCrop: ['Вес урожая', (v) => `+${v}%`],
+  volumeMultiplier: ['Земли входит', (v) => `${Math.round(v * 10)} л`],
   bonusQuality: ['Качество урожая', (v) => `+${v}%`],
   airflow: ['Очищает воздуха', (v) => `до ${v} м³/ч`],
   nutritionBonus: ['Питание', times],
@@ -62,6 +64,7 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   const data = equipment as Record<string, unknown>;
   const specs = Object.entries(NUMBERS).flatMap(([key, [label, format]]) => {
     const value = data[key];
+    if (key === 'volumeMultiplier' && data.hydro) return [];
     if (key === 'accuracy' && typeof value === 'number' && 'type' in data) return [{ label, value: share(value as number) }];
     return typeof value === 'number' && value !== 0 ? [{ label, value: format(value) }] : [];
   });
