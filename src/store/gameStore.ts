@@ -86,6 +86,16 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
+export interface SellOffer {
+  /** Сколько уйдёт из инвентаря: штуки или миллилитры */
+  amount: number;
+  /** Сколько это штук, флаконов или упаковок */
+  packs: number;
+  /** Сколько их свободно всего */
+  sparePacks: number;
+  coins: number;
+}
+
 interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
@@ -255,7 +265,9 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
   setHumidifierMode: (mode: 'auto' | 'on' | 'off') => void;
   /** Сколько штук можно продать: без экипированных и занятых растениями */
   getSpareQuantity: (id: string) => number;
-  sellItem: (id: string) => boolean;
+  /** Сколько дадут за одну штуку (упаковку, флакон) или за всё свободное. null – продать нечего или нельзя */
+  getSellOffer: (id: string, isAll?: boolean) => SellOffer | null;
+  sellItem: (id: string, isAll?: boolean) => boolean;
   getEquipmentBonus: () => { growthMultiplier: number; healthBonus: number; nutritionBonus: number };
   useTreatment: (id: string) => boolean;
   /** Кто из полезных помощников в саду и сколько игровых дней ещё пробудет */
@@ -1004,40 +1016,17 @@ export const useGameStore = create<GameState>()(
         return Math.max(0, owned - Math.max(equipped, pots, substrate));
       },
 
-      sellItem: (id) => {
-        const { inventory } = get();
-        const itemIndex = inventory.findIndex((i) => i.id === id);
-        if (itemIndex === -1) {
-          console.warn(`[sellItem] Предмет с id ${id} не найден в инвентаре`);
-          return false;
-        }
-        const item = inventory[itemIndex];
+      getSellOffer: (id, isAll = false) => {
+        const item = get().inventory.find((i) => i.id === id);
+        const spare = get().getSpareQuantity(id);
+        if (!item || spare <= 0) return null;
 
-        if (get().getSpareQuantity(id) <= 0) {
-          console.warn(`[sellItem] ${item.name} экипирован или занят растением, продажа невозможна`);
-          return false;
-        }
-
-        let price = 0;
-        if (item.type === 'seed') {
-          const strain = SEED_STRAINS.find(s => s.id === item.id);
-          if (strain) price = strain.price;
-        } else if (item.type === 'treatment') {
-          const treatment = EQUIPMENT_SHOP.treatments.find(t => t.id === item.id);
-          if (treatment) price = treatment.price;
-        } else if (item.type === 'equipment' || item.type === 'fertilizer' || item.type === 'phAdjuster' || item.type === 'phMeter' || item.type === 'tdsMeter' || item.type === 'autoPHMeter' || item.type === 'autoTDSMeter') {
-          const found = allShopItems.find(e => e.id === item.id);
-          if (found) {
-            price = found.price;
-          } else {
-            console.warn(`[sellItem] Предмет ${item.name} (${item.id}) не найден в магазине`);
-          }
-        }
-
-        if (price === 0) {
-          console.warn(`[sellItem] Цена для ${item.name} равна 0 или не найдена. Продажа невозможна.`);
-          return false;
-        }
+        const price = item.type === 'seed'
+          ? SEED_STRAINS.find((s) => s.id === id)?.price
+          : item.type === 'treatment'
+            ? EQUIPMENT_SHOP.treatments.find((t) => t.id === id)?.price
+            : allShopItems.find((e) => e.id === id)?.price;
+        if (!price) return null;
 
         // Удобрения и pH-регуляторы хранятся в миллилитрах и продаются флаконами, мешки и бумага – упаковками
         const unit =
@@ -1047,18 +1036,23 @@ export const useGameStore = create<GameState>()(
           EQUIPMENT_SHOP.hydroParts.find(p => p.id === id)?.packSize ??
           (id === ICE.id ? ICE.packSize : undefined) ??
           1;
-        const amount = Math.min(item.quantity, unit);
-        const sellPrice = Math.floor((price / 2) * (amount / unit));
-        if (sellPrice <= 0) return false;
+        const packs = Math.ceil(spare / unit);
+        const amount = isAll ? spare : Math.min(spare, unit);
+        // Каждая штука округляется отдельно: продать всё сразу не выгоднее, чем по одной
+        const whole = Math.floor(amount / unit);
+        const coins = whole * Math.floor(price / 2) + Math.floor((price / 2) * ((amount - whole * unit) / unit));
+        return coins > 0 ? { amount, packs: isAll ? packs : 1, coins, sparePacks: packs } : null;
+      },
 
+      sellItem: (id, isAll = false) => {
+        const offer = get().getSellOffer(id, isAll);
+        if (!offer) return false;
         set((state) => ({
           inventory: state.inventory
-            .map((inv) => (inv.id === id ? { ...inv, quantity: inv.quantity - amount } : inv))
+            .map((inv) => (inv.id === id ? { ...inv, quantity: inv.quantity - offer.amount } : inv))
             .filter((inv) => inv.id !== id || inv.quantity > 0),
-          profile: { ...state.profile, coins: state.profile.coins + sellPrice }
+          profile: { ...state.profile, coins: state.profile.coins + offer.coins }
         }));
-
-        console.log(`[sellItem] ${item.name} продан за ${sellPrice} монет`);
         return true;
       },
 

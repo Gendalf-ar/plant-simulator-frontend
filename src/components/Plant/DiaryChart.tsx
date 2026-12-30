@@ -26,12 +26,12 @@ const getNorm = (index: Metric, plant: PlantState): [number, number] | null => {
   return index === 1 ? [ideal.tempMin, ideal.tempMax] : index === 2 ? [ideal.humidityMin, ideal.humidityMax] : [getBestCo2(ideal) - 100, getBestCo2(ideal) + 100];
 };
 
-/** Как менялись условия и уход за жизнь растения. Один показатель за раз */
-export const DiaryChart = ({ plant }: { plant: PlantState }) => {
+/** Как менялись условия и уход за жизнь растения. Один показатель за раз. isHarvested – растение уже собрано и записей не прибавится */
+export const DiaryChart = ({ plant, isHarvested }: { plant: PlantState; isHarvested?: boolean }) => {
   const [index, setIndex] = useState<Metric>(1);
   const [picked, setPicked] = useState<number | null>(null);
   const diary: DiaryPoint[] = plant.diary ?? [];
-  if (diary.length < 3) return <p className="text-sm text-surface-600 dark:text-surface-300">Записей пока мало. График появится, когда растение подрастёт.</p>;
+  if (diary.length < 3) return isHarvested ? <CareLine plant={plant} /> : <p className="text-sm text-surface-600 dark:text-surface-300">Записей пока мало. График появится, когда растение подрастёт.</p>;
 
   const { label, unit, digits } = METRICS[index - 1];
   const show = (value: number) => `${value.toLocaleString('ru-RU', { maximumFractionDigits: digits })}${unit}`;

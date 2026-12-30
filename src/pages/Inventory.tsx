@@ -20,7 +20,7 @@ import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, releaseHelper, getSpareQuantity, profile, ownStrains } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSellOffer, releaseHelper, getSpareQuantity, profile, ownStrains } = useGameStore();
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
@@ -78,6 +78,13 @@ export const Inventory = () => {
     }
   };
 
+  const handleSellAll = (item: any) => {
+    const offer = getSellOffer(item.id, true);
+    if (!offer || !window.confirm(`Продать всё: ${item.name}, ${offer.packs} шт. за ${offer.coins.toLocaleString('ru-RU')} монет?`)) return;
+    if (sellItem(item.id, true)) success(`${item.name}: продано ${offer.packs} шт., +${offer.coins.toLocaleString('ru-RU')} монет`);
+    else error(`Не удалось продать ${item.name}`);
+  };
+
   const handleRelease = (item: any) => {
     if (releaseHelper(item.id)) success(`${item.name}: уже в саду`);
     else error(`${item.name}: прежние ещё полны сил`);
@@ -114,6 +121,8 @@ export const Inventory = () => {
     const canEquip = getEquipSlot(item.id) !== null;
     const requiredLevel = getRequiredLevel(item.id);
     const isLocked = playerLevel < requiredLevel;
+    const canSell = !isOwnStrain(item.id) && !isRareItem(item.id) && (!isEquippedItem || getSpareQuantity(item.id) > 0);
+    const canSellAll = canSell && (getSellOffer(item.id)?.sparePacks ?? 0) > 1;
 
     return (
       <motion.div
@@ -174,7 +183,7 @@ export const Inventory = () => {
             )}
             {isOwnStrain(item.id) ? (
               <Link to="/seeds" className="flex-1 py-1 text-center text-xs underline text-surface-600 dark:text-surface-300">Карточка</Link>
-            ) : !isRareItem(item.id) && (!isEquippedItem || getSpareQuantity(item.id) > 0) && (
+            ) : canSell && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">
                 <Button
                   size="sm"
@@ -186,6 +195,7 @@ export const Inventory = () => {
                 </Button>
               </motion.div>
             )}
+            {canSellAll && <Button size="sm" variant="outline" className="w-full !px-1" onClick={() => handleSellAll(item)}>Продать всё</Button>}
           </div>
         </Card>
       </motion.div>

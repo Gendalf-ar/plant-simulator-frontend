@@ -10,6 +10,8 @@ import { SoilLink } from '../components/Soil/SoilLink';
 import { MarketLink } from '../components/Market/MarketLink';
 import { DecorLink } from '../components/Decor/DecorLink';
 import { CompareLine } from '../components/Shop/CompareLine';
+import { BuyChoice } from '../components/Shop/BuyChoice';
+import { canEquipOnBuy, getEquipSlot } from '../utils/equipSlot';
 import { DayShop } from '../components/Shop/DayShop';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { getEquipmentImage, seedImages } from '../data/imagePaths';
@@ -62,7 +64,8 @@ const categoryToEquipmentType: Record<string, string> = {
 type Page = 'root' | 'seeds-varieties' | 'seeds-strains' | 'equipment-list';
 
 export const Shop = () => {
-  const { buySeed, buyEquipment, profile } = useGameStore();
+  const { buySeed, buyEquipment, equipItem, selectedEquipment, profile } = useGameStore();
+  const [choiceItem, setChoiceItem] = useState<ShopItem | null>(null);
   const { success, error } = useNotification();
   const completeTutorialStep = useGameStore((s) => s.completeTutorialStep);
   useEffect(() => completeTutorialStep('shop'), [completeTutorialStep]);
@@ -77,14 +80,21 @@ export const Shop = () => {
 
   const playerLevel = profile.level;
 
-  const handleBuy = (item: ShopItem) => {
+  /** isEquip не задан – сначала спросить, если вещь можно сразу поставить в сад */
+  const handleBuy = (item: ShopItem, isEquip?: boolean) => {
     const requiredLevel = item.meta?.requiredLevel || 1;
     if (playerLevel < requiredLevel) {
       error(`Доступно с ${requiredLevel} уровня`);
       return;
     }
 
-    let isSuccess = false;
+    if (isEquip === undefined && profile.coins >= item.price && canEquipOnBuy(item.id, selectedEquipment)) {
+      setChoiceItem(item);
+      return;
+    }
+    setChoiceItem(null);
+
+    let isSuccess: boolean;
     if (item.type === 'seed') {
       isSuccess = buySeed(item.id);
     } else if (item.type === 'equipment' || item.type === 'treatment') {
@@ -100,7 +110,9 @@ export const Shop = () => {
       return;
     }
     if (isSuccess) {
-      success('Куплено!');
+      const slot = isEquip ? getEquipSlot(item.id) : null;
+      if (slot) equipItem(slot, item.id);
+      success(slot ? 'Куплено и экипировано!' : 'Куплено!');
     } else {
       error('Недостаточно монет!');
     }
@@ -372,6 +384,7 @@ export const Shop = () => {
           )}
         </div>
       </div>
+      {choiceItem && <BuyChoice itemId={choiceItem.id} price={choiceItem.price} onBuy={(isEquip) => handleBuy(choiceItem, isEquip)} onClose={() => setChoiceItem(null)} />}
       <TabBar />
     </div>
   );

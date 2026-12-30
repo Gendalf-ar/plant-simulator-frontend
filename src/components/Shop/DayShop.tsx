@@ -1,5 +1,5 @@
 import { formatCoins } from '../../utils/formatCoins';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SeedPacket } from '../Art/SeedPacket';
 import { getEquipmentImage } from '../../data/imagePaths';
 import { useNotification } from '../../hooks/useNotification';
@@ -7,21 +7,34 @@ import { useNow } from '../../hooks/useNow';
 import { shopService } from '../../services/shopService';
 import { useGameStore } from '../../store/gameStore';
 import type { DayOffer } from '../../utils/dayShop';
+import { canEquipOnBuy, getEquipSlot } from '../../utils/equipSlot';
 import { Button, Card, Icon } from '../UI';
+import { BuyChoice } from './BuyChoice';
 
 const DAY_MS = 86_400_000;
 
 const Offer = ({ offer }: { offer: DayOffer }) => {
   const buyDayOffer = useGameStore((s) => s.buyDayOffer);
+  const equipItem = useGameStore((s) => s.equipItem);
+  const selectedEquipment = useGameStore((s) => s.selectedEquipment);
+  const [isChoosing, setChoosing] = useState(false);
   const coins = useGameStore((s) => s.profile.coins);
   const { success, error } = useNotification();
   const item = shopService.getById(offer.itemId);
   if (!item) return null;
   const discount = Math.round((1 - offer.price / offer.fullPrice) * 100);
 
-  const handleBuy = () => {
+  const handleBuy = (isEquip?: boolean) => {
     if (coins < offer.price) error(`Не хватает ${offer.price - coins} монет`);
-    else if (buyDayOffer(offer.itemId)) success('Куплено!');
+    else if (isEquip === undefined && canEquipOnBuy(offer.itemId, selectedEquipment)) {
+      setChoosing(true);
+      return;
+    } else if (buyDayOffer(offer.itemId)) {
+      const slot = isEquip ? getEquipSlot(offer.itemId) : null;
+      if (slot) equipItem(slot, offer.itemId);
+      success(slot ? 'Куплено и экипировано!' : 'Куплено!');
+    }
+    setChoosing(false);
   };
   return (
     <li className={`flex items-center gap-3 ${offer.isBought ? 'opacity-60' : ''}`}>
@@ -36,7 +49,8 @@ const Offer = ({ offer }: { offer: DayOffer }) => {
         <span className="block text-xs text-surface-500 dark:text-surface-400">{offer.type === 'seed' ? `Семена: ${item.category.toLowerCase()}` : item.category}</span>
         <span className="block tabular-nums"><s className="text-surface-500 dark:text-surface-400">{formatCoins(offer.fullPrice)}</s> <b>{formatCoins(offer.price)}</b> <Icon name="common.coins" size="sm" /></span>
       </span>
-      <Button size="sm" disabled={offer.isBought} onClick={handleBuy}>{offer.isBought ? 'Куплено' : 'Купить'}</Button>
+      <Button size="sm" disabled={offer.isBought} onClick={() => handleBuy()}>{offer.isBought ? 'Куплено' : 'Купить'}</Button>
+      {isChoosing && <BuyChoice itemId={offer.itemId} price={offer.price} onBuy={handleBuy} onClose={() => setChoosing(false)} />}
     </li>
   );
 };

@@ -1,7 +1,7 @@
 import { ViewLayer } from '../Decor/DecorFigures';
 import type { Season } from '../../types/game';
 import type { WeatherKind } from '../../utils/weather';
-import { getLampModel } from '../../data/imagePaths';
+import { getEquipmentImage, getLampModel } from '../../data/imagePaths';
 import { mix, rnd } from './artUtils';
 import { Shot } from './Shot';
 
@@ -67,13 +67,13 @@ const HUMIDIFIERS: Record<string, { half: number; at: number; k: number; x: numb
   'humidifier-12l': { half: 0.95, at: 0.85, k: 28, x: 0.075, bottom: 0.27, height: 0.52, led: [-0.14, 1.02] },
 };
 
-/** Увлажнитель. 0,0 – центр дна */
-export const HumidifierFigure = ({ id, on, level }: { id: string; on: boolean; level: number }) => {
+/** Увлажнитель. 0,0 – центр дна. isInside – стоит в тумбе, пара над ним не видно */
+export const HumidifierFigure = ({ id, on, level, isInside }: { id: string; on: boolean; level: number; isInside?: boolean }) => {
   const { half, at, k, x, bottom, height, led, inside } = HUMIDIFIERS[id] ?? HUMIDIFIERS['humidifier-3l'];
   const water = height * level;
   return (
     <g>
-      {on && [0, 1, 2].map((i) => (
+      {on && !isInside && [0, 1, 2].map((i) => (
         <circle key={i} className="art-mist" cx={-3 + i * 3} cy={-(at + half) * k + 1} r={5} fill="#ffffff" style={{ animationDelay: `${-i * 0.9}s` }} />
       ))}
       <Shadow rx={18} />
@@ -93,12 +93,12 @@ const CO2_SOURCES: Record<string, { half: number; at: number; k: number }> = {
 };
 
 /** Источник CO₂. 0,0 – центр дна */
-export const Co2Figure = ({ id, on }: { id: string; on: boolean }) => {
+export const Co2Figure = ({ id, on, isInside }: { id: string; on: boolean; isInside?: boolean }) => {
   const name = id in CO2_SOURCES ? id : 'co2-cylinder';
   const { half, at, k } = CO2_SOURCES[name];
   return (
     <g>
-      {on && [0, 1, 2].map((i) => (
+      {on && !isInside && [0, 1, 2].map((i) => (
         <circle key={i} className="art-mist" cx={i * 4 - 4} cy={-(at + half) * k + 1} r={2.6} fill="#eafff0" stroke="#8cc3a0" strokeWidth={0.7} style={{ animationDelay: `${-i * 0.8}s` }} />
       ))}
       <Shadow rx={18} />
@@ -120,10 +120,26 @@ export const CoolerFigure = ({ on }: { on: boolean }) => (
   </g>
 );
 
-/** Обогреватель. 0,0 – центр дна */
-export const HeaterFigure = ({ on }: { on: boolean }) => (
+/** Наружный блок кондиционера или напольный кондиционер. 0,0 – центр дна */
+export const OutdoorUnit = ({ id, on }: { id: string; on: boolean }) => (
   <g>
-    {on && [-9, 0, 9].map((x, i) => (
+    <Shadow rx={20} />
+    {id === 'cooler-small'
+      ? <image href={getEquipmentImage(id)} x={-24} y={-47} width={48} height={48} />
+      : <svg x={-24} y={-40} width={48} height={41} viewBox="66 131 300 252"><image href={getEquipmentImage('cooler-split')} width={384} height={384} /></svg>}
+    {on && <Led x={id === 'cooler-small' ? 9 : 19} y={id === 'cooler-small' ? -12 : -6} r={1.3} />}
+  </g>
+);
+
+/** Дозатор или кран рядом с баком. x, y – середина */
+export const TankHelper = ({ id, x, y, size }: { id: string; x: number; y: number; size: number }) => (
+  <image href={getEquipmentImage(id)} x={x - size / 2} y={y - size / 2} width={size} height={size} />
+);
+
+/** Обогреватель. 0,0 – центр дна */
+export const HeaterFigure = ({ on, isInside }: { on: boolean; isInside?: boolean }) => (
+  <g>
+    {on && !isInside && [-9, 0, 9].map((x, i) => (
       <path key={x} className="art-breeze" d={`M ${x} -48 q 4 -5 0 -10 q -4 -5 0 -10`} stroke="#ff9a4a" strokeWidth={2.4} strokeLinecap="round" fill="none" style={{ animationDelay: `${-i * 0.5}s` }} />
     ))}
     <Shadow rx={18} />
@@ -138,6 +154,15 @@ export const SensorFigure = ({ lines }: { lines: string[] }) => (
     {lines.map((line, i) => (
       <text key={i} x={21} y={(lines.length > 1 ? 9.6 : 9.8) + i * 11} textAnchor="middle" dominantBaseline="central" fontFamily="system-ui, sans-serif" fontSize={9} fontWeight={800} fill={i % 2 ? '#8fdcff' : '#b6f59a'}>{line}</text>
     ))}
+  </g>
+);
+
+/** Табло датчика CO₂. 0,0 – центр */
+export const Co2SensorFigure = ({ value }: { value: number }) => (
+  <g fontFamily="system-ui, sans-serif" fontWeight={800} dominantBaseline="central">
+    <Shot name="sensor-1" half={1} k={22.8} />
+    <text x={-15.5} y={0.4} fontSize={8.4} fill="#ffe08a">{Math.round(value)}</text>
+    <text x={15.5} y={1} textAnchor="end" fontSize={5.4} fill="#c9d6e2">CO₂</text>
   </g>
 );
 

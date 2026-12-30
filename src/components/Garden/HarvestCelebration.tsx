@@ -171,7 +171,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
           {showDiary && (
             <div className="space-y-4 text-left">
               <QualityBreakdown report={result.report} />
-              <DiaryChart plant={result.plant} />
+              <DiaryChart plant={result.plant} isHarvested />
             </div>
           )}
           <button type="button" aria-expanded={showDiary} onClick={() => setShowDiary(!showDiary)} className="min-h-9 w-full text-sm font-medium text-primary-700 underline dark:text-primary-300">{showDiary ? 'Свернуть' : 'Как рос этот урожай'}</button>

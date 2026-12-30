@@ -10,7 +10,7 @@ export interface SceneRow {
 
 /** Сколько места нужно растению с горшком при масштабе 1 */
 const PLANT_WIDTH = 108;
-const PLANT_HEIGHT = 182;
+export const PLANT_HEIGHT = 182;
 const MAX_SCALE = 2.1;
 
 /** Делит растения на ряды так, чтобы они получились как можно крупнее. Первый ряд – дальний */

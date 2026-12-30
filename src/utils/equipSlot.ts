@@ -35,6 +35,12 @@ EQUIPMENT_SHOP.sensors.forEach((s) => slots.set(s.id, sensorSlots[s.type]));
 /** Слот, в который экипируется предмет. null – предмет не экипируется (семена, удобрения, лечение) */
 export const getEquipSlot = (id: string): string | null => slots.get(id) ?? null;
 
+/** Есть ли смысл спрашивать «купить и экипировать»: вещь надевается и ещё не стоит в саду */
+export const canEquipOnBuy = (id: string, selected: object): boolean => {
+  const slot = getEquipSlot(id);
+  return slot !== null && (selected as Record<string, unknown>)[SLOT_KEYS[slot]] !== id;
+};
+
 export const getRequiredEquipmentLevel = (id: string): number =>
   Object.values(EQUIPMENT_SHOP).flat().find((item) => item.id === id)?.requiredLevel ?? 1;
 
