@@ -98,8 +98,8 @@ export interface PlantState {
   pollenTaken?: boolean;
   /** Сколько игровых дней цветения рядом летали шмели */
   beeDays?: number;
-  /** Чьей пыльцой опылено и как назвать потомков */
-  pollinated?: { fatherId: string; name: string };
+  /** Чьей пыльцой опылено, как назвать потомков и какой характер был у отца */
+  pollinated?: { fatherId: string; name: string; nature?: PlantNature };
   photoperiod: number;
   humidifierWater: number;
   lastAutoWaterTime: number;

@@ -20,7 +20,7 @@ ok(P.getState().plantSeed(1,'strawberry-snow-maiden'),'new strain grows');ok(!g(
 // экономика: все подарки против дневного дохода
 const SC=(await L('/src/utils/levels.ts')).getDailyScale;for(const l of [1,10,20])console.log('INFO level',l,'coins',H.HOLIDAY_GIFTS.reduce((a,x)=>a+H.getHolidayReward(x,l).coins,0));
 const avg=(d)=>{day(...d);let c=0,fest=0,names=new Set();for(let i=0;i<4000;i++){const o=O.fillOrders([],12);for(const x of o){c+=x.coins/x.count;fest+=!!x.isFestive;names.add(x.customer)}ok2(new Set(o.map(x=>x.customer)).size===3)}return{c,fest,names:[...names]}};let uniq=0;const ok2=x=>{if(!x)uniq++};
-const a=avg([2027,6,1]),b=avg([2027,1,3]);ok(!a.fest&&b.fest===12000&&!uniq,'festive customers',b.names.join());ok(Math.abs(b.c/a.c-1.25)<0.05,'orders pay 25% more',(b.c/a.c).toFixed(3));
+const luck=Math.random,same=d=>{let x=7;Math.random=()=>(x=(x*48271)%2147483647)/2147483647;try{return avg(d)}finally{Math.random=luck}};/* одинаковая череда заказов: разница только в празднике */const a=same([2027,6,1]),b=same([2027,1,3]);ok(!a.fest&&b.fest===12000&&!uniq,'festive customers',b.names.join());ok(Math.abs(b.c/a.c-1.25)<0.05,'orders pay 25% more',(b.c/a.c).toFixed(3));
 for(const it of D.DECOR.filter(D.isGiftOnly))ok(!g().buyDecor(it.id)||0,'not for sale '+it.id);
 // отчёт об ошибке
 globalThis.innerWidth=390;globalThis.innerHeight=844;B.noteSection('/kitchen');B.noteSection('/profile');B.noteSection('/report');ok(B.getLastSection()==='Кухня','section before report',B.getLastSection());B.noteSection('/friends/12');ok(B.getLastSection()==='Сад друга','nested page');

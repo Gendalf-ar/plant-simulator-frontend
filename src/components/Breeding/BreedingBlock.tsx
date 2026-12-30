@@ -11,6 +11,7 @@ import { useGameStore } from '../../store/gameStore';
 import { POLLINATED_CROP, usePlantStore } from '../../store/plantStore';
 import { PlantVariety } from '../../types/plant';
 import type { PlantState } from '../../types/plant';
+import { formatNature, inheritNature, isBetterNature, isWorthCard } from '../../utils/nature';
 import { Button } from '../UI';
 
 const HINT = 'text-xs text-surface-500 dark:text-surface-400';
@@ -22,7 +23,7 @@ const AUTO_TEXT = {
 };
 
 /** Чего ждать от потомков */
-const Forecast = ({ mother, father }: { mother: SeedStrain; father: SeedStrain }) => {
+const Forecast = ({ mother, father, selection }: { mother: SeedStrain; father: SeedStrain; selection: string }) => {
   const isUniform = getStability(mother) === 100 && getStability(father) === 100;
   return (
     <div className="rounded-lg bg-surface-50 dark:bg-surface-700 p-3 text-xs text-surface-700 dark:text-surface-200">
@@ -39,12 +40,13 @@ const Forecast = ({ mother, father }: { mother: SeedStrain; father: SeedStrain }
           );
         })}
       </dl>
+      <p className="mt-2 border-t border-surface-200 pt-2 dark:border-surface-600"><b>Отбор.</b> {selection}</p>
     </div>
   );
 };
 
 const PollinateForm = ({ plant, mother, onClose }: { plant: PlantState; mother: SeedStrain; onClose: () => void }) => {
-  const { pollen } = useGameStore();
+  const { pollen, pollenNature } = useGameStore();
   const pollinatePlant = usePlantStore((s) => s.pollinatePlant);
   const { success, error } = useNotification();
   const donors = [mother, ...Object.keys(pollen).flatMap((id) => {
@@ -56,11 +58,19 @@ const PollinateForm = ({ plant, mother, onClose }: { plant: PlantState; mother: 
   const father = donors.find((s) => s.id === fatherId) ?? mother;
   const isSelf = father.id === mother.id;
   // Чистый сорт повторит сам себя, называть там нечего
-  const isCopy = isSelf && getStability(mother) === 100;
+  const isPure = isSelf && getStability(mother) === 100;
+  const bred = inheritNature(plant.nature, isSelf ? plant.nature : pollenNature[father.id]?.[0]);
+  /** Чистый сорт стал лучше: у семян из магазина появится своя карточка, а своя обновится */
+  const isImproved = isPure && !!bred && (mother.own ? isBetterNature(bred, mother.own.bred) : isWorthCard(bred));
+  const isCopy = isPure && (!!mother.own || !isImproved);
+  const selection = isPure && !isImproved
+    ? mother.own?.bred ? `У сорта он уже не хуже: ${formatNature(mother.own.bred)}. Для следующего шага нужен куст ещё лучше.` : 'Куст почти не отличается от обычного, семена получатся обычными.'
+    : bred ? `Каждое семя получит в среднем: ${formatNature(bred)}. Это половина того, чем родители отличаются от обычных растений.`
+    : 'Родители не лучше обычных растений, прибавки не будет.';
 
   const handleSubmit = () => {
     // Потомки от самоопыления остаются той же линией
-    const title = name.trim() || (isSelf ? mother.name.replace(/( S\d+)?( №\d+)?$/, '').slice(0, MAX_NAME - 4) + ` ${formatGeneration(getDescent(mother, father).generation)}` : '');
+    const title = name.trim() || (isImproved ? '' : isSelf ? mother.name.replace(/( S\d+)?( №\d+)?$/, '').slice(0, MAX_NAME - 4) + ` ${formatGeneration(getDescent(mother, father).generation)}` : '');
     if (pollinatePlant(plant.plantId, father.id, title)) {
       success('Опылено. Семена будут вместе с урожаем');
       onClose();
@@ -81,8 +91,8 @@ const PollinateForm = ({ plant, mother, onClose }: { plant: PlantState; mother: 
         </div>
         {donors.length === 1 && <p className={HINT}>Чтобы скрестить два сорта, соберите пыльцу с другого цветущего растения того же вида.</p>}
       </fieldset>
-      <Forecast mother={mother} father={father} />
-      {isCopy ? <p className={HINT}>Это чистый сорт: получатся такие же семена.</p> : (
+      <Forecast mother={mother} father={father} selection={selection} />
+      {isCopy ? <p className={HINT}>{isImproved ? 'Это чистый сорт: семена останутся в той же карточке, но станут лучше.' : 'Это чистый сорт: получатся такие же семена.'}</p> : (
         <label className="block text-sm text-surface-700 dark:text-surface-200">
           Название нового сорта
           <input

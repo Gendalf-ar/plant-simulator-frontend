@@ -31,7 +31,7 @@ import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } 
 import { addCare } from '../utils/diary';
 import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
 import { getPotCrop } from '../utils/pots';
-import { getCutPrice, getCutProblem, getNatureCrop, NATURE_LEVEL, rollNature } from '../utils/nature';
+import { getCutPrice, getCutProblem, getNatureCrop, inheritNature, NATURE_LEVEL, rollNature } from '../utils/nature';
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
@@ -454,7 +454,9 @@ export const usePlantStore = create<PlantStore>()(
         const news = game.recordHarvest(strain.id, quality);
         // В альбоме только сорта из магазина, а свои лежат в банке семян
         const albumNews = strain.own && news === 'new' ? null : news;
-        const seeds = plant.pollinated ? game.createSeeds(strain.id, plant.pollinated.fatherId, plant.pollinated.name, quality) : [];
+        const seeds = plant.pollinated ? game.createSeeds(strain.id, plant.pollinated.fatherId, plant.pollinated.name, quality,
+          inheritNature(plant.nature, plant.pollinated.fatherId === strain.id ? plant.nature : plant.pollinated.nature)) : [];
+        game.logHarvest(plant, quality);
         const order = game.deliverHarvest(strain, quality);
         game.completeTutorialStep('harvest');
 
@@ -599,7 +601,7 @@ export const usePlantStore = create<PlantStore>()(
         const plant = get().plants.find((p) => p.plantId === plantId);
         const game = useGameStore.getState();
         if (!plant || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || game.profile.level < BREEDING_LEVEL) return false;
-        if (!game.addPollen(plant.strainId)) return false;
+        if (!game.addPollen(plant.strainId, plant.nature)) return false;
         game.trackEvent({ kind: 'pollen' });
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollenTaken: true } : p)) }));
         return true;
@@ -612,9 +614,10 @@ export const usePlantStore = create<PlantStore>()(
         const game = useGameStore.getState();
         if (!plant || !mother || !father || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated) return false;
         if (!canCross(mother, father) || game.profile.level < BREEDING_LEVEL || game.ownStrains.length >= MAX_OWN_STRAINS) return false;
+        const nature = fatherId === plant.strainId ? undefined : game.pollenNature[fatherId]?.[0];
         // Своей пыльцы у растения достаточно
         if (fatherId !== plant.strainId && !game.usePollen(fatherId)) return false;
-        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollinated: { fatherId, name } } : p)) }));
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollinated: { fatherId, name, ...(nature && { nature }) } } : p)) }));
         game.trackEvent({ kind: 'pollinate' });
         return true;
       },

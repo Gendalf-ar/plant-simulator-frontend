@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -231,6 +231,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       'В опытах лаборатории характера нет: там сравнивают уход, а не везение с семенем.',
     ],
     link: { to: '/seeds', label: 'В питомник' },
+  },
+  {
+    id: 'selection', title: 'Отбор', icon: 'plant.flowering',
+    text: [
+      'Потомки получают половину того, чем родители отличаются от обычных растений. Поэтому семена с удачного куста в среднем лучше.',
+      'Самый простой путь: вырастите несколько растений одного сорта, выберите лучшее и опылите его своей пыльцой. Из новых семян снова выберите лучшее.',
+      'Чистый сорт становится только лучше. Если новый куст оказался слабее прежних, семена останутся на достигнутом уровне.',
+      'У отбора есть предел: урожай +4%, скорость +2%, выносливость +10%, экономность +6%. К этому прибавляется собственный характер семени.',
+      'Опылённый куст даёт меньше урожая. Возьмите с него черенок заранее, тогда сохраните и само растение.',
+      'Покупателю семян отбор не передаётся.',
+    ],
+    link: { to: '/seeds', label: 'В банк семян' },
   },
   {
     id: 'income', title: 'Как расти быстрее', icon: 'common.coins',

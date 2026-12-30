@@ -9,6 +9,7 @@ import { ReviewButton } from '../Plant/ReviewButton';
 import { QualityBreakdown } from '../Plant/QualityBreakdown';
 import { Button, Icon } from '../UI';
 import { Coin, CountUp } from './Coins';
+import { formatNature } from '../../utils/nature';
 import { isOrderDone } from '../../data/orders';
 import { SEASON_BONUS } from '../../data/seasons';
 
@@ -130,6 +131,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
           <div className="mt-2 text-sm text-surface-700 dark:text-surface-200">
             <p className="font-medium"><Icon name="plant.seed" size="sm" /> Семена в банке семян:</p>
             {result.seeds.map((s) => <p key={s.id}>{s.name}: {s.count} шт.</p>)}
+            {result.seeds[0].bred && <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">Отбор: {formatNature(result.seeds[0].bred)}</p>}
           </div>
         )}
         {result.order && (

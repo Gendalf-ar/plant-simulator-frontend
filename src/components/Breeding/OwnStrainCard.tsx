@@ -6,6 +6,7 @@ import { useNotification } from '../../hooks/useNotification';
 import { MAX_NAME, MAX_NOTE } from '../../store/breeding';
 import { useGameStore } from '../../store/gameStore';
 import { formatGrowthTime } from '../../utils/harvestReward';
+import { NatureTraits } from '../Plant/NatureTraits';
 import { StrainPicture } from '../Art/StrainPicture';
 import { Button } from '../UI';
 import { StrainBadges, StrainTraits } from '../UI/StrainTraits';
@@ -50,6 +51,13 @@ const Details = ({ own }: { own: OwnStrain }) => {
           {grown ? `Урожаев: ${grown.harvests}, лучшее качество ${grown.bestQuality}%.` : 'Ещё не выращен.'}
         </p>
       </div>
+      {own.bred && (
+        <div className="text-surface-800 dark:text-surface-100">
+          <h4 className={`${LABEL} mb-1`}>Отбор</h4>
+          <NatureTraits nature={own.bred} />
+          <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">Столько в среднем прибавлено каждому семени. Опылите лучший куст его пыльцой, чтобы усилить отбор.</p>
+        </div>
+      )}
       <div>
         <h4 className={`${LABEL} mb-1`}>Родословная</h4>
         <Parents id={own.id} />
@@ -72,7 +80,7 @@ export const OwnStrainCard = ({ own }: { own: OwnStrain }) => {
         <span className="flex-1 min-w-0">
           <span className="block font-bold leading-tight break-words text-surface-800 dark:text-surface-100">{own.name}</span>
           <span className="block text-xs text-surface-500 dark:text-surface-400">
-            <b>{formatGeneration(own.generation)}</b>, семян: {seeds}, стабильность {getStability(strain)}%{own.isBought && ', куплен на барахолке'}
+            <b>{formatGeneration(own.generation)}</b>, семян: {seeds}, стабильность {getStability(strain)}%{own.bred && ', отбор'}{own.isBought && ', куплен на барахолке'}
           </span>
           <StrainBadges strain={strain} />
         </span>

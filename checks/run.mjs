@@ -27,7 +27,7 @@ const total = queue.length, failed = [];
 const run = ([name, part]) => new Promise(done => {
   const title = part ? `${name}-${part}` : name, started = Date.now();
   // Самому характеру семян нужен настоящий бросок
-  const plain = name === 'nature' ? [] : ['--import', pathToFileURL(path.join(here, 'lib/plain-seeds.mjs')).href];
+  const plain = name === 'nature' || name === 'select' ? [] : ['--import', pathToFileURL(path.join(here, 'lib/plain-seeds.mjs')).href];
   const child = spawn(process.execPath, [...plain, path.join(here, name + '.mjs'), root.replaceAll('\\', '/'), ...(part ? [part] : [])],
     { cwd: root, env: { ...process.env, BACKEND_DIR: backend.replaceAll('\\', '/') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: TIMEOUT });
   let text = '';

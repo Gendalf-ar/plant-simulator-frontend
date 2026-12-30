@@ -1,4 +1,5 @@
 import { PlantVariety } from '../../types/plant';
+import type { PlantNature } from '../../types/plant';
 import { expressForm, getDefaultForm } from './forms';
 import type { FruitForm } from './forms';
 import { expressTrait } from './genetics';
@@ -47,6 +48,8 @@ export interface OwnStrain {
   recurrent?: string;
   note: string;
   createdAt: number;
+  /** Отбор: что в среднем прибавлено к характеру каждого семени. При продаже не передаётся */
+  bred?: PlantNature;
   /** Семена куплены у другого игрока */
   isBought?: boolean;
 }

@@ -17,6 +17,8 @@ export interface CloneLine {
   cuttings: number;
   /** Когда взяли первый черенок */
   at: number;
+  /** Собранные урожаи: сколько, сумма качества и лучший из них */
+  log?: { harvests: number; quality: number; best: { quality: number; potId?: string; boxId?: string; at: number } };
 }
 
 /** Питомник черенков. Часть игрового хранилища */
@@ -27,6 +29,8 @@ export interface ClonesState {
   /** Ставит черенок в питомник и возвращает, к какому растению он относится. null – места нет */
   addCutting: (plant: PlantState, strainName: string) => CloneLine | null;
   spendCutting: (lineId: string) => boolean;
+  /** Записывает урожай куста в историю */
+  logHarvest: (plant: PlantState, quality: number) => void;
   renameLine: (lineId: string, name: string) => void;
   deleteLine: (lineId: string) => void;
 }
@@ -73,6 +77,14 @@ export const createClones = <T extends ClonesState>(setState: StoreApi<T>['setSt
       if (!line || line.cuttings < 1) return false;
       change(lineId, { cuttings: line.cuttings - 1 });
       return true;
+    },
+
+    logHarvest: (plant, quality) => {
+      const line = get().clones.find((c) => c.id === plant.lineId);
+      if (!line) return;
+      const old = line.log;
+      const best = old && old.best.quality >= quality ? old.best : { quality, potId: plant.potId, boxId: plant.boxId, at: getNow() };
+      change(line.id, { log: { harvests: (old?.harvests ?? 0) + 1, quality: (old?.quality ?? 0) + quality, best } });
     },
 
     renameLine: (lineId, value) => {

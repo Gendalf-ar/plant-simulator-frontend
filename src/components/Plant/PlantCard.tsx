@@ -13,7 +13,8 @@ import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '
 import { getPlantLook } from '../../utils/plantLook';
 import { getStageLabel } from '../../data/stageLabels';
 import { isDead } from '../../utils/flooding';
-import { getCutProblem, isLuckyNature } from '../../utils/nature';
+import { getCutProblem, isLuckyNature, NATURE_LEVEL } from '../../utils/nature';
+import { isHerb } from '../../config/seeds/waves';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { getMinutesToDemand } from '../../utils/weather';
 import { SEASON_BONUS } from '../../data/seasons';
@@ -63,6 +64,12 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
   const minutesLeft = getMinutesToHarvest(plant);
   const minutesToDemand = getMinutesToDemand(useGameStore((s) => s.season), useGameStore((s) => s.day), plant.variety);
   const timely = findTimelyBooster(plant, useGameStore((s) => s.inventory));
+
+  const level = useGameStore((s) => s.profile.level);
+  // Удачный куст можно сохранить черенком, а если нельзя – семенами
+  const isLucky = isLuckyNature(plant.nature, strain?.own?.bred) && !plant.lineId && level >= NATURE_LEVEL;
+  const canSeed = plant.stage === 'flowering' && !isHerb(plant.variety) && !plant.pollinated && !isDead(plant);
+  const luckyText = !isLucky ? null : !getCutProblem(plant) ? 'Удачный куст: возьмите черенок' : canSeed ? 'Удачный куст: оставьте семена' : null;
 
   const comfortColor = comfortScoreValue > 70 ? 'bg-primary-400' : comfortScoreValue > 40 ? 'bg-amber-400' : 'bg-red-500';
 
@@ -146,8 +153,8 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">
                 <Icon name="action.fertilize" size="sm" /> Пора внести: {timely.name}
               </span>
-            ) : isLuckyNature(plant.nature) && !plant.lineId && !getCutProblem(plant) ? (
-              <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">Удачный куст: возьмите черенок</span>
+            ) : luckyText ? (
+              <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">{luckyText}</span>
             ) : isRipe && minutesToDemand !== null ? (
               <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium first-letter:uppercase inline-block">
                 {minutesToDemand === 0 && 'Сейчас '}цена +{Math.round((SEASON_BONUS - 1) * 100)}%{minutesToDemand > 0 && ` через ${formatMinutes(minutesToDemand)}`}

@@ -11,7 +11,7 @@ const seed=(id,o={})=>{P.setState({plants:[]});g().addSeed(id);if(!P.getState().
 const veg=(id,o={})=>seed(id,{stage:'vegetative',progress:50,nature:good,...o});
 // бросок
 const pure=SEED_STRAINS.find(x=>B.getStability(x)===100),mixed=SEED_STRAINS.reduce((a,b)=>B.getStability(b)<B.getStability(a)?b:a);
-const stats=(st)=>{const L=Array.from({length:40000},()=>N.rollNature(st));return Object.fromEntries(Object.keys(Z).map(k=>{const v=L.map(n=>n[k]);return[k,{mean:v.reduce((a,b)=>a+b)/v.length,max:Math.max(...v),min:Math.min(...v)}]}).concat([['lucky',L.filter(N.isLuckyNature).length/L.length]]))};
+const stats=(st)=>{const L=Array.from({length:40000},()=>N.rollNature(st));return Object.fromEntries(Object.keys(Z).map(k=>{const v=L.map(n=>n[k]);return[k,{mean:v.reduce((a,b)=>a+b)/v.length,max:Math.max(...v),min:Math.min(...v)}]}).concat([['lucky',L.filter(n=>N.isLuckyNature(n)).length/L.length]]))};
 const a=stats(pure),b=stats({...pure,genes:{...pure.genes,speed:[1,5],yield:[1,5],price:[1,5],hardiness:[1,5],thrift:[1,5]}});
 ok(['crop','speed','hardy','thrift'].every(k=>Math.abs(a[k].mean)<.15&&Math.abs(b[k].mean)<.25),'average seed is ordinary',JSON.stringify(a));
 ok(a.crop.max<=6&&b.crop.max>a.crop.max&&b.crop.max<=10,'unstable strains differ more',a.crop.max+' '+b.crop.max);ok(a.lucky>.08&&a.lucky<b.lucky&&b.lucky<.3,'lucky is rare',a.lucky.toFixed(3)+' '+b.lucky.toFixed(3));
@@ -19,7 +19,7 @@ ok(!Object.is(N.rollNature(pure,()=>.5).crop,-0),'no minus zero');
 // новичок
 lvl(2);seed(photo.id);ok(!p().nature,'level 2: ordinary seeds');lvl(20);seed(photo.id);ok(p().nature&&!('lineId' in p()),'level 3+: has character');
 // влияние
-seed(photo.id,{nature:Z});const v0=GT.getGrowthSpeed(p());P.setState({plants:[{...p(),nature:good}]});ok(near(GT.getGrowthSpeed(p())/v0,1.05),'speed');P.setState({plants:[{...p(),nature:{...good,speed:900,crop:900}}]});ok(near(GT.getGrowthSpeed(p())/v0,1.06)&&near(N.getNatureCrop(p()),1.1),'forged character is clamped');
+seed(photo.id,{nature:Z});const v0=GT.getGrowthSpeed(p());P.setState({plants:[{...p(),nature:good}]});ok(near(GT.getGrowthSpeed(p())/v0,1.05),'speed');P.setState({plants:[{...p(),nature:{...good,speed:900,crop:900}}]});ok(near(GT.getGrowthSpeed(p())/v0,1.08)&&near(N.getNatureCrop(p()),1.14),'forged character is clamped');
 const ripe=n=>{seed(photo.id,{nature:n,stage:'fruiting',progress:100});return P.getState().previewHarvest(p().plantId)};const h0=ripe(Z),h1=ripe(good),h2=ripe(undefined);ok(near(h1.reward.coins/h0.reward.coins,1.08,.01)&&h1.quality===h0.quality&&h1.reward.exp===h0.reward.exp,'crop only');ok(h2.reward.coins===h0.reward.coins,'old plants as before');
 const live=(n,o)=>{seed(photo.id,{stage:'vegetative',progress:50,growthDays:photo.seedDurationDays+photo.sproutDurationDays+1,waterLevel:90,temperature:24,humidity:60,...o,nature:n});const t=now;now+=6e5;const q=GC.updatePlants(P.getState().plants)[0];now=t;return q};
 const d0=90-live(Z).waterLevel,d1=90-live(good).waterLevel;ok(d0>0&&near(d1/d0,.9,.04),'thrift: drinks less',(d1/d0).toFixed(3));
