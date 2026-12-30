@@ -13,6 +13,7 @@ import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '
 import { getPlantLook } from '../../utils/plantLook';
 import { getStageLabel } from '../../data/stageLabels';
 import { isDead } from '../../utils/flooding';
+import { getCutProblem, isLuckyNature } from '../../utils/nature';
 import { formatMinutes, getMinutesToHarvest } from '../../utils/growthTime';
 import { getMinutesToDemand } from '../../utils/weather';
 import { SEASON_BONUS } from '../../data/seasons';
@@ -145,6 +146,8 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
               <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">
                 <Icon name="action.fertilize" size="sm" /> Пора внести: {timely.name}
               </span>
+            ) : isLuckyNature(plant.nature) && !plant.lineId && !getCutProblem(plant) ? (
+              <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium">Удачный куст: возьмите черенок</span>
             ) : isRipe && minutesToDemand !== null ? (
               <span className="rounded-full bg-green-100 text-green-900 px-2 py-0.5 font-medium first-letter:uppercase inline-block">
                 {minutesToDemand === 0 && 'Сейчас '}цена +{Math.round((SEASON_BONUS - 1) * 100)}%{minutesToDemand > 0 && ` через ${formatMinutes(minutesToDemand)}`}

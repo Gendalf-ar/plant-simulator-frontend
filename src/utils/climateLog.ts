@@ -2,6 +2,7 @@ import { findStrain } from '../config/seeds/registry';
 import type { PlantState } from '../types/plant';
 import { IDEAL_CONDITIONS } from './constants';
 import { rangeScore } from './conditions';
+import { getNatureStress } from './nature';
 
 /** Дневник климата за всю жизнь растения: суммы за прожитые дни. CO₂ считается только на свету, в темноте он не нужен */
 export interface ClimateLog { days: number; temperature: number; humidity: number; litDays: number; co2: number; rays: number }
@@ -13,7 +14,7 @@ const rateNow = (plant: PlantState): ClimateMarks | null => {
   const strain = findStrain(plant.strainId);
   const ideal = strain?.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
   if (!ideal) return null;
-  const stress = strain?.stress ?? 1;
+  const stress = (strain?.stress ?? 1) * getNatureStress(plant);
   return {
     temperature: rangeScore(plant.temperature, ideal.tempMin, ideal.tempMax, 16 / stress),
     humidity: rangeScore(plant.humidity, ideal.humidityMin, ideal.humidityMax, 20 / stress),

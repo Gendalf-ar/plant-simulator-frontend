@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const here = import.meta.dirname, root = path.resolve(here, '..');
 const backend = path.resolve(process.env.BACKEND_DIR ?? path.join(root, '../plant-simulator-backend'));
@@ -25,7 +26,9 @@ const total = queue.length, failed = [];
 
 const run = ([name, part]) => new Promise(done => {
   const title = part ? `${name}-${part}` : name, started = Date.now();
-  const child = spawn(process.execPath, [path.join(here, name + '.mjs'), root.replaceAll('\\', '/'), ...(part ? [part] : [])],
+  // Самому характеру семян нужен настоящий бросок
+  const plain = name === 'nature' ? [] : ['--import', pathToFileURL(path.join(here, 'lib/plain-seeds.mjs')).href];
+  const child = spawn(process.execPath, [...plain, path.join(here, name + '.mjs'), root.replaceAll('\\', '/'), ...(part ? [part] : [])],
     { cwd: root, env: { ...process.env, BACKEND_DIR: backend.replaceAll('\\', '/') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: TIMEOUT });
   let text = '';
   child.stdout.setEncoding('utf8').on('data', d => { text += d; });

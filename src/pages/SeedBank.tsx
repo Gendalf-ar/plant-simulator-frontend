@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SeedPacket } from '../components/Art/SeedPacket';
 import { OwnStrainCard } from '../components/Breeding/OwnStrainCard';
+import { Nursery } from '../components/Breeding/Nursery';
 import { Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
 import { shopService } from '../services/shopService';
 import { MAX_OWN_STRAINS } from '../store/breeding';
 import { useGameStore } from '../store/gameStore';
 import { BREEDING_LEVEL } from '../config/seeds/breeding';
+import { NATURE_LEVEL } from '../utils/nature';
 
 const STEPS = [
   'Когда растение зацветёт, откройте его карточку в саду и соберите пыльцу. Она хранится здесь сколько угодно.',
@@ -38,6 +40,8 @@ export const SeedBank = () => {
           <h1 className="page-title">Банк семян</h1>
         </div>
         {level < BREEDING_LEVEL && <Card className="text-sm text-surface-700 dark:text-surface-200">Скрещивание откроется на {BREEDING_LEVEL} уровне.</Card>}
+
+        {level >= NATURE_LEVEL && <Nursery />}
 
         <Card className="text-surface-800 dark:text-surface-100">
           <details open={ownStrains.length === 0}>

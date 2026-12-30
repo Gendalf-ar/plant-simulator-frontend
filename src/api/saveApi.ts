@@ -17,6 +17,7 @@ export interface GameProgress {
   /** Нет в сохранениях, сделанных до появления скрещивания */
   ownStrains?: { id: string; name: string; note: string }[];
   pollen?: Record<string, number>;
+  clones?: { id: string; name: string; cuttings: number }[];
   decorOwned?: string[];
   decor?: Record<string, string>;
   takenDeliveries?: number[];

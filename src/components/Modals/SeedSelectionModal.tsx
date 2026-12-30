@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
-import { getAllStrains } from '../../config/seeds/registry';
+import { findStrain, getAllStrains } from '../../config/seeds/registry';
 import { SeedPacket } from '../Art/SeedPacket';
 import { Button, Icon } from '../UI';
 import { SoilChoice } from '../Soil/SoilChoice';
@@ -15,18 +15,21 @@ import { formatCoins } from '../../utils/formatCoins';
 import { StrainBadges } from '../UI/StrainTraits';
 import { formatGrowthTime } from '../../utils/harvestReward';
 import { willRipenInSeason } from '../../utils/weather';
+import { describeNature } from '../../utils/nature';
+import { StrainPicture } from '../Art/StrainPicture';
+import { NatureTraits } from '../Plant/NatureTraits';
 import { canGrowIn } from '../../utils/neighbors';
 import { SEASON_BONUS } from '../../data/seasons';
 
 interface SeedSelectionModalProps {
-  onSelect: (strainId: string, soilId: string | null, potId: string | null) => void;
+  onSelect: (strainId: string, soilId: string | null, potId: string | null, lineId?: string) => void;
   onClose: () => void;
   /** Смесь, с которой пришли со страницы замесов */
   startMixId?: string | null;
 }
 
 export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelectionModalProps) => {
-  const { inventory, season, day, mixes } = useGameStore();
+  const { inventory, season, day, mixes, clones } = useGameStore();
   const { buyEquipment } = useGameStore.getState();
   const { error } = useNotification();
   const plants = usePlantStore((s) => s.plants);
@@ -41,16 +44,19 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
     const item = inventory.find((i) => i.id === strain.id && i.type === 'seed');
     return item && item.quantity > 0;
   });
+  const cuttings = clones.filter((c) => c.cuttings > 0 && findStrain(c.strainId));
+  /** Черенок вместо семени */
+  const [lineId, setLineId] = useState<string | undefined>(() => (availableStrains.length === 0 ? cuttings[0]?.id : undefined));
   // Прошлый выбор годится, только если такие семена ещё есть
   const [tempSelectedId, setTempSelectedId] = useState<string | null>(
-    () => (availableStrains.find((s) => s.id === selectedStrainId) ?? availableStrains[0])?.id ?? null
+    () => (availableStrains.find((s) => s.id === selectedStrainId) ?? availableStrains[0])?.id ?? cuttings[0]?.strainId ?? null
   );
 
   /** undefined – игрок не выбирал, и игра предлагает лучшую смесь для сорта */
   const [ownMixId, setOwnMixId] = useState<string | null | undefined>(startMixId ?? undefined);
   const boxId = useGameStore((s) => s.selectedEquipment.boxId);
   const hasPlain = useGameStore((s) => !!s.selectedEquipment.substrateId);
-  const variety = availableStrains.find((s) => s.id === tempSelectedId)?.category;
+  const variety = findStrain(tempSelectedId ?? undefined)?.category;
   const isWrongPlace = !canGrowIn(variety, boxId);
   // Выбранной смеси могло не хватить на другой горшок
   const ownMix = ownMixId && mixes.some((m) => m.id === ownMixId && m.liters >= potLiters) ? ownMixId : ownMixId === null && hasPlain ? null : undefined;
@@ -64,13 +70,14 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
   const packs = part && missing > 0 ? Math.ceil(missing / part.packSize) : 0;
   const packsPrice = packs * (part?.price ?? 0);
 
-  const handleSelect = (strainId: string) => {
+  const handleSelect = (strainId: string, newLineId?: string) => {
+    setLineId(newLineId);
     console.log('[SeedSelectionModal] Выбран сорт с id:', strainId);
     setTempSelectedId(strainId);
     // Смесь, с которой пришли сажать, остаётся: её выбрали нарочно
     setOwnMixId(startMixId ?? undefined);
     // Сразу устанавливаем в стор, чтобы не терять
-    setSelectedStrainId(strainId);
+    if (!newLineId) setSelectedStrainId(strainId);
   };
 
   const handleConfirm = () => {
@@ -80,14 +87,14 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
         if (useGameStore.getState().profile.coins < packsPrice) { error(`Не хватает монет: ${part.name} стоит ${formatCoins(packsPrice)}`); return; }
         for (let i = 0; i < packs; i++) buyEquipment('hydroPart', part.id);
       }
-      onSelect(tempSelectedId, system ? partId : mixId, potId);
+      onSelect(tempSelectedId, system ? partId : mixId, potId, lineId);
     } else {
       alert('Выберите сорт');
     }
   };
 
   // Если доступных сортов нет – показываем сообщение
-  if (availableStrains.length === 0) {
+  if (availableStrains.length === 0 && cuttings.length === 0) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/60 backdrop-blur-sm p-4">
         <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -107,7 +114,7 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-xl font-bold text-gray-800">
             <Icon name="plant.seed" size="lg" className="mr-2" />
-            Выберите сорт для посадки
+            Что посадить
           </h2>
           <button onClick={onClose} aria-label="Закрыть" className="shrink-0 w-9 h-9 rounded-full bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-200 text-base font-bold">
             ✕
@@ -115,8 +122,23 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-2">
+          {cuttings.length > 0 && <h3 className="text-sm font-bold text-surface-700 dark:text-surface-200">Черенки</h3>}
+          {cuttings.map((line) => (
+            <div key={line.id} className={`rounded-lg border-2 transition ${lineId === line.id ? 'border-green-500 bg-green-50' : 'border-gray-200 hover:border-gray-400'}`}>
+              <button type="button" aria-pressed={lineId === line.id} onClick={() => handleSelect(line.strainId, line.id)} className="flex w-full items-center gap-3 p-3 text-left">
+                <StrainPicture strainId={line.strainId} className="h-12 w-12 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-surface-800 dark:text-surface-100">{line.name}</span>
+                  <span className="block text-xs text-gray-500">{describeNature(line.nature)}, черенков: {line.cuttings}</span>
+                  {!canGrowIn(findStrain(line.strainId)?.category, boxId) && <span className="block text-xs font-medium text-amber-700 dark:text-amber-300">Не для гроубокса: только улица или теплица</span>}
+                </span>
+              </button>
+              {lineId === line.id && <div className="px-3 pb-3"><NatureTraits nature={line.nature} /></div>}
+            </div>
+          ))}
+          {cuttings.length > 0 && availableStrains.length > 0 && <h3 className="pt-2 text-sm font-bold text-surface-700 dark:text-surface-200">Семена</h3>}
           {availableStrains.map((strain) => {
-            const isSelected = tempSelectedId === strain.id;
+            const isSelected = !lineId && tempSelectedId === strain.id;
             const count = inventory.find(i => i.id === strain.id && i.type === 'seed')?.quantity || 0;
             return (
               <div

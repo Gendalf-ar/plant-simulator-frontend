@@ -28,6 +28,9 @@ export interface PlantCare { pours: number; excess: number; feeds: number; sick:
 /** Формировка куста: прищипки, подвязка, убранные пасынки. crop – прибавка к урожаю в процентах, healsAt – возраст, с которого куст снова растёт в полную силу */
 export interface PlantTraining { crop: number; tops?: number; tied?: boolean; shoots?: number; healsAt?: number }
 
+/** Чем растение отличается от обычного своего сорта, в процентах. Плюс всегда лучше */
+export interface PlantNature { crop: number; speed: number; hardy: number; thrift: number }
+
 export interface PlantState {
   plantId: string;
   variety: PlantVariety;
@@ -71,6 +74,12 @@ export interface PlantState {
   care?: PlantCare;
   careLog?: CareLog;
   training?: PlantTraining;
+  /** Нет у растений, посаженных до появления характера и новичками */
+  nature?: PlantNature;
+  /** Сколько черенков с куста взято */
+  cuts?: number;
+  /** Из чьего черенка выросло: карточка в питомнике */
+  lineId?: string;
   /** Сколько урожаев с этого куста уже собрано */
   wavesDone?: number;
   /** Светло ли сейчас растению: от лампы или от солнца */

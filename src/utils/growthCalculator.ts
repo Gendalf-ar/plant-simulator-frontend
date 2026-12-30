@@ -15,6 +15,7 @@ import { addCareLog } from './careLog';
 import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
+import { getNatureAppetite, getNatureStress } from './nature';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
 import { growOlder } from './training';
@@ -452,7 +453,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const npkRetentionFactor = 1 / cecNormalized;
 
     const daySeconds = DAY_DURATION_SECONDS;
-    const appetite = strain.appetite ?? 1;
+    const appetite = (strain.appetite ?? 1) * getNatureAppetite(plant);
+    const stress = strain.stress * getNatureStress(plant);
     const hunger = appetite * getDiet(plant.strainId);
     // Сухой и тёплый воздух тянет воду, сырой почти не берёт. Погода и утепление бокса уже учтены в этом воздухе
     const thirst = getThirst(next, strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety]);
@@ -630,11 +632,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       // Хороший горшок и свежий воздух помогают растению держаться
       const healthDelta = (healthFactor + healthBonus / 300 - 0.5) * 0.5;
       // С залитыми корнями растение не выздоравливает
-      newHealth += healthDelta < 0 ? healthDelta * strain.stress : floodDamage > 0 ? 0 : healthDelta;
+      newHealth += healthDelta < 0 ? healthDelta * stress : floodDamage > 0 ? 0 : healthDelta;
     } else {
       newHealth -= diseaseHealthDrain * 0.1;
     }
-    if (newWater === 0 || newNutrition === 0) newHealth -= 0.2 * strain.stress;
+    if (newWater === 0 || newNutrition === 0) newHealth -= 0.2 * stress;
     // Погубить растение может только перелив. Просохшее, но живое, снова набирает силы
     newHealth = Math.min(100, Math.max(Math.min(plant.health, absence.minHealth), newHealth));
     newHealth = Math.max(0, newHealth - floodDamage);

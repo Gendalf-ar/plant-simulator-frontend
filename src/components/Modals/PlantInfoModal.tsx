@@ -3,6 +3,7 @@
 import { CropLine } from '../Plant/CropLine';
 import { AilmentCard } from '../Plant/AilmentCard';
 import { TrainingBlock } from '../Plant/TrainingBlock';
+import { NatureBlock } from '../Plant/NatureBlock';
 import { getPlantLook } from '../../utils/plantLook';
 import { getNow } from '../../utils/clock';
 import { SoilLine } from '../Soil/SoilLine';
@@ -194,6 +195,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           <FeedPanel plant={plant} isHydro={!!system} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
+          <NatureBlock plant={plant} />
           <CropLine plant={plant} />
           <NeighborLine plant={plant} />
           <BloomLine plant={plant} />

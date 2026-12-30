@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -221,6 +221,18 @@ export const HELP_TOPICS: HelpTopic[] = [
     link: { to: '/seeds', label: 'В банк семян' },
   },
   {
+    id: 'clones', title: 'Характер и черенки', icon: 'plant.sprout',
+    text: [
+      'С 3 уровня семена одного сорта вырастают немного разными: одно урожайнее, другое быстрее, выносливее или экономнее. Характер виден в окне растения, когда оно подрастёт.',
+      'Чем ниже стабильность своего сорта, тем сильнее отличаются его растения. Среди них проще найти особенно удачное.',
+      'С удачного куста возьмите черенок: из него вырастет точно такое же растение. Черенок пропускает стадию семени и хранится в питомнике сколько угодно.',
+      'С куста можно взять три черенка, каждый уменьшит его урожай на 2%. С клона тоже можно брать черенки, поэтому хорошее растение живёт у вас и после сбора.',
+      'Автоцветы и подсолнух черенками не размножают.',
+      'В опытах лаборатории характера нет: там сравнивают уход, а не везение с семенем.',
+    ],
+    link: { to: '/seeds', label: 'В питомник' },
+  },
+  {
     id: 'income', title: 'Как расти быстрее', icon: 'common.coins',
     text: [
       'Выполняйте заказы: за них платят сверх цены урожая.',
@@ -282,7 +294,7 @@ export const HINTS: Record<string, { title: string; text: string; topic: TopicId
   '/kitchen': { title: 'Кухня', text: 'Уберите урожай в кладовую, когда будете его собирать, и приготовьте блюдо. Начните с салата: для него хватит стола.', topic: 'kitchen' },
   '/rarity': { title: 'Лавка редкостей', text: 'Жетоны приходят сами, когда вы играете. Копить можно сколько угодно.', topic: 'rarity' },
   '/soil': { title: 'Замесы земли', text: 'Выберите культуру, и готовый рецепт уже подобран. Доли можно менять: игра сразу покажет, стало ли лучше.', topic: 'soil' },
-  '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца и сорта, которые вы вывели.', topic: 'breeding' },
+  '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца, черенки и сорта, которые вы вывели.', topic: 'breeding' },
 };
 
 export const getHintId = (path: string, tab: string | null): string | null =>

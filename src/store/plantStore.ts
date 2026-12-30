@@ -31,6 +31,7 @@ import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } 
 import { addCare } from '../utils/diary';
 import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
 import { getPotCrop } from '../utils/pots';
+import { getCutPrice, getCutProblem, getNatureCrop, NATURE_LEVEL, rollNature } from '../utils/nature';
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
@@ -78,6 +79,8 @@ interface HarvestPreview {
   isPollinated: boolean;
   /** Во сколько раз формировка изменила вес урожая */
   training: number;
+  /** Во сколько раз характер куста и взятые черенки изменили вес урожая */
+  nature: number;
   /** Во сколько раз питание изменило вес урожая */
   feeding: number;
 }
@@ -86,8 +89,8 @@ interface PlantStore {
   plants: PlantState[];
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
-  /** mixId – своя смесь земли. Без неё берётся обычная земля */
-  plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null) => boolean;
+  /** soilId – своя смесь земли. Без неё берётся обычная земля. lineId – посадить черенок из питомника, а не семя */
+  plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null, lineId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
   /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   /** Качество, если собрать растение сейчас, и из чего оно сложилось */
@@ -104,6 +107,8 @@ interface PlantStore {
   boostPlant: (plantId: string, boosterId: string) => boolean;
   /** Формирует куст: top – прищипка, tie – подвязка, shoots – пасынки */
   trainPlant: (plantId: string, how: 'top' | 'tie' | 'shoots') => boolean;
+  /** Берёт черенок и возвращает его название в питомнике. null – взять нельзя */
+  takeCutting: (plantId: string) => string | null;
   /** Собирает порцию пыльцы с цветущего растения */
   collectPollen: (plantId: string) => boolean;
   /** Опыляет цветущее растение. Семена появятся вместе с урожаем */
@@ -184,15 +189,17 @@ export const usePlantStore = create<PlantStore>()(
         return [...(isFree(equipped) ? [equipped] : []), ...others];
       },
 
-      plantSeed: (plantedAtDay, strainId, soilId = null, chosenPotId) => {
-        const finalStrainId = strainId || get().selectedStrainId;
+      plantSeed: (plantedAtDay, strainId, soilId = null, chosenPotId, lineId) => {
+        const line = lineId ? useGameStore.getState().clones.find((c) => c.id === lineId) : undefined;
+        if (lineId && !line?.cuttings) return false;
+        const finalStrainId = line?.strainId || strainId || get().selectedStrainId;
         if (!finalStrainId) {
           console.warn('[plantSeed] Сорт не выбран');
           return false;
         }
 
         const gameStore = useGameStore.getState();
-        let seedCount = gameStore.getSeedCount(finalStrainId);
+        let seedCount = line?.cuttings ?? gameStore.getSeedCount(finalStrainId);
         console.log('[plantSeed] Проверка семян для id:', finalStrainId, 'количество:', seedCount);
 
         let foundSeedItem = null;
@@ -255,7 +262,7 @@ export const usePlantStore = create<PlantStore>()(
           }
         }
 
-        const useSuccess = gameStore.useSeed(finalStrainId);
+        const useSuccess = line ? gameStore.spendCutting(line.id) : gameStore.useSeed(finalStrainId);
         if (!useSuccess) {
           console.warn('[plantSeed] Не удалось использовать семя');
           if (originalId && foundSeedItem) {
@@ -314,7 +321,8 @@ export const usePlantStore = create<PlantStore>()(
           variety: strain.category,
           strainId: strain.id,
           isAutoflower: !isPhotoperiod,
-          stage: 'seed' as any,
+          // У черенка уже есть листья, поэтому он сразу росток
+          stage: line ? 'sprout' : 'seed',
           progress: 0,
           plantedAt: getNow(),
           plantedAtDay,
@@ -350,14 +358,15 @@ export const usePlantStore = create<PlantStore>()(
           vegDurationDays: vegDuration,
           floweringDurationDays: floweringDuration,
           fruitingDurationDays: fruitingDuration,
-          seedElapsedDays: 0,
+          seedElapsedDays: line ? seedDuration : 0,
           sproutElapsedDays: 0,
           daysInVeg: 0,
           floweringTriggerDay: null,
           daysInFlowering: 0,
           daysInFruiting: 0,
           isPhotoperiod,
-          growthDays: 0,
+          growthDays: line ? seedDuration : 0,
+          ...(line ? { nature: line.nature, lineId: line.id } : gameStore.profile.level >= NATURE_LEVEL && { nature: rollNature(strain) }),
           potRules: 2,
           lastGrowthUpdate: getNow(),
         };
@@ -397,7 +406,7 @@ export const usePlantStore = create<PlantStore>()(
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
         const potCrop = getPotCrop(plant);
-        const crop = potCrop * (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant)
+        const crop = potCrop * (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant) * getNatureCrop(plant)
           * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
           strain, quality, inSeason,
@@ -407,6 +416,7 @@ export const usePlantStore = create<PlantStore>()(
           isPollinated,
           feeding: getYieldFactor(plant),
           training: getTrainingFactor(plant),
+          nature: getNatureCrop(plant),
         };
       },
 
@@ -571,6 +581,18 @@ export const usePlantStore = create<PlantStore>()(
         if (trained === plant) return false;
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? trained : p)) }));
         return true;
+      },
+
+      takeCutting: (plantId) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        const strain = findStrain(plant?.strainId);
+        const game = useGameStore.getState();
+        if (!plant || !strain || getCutProblem(plant) || game.profile.level < NATURE_LEVEL || game.profile.coins < getCutPrice(strain)) return null;
+        const line = game.addCutting(plant, strain.name);
+        if (!line) return null;
+        useGameStore.setState((state) => ({ profile: { ...state.profile, coins: state.profile.coins - getCutPrice(strain) } }));
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, cuts: (p.cuts ?? 0) + 1, lineId: line.id } : p)) }));
+        return line.name;
       },
 
       collectPollen: (plantId) => {

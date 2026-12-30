@@ -58,7 +58,7 @@ const LEARNING_MARGINS = { top: 56, bottom: 8 };
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
   const currentPlants = usePlantGrowth();
-  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes } = useGameStore();
+  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes, clones } = useGameStore();
   const { error, success } = useNotification();
   const { water, feed, flush } = usePlantCare();
   const tutorialStep = useTutorialStep();
@@ -130,7 +130,7 @@ export const Garden = () => {
   const hasBox = !!selectedEquipment.boxId;
 
   const canPlant = hasBox && hasPot && hasSubstrate
-    && inventory.some((i) => i.type === 'seed' && i.quantity > 0);
+    && (inventory.some((i) => i.type === 'seed' && i.quantity > 0) || clones.some((c) => c.cuttings > 0));
 
   const handlePlantClick = (index: number, isPot = false) => {
     const activePlant = displayPlants[index];
@@ -296,12 +296,12 @@ export const Garden = () => {
         {showSeedModal && canPlant && remainingSlots > 0 && (
           <SeedSelectionModal
             startMixId={startMixId}
-            onSelect={(strainId, soilId, potId) => {
+            onSelect={(strainId, soilId, potId, lineId) => {
               console.log('[Garden] Выбран сорт с id:', strainId);
               setShowSeedModal(false);
-              const res = plantSeed(day, strainId, soilId, potId);
-              if (!res) error('Не удалось посадить. Проверьте наличие семян.');
-              else success('Семя посажено!');
+              const res = plantSeed(day, strainId, soilId, potId, lineId);
+              if (!res) error(lineId ? 'Не удалось посадить черенок.' : 'Не удалось посадить. Проверьте наличие семян.');
+              else success(lineId ? 'Черенок посажен!' : 'Семя посажено!');
             }}
             onClose={() => setShowSeedModal(false)}
           />

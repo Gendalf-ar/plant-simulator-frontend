@@ -13,6 +13,7 @@ import { getFloodSpeed, isDead } from './flooding';
 import { getSoilSpeed } from './soil';
 import { getHydroSpeed } from './hydro';
 import { getPotSpeed } from './pots';
+import { getNatureSpeed } from './nature';
 
 /** Сколько часов света в сутки нужно растению. Автоцветам длинный день полезен всю жизнь */
 export const getBestLightHours = (plant: PlantState): number => {
@@ -45,7 +46,7 @@ const getLampSpeed = (plant: PlantState): number => {
 export const getGrowthSpeed = (plant: PlantState): number => {
   const { getEquipmentBonus, getSolution } = useGameStore.getState();
   return Math.max(1, getEquipmentBonus().growthMultiplier * getPotSpeed(plant)) * (1 + getBoost(plant, 'root'))
-    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getHydroSpeed(plant, getSolution()) * getFloodSpeed(plant);
+    * getLampSpeed(plant) * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getHydroSpeed(plant, getSolution()) * getFloodSpeed(plant) * getNatureSpeed(plant);
 };
 
 /** Сколько минут осталось до урожая. null, если растение спит или ждёт смены светового дня */
