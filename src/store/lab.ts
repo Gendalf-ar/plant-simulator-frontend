@@ -1,6 +1,7 @@
 import type { StoreApi } from 'zustand';
 import type { LabFactor, LabOutcome } from '../utils/lab';
 import { getNow } from '../utils/clock';
+import type { LabBook } from '../utils/labStudy';
 
 /** Запись об опыте: условия и чем кончилось. По ней опыт можно повторить */
 export interface LabNote {
@@ -37,10 +38,13 @@ export interface LabState {
   labRescued: string[];
   /** Опыт недели. null – игрок ещё не пробовал */
   labWeek: LabWeekRecord | null;
+  /** Книга открытий. null – ещё не заведена, читать через readBook */
+  labBook: LabBook | null;
   addLabTry: (week: number, harvest: number, values: LabValues) => void;
   finishLesson: (id: string) => void;
   addRescued: (id: string) => void;
-  addLabNote: (note: Omit<LabNote, 'at'>) => void;
+  /** Книгу открытий считает лаборатория: её законы не должны загружаться вместе со всей игрой */
+  addLabNote: (note: Omit<LabNote, 'at'>, book: LabBook) => void;
 }
 
 export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'], get: () => T): LabState => {
@@ -50,6 +54,7 @@ export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'],
     labNotes: [],
     labRescued: [],
     labWeek: null,
+    labBook: null,
     addLabTry: (week, harvest, values) => {
       const last = get().labWeek;
       const record = last?.week === week ? last : null;
@@ -62,6 +67,6 @@ export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'],
     finishLesson: (id) => {
       if (!get().labLessons.includes(id)) set({ labLessons: [...get().labLessons, id] });
     },
-    addLabNote: (note) => set({ labNotes: [{ ...note, at: getNow() }, ...get().labNotes].slice(0, MAX_NOTES) }),
+    addLabNote: (note, labBook) => set({ labNotes: [{ ...note, at: getNow() }, ...get().labNotes].slice(0, MAX_NOTES), labBook }),
   };
 };

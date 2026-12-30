@@ -11,15 +11,16 @@ export const LabCard = () => {
   const done = useGameStore((s) => s.labLessons);
   const rescued = useGameStore((s) => s.labRescued);
   const patient = PATIENTS.find((p) => !rescued.includes(p.id));
+  const laws = useGameStore((s) => Object.keys(s.labBook?.laws ?? {}).length);
   const week = getWeek();
   const isWeekDone = useGameStore((s) => s.labWeek?.week === week);
   const next = LESSONS.find((lesson) => !done.includes(lesson.id));
   return (
-    <Link to={next ? `/lab?lesson=${next.id}` : patient ? `/lab?patient=${patient.id}` : isWeekDone ? '/lab?own=1' : '/lab?week=1'} className="mb-3 flex items-center gap-3 rounded-xl bg-white p-3 shadow-card dark:bg-surface-800">
+    <Link to={next ? `/lab?lesson=${next.id}` : patient ? `/lab?patient=${patient.id}` : isWeekDone ? '/lab?tab=book' : '/lab?week=1'} state={{ toBook: true }} className="mb-3 flex items-center gap-3 rounded-xl bg-white p-3 shadow-card dark:bg-surface-800">
       <span className="tile h-14 w-14 shrink-0"><Icon name="nav.lab" size="xl" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block font-bold text-surface-800 dark:text-surface-100">{next ? next.question : patient ? 'Спасите растение' : isWeekDone ? 'Проверьте свою догадку' : `Опыт недели: ${getLabWeek(week).title.toLowerCase()}`}</span>
-        <span className="block text-sm text-surface-600 dark:text-surface-300">{next ? `Опыт на полминуты: ${next.title.toLowerCase()}. Урок ${LESSONS.indexOf(next) + 1} из ${LESSONS.length}` : patient ? `Поймите, чем оно болеет, и помогите. Спасено ${rescued.length} из ${PATIENTS.length}` : isWeekDone ? 'Вся жизнь растения за полминуты, без риска для сада' : getLabWeek(week).story}</span>
+        <span className="block font-bold text-surface-800 dark:text-surface-100">{next ? next.question : patient ? 'Спасите растение' : isWeekDone ? 'Книга открытий' : `Опыт недели: ${getLabWeek(week).title.toLowerCase()}`}</span>
+        <span className="block text-sm text-surface-600 dark:text-surface-300">{next ? `Опыт на полминуты: ${next.title.toLowerCase()}. Урок ${LESSONS.indexOf(next) + 1} из ${LESSONS.length}` : patient ? `Поймите, чем оно болеет, и помогите. Спасено ${rescued.length} из ${PATIENTS.length}` : isWeekDone ? `Что ещё неизвестно о растениях? Открыто законов: ${laws}` : getLabWeek(week).story}</span>
       </span>
       <span aria-hidden="true" className="text-surface-400">›</span>
     </Link>

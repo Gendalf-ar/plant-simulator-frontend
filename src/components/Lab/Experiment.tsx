@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/gameStore';
 import { findWinners, getFrame, runCare, runLab } from '../../utils/lab';
 import type { CarePlan, LabEvent, LabFactor, LabSetup } from '../../utils/lab';
 import { describeShared, encodeCare, encodePlan } from '../../utils/labShare';
+import { getBookStatus, readBook, studyNote } from '../../utils/labStudy';
 import { applyToGarden } from '../../utils/labToGarden';
 import { Button, Card } from '../UI';
 import { CareTable } from './CareTable';
@@ -14,6 +15,7 @@ import { LabChart } from './LabChart';
 import { LabScene, ViewSwitch } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { ShareButton } from './ShareButton';
+import { StudyCard } from './StudyCard';
 import { usePlayback } from './usePlayback';
 
 export interface ExperimentPlan {
@@ -29,6 +31,10 @@ export interface ExperimentPlan {
 const TEXT = 'text-sm text-surface-700 dark:text-surface-200';
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
 const SPEEDS = [1, 3];
+
+/** Что станет с растением по сравнению с лучшим */
+type Fate = 'same' | 'less' | 'none';
+const FATES: Record<Fate, string> = { same: 'Не хуже', less: 'Меньше', none: 'Без урожая' };
 
 interface ExperimentProps {
   plan: ExperimentPlan;
@@ -46,7 +52,14 @@ interface ExperimentProps {
 export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, isShared = false }: ExperimentProps) => {
   const { strain, base, factor, values, plans, lesson } = plan;
   const { finishLesson, addLabNote } = useGameStore();
+  // Книга и журнал до этого опыта: с ними сравниваем, что нового он показал
+  const [past] = useState(() => {
+    const game = useGameStore.getState();
+    return { book: readBook(game), notes: game.labNotes };
+  });
   const [guess, setGuess] = useState<number | null>(null);
+  /** Прогноз для остальных растений. Делать его не обязательно */
+  const [fates, setFates] = useState<Record<number, Fate>>({});
   const [isStarted, setIsStarted] = useState(false);
   const [isRoots, setIsRoots] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
@@ -61,13 +74,17 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   const weakSpots = useMemo(() => (isSeen && plans ? plans.map((care) => findWeakSpots(strain, care)) : null), [isSeen, plans, strain]);
   const isRight = guess === null ? null : winners.includes(guess);
 
+  const note = useMemo(() => ({ strainId: strain.id, factor, values: plans ? [] : values, ...(plans && { care: encodeCare(strain, plans) }), isRight, results: runs.map(({ outcome, harvest, days }) => ({ outcome, harvest, days: Math.round(days) })) }), [strain, factor, values, plans, isRight, runs]);
+  const study = useMemo(() => studyNote(past.book, past.notes, note), [past, note]);
+  const getFate = (i: number): Fate => (winners.includes(i) ? 'same' : runs[i].outcome === 'ripe' ? 'less' : 'none');
+
   const isNoted = useRef(false);
   useEffect(() => {
     if (!isSeen || isNoted.current) return;
     isNoted.current = true;
     if (lesson) finishLesson(lesson.id);
-    addLabNote({ strainId: strain.id, factor, values: plans ? [] : values, ...(plans && { care: encodeCare(strain, plans) }), isRight, results: runs.map(({ outcome, harvest, days }) => ({ outcome, harvest, days: Math.round(days) })) });
-  }, [isSeen, lesson, finishLesson, addLabNote, strain, factor, values, plans, isRight, runs]);
+    addLabNote(note, study.book);
+  }, [isSeen, lesson, finishLesson, addLabNote, note, study]);
 
   const troubles = runs.flatMap((run, plant) => run.events.filter((e) => e.kind !== 'stage').map((e): LabEvent & { plant: number } => ({ ...e, plant }))).sort((a, b) => a.day - b.day);
   const happened = troubles.filter((e) => e.day <= day).reverse();
@@ -75,6 +92,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
 
   const start = (choice: number | null) => {
     setGuess(choice);
+    if (choice === null) setFates({});
     setIsStarted(true);
     toggle();
   };
@@ -102,10 +120,24 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
 
         {!isStarted && ownLabels ? <Button className="mt-4 w-full" onClick={() => start(null)}>Посмотреть</Button> : !isStarted ? (
           <div className="mt-4">
-            <p className={TEXT}>Сначала угадайте. Какое растение даст лучший урожай?</p>
+            <p className={TEXT}>Сначала сделайте прогноз. Какое растение даст лучший урожай?</p>
             <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
-              {runs.map((_, i) => <Button key={i} size="sm" ariaLabel={`Растение ${PLANT_NAMES[i]}, ${labels[i]}`} onClick={() => start(i)}>{PLANT_NAMES[i]}</Button>)}
+              {runs.map((_, i) => <Button key={i} size="sm" ariaLabel={`Растение ${PLANT_NAMES[i]}, ${labels[i]}`} variant={lesson || guess === null || guess === i ? 'primary' : 'outline'} onClick={() => (lesson ? start(i) : setGuess(i))}>{PLANT_NAMES[i]}</Button>)}
             </div>
+            {guess !== null && (
+              <div className="mt-3">
+                <p className={TEXT}>А что будет с {runs.length > 2 ? 'остальными' : 'другим'}? Можно не отвечать.</p>
+                {runs.map((_, i) => i !== guess && (
+                  <div key={i} className="mt-2 flex items-center gap-2" role="group" aria-label={`Прогноз для растения ${PLANT_NAMES[i]}`}>
+                    <PlantBadge index={i} />
+                    <div className="grid flex-1 grid-cols-[auto_auto_auto] gap-1">
+                      {(Object.keys(FATES) as Fate[]).map((fate) => <button key={fate} type="button" aria-pressed={fates[i] === fate} className={`chip justify-center !px-1 !text-xs ${fates[i] === fate ? 'chip-active' : ''}`} onClick={() => setFates({ ...fates, [i]: fate })}>{FATES[fate]}</button>)}
+                    </div>
+                  </div>
+                ))}
+                <Button className="mt-4 w-full" onClick={() => start(guess)}>Начать опыт</Button>
+              </div>
+            )}
             <button type="button" className="mt-2 w-full py-2 text-sm text-surface-600 underline underline-offset-2 dark:text-surface-300" onClick={() => start(null)}>Не знаю, покажите</button>
           </div>
         ) : (
@@ -127,7 +159,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
       {isSeen && (
         <>
           <Card>
-            <h2 className={TITLE} aria-live="polite">{isRight === null ? 'Вот что вышло' : isRight ? 'Вы угадали!' : 'Вышло иначе, чем вы думали'}</h2>
+            <h2 className={TITLE} aria-live="polite">{isRight === null ? 'Вот что вышло' : isRight ? 'Прогноз сбылся!' : 'Вышло иначе, чем вы думали'}</h2>
             <ul className="mt-2 space-y-3">
               {runs.map((run, i) => (
                 <li key={i} className="flex gap-2">
@@ -135,6 +167,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
                   <div className={`min-w-0 ${TEXT}`}>
                     <p><b>{labels[i]}</b>{winners.includes(i) && <span className="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900">Лучший</span>}</p>
                     <p>{describeRun(run)}</p>
+                    {fates[i] && i !== guess && <p className="text-xs text-surface-500 dark:text-surface-400">Ваш прогноз: {FATES[fates[i]].toLowerCase()}. {fates[i] === getFate(i) ? 'Сбылся ✓' : `Вышло: ${FATES[getFate(i)].toLowerCase()}`}</p>}
                     {run.lines.filter((line) => line.points <= -3).slice(0, 2).map((line) => <p key={line.key} className="text-xs text-surface-500 dark:text-surface-400">{line.title}: {Math.round(line.points)}% качества</p>)}
                     {weakSpots && weakSpots[i].length > 0 && (
                       <ul className="mt-1 space-y-0.5">
@@ -166,6 +199,8 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
               <button type="button" className="py-2 text-sm text-surface-600 underline underline-offset-2 dark:text-surface-300" onClick={onBack}>Ко всем опытам</button>
             </div>
           </Card>
+
+          <StudyCard study={study} before={getBookStatus(past.book).rank?.name} />
 
           <Card>
             <h2 className={`mb-2 ${TITLE}`}>По дням</h2>

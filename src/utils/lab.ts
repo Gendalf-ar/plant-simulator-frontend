@@ -93,6 +93,8 @@ const DRY_AT = 45;
 /** Лаборатория не прощает того, что прощает сад: столько дней растение живёт без воды и на последнем издыхании */
 const DROUGHT_DAYS = 3;
 const DYING_DAYS = 4;
+/** Кактус запасает воду в стебле и ждёт дождя во столько раз дольше */
+const CACTUS_PATIENCE = 6;
 /** Во сколько раз дольше обычного ждём урожая, прежде чем закончить опыт */
 const PATIENCE = 2.2;
 /** В саду лишняя вода уходит быстро, чтобы не наказывать за одну ошибку. Здесь земля сохнет дольше, и тем дольше, чем меньше пьёт растение, а полив по сырой земле всегда вредит */
@@ -175,6 +177,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
   const co2 = getBestCo2(ideal);
   let plant = createPlant(strain, co2, setup);
   const maxDays = plant.totalDays * PATIENCE;
+  const endurance = strain.category === 'cactus' ? CACTUS_PATIENCE : 1;
   // У долгих сортов шаг длиннее, иначе опыт считался бы слишком долго
   const seconds = Math.min(60, Math.max(10, (plant.totalDays * DAY) / 1500));
   const days = seconds / DAY;
@@ -339,7 +342,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     };
     plant = next;
 
-    const isKilled = plant.health <= 0 || dryDays >= DROUGHT_DAYS || dyingDays >= DYING_DAYS;
+    const isKilled = plant.health <= 0 || dryDays >= DROUGHT_DAYS * endurance || dyingDays >= DYING_DAYS * (plant.waterLevel <= 0 ? endurance : 1);
     if (isKilled) {
       report('end', day, 'end', plant.waterLevel <= 0 ? 'Погибло от засухи' : findKiller(plant, setup, light, strain));
       plant = { ...plant, health: 0 };

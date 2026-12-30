@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Book } from '../components/Lab/Book';
 import { CareForm } from '../components/Lab/CareForm';
 import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
@@ -15,6 +16,7 @@ import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
 import { decodeReview } from '../utils/careLog';
 import { createCarePlan, createPlan } from '../utils/labPlan';
+import { readBook } from '../utils/labStudy';
 import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
 import type { LabNote } from '../store/lab';
 
@@ -55,7 +57,8 @@ const Row = ({ mark, isDone, title, text, onClick }: RowProps) => (
 
 /** Лаборатория: уроки, больные растения, свои опыты и журнал */
 export const Lab = () => {
-  const { labLessons, labNotes, labRescued } = useGameStore();
+  const { labLessons, labNotes, labRescued, labBook } = useGameStore();
+  const book = useMemo(() => readBook({ labBook, labLessons, labNotes }), [labBook, labLessons, labNotes]);
   const [params, setParams] = useSearchParams();
   const lesson = LESSONS.find((l) => l.id === params.get('lesson'));
   const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: createPlan(), isRunning: false, run: 0 }));
@@ -94,9 +97,9 @@ export const Lab = () => {
 
       <WeeklyCard onOpen={() => open({ week: '1' })} />
 
-      <div className="flex gap-2" role="group" aria-label="Что показать">
-        {([['lessons', 'Уроки'], ['rescue', 'Больные'], ['journal', 'Журнал']] as const).map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={tab === key} className={`chip flex-1 justify-center ${tab === key ? 'chip-active' : ''}`} onClick={() => setParams({ tab: key }, { replace: true })}>{label}</button>
+      <div className="flex gap-1.5" role="group" aria-label="Что показать">
+        {([['lessons', 'Уроки'], ['book', 'Книга'], ['rescue', 'Больные'], ['journal', 'Журнал']] as const).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} className={`chip flex-1 justify-center !px-2 ${tab === key ? 'chip-active' : ''}`} onClick={() => setParams({ tab: key }, { replace: true })}>{label}</button>
         ))}
       </div>
 
@@ -111,6 +114,8 @@ export const Lab = () => {
           </ul>
         </Card>
       )}
+
+      {tab === 'book' && <Book book={book} onStart={openOwn} />}
 
       {tab === 'rescue' && (
         <Card>
@@ -142,7 +147,7 @@ export const Lab = () => {
               );
             })}
           </ul>
-          <p className={`mt-2 ${MUTED}`}>Нажмите на запись, чтобы повторить опыт с другими условиями. Галочка – вы угадали.</p>
+          <p className={`mt-2 ${MUTED}`}>Нажмите на запись, чтобы повторить опыт с другими условиями. Галочка – прогноз сбылся.</p>
         </Card>
       )}
 

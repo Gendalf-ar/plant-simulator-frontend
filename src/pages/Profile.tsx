@@ -7,6 +7,7 @@ import { Card, TabBar, Icon } from '../components/UI';
 import { Avatar } from '../components/UI/Avatar';
 import { FRAMES } from '../data/rarity';
 import { CloudStatusCard } from '../components/UI/CloudStatusCard';
+import { getBookStatus, readBook } from '../utils/labStudy';
 import { getLevelStart } from '../utils/levels';
 import { Link } from 'react-router-dom';
 import { useAdsStore } from '../store/adsStore';
@@ -18,6 +19,8 @@ import { PrivacyCard } from '../components/UI/PrivacyCard';
 
 export const Profile = () => {
   const { profile, season, day, frame, frames, setFrame } = useGameStore();
+  const { labBook, labLessons, labNotes } = useGameStore();
+  const labRank = useMemo(() => getBookStatus(readBook({ labBook, labLessons, labNotes })).rank, [labBook, labLessons, labNotes]);
   const isOwner = useAdsStore((s) => s.isOwner);
 
   const tgUser = (window as any).Telegram?.WebApp?.initDataUnsafe?.user;
@@ -58,7 +61,7 @@ export const Profile = () => {
         >
           <Avatar name={userName} frame={frame} />
           <p className="text-xl font-semibold text-surface-800 dark:text-surface-100 mt-4">{userName}</p>
-          <p className="text-sm text-surface-500 dark:text-surface-400">садовод</p>
+          <p className="text-sm text-surface-500 dark:text-surface-400">{labRank?.name ?? 'Садовод'}</p>
           {frames.length > 0 && (
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {[{ id: null, name: 'Без рамки' }, ...FRAMES.filter((f) => frames.includes(f.id))].map(({ id, name }) => (
