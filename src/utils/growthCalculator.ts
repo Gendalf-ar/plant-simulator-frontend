@@ -16,7 +16,7 @@ import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
 import { getNatureStress } from './nature';
-import { getClimateTargets } from './climateTargets';
+import { getClimateTargets, getCoolerTarget } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
 import { growOlder } from './training';
 import { EQUIPMENT_SHOP } from '../config/equipment';
@@ -43,6 +43,9 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
   [PlantStageEnum.FLOWERING]: 1.0,
   [PlantStageEnum.FRUITING]: 1.0,
 };
+
+/** Насколько CO₂ может упасть, прежде чем контроллер снова откроет вытяжку, ppm */
+const STALE_CO2 = 40;
 
 /** До какого CO₂ работает генератор, если датчика или контроллера нет */
 const CO2_WITHOUT_SENSOR = 650;
@@ -99,7 +102,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const coolerItem = inventory.find(item => item.id === coolerId && item.type === 'equipment');
     if (coolerItem && coolerItem.equipment && 'coolingPower' in coolerItem.equipment) {
       const cooler = coolerItem.equipment as Cooler;
-      const target = (targets.isAuto ? targets.temperature : null) ?? selectedEquipment.coolerTargetTemp ?? 25;
+      const target = getCoolerTarget(selectedEquipment, targets);
       const diff = roomTemp - target;
       if (diff > 0) {
         const coolingRate = cooler.coolingPower * 0.015 * seconds;
@@ -191,6 +194,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- 9. Регулируемая вытяжка ----
   let varExhaustPower = 0;
   let exhaustPowerPercent: number | null = null;
+  let isExhaustResting = false;
 
   if (variableExhaustId && exhaustMode !== 'off') {
     const invItem = inventory.find((item) => item.id === variableExhaustId);
@@ -223,8 +227,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
               powerFromHum = ratio;
             }
           }
-          let combinedRatio = Math.max(powerFromTemp, powerFromHum);
-          combinedRatio = Math.max(0.1, combinedRatio);
+          const combinedRatio = Math.max(0.1, powerFromTemp, powerFromHum);
+          // Проветривание унесло бы нужное тепло и влагу. Но без свежего воздуха растения останутся без CO₂
+          const isDry = hasHumiditySensor && targetHumidity !== null && seenHumidity < targetHumidity;
+          const isCold = targetTemperature !== null && seenTemp < targetTemperature && roomTemp < commonTemp;
+          isExhaustResting = powerFromTemp === 0 && powerFromHum === 0 && (isDry || isCold) && commonCo2 > air.outdoorCo2 - STALE_CO2;
           targetPower = vent.minPower + (vent.maxPower - vent.minPower) * combinedRatio;
         } else {
           // Без контроллера вытяжка тихо проветривает, чтобы не пересушить воздух
@@ -234,7 +241,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       varExhaustPower = Math.min(vent.maxPower, Math.max(vent.minPower, targetPower));
       const powerPercent = Math.round(((varExhaustPower - vent.minPower) / (vent.maxPower - vent.minPower)) * 100);
       exhaustPowerPercent = Math.max(0, Math.min(100, powerPercent));
-      exchange += getExhaustExchange(varExhaustPower, room);
+      if (!isExhaustResting) exchange += getExhaustExchange(varExhaustPower, room);
     }
   }
 
@@ -281,7 +288,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       let ratio = 1;
       if (humidifierMode === 'auto' && targetHumidity !== null) {
         const diff = targetHumidity - commonHumidity;
-        const maxDiff = 10;
+        const maxDiff = 4;
         ratio = Math.min(1, diff / maxDiff);
         if (ratio < 0.01) ratio = 0;
       }
@@ -347,7 +354,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // Влажный воздух, который не движется, – дом для грибка
-  const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room);
+  const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room) || isExhaustResting;
 
   // ---- 13. Расчёт климата ----
   const next = stepAir({ temperature: commonTemp, humidity: commonHumidity, co2: commonCo2 }, {

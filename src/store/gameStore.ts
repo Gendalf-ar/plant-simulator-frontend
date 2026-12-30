@@ -861,6 +861,8 @@ export const useGameStore = create<GameState>()(
           selectedEquipment: {
             ...state.selectedEquipment,
             exhaustManualSpeed: speed,
+            // В режиме «Авто» выбранная скорость ни на что бы не влияла
+            exhaustMode: speed === null ? 'auto' : 'on',
           }
         }));
       },

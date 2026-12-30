@@ -38,6 +38,7 @@ import type { QualityReport } from '../utils/qualityReport';
 import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { Pot } from '../types/equipment';
+import type { Season } from '../types/game';
 import type { CustomerOrder } from '../data/orders';
 import type { SeedStrain } from '../config/seeds/types';
 import { PlantVariety } from '../types/plant';
@@ -98,6 +99,8 @@ interface PlantStore {
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
   /** Что даст спелое растение, если собрать его сейчас */
   previewHarvest: (plantId: string) => HarvestPreview | null;
+  /** Что дало бы такое растение, даже если оно ещё не созрело. guess – другое качество или время года */
+  estimateHarvest: (plant: PlantState, guess?: { quality?: number; season?: Season }) => HarvestPreview | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
   /** Промывает землю чистой водой из крана: уносит соли после передозировки */
   flushPlant: (plantId: string) => void;
@@ -397,12 +400,15 @@ export const usePlantStore = create<PlantStore>()(
 
       previewHarvest: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
-        const strain = findStrain(plant?.strainId);
-        if (!plant || !strain || plant.stage !== 'fruiting' || plant.progress < 100 || plant.health <= 0) return null;
+        return plant && plant.stage === 'fruiting' && plant.progress >= 100 && plant.health > 0 ? get().estimateHarvest(plant) : null;
+      },
 
+      estimateHarvest: (plant, guess = {}) => {
+        const strain = findStrain(plant.strainId);
+        if (!strain) return null;
         const game = useGameStore.getState();
-        const { quality } = get().getQualityReport(plant);
-        const inSeason = isInSeason(game.season, strain.category);
+        const quality = guess.quality ?? get().getQualityReport(plant).quality;
+        const inSeason = isInSeason(guess.season ?? game.season, strain.category);
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
         const potCrop = getPotCrop(plant);

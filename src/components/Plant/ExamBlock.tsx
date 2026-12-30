@@ -50,7 +50,7 @@ const Answer = ({ plant, id, step }: { plant: PlantState; id: TroubleId; step: n
   }, [isNoted, setExam, plant.plantId, id]);
   const { act, why } = DETAILS[id];
   const { theme, sign, cause } = TROUBLES[id];
-  const fact = step >= 2 ? explainTrouble(id, plant, settings) : null;
+  const fact = step >= 2 ? explainTrouble(id, plant, settings, useGameStore.getState().externalTemperature) : null;
   return (
     <div className="mt-1 space-y-1.5">
       <p className="text-sm font-semibold text-surface-800 dark:text-surface-100">{cause}</p>

@@ -1,0 +1,69 @@
+// Каждый совет из «Знаний»: есть беда → сделали, что велено → беда прошла. И держит ли климат-контроль то, что обещает
+import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
+globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};const out=console.log;console.log=console.warn=()=>{};
+const RD=Date;let now=new RD(2026,5,10,12).getTime();globalThis.Date=class extends RD{constructor(...a){a.length?super(...a):super(now)}};globalThis.Date.now=()=>now;
+const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/advice',logLevel:'error'});
+const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,P=(await L('/src/store/plantStore.ts')).usePlantStore,U=(await L('/src/utils/growthCalculator.ts')).updatePlants,{EQUIPMENT_SHOP:E}=await L('/src/config/equipment/index.ts'),A=await L('/src/utils/air.ts'),N=await L('/src/utils/nutrition.ts'),W=await L('/src/utils/weather.ts'),C=await L('/src/utils/climateLog.ts'),{calculateQuality:Q}=await L('/src/utils/qualityCalculator.ts'),{getGrowthSpeed:V}=await L('/src/utils/growthTime.ts'),Li=await L('/src/utils/lighting.ts');
+let bad=0;const ok=(c,t,x='')=>{if(!c)bad++;out((c?'ok   ':'FAIL ')+t+' '+x)};const f=(v,d=2)=>v.toFixed(d);
+const all=Object.values(E).flat(),init=G.getInitialState();
+const setup=({hour=12,box='box-growbox-medium',gear={},strain='weed-blue-dream',n=1,set={},climate={temperature:24,humidity:60,co2:420},season='spring',day=3,plant={}}={})=>{now=new RD(2026,5,10,hour).getTime();G.setState(init,true);P.setState({plants:[]});const ids=[box,...Object.values(gear)];
+ G.setState(x=>({season,day,climate:{...climate},externalTemperature:22,profile:{...x.profile,level:50,experience:1e7},inventory:[...x.inventory,{id:strain,name:'x',type:'seed',quantity:30},...ids.map(id=>({id,type:'equipment',name:id,quantity:20,equipment:all.find(e=>e.id===id)}))].map(i=>i.id==='pot-small'?{...i,quantity:30}:i),selectedEquipment:{...x.selectedEquipment,boxId:box,potId:'pot-small',...gear,co2Remaining:24,...set}}));
+ for(let i=0;i<n;i++)P.getState().plantSeed(day,strain);P.setState(x=>({plants:x.plants.map(p=>({...p,growthDays:p.seedDurationDays+p.sproutDurationDays+2,stage:'vegetative',...plant}))}))};
+const go=(sec,step=1,hold)=>{for(let t=0;t<sec;t+=step){now+=step*1000;if(hold)G.setState(x=>({climate:{...hold,at:now-1000*step}}));P.setState({plants:U(P.getState().plants)})}};const p0=()=>P.getState().plants[0],eq=()=>G.getState().selectedEquipment;
+const {findTroubles:T}=await L('/src/utils/exam.ts'),{AILMENTS:AL}=await L('/src/data/ailments.ts');
+const has=id=>T(p0(),eq()).includes(id);const pl=o=>P.setState(x=>({plants:x.plants.map(p=>({...p,...o}))}));const set=o=>G.setState(x=>({selectedEquipment:{...x.selectedEquipment,...o}}));
+const give=(...ids)=>G.setState(x=>({inventory:[...x.inventory,...ids.map(id=>({id,type:all.find(e=>e.id===id)?.type==='helper'||E.treatments.some(t=>t.id===id)?'treatment':'equipment',name:id,quantity:20,equipment:all.find(e=>e.id===id)}))]}));
+const SEASON={spring:3,summer:10,autumn:17,winter:24};
+/** Живой климат: час и сезон держатся, вода у растений ровная */
+const live=(sec,{step=15,keep={waterLevel:70}}={})=>{const from=now;for(let t=0;t<sec;t+=step){now+=step*1000;if(now-from>1.7e6)G.setState(x=>({climate:{...x.climate,at:x.climate.at-0}}));P.setState({plants:U(P.getState().plants.map(p=>({...p,...keep})))})}};
+const start=(season,hour,{n=1,strain='weed-blue-dream',box='box-growbox-medium',gear={},set:st={},...rest}={})=>setup({season,day:SEASON[season],hour,n,strain,box,gear,set:{timerOnHour:8,timerOffHour:20,humidifierWater:99,tankWater:99,...st},plant:{waterLevel:70,nitrogen:80,phosphorus:80,potassium:80,nutrition:90},...rest});
+const air=()=>{const c=G.getState().climate;return `${f(c.temperature,1)}° ${f(c.humidity,0)}%`};
+// --- Вода и питание
+start('spring',12);pl({flood:50,waterLevel:100});ok(has('flood'),'перелив виден');go(1500,15,{temperature:24,humidity:55,co2:450});ok(!has('flood'),'перелив: просохло без полива',f(p0().flood??0));
+start('spring',12);pl({waterLevel:10});const dry=has('dry');P.getState().waterPlant(p0().plantId);ok(dry&&!has('dry'),'засуха: один полив',f(p0().waterLevel,0));
+{const left=(pot,strain='weed-blue-dream')=>{start('spring',12,{gear:{potId:pot},strain});pl({potId:pot,waterLevel:100});go(900,15,{temperature:24,humidity:55,co2:450});return p0().waterLevel};const a=left('pot-small'),b=left('pot-large');ok(b>a+3,'большой горшок даёт запас воды',f(a,0)+' < '+f(b,0))}
+start('spring',12);pl({nitrogen:15,phosphorus:15,potassium:15});give();G.setState(x=>({inventory:[...x.inventory,{id:'fertilizer-veg-basic',type:'fertilizer',name:'x',quantity:3000},{id:'fertilizer-bloom-basic',type:'fertilizer',name:'x',quantity:3000}]}));
+{const was=has('hungry');for(let i=0;i<12;i++)P.getState().fertilizePlant(p0().plantId);ok(was&&!has('hungry'),'голод: подкормка',f(N.getFeedScore(p0())));}
+pl({nitrogen:15,phosphorus:15,potassium:15,waterLevel:40});set({tankWater:10,tankCapacity:10,tankPH:6.2});G.getState().mixTank(P.getState().plants);{const was=has('hungry');for(let i=0;i<2;i++){pl({waterLevel:40});P.getState().waterPlant(p0().plantId)}ok(was&&!has('hungry'),'голод: раствор в баке по норме',f(N.getFeedScore(p0())))}
+pl({salts:70});{const was=has('salty');P.getState().flushPlant(p0().plantId);ok(was&&!has('salty'),'соли: промывка',f(p0().salts))}
+start('spring',12);pl({nitrogen:25,phosphorus:25,potassium:25});set({tankNPK:{n:150,p:60,k:100},tankPH:8.6,tankWater:10,tankCapacity:10});G.setState(x=>({inventory:[...x.inventory,...E.phAdjusters.map(a=>({id:a.id,type:'phAdjuster',name:'x',quantity:5000}))]}));
+{const was=has('ph');const r=G.getState().fixTankPH();for(let i=0;i<3;i++){pl({waterLevel:40});P.getState().waterPlant(p0().plantId)}ok(was&&!has('ph')&&N.getFeedScore(p0())>.8,'pH: выправить флаконом и полить',r+' pH '+f(eq().tankPH)+' сытость '+f(N.getFeedScore(p0())))}
+// --- Свет
+start('spring',12,{gear:{lightId:'led-t3',timerId:'timer-basic'},set:{timerOnHour:8,timerOffHour:12}});{const was=has('dark');G.getState().setTimerHours(6,0);ok(was&&!has('dark'),'темно: таймер на больше часов')}
+{start('spring',12,{gear:{lightId:'led-t3',timerId:'timer-basic'},set:{timerOnHour:6,timerOffHour:0}});const st=(await L('/src/config/seeds/registry.ts')).findStrain('weed-blue-dream');pl({growthDays:p0().seedDurationDays+p0().sproutDurationDays+(st.minVegDaysForFlowering??20)+1});go(30,15,{temperature:24,humidity:55,co2:450});const was=has('longday');G.getState().setTimerHours(8,20);go(600,15,{temperature:24,humidity:55,co2:450});ok(was&&p0().stage==='flowering','длинный день: 12 часов – зацвело',was+' '+p0().stage)}
+// --- Воздух
+const cure=(name,id,season,hour,o,fixes)=>{for(const [how,act] of fixes){start(season,hour,o);live(2700);const was=has(id),before=air();act();live(1800);ok(was&&!has(id),`${name}: ${how}`,before+' → '+air()+(was?'':' (беды и не было)'))}};
+const S2={sensorTempId:'sensor-temp',sensorHumidityId:'sensor-humidity'};
+const put=o=>{give(...Object.values(o));set(o)};
+const HOT={gear:{lightId:'hps-t4',timerId:'timer-basic'},n:2};
+cure('жара','hot','spring',14,HOT,[['вытяжка',()=>put({exhaustId:'vent-exhaust-medium'})],['Vario на полной',()=>{put({variableExhaustId:'vexhaust-medium'});set({exhaustMode:'on'})}],['контроллер и Vario',()=>{put({climateControllerId:'climate-basic',...S2,variableExhaustId:'vexhaust-medium'});set({targetTemperature:25,targetHumidity:55,exhaustMode:'auto'})}]]);
+cure('жара летом','hot','summer',14,{...HOT,gear:{...HOT.gear,exhaustId:'vent-exhaust-medium'}},[['кондиционер',()=>put({coolerId:'cooler-medium'})]]);
+const COLD={climate:{temperature:20,humidity:40,co2:420}};
+out('INFO кактусы:',(await L('/src/config/seeds/index.ts')).SEED_STRAINS.filter(x=>x.category==='cactus').map(x=>x.id).join(' '));
+for(const [n,st] of [['кактус','cactus-echinopsis']]){cure('холод ('+n+')','cold','winter',5,{...COLD,strain:st},[['лампа',()=>{put({lightId:'hps-t4'});set({lightManualOverride:'on'})}],['сплит-система',()=>put({coolerId:'cooler-split'})]])}
+cure('сырость','damp','autumn',12,{n:6,box:'box-growbox-small'},[['вытяжка',()=>put({exhaustId:'vent-exhaust-small'})]]);
+cure('сушь','arid','winter',14,{n:3,strain:'cucumber-greenhouse',gear:{lightId:'led-t3',timerId:'timer-basic',exhaustId:'vent-exhaust-medium'}},[['увлажнитель',()=>{put({humidifierId:'humidifier-12l'});set({humidifierMode:'on'})}]]);
+{start('winter',14,{n:3,strain:'cucumber-greenhouse',gear:{lightId:'led-t3',timerId:'timer-basic',exhaustId:'vent-exhaust-medium'}});live(2700);const a=G.getState().climate.humidity;set({exhaustId:null});live(1800);ok(G.getState().climate.humidity>a+5,'сушь: без вытяжки воздух влажнее',f(a,0)+' → '+f(G.getState().climate.humidity,0))}
+// --- Климат-контроль держит цель
+const hold=(name,season,hour,gear,want)=>{start(season,hour,{n:3,strain:'tomato-de-barao',gear:{lightId:'led-t5',timerId:'timer-basic',...S2,...gear},set:{targetTemperature:24,targetHumidity:62,exhaustMode:'auto',humidifierMode:'auto',coolerMode:'on',timerOnHour:8,timerOffHour:20}});live(5400);const c=G.getState().climate;ok(Math.abs(c.temperature-24)<=want[0]&&Math.abs(c.humidity-62)<=want[1],`климат-контроль держит 24° и 62%: ${name}`,air())};
+for(const ctl of ['climate-basic','climate-pro']){const full={climateControllerId:ctl,variableExhaustId:'vexhaust-medium',humidifierId:'humidifier-5l',coolerId:'cooler-split'};
+ for(const [se,h] of [['summer',14],['summer',3],['winter',14],['winter',3]])hold(`${ctl} ${se} ${h} ч`,se,h,full,[1.5,5])}
+{const night=g=>{start('winter',3,{gear:g,n:2,set:{targetTemperature:24,targetHumidity:62,exhaustMode:'auto'}});live(3600);return G.getState().climate.humidity};const a=night({}),b=night({climateControllerId:'climate-basic',...S2,variableExhaustId:'vexhaust-medium'}),c=night({variableExhaustId:'vexhaust-medium'});ok(b>a-1.5&&b>c+1,'контроллер не сушит воздух, когда и так сухо',`без вытяжки ${f(a,1)}, с контроллером ${f(b,1)}, вытяжка сама по себе ${f(c,1)}`)}
+// Свет без CO₂: отдых вытяжки не должен оставить растения без воздуха
+start('winter',14,{n:6,gear:{lightId:'led-t3',timerId:'timer-basic',climateControllerId:'climate-basic',...S2,variableExhaustId:'vexhaust-medium'},set:{targetTemperature:26,targetHumidity:80}});live(3600);ok(G.getState().climate.co2>350,'отдых вытяжки не лишает растения CO₂',f(G.getState().climate.co2,0));
+// Ползунок скорости работает и из режима «Авто»
+start('spring',12,{gear:{variableExhaustId:'vexhaust-medium'},set:{exhaustMode:'auto'}});G.getState().setExhaustManualSpeed(80);live(30);ok(eq().exhaustCurrentPower===80,'ползунок вытяжки меняет скорость',String(eq().exhaustCurrentPower));G.getState().setExhaustManualSpeed(null);live(30);ok(eq().exhaustMode==='auto'&&eq().exhaustCurrentPower<20,'ползунок на нуле возвращает «Авто»');
+// Подсказка по приборам: послушались – стало лучше
+{const {getAirAdvice:AA}=await L('/src/utils/climateAdvice.ts');const say=(t,o,limit=28)=>{start('summer',14,o);return AA(t,eq(),30,limit)};
+ ok(/вытяжк/.test(AA('hot',(start('spring',14,{}),eq()),22,28))&&/кондиционер/.test(say('hot',{gear:{exhaustId:'vent-exhaust-medium'}}))&&/сплит/i.test(say('cold',{gear:{coolerId:'cooler-medium'}}))&&/Вкл/.test(say('arid',{gear:{humidifierId:'humidifier-5l'}})),'подсказка учитывает приборы сада')}
+// --- Болезни: причина ушла – напасть отступает, средство и помощник работают
+const bad2={phytophthora:[{temperature:20,humidity:90,co2:420},{temperature:22,humidity:65,co2:420}],mildew:[{temperature:22,humidity:75,co2:420},null],aphids:[{temperature:24,humidity:30,co2:420},{temperature:24,humidity:60,co2:420}],mites:[{temperature:34,humidity:25,co2:420},{temperature:25,humidity:60,co2:420}],whitefly:[{temperature:24,humidity:55,co2:420},null]};
+const cureId=t=>E.treatments.find(x=>x.type===t).id;
+for(const a of AL){const [badAir,goodAir]=bad2[a.id];const ill=(box)=>{start('summer',12,{box:box??(a.id==='whitefly'?'box-open':'box-growbox-medium')});const st=a.id==='whitefly'||a.id==='mildew'||a.id==='aphids'||a.id==='mites'?'vegetative':'flowering';const age=p0().seedDurationDays+p0().sproutDurationDays+(st==='flowering'?1:4);pl({growthDays:age,...(st==='flowering'?{stage:'flowering',floweringTriggerDay:age-.5,isPhotoperiod:false,vegDurationDays:0}:{}),...(a.id==='aphids'?{health:35}:{})});for(let i=0;i<120&&!has(a.id);i++){if(a.id==='aphids')pl({health:35});pl({waterLevel:70});go(30,15,badAir)}return has(a.id)};
+ const was=ill();ok(was,`${a.id}: заводится в плохих условиях`,p0().stage);if(!was)continue;
+ if(a.id==='mildew')put({fanId:'vent-fan-small'});if(a.id==='whitefly'){put({});G.setState(x=>({inventory:[...x.inventory,{id:'box-growbox-medium',type:'equipment',quantity:1,name:'b',equipment:E.boxes.find(b=>b.id==='box-growbox-medium')}]}));set({boxId:'box-growbox-medium'})}
+ const level=p0().pests[a.id];if(a.id==='aphids')pl({health:90});for(let i=0;i<40;i++){pl({waterLevel:70});go(30,15,goodAir??badAir)}ok((p0().pests?.[a.id]??0)<level-.2,`${a.id}: без причины отступает сам`,f(p0().pests?.[a.id]??0));
+ ill();give(cureId(a.cure));const wrong=a.cure==='acaricide'?'insecticide':null;out('INFO',a.id,'cure',a.cure,wrong??'');
+ P.getState().cureDisease(p0().plantId,a.id);ok(!has(a.id),`${a.id}: средство помогает`);
+ ill();const h=E.treatments.find(t=>t.helper===a.helper);give(h.id);G.getState().releaseHelper(h.id);for(let i=0;i<60;i++){pl({waterLevel:70});go(30,15,badAir)}ok(!has(a.id)&&!p0().diseases.includes(a.id),`${a.id}: помощник справился`)}
+out(bad?`${bad} советов не работает`:'все советы работают');await s.close();process.exit(bad?1:0);

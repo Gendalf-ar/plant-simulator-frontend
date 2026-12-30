@@ -3,7 +3,7 @@ import type { MistakeKind } from '../types/plant';
 /** Как назвать ошибку и что сделать в саду, чтобы она не повторилась */
 export const MISTAKES: Record<MistakeKind, { title: string; advice: string }> = {
   hot: { title: 'было жарко', advice: 'Помогут вытяжка и кондиционер.' },
-  cold: { title: 'было холодно', advice: 'Помогут лампа помощнее и климат-контроль.' },
+  cold: { title: 'было холодно', advice: 'Помогут лампа помощнее и сплит-система.' },
   damp: { title: 'было сыро', advice: 'Поможет вытяжка: она уносит влагу.' },
   arid: { title: 'воздух был сухим', advice: 'Поможет увлажнитель.' },
   hungry: { title: 'не хватало питания', advice: 'Подкармливайте, когда над растением появится флакон.' },

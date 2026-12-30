@@ -14,6 +14,8 @@ import { getFeedState, getUptake } from '../utils/nutrition';
 import { TROUBLES } from '../data/knowledge';
 import type { TroubleId } from '../data/knowledge';
 import { isMystery } from '../utils/exam';
+import { getAirAdvice } from '../utils/climateAdvice';
+import type { AirTrouble } from '../utils/climateAdvice';
 
 export interface PlantProblem {
   plantId: string;
@@ -38,7 +40,7 @@ export const usePlantProblems = () => {
   const labRescued = useGameStore((state) => state.labRescued);
   const practice = useGameStore((state) => state.practice);
   const exams = useGameStore((state) => state.exams);
-  const { selectedEquipment } = useGameStore.getState();
+  const { selectedEquipment, externalTemperature } = useGameStore.getState();
 
   // ---- Проверка активности автоматического климат-контроля ----
   const exhaustMode = selectedEquipment.exhaustMode;
@@ -165,9 +167,11 @@ export const usePlantProblems = () => {
       }
 
       // ---- 3. Температура и влажность (уровень 3) ----
-      // Показываем только если авторежим НЕ активен
-      if (ideal && level >= 3 && !autoClimateActive) {
-        const tempOk = plant.temperature >= ideal.tempMin && plant.temperature <= ideal.tempMax;
+      // Климат-контролю прощаем мелочи, но если он не справляется, молчать нельзя
+      if (ideal && level >= 3) {
+        const spare = autoClimateActive ? { temperature: 2, humidity: 8 } : { temperature: 0, humidity: 0 };
+        const advise = (trouble: AirTrouble) => getAirAdvice(trouble, selectedEquipment, externalTemperature, ideal.tempMax);
+        const tempOk = plant.temperature >= ideal.tempMin - spare.temperature && plant.temperature <= ideal.tempMax + spare.temperature;
         if (!tempOk) {
           problems.push({
             plantId: plant.plantId,
@@ -175,11 +179,11 @@ export const usePlantProblems = () => {
             type: 'environment',
             severity: 'medium',
             message: `Температура ${plant.temperature.toFixed(1)}°C (норма ${ideal.tempMin}–${ideal.tempMax}°C)`,
-            recommendation: `Настройте климат-контроль на ${(ideal.tempMin + ideal.tempMax) / 2}°C`,
+            recommendation: advise(plant.temperature > ideal.tempMax ? 'hot' : 'cold'),
             requiredLevel: 3,
           });
         }
-        const humidOk = plant.humidity >= ideal.humidityMin && plant.humidity <= ideal.humidityMax;
+        const humidOk = plant.humidity >= ideal.humidityMin - spare.humidity && plant.humidity <= ideal.humidityMax + spare.humidity;
         if (!humidOk) {
           problems.push({
             plantId: plant.plantId,
@@ -187,7 +191,7 @@ export const usePlantProblems = () => {
             type: 'environment',
             severity: 'medium',
             message: `Влажность ${plant.humidity.toFixed(1)}% (норма ${ideal.humidityMin}–${ideal.humidityMax}%)`,
-            recommendation: plant.humidity < ideal.humidityMin ? `Настройте увлажнитель на ${(ideal.humidityMin + ideal.humidityMax) / 2}%` : 'Включите вытяжку, чтобы проветрить',
+            recommendation: advise(plant.humidity < ideal.humidityMin ? 'arid' : 'damp'),
             requiredLevel: 3,
           });
         }
@@ -258,21 +262,7 @@ export const usePlantProblems = () => {
         }
       }
 
-      // ---- 7. Рекомендации по оборудованию (уровень 15) ----
-      // Показываем только если авторежим НЕ активен
-      if (level >= 15 && ideal && !autoClimateActive && plant.temperature > ideal.tempMax + 2) {
-        problems.push({
-          plantId: plant.plantId,
-          plantName,
-          type: 'environment',
-          severity: 'medium',
-          message: `Температура превышает норму на ${(plant.temperature - ideal.tempMax).toFixed(1)}°C`,
-          recommendation: 'Увеличьте скорость вытяжки на 20% или включите кондиционер',
-          requiredLevel: 15,
-        });
-      }
-
-      // ---- 8. Детальный анализ (уровень 20) ----
+      // ---- 7. Детальный анализ (уровень 20) ----
       if (level >= 20 && Math.min(plant.nitrogen, plant.phosphorus, plant.potassium) < NPK_ENOUGH) {
         problems.push({
           plantId: plant.plantId,

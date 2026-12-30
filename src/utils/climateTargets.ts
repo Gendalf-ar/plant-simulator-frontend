@@ -19,6 +19,10 @@ export interface ClimateTargets {
 export const hasAutoTargets = (controllerId: string | null) =>
   EQUIPMENT_SHOP.climateControllers.some((c) => c.id === controllerId && c.autoTargets);
 
+/** До скольких градусов охлаждает и греет кондиционер. Если есть климат-контроль с заданной температурой, командует он */
+export const getCoolerTarget = (settings: ClimateSettings & { coolerTargetTemp?: number | null }, targets: ClimateTargets): number =>
+  (settings.climateControllerId ? targets.temperature : null) ?? settings.coolerTargetTemp ?? 25;
+
 /** Какой климат держать. Контроллер PRO сам берёт середину между пожеланиями всех растений в саду */
 export const getClimateTargets = (settings: ClimateSettings, plants: { strainId: string }[]): ClimateTargets => {
   const manual = { temperature: settings.targetTemperature, humidity: settings.targetHumidity, co2: settings.targetCo2, isAuto: false };

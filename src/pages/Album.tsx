@@ -10,8 +10,10 @@ import { useNotification } from '../hooks/useNotification';
 import { shopService } from '../services/shopService';
 import { useGameStore } from '../store/gameStore';
 import { PlantVariety } from '../types/plant';
+import { getStrainKnowledge, STRAIN_STEPS } from '../utils/cropForecast';
 
 const StrainCard = ({ strain, entry, rosinQuality, level }: { strain: SeedStrain; entry?: AlbumEntry; rosinQuality?: number; level: number }) => {
+  const labBook = useGameStore((s) => s.labBook);
   const isGold = (entry?.bestQuality ?? 0) >= GOLD_QUALITY;
   return (
     <li className={`rounded-xl bg-white dark:bg-surface-800 shadow-card p-3 text-center text-xs text-surface-600 dark:text-surface-300 ${isGold ? 'ring-2 ring-amber-400' : ''}`}>
@@ -21,6 +23,7 @@ const StrainCard = ({ strain, entry, rosinQuality, level }: { strain: SeedStrain
         <>
           <p className="mt-1">{entry.bestQuality > 0 ? <>Качество: <b>{entry.bestQuality}%</b>{isGold && <Icon name="status.quality" size="sm" className="ml-1" />}</> : 'Качество не записано'}</p>
           <p>Урожаев: {entry.harvests}</p>
+          <p>Сорт: {STRAIN_STEPS[getStrainKnowledge({ album: { [strain.id]: entry }, labBook }, strain.id).step].name.toLowerCase()}</p>
           {rosinQuality !== undefined && <p>Розин: {rosinQuality.toLocaleString('ru-RU')}%</p>}
         </>
       ) : (

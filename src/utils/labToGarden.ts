@@ -15,13 +15,13 @@ export const applyToGarden = (factor: LabFactor, value: number): string => {
       game.setTimerHours(MORNING, (MORNING + value) % 24);
       return `Таймер в саду поставлен на ${value} ч света.`;
     case 'temperature':
-      if (!climateControllerId) return `Держите в саду около ${value}°. Сам её удержит климат-контроль, а без него помогут лампа, вытяжка и кондиционер.`;
+      if (!climateControllerId) return `Держите в саду около ${value}°. Помогут лампа, вытяжка и кондиционер, а климат-контроль научится управлять ими сам.`;
       game.setTargetTemperature(value);
-      return `Климат-контроль в саду теперь держит ${value}°.`;
+      return `Климат-контроль в саду настроен на ${value}°. Держать их он будет вытяжкой и кондиционером, если они стоят.`;
     case 'humidity':
       if (!climateControllerId) return `Держите в саду влажность около ${value}%. Поднимает её увлажнитель, опускает вытяжка.`;
       game.setTargetHumidity(value);
-      return `Климат-контроль в саду теперь держит влажность ${value}%.`;
+      return `Климат-контроль в саду настроен на влажность ${value}%. Держать её он будет вытяжкой и увлажнителем, если они стоят.`;
     case 'watering':
       return value === 0 ? 'Поливайте, когда над растением появится капля.' : `Поливайте раз в ${value} дн., но смотрите на землю: сырую не заливайте.`;
     case 'feed':

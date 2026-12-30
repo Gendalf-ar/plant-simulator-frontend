@@ -12,6 +12,8 @@ import { Coin, CountUp } from './Coins';
 import { formatNature } from '../../utils/nature';
 import { isOrderDone } from '../../data/orders';
 import { SEASON_BONUS } from '../../data/seasons';
+import { useGameStore } from '../../store/gameStore';
+import { getStrainKnowledge, STRAIN_STEPS } from '../../utils/cropForecast';
 
 // Куда ложатся плоды: задний ряд, потом передний
 const PILE = [[-46, 4], [-16, 0], [16, 0], [46, 4], [-32, -14], [0, -18], [32, -14]] as const;
@@ -65,6 +67,12 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
   // Мелочи не показываем: у хорошего урожая ругать нечего
   const worst = result.report.lines.find(({ points }) => points <= -3);
   const stars = result.quality > 90 ? 3 : result.quality >= 70 ? 2 : 1;
+  const album = useGameStore((s) => s.album);
+  const labBook = useGameStore((s) => s.labBook);
+  const { step } = getStrainKnowledge({ album, labBook }, result.strainId);
+  const grown = album[result.strainId];
+  // Стал ли сорт знакомее именно от этого урожая
+  const learned = !!grown && getStrainKnowledge({ album: { ...album, [result.strainId]: { ...grown, harvests: grown.harvests - 1 } }, labBook }, result.strainId).step < step;
   const close = () => {
     if (closing) return;
     setClosing(true);
@@ -126,6 +134,9 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
           <p className="mt-2 text-sm font-medium text-surface-700 dark:text-surface-200">
             <Icon name="status.album" size="sm" /> {result.albumNews === 'new' ? 'Новый сорт в альбоме!' : 'Рекорд качества для этого сорта!'}
           </p>
+        )}
+        {learned && (
+          <p className="mt-2 text-sm text-surface-700 dark:text-surface-200">{step === 1 ? 'Теперь игра будет предсказывать урожай этого сорта.' : <><b>Сорт {STRAIN_STEPS[step].name.toLowerCase()}.</b> Прогноз его урожая стал точнее.</>}</p>
         )}
         {result.seeds.length > 0 && (
           <div className="mt-2 text-sm text-surface-700 dark:text-surface-200">

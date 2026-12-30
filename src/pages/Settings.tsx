@@ -10,6 +10,7 @@ import { Slider } from '../components/UI/Slider';
 import { useState } from 'react';
 import type { Light } from '../types/equipment';
 import { getFilterEffect } from '../utils/airFilter';
+import { getControlled, getHumidifierNote } from '../utils/climateAdvice';
 import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { TankSolution } from '../components/Garden/TankSolution';
@@ -116,6 +117,7 @@ export const Settings = () => {
 
   const varExhaustItem = getEquippedItem(selectedEquipment.variableExhaustId);
   const manualSpeed = selectedEquipment.exhaustManualSpeed;
+  const exhaustMode = selectedEquipment.exhaustMode ?? 'auto';
   const varExhaustData = varExhaustItem?.equipment && 'minPower' in varExhaustItem.equipment ? varExhaustItem.equipment : null;
 
   const exhaustItem = getEquippedItem(selectedEquipment.exhaustId);
@@ -310,7 +312,7 @@ export const Settings = () => {
                             <div className="mt-2">
                               <Slider label="Интенсивность УФ" text={`${selectedEquipment.uvIntensity}%`} value={selectedEquipment.uvIntensity} min={0} max={lightData.uvIntensity || 100} step={5} onChange={setUVIntensity} />
                               <p className="text-xs text-surface-400 mt-1">
-                                Повышает качество урожая, но при длительном воздействии (больше 18 ч в день) снижает здоровье.
+                                Урожай ценится дороже, до +5%. Но если лампа горит больше 18 ч в день, ультрафиолет вредит растению.
                               </p>
                             </div>
                           )}
@@ -332,7 +334,7 @@ export const Settings = () => {
                             <div className="mt-2">
                               <Slider label="Интенсивность ИК" text={`${selectedEquipment.irIntensity}%`} value={selectedEquipment.irIntensity} min={0} max={lightData.irIntensity || 100} step={5} onChange={setIRIntensity} />
                               <p className="text-xs text-surface-400 mt-1">
-                                Повышает урожайность, но увеличивает тепловыделение.
+                                Урожай ценится дороже, до +10%. Но лампа сильнее греет бокс.
                               </p>
                             </div>
                           )}
@@ -385,20 +387,22 @@ export const Settings = () => {
                   <div className="mb-3">
                     <NumberStepper label="Влажность" unit="%" value={selectedEquipment.targetHumidity} min={0} max={100} step={1} start={60} onChange={setTargetHumidity} onClear={() => setTargetHumidity(null)} />
                   </div>
+                  {!autoTargets.isAuto && (autoTargets.temperature === null || autoTargets.humidity === null) && (
+                    <p className="mb-3 rounded-xl bg-amber-100 p-2 text-sm text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+                      Задайте температуру и влажность, иначе контроллеру нечего держать.
+                    </p>
+                  )}
                   <ul className="space-y-1.5 border-t border-surface-200 dark:border-surface-700 pt-3 text-sm">
-                    {[
-                      { label: 'Датчик температуры', id: sensorTempId, isNeeded: true },
-                      { label: 'Датчик влажности', id: sensorHumidityId, isNeeded: true },
-                      { label: 'Датчик CO₂', id: sensorCo2Id, isNeeded: false },
-                    ].map(({ label, id, isNeeded }) => (
+                    {getControlled(selectedEquipment).map(({ label, state, text }) => (
                       <li key={label} className="flex items-center justify-between gap-3">
                         <span className="text-surface-700 dark:text-surface-200">{label}</span>
-                        <span className={`font-bold ${id ? 'text-green-700 dark:text-green-400' : isNeeded ? 'text-red-700 dark:text-red-400' : 'text-surface-500 dark:text-surface-300'}`}>
-                          {id ? '✓ установлен' : isNeeded ? 'не установлен' : 'не требуется'}
-                        </span>
+                        <span className={`text-right font-bold ${{ on: 'text-green-700 dark:text-green-400', missing: 'text-red-700 dark:text-red-400', off: 'text-surface-500 dark:text-surface-300' }[state]}`}>{text}</span>
                       </li>
                     ))}
                   </ul>
+                  <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">
+                    Климат-контроль сам не греет и не охлаждает: он управляет этими приборами. Греют лампа и сплит-система.
+                  </p>
                 </SectionContent>
               </Card>
               </div>
@@ -455,6 +459,7 @@ export const Settings = () => {
                       Авто
                     </Button>
                   </div>
+                  <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">{getHumidifierNote(selectedEquipment, autoTargets.humidity)}</p>
                 </SectionContent>
               </Card>
               </div>
@@ -467,7 +472,7 @@ export const Settings = () => {
                 <SectionHeader section="exhaust" icon="equipment.ventilation" label={varExhaustItem.name} />
                 <SectionContent section="exhaust">
                   <div className="mb-3">
-                    <Slider label="Ручная скорость" text={manualSpeed === null ? 'Авто' : `${manualSpeed}%`} value={manualSpeed ?? 0} min={0} max={100} step={5} onChange={(value) => setExhaustManualSpeed(value || null)} />
+                    <Slider label="Ручная скорость" text={exhaustMode === 'on' ? `${manualSpeed ?? 100}%` : exhaustMode === 'off' ? 'Выключена' : 'Авто'} value={exhaustMode === 'on' ? manualSpeed ?? 100 : 0} min={0} max={100} step={5} onChange={(value) => setExhaustManualSpeed(value || null)} />
                     <div className="flex justify-between text-xs text-surface-400 mt-1">
                       <span>0 (Авто)</span>
                       <span>100%</span>
@@ -497,9 +502,11 @@ export const Settings = () => {
                     </Button>
                   </div>
                   <p className="text-xs text-surface-400">
-                    Мощность: {manualSpeed !== null
-                      ? `${Math.round(varExhaustData.minPower + (varExhaustData.maxPower - varExhaustData.minPower) * (manualSpeed / 100))} м³/ч`
-                      : 'Управляется климат-контролем'}
+                    {exhaustMode === 'off' && 'Не работает.'}
+                    {exhaustMode === 'on' && `Мощность: ${Math.round(varExhaustData.minPower + (varExhaustData.maxPower - varExhaustData.minPower) * ((manualSpeed ?? 100) / 100))} м³/ч.`}
+                    {exhaustMode === 'auto' && (selectedEquipment.climateControllerId && sensorTempId
+                      ? 'Скорость выбирает климат-контроль. Когда воздух и так сухой или прохладный, вытяжка отдыхает.'
+                      : 'Работает на самой тихой скорости. Чтобы она сама прибавлялась в жару и сырость, нужны климат-контроль и датчики температуры и влажности.')}
                   </p>
                 </SectionContent>
               </Card>
@@ -640,7 +647,7 @@ export const Settings = () => {
                     <NumberStepper label="Температура в комнате" unit="°C" value={selectedEquipment.coolerTargetTemp ?? null} min={10} max={40} step={0.5} start={25} onChange={setCoolerTargetTemp} onClear={() => setCoolerTargetTemp(null)} />
                     <p className="text-xs text-surface-400 mt-1">
                       {coolerData.heats ? 'Сплит-система держит эту температуру: охлаждает в жару и греет в холод.' : 'Кондиционер будет охлаждать комнату до этой температуры.'}
-                      {autoTargets.isAuto && ` Сейчас её задаёт климат-контроль: ${autoTargets.temperature} °C.`}
+                      {climateItem && autoTargets.temperature !== null && ` Сейчас её задаёт климат-контроль: ${autoTargets.temperature} °C.`}
                       <br />
                       Текущая температура снаружи: {externalTemperature?.toFixed(1) ?? '--'}°C
                     </p>

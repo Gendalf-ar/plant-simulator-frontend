@@ -42,14 +42,14 @@ export const NumberStepper = ({ label, value, min, max, step, unit, start = min,
   };
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="min-w-0 text-sm text-surface-700 dark:text-surface-200">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="text-sm text-surface-700 dark:text-surface-200">
         {label}
         {onClear && value !== null && (
           <button type="button" className="block py-1 text-xs text-surface-500 underline dark:text-surface-400" onClick={() => { setDraft(null); onClear(); }}>Сбросить</button>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <StepButton direction={-1} label={label} disabled={!loop && value !== null && value <= min} onStep={handleStep} />
         <label className="flex h-11 w-20 items-center justify-center gap-1 rounded-xl border border-surface-200 bg-white px-1 text-surface-800 dark:border-surface-600 dark:bg-surface-700 dark:text-surface-100">
           <input

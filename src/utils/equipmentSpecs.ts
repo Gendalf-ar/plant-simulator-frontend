@@ -1,3 +1,5 @@
+import { AILMENTS } from '../data/ailments';
+import type { AilmentId } from '../data/ailments';
 import type { HydroPart, HydroSystem } from '../types/equipment';
 import { getHydroQuality, getPartUnit } from './hydro';
 
@@ -51,12 +53,13 @@ const NUMBERS: Record<string, [string, Format]> = {
 const FLAGS: Record<string, string> = {
   dimmable: 'Регулировка яркости',
   speedControl: 'Регулировка скорости',
-  climateControl: 'Держит климат',
   heats: 'Греет в холод',
   autoTargets: 'Сам подбирает климат',
   climateSet: 'Настройка климата',
   autoRefill: 'Сам набирает воду',
 };
+
+const CURED: Record<AilmentId, string> = { phytophthora: 'фитофторы', mildew: 'мучнистой росы', aphids: 'тли', mites: 'паутинного клеща', whitefly: 'белокрылки' };
 
 const SPECTRUM: Record<string, string> = { veg: 'для роста', flower: 'для цветения', full: 'полный' };
 
@@ -71,11 +74,12 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   if (typeof data.spectrumType === 'string' && SPECTRUM[data.spectrumType]) {
     specs.push({ label: 'Спектр', value: SPECTRUM[data.spectrumType] });
   }
-  if (data.type === 'fungicide') specs.push({ label: 'Лечит', value: 'фитофтору' });
-  if (data.type === 'insecticide') specs.push({ label: 'Лечит', value: 'тлю' });
+  const cured = AILMENTS.filter((a) => a.cure === data.type).map((a) => CURED[a.id]);
+  if (cured.length > 0) specs.push({ label: 'Помогает от', value: cured.join(' и ') });
+  if (data.climateControl === true) specs.push({ label: 'Рост под крышей', value: '+10%' });
   if ('airflow' in data) specs.push({ label: 'Работает', value: 'вместе с вытяжкой' });
   if (data.id === 'timer-basic') specs.push({ label: 'С лампой и верными часами', value: 'рост +5%' });
-  if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, CO₂' });
+  if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, кондиционером, CO₂' }, { label: 'Нужны', value: 'датчики температуры и влажности' });
   if (data.npkPercent && typeof data.tier === 'number') {
     const { n, p, k } = data.npkPercent as { n: number; p: number; k: number };
     specs.push(

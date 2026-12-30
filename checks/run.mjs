@@ -12,7 +12,7 @@ const backend = path.resolve(process.env.BACKEND_DIR ?? path.join(root, '../plan
 const logs = path.join(root, 'node_modules/.checks/logs');
 const TIMEOUT = 5 * 60_000;
 // Эти проверки состоят из нескольких частей
-const PARTS = { soil: 'abcd', hydro: 'abcdefghij' };
+const PARTS = { soil: 'abcd', hydro: 'abcdefghij', crop: '01234' };
 
 if (!existsSync(path.join(root, 'node_modules/vite'))) { console.error('Сначала выполните npm ci'); process.exit(2); }
 if (!existsSync(path.join(backend, 'src'))) { console.error('Не найдена папка сервера: ' + backend); process.exit(2); }

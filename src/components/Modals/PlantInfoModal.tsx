@@ -14,6 +14,7 @@ import { HydroPanel } from '../Plant/HydroPanel';
 import { findSystem } from '../../utils/hydro';
 import { NeighborLine } from '../Plant/NeighborLine';
 import { BloomLine } from '../Plant/BloomLine';
+import { CropForecastLine } from '../Plant/CropForecastLine';
 import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
 import { FeedPanel } from '../Plant/FeedPanel';
@@ -200,6 +201,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           {plant.diseases.filter((id) => !unknown.includes(id as AilmentId)).map((id) => <AilmentCard key={id} plant={plant} id={id} />)}
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
+          <CropForecastLine plant={plant} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
           <NatureBlock plant={plant} />

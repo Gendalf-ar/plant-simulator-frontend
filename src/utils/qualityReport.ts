@@ -53,7 +53,7 @@ export const explainQuality = (plant: PlantState, quality: number, bonus: { deco
 
   const lines: QualityLine[] = [
     { key: 'feed', points: -(1 - feed) * 50, title: 'Не хватало питания', advice: shortage ? `Сильнее всего не хватало: ${ELEMENT_NAMES[shortage]}. Подкармливайте, когда над растением появится флакон.` : 'Подкармливайте, когда над растением появится флакон.' },
-    { key: 'temperature', points: (-(1 - climate.temperature) * 100) / 6, title: hot ? 'Было жарко' : 'Было холодно', advice: `Держите ${ideal.tempMin}–${ideal.tempMax}°. ${hot ? 'Помогут вытяжка и кондиционер.' : 'Помогут лампа помощнее и климат-контроль.'}` },
+    { key: 'temperature', points: (-(1 - climate.temperature) * 100) / 6, title: hot ? 'Было жарко' : 'Было холодно', advice: `Держите ${ideal.tempMin}–${ideal.tempMax}°. ${hot ? 'Помогут вытяжка и кондиционер.' : 'Помогут лампа помощнее и сплит-система.'}` },
     { key: 'humidity', points: (-(1 - climate.humidity) * 100) / 6, title: damp ? 'Было сыро' : 'Воздух был сухим', advice: `Держите влажность ${ideal.humidityMin}–${ideal.humidityMax}%. ${damp ? 'Поможет вытяжка.' : 'Поможет увлажнитель.'}` },
     { key: 'co2', points: (-(1 - climate.co2) * 100) / 6, title: stuffy ? 'CO₂ было слишком много' : 'Не хватало CO₂', advice: `Лучше всего около ${bestCo2} ppm на свету. ${stuffy ? 'Убавьте генератор CO₂.' : 'Поможет генератор CO₂.'}` },
     { key: 'health', points: -average * (0.5 - plant.health / 200) * 100, title: `Здоровье ${Math.round(plant.health)}%`, advice: 'Слабое растение теряет до половины качества. Не давайте ему сохнуть, голодать и болеть.' },
