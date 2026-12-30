@@ -1,5 +1,8 @@
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import { findStrain, getAllStrains } from '../config/seeds/registry';
+import type { SeedStrain } from '../config/seeds/types';
+import { createTrial } from '../data/labBush';
+import type { LabBush } from '../data/labBush';
 import type { Discovery } from '../data/labBook';
 import { CARE_IDEAS, createCare } from '../data/labCare';
 import { findFactor } from '../data/labText';
@@ -20,6 +23,13 @@ export const createCarePlan = (strainId?: string): ExperimentPlan => {
   const plan = createPlan(strainId);
   return { ...plan, plans: createCare(plan.strain) };
 };
+
+/** Обычное растение сорта. У сорта, который улучшили отбором, оно уже с прибавкой */
+export const getOrdinaryBush = ({ own }: SeedStrain): LabBush => ({ name: 'Обычное семя', nature: own?.bred });
+
+/** Клоны против обычного растения в одинаковых условиях */
+export const createBushPlan = (strain: SeedStrain, bushes: LabBush[] = []): ExperimentPlan =>
+  ({ strain, base: createTrial(strain, 'good'), factor: 'watering', values: [], bushes });
 
 /** Опыт из книги открытий. Проверять закон нужно на другом сорте, поэтому тот, на котором его увидели, заменяем похожим */
 export const createBookPlan = ({ strainId, factor, idea }: Discovery, seen?: string): ExperimentPlan => {

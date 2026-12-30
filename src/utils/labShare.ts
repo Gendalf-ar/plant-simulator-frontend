@@ -45,9 +45,9 @@ export const decodeCare = (strain: SeedStrain, code: string): CarePlan[] | null 
   return plans.some((plan) => CARE_STAGES.some((stage) => CARE_FACTORS.some((key) => plan[stage][key] === null))) ? null : plans;
 };
 
-/** Код опыта для ссылки: что проверяем, условия и сорт. null – сорт вывел сам игрок, у друга его нет */
-export const encodePlan = ({ strain, base, factor, values, plans }: ExperimentPlan): string | null => {
-  if (!isGameStrain(strain.id)) return null;
+/** Код опыта для ссылки: что проверяем, условия и сорт. null – сорт или клон есть только у самого игрока */
+export const encodePlan = ({ strain, base, factor, values, plans, bushes }: ExperimentPlan): string | null => {
+  if (bushes || !isGameStrain(strain.id)) return null;
   if (plans) {
     const care = CARE_MARK + encodeCare(strain, plans) + strain.id;
     return care.length <= MAX_CODE ? care : null;

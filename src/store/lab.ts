@@ -1,5 +1,6 @@
 import type { StoreApi } from 'zustand';
-import type { LabFactor, LabOutcome } from '../utils/lab';
+import type { LabBush } from '../data/labBush';
+import type { LabFactor, LabOutcome, LabSetup } from '../utils/lab';
 import { getNow } from '../utils/clock';
 import type { LabBook } from '../utils/labStudy';
 
@@ -11,6 +12,9 @@ export interface LabNote {
   values: number[];
   /** Планы ухода по этапам, если сравнивали их: см. encodeCare */
   care?: string;
+  /** Кусты с разным характером и условия, в которых их сравнивали */
+  bushes?: LabBush[];
+  setup?: LabSetup;
   results: { outcome: LabOutcome; harvest: number; days: number }[];
   /** Угадал ли игрок. null – не пробовал */
   isRight: boolean | null;

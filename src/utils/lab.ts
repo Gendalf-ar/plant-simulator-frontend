@@ -3,7 +3,7 @@ import { SIMULATION } from '../config/simulation';
 import { AILMENTS, findAilment } from '../data/ailments';
 import { NEVER_TREAT } from '../data/labLimits';
 import { describeStage } from '../data/labText';
-import type { CareStage, PlantState } from '../types/plant';
+import type { CareStage, PlantNature, PlantState } from '../types/plant';
 import { getAilmentDrain, stepAilments } from './ailments';
 import { getThirst } from './air';
 import { addClimate } from './climateLog';
@@ -14,6 +14,7 @@ import { getBestLightHours, getHoursSpeed } from './growthTime';
 import { getCareStage, getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { FLOWERING_HOURS } from './lighting';
 import { addToLog, applyWatering, flushSoil, getBurn, getClimateSpeed, getDiet, getFeedPlan, getFeedScore, getFeedSpeed, getFeedState, getUptake, getYieldFactor, PH_BEST } from './nutrition';
+import { getNatureAppetite, getNatureCrop, getNatureSpeed, getNatureStress } from './nature';
 import { isAsleep, isRipe } from './plantNeeds';
 import { isAutoflower } from './pots';
 import { calculateQuality } from './qualityCalculator';
@@ -75,7 +76,7 @@ export interface LabRun {
   /** День, когда опыт с этим растением закончился */
   days: number;
   quality: number;
-  /** Урожай в процентах от того, что даёт это растение при идеальном уходе */
+  /** Урожай в процентах от того, что даёт обычное растение этого сорта при идеальном уходе. У куста с характером бывает и больше 100 */
   harvest: number;
   /** Что испортило урожай, от главного к мелочам */
   lines: QualityLine[];
@@ -127,7 +128,7 @@ export const getIdealCare = (strain: SeedStrain): CarePlan => {
   return { young: care, growth: { ...care }, bloom: { ...care, hours: strain.floweringType === 'photoperiod' ? bloomHours : hours } };
 };
 
-const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantState => {
+const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup, nature?: PlantNature): PlantState => {
   const isPhotoperiod = strain.floweringType === 'photoperiod';
   return {
     // Номер один на всех: стойкость к болезням у растений опыта одинаковая
@@ -140,7 +141,7 @@ const createPlant = (strain: SeedStrain, co2: number, setup: LabSetup): PlantSta
     vegDurationDays: isPhotoperiod ? null : strain.autoflowerTransitionDays,
     floweringDurationDays: strain.floweringDurationDays, fruitingDurationDays: strain.fruitingDurationDays,
     seedElapsedDays: 0, sproutElapsedDays: 0, daysInVeg: 0, floweringTriggerDay: null, daysInFlowering: 0, daysInFruiting: 0,
-    growthDays: 0, lastGrowthUpdate: 0,
+    growthDays: 0, lastGrowthUpdate: 0, nature,
   };
 };
 
@@ -170,12 +171,14 @@ const findKiller = (plant: PlantState, setup: LabSetup, light: number, { idealCo
   return reasons.sort((a, b) => b[0] - a[0])[0][1];
 };
 
-/** Вся жизнь растения в заданных условиях. Правила те же, что в саду, но ошибки не прощаются. С care условия сменяются от этапа к этапу */
-export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[] = [], care?: CarePlan): LabRun => {
+/** Вся жизнь растения в заданных условиях. Правила те же, что в саду, но ошибки не прощаются. С care условия сменяются от этапа к этапу, nature – характер куста */
+export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[] = [], care?: CarePlan, nature?: PlantNature): LabRun => {
   let setup = start;
   const ideal = strain.idealConditions;
   const co2 = getBestCo2(ideal);
-  let plant = createPlant(strain, co2, setup);
+  let plant = createPlant(strain, co2, setup, nature);
+  const appetiteShare = strain.appetite * getNatureAppetite(plant);
+  const stress = strain.stress * getNatureStress(plant);
   const maxDays = plant.totalDays * PATIENCE;
   const endurance = strain.category === 'cactus' ? CACTUS_PATIENCE : 1;
   // У долгих сортов шаг длиннее, иначе опыт считался бы слишком долго
@@ -184,8 +187,8 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
   const frameDays = maxDays / FRAMES / 2;
   const read = (now: LabSetup) => ({
     thirst: getThirst(now, ideal),
-    // Корни, которым вода не по вкусу, растут хуже и сами
-    comfort: getHeatSpeed(now.temperature, ideal) * getAirSpeed(now.humidity, ideal) * (0.4 + 0.6 * getUptake(now.ph)),
+    // Корни, которым вода не по вкусу, растут хуже и сами. Выносливый куст теряет меньше
+    comfort: Math.max(0, 1 - (1 - getHeatSpeed(now.temperature, ideal) * getAirSpeed(now.humidity, ideal) * (0.4 + 0.6 * getUptake(now.ph))) * getNatureStress({ nature })),
     // Несколько лишних градусов только тормозят рост, а большая жара и холод убивают
     heatStress: Math.min(1, Math.max(0, ideal.tempMin - now.temperature - 6, now.temperature - ideal.tempMax - 6) / 8),
   });
@@ -263,7 +266,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     bitten += harm * days;
 
     const speed = isAsleep(plant) ? 0
-      : getHoursSpeed(hours, getBestLightHours(plant)) * light * comfort * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getFloodSpeed(plant)
+      : getHoursSpeed(hours, getBestLightHours(plant)) * light * comfort * getFeedSpeed(plant) * getClimateSpeed(plant) * getSoilSpeed(plant) * getFloodSpeed(plant) * getNatureSpeed(plant)
         * ((isCrowded && !isAuto) || isSwamped ? 0.6 : 1) * (1 - 0.35 * harm);
     const age = (plant.growthDays ?? 0) + days * speed;
     const life = getLifeStage(plant, strain, age, hours <= FLOWERING_HOURS);
@@ -279,7 +282,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     const appetite = STAGE_APPETITE[life.stage];
     const drinks = getWaterAppetite(life.stage, life.progress);
     const soil = findSubstrate(SOIL)!;
-    const hunger = strain.appetite * getDiet(strain.id);
+    const hunger = appetiteShare * getDiet(strain.id);
     const drain = (level: number, perDay: number) => Math.max(0, level - perDay * days);
     const npkDrain = (dailyDrain.npk * appetite.npk * hunger) / (soil.cec / 20);
     const before = plant.flood ?? 0;
@@ -287,7 +290,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     const floodDamage = getFloodDamage(before, flood, seconds);
     let next: PlantState = {
       ...plant, ...life, growthDays: age, isLit, photoperiod: hours, flood,
-      waterLevel: drain(plant.waterLevel, (dailyDrain.water * drinks * strain.appetite * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
+      waterLevel: drain(plant.waterLevel, (dailyDrain.water * drinks * appetiteShare * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
       nutrition: drain(plant.nutrition, (dailyDrain.nutrition * appetite.nutrition * hunger) / (0.5 + 0.5 * soil.nutritionBonus)),
       nitrogen: drain(plant.nitrogen, npkDrain), phosphorus: drain(plant.phosphorus, npkDrain), potassium: drain(plant.potassium, npkDrain),
     };
@@ -318,8 +321,8 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     const factor = Math.max(0, rangeScore(setup.temperature, ideal.tempMin, ideal.tempMax) * 0.25 + rangeScore(setup.humidity, ideal.humidityMin, ideal.humidityMax) * 0.2
       + 0.2 + getFeedScore(next) * 0.25 - 0.6 * getBurn(next.salts) - getAilmentDrain(ailments.diseases) - 0.5 * heatStress - 0.65 * (1 - light));
     const change = (factor + POT_HEALTH / 300 - 0.5) * 0.5;
-    let health = next.health + (change < 0 ? change * strain.stress : floodDamage > 0 ? 0 : change) * seconds;
-    if (next.waterLevel <= 0 || next.nutrition <= 0) health -= 0.2 * strain.stress * seconds;
+    let health = next.health + (change < 0 ? change * stress : floodDamage > 0 ? 0 : change) * seconds;
+    if (next.waterLevel <= 0 || next.nutrition <= 0) health -= 0.2 * stress * seconds;
     const floor = SIMULATION.absence.minHealth;
     health = Math.min(100, Math.max(Math.min(plant.health, floor), health)) - floodDamage;
     dyingDays = health <= floor + 0.5 ? dyingDays + days : 0;
@@ -374,7 +377,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     * (1 - 0.65 * (crowdedDays / day)) * Math.max(0.25, 1 - 1.6 * (bitten / day)) * (1 - 0.5 * unripe);
   return {
     setup: start, frames, events, outcome, days: day, quality,
-    harvest: outcome === 'ripe' ? Math.min(100, Math.round(mass * 100)) : 0,
+    harvest: outcome === 'ripe' ? Math.round(Math.min(100, mass * 100) * getNatureCrop({ nature })) : 0,
     lines: outcome === 'ripe' ? explainQuality(plant, quality, { decor: 0, filter: 0 }).lines : [],
   };
 };
@@ -397,13 +400,15 @@ export const getFrame = ({ frames }: LabRun, day: number): LabFrame => {
 
 /** Ближе этого урожаи считаются одинаковыми */
 const SAME_HARVEST = 3;
+/** А этот срок – одинаковым */
+const SAME_DAYS = 1.08;
 
 /** Кто показал себя лучше. Несколько номеров, если разница незаметна. Пусто – урожая нет ни у кого */
-export const findWinners = (runs: LabRun[]): number[] => {
+export const findWinners = (runs: LabRun[], gap = SAME_HARVEST, sameDays = SAME_DAYS): number[] => {
   const best = Math.max(...runs.map((run) => run.harvest));
   if (best <= 0) return [];
-  const top = runs.map((_, i) => i).filter((i) => runs[i].harvest >= best - SAME_HARVEST);
+  const top = runs.map((_, i) => i).filter((i) => runs[i].harvest >= best - gap);
   const fastest = Math.min(...top.map((i) => runs[i].days));
   // При равном урожае лучше тот, кто заметно быстрее
-  return top.filter((i) => runs[i].days <= fastest * 1.08);
+  return top.filter((i) => runs[i].days <= fastest * sameDays);
 };

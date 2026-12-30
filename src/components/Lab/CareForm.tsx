@@ -11,6 +11,7 @@ import { Slider } from '../UI/Slider';
 import { CareTable } from './CareTable';
 import type { ExperimentPlan } from './Experiment';
 import { ModeSwitch } from './ModeSwitch';
+import type { LabMode } from './ModeSwitch';
 import { StrainPicker } from './StrainPicker';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -20,8 +21,8 @@ const LINK = 'py-2 text-left text-sm text-surface-600 underline underline-offset
 interface CareFormProps {
   plan: ExperimentPlan;
   onStart: (plan: ExperimentPlan) => void;
-  /** Вернуться к сравнению одного условия с тем же сортом */
-  onSwitch: (strainId: string) => void;
+  /** Перейти к другому виду опыта с тем же сортом */
+  onSwitch: (mode: LabMode, strainId: string) => void;
 }
 
 /** Два плана ухода: свои условия для ростка, роста и цветения */
@@ -46,7 +47,7 @@ export const CareForm = ({ plan: first, onStart, onSwitch }: CareFormProps) => {
 
   return (
     <div className="space-y-4">
-      <ModeSwitch isCare onSwitch={() => onSwitch(strain.id)} />
+      <ModeSwitch mode="care" onSwitch={(mode) => onSwitch(mode, strain.id)} />
       <StrainPicker strain={strain} onChange={pickStrain} />
 
       <Card>

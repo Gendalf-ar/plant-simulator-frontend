@@ -42,6 +42,8 @@ const findNoteLaws = ({ strainId, factor, values, care, results }: NewNote): str
 
 /** Что нового игрок узнал из опыта. Закон открыт, когда его увидели, и проверен, когда прогноз сбылся на другом сорте */
 export const studyNote = (book: LabBook, notes: NewNote[], note: NewNote): Study => {
+  // Кусты сравнивают по их характеру, законов о растениях такой опыт не открывает
+  if (note.bushes) return { book, opened: [], proved: [], isRepeat: false };
   const key = getKey(note);
   const isRepeat = notes.some((n) => getKey(n) === key);
   const laws = { ...book.laws };

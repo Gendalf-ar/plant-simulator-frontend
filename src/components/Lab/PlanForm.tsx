@@ -6,6 +6,7 @@ import { Button, Card } from '../UI';
 import { Slider } from '../UI/Slider';
 import type { ExperimentPlan } from './Experiment';
 import { ModeSwitch } from './ModeSwitch';
+import type { LabMode } from './ModeSwitch';
 import { PlantBadge } from './PlantBadge';
 import { StrainPicker } from './StrainPicker';
 
@@ -15,8 +16,8 @@ const MIN_PLANTS = 2;
 interface PlanFormProps {
   plan: ExperimentPlan;
   onStart: (plan: ExperimentPlan) => void;
-  /** Перейти к уходу по этапам с тем же сортом */
-  onSwitch: (strainId: string) => void;
+  /** Перейти к другому виду опыта с тем же сортом */
+  onSwitch: (mode: LabMode, strainId: string) => void;
 }
 
 /** Свой опыт: культура, что проверяем и чем растения отличаются */
@@ -35,7 +36,7 @@ export const PlanForm = ({ plan: first, onStart, onSwitch }: PlanFormProps) => {
 
   return (
     <div className="space-y-4">
-      <ModeSwitch isCare={false} onSwitch={() => onSwitch(strain.id)} />
+      <ModeSwitch mode="factor" onSwitch={(mode) => onSwitch(mode, strain.id)} />
       <StrainPicker strain={strain} onChange={setStrain} />
 
       <Card>

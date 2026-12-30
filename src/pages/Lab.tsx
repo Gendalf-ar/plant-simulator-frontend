@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Book } from '../components/Lab/Book';
+import { BushForm } from '../components/Lab/BushForm';
 import { CareForm } from '../components/Lab/CareForm';
 import { Experiment } from '../components/Lab/Experiment';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
+import type { LabMode } from '../components/Lab/ModeSwitch';
 import { PlanForm } from '../components/Lab/PlanForm';
 import { Rescue } from '../components/Lab/Rescue';
 import { Review } from '../components/Lab/Review';
@@ -15,9 +17,10 @@ import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
 import { decodeReview } from '../utils/careLog';
-import { createCarePlan, createPlan } from '../utils/labPlan';
+import { createBushPlan, createCarePlan, createPlan, getOrdinaryBush } from '../utils/labPlan';
 import { readBook } from '../utils/labStudy';
 import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
+import type { CloneLine } from '../store/clones';
 import type { LabNote } from '../store/lab';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -25,17 +28,25 @@ const MUTED = 'text-xs text-surface-500 dark:text-surface-400';
 
 const planLesson = (lesson: Lesson): ExperimentPlan => ({ ...createPlan(lesson.strainId, lesson.factor), values: lesson.values, lesson });
 
-const describeNote = ({ factor, values, care, results }: LabNote) => {
+const describeNote = ({ factor, values, care, bushes, results }: LabNote) => {
   const { format } = findFactor(factor);
   return results.map(({ outcome, harvest }, i) =>
-    `${PLANT_NAMES[i]}${care ? '' : `: ${format(values[i])}`} – ${outcome === 'ripe' ? `${harvest}%` : outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
+    `${PLANT_NAMES[i]}${care ? '' : `: ${bushes ? bushes[i].name : format(values[i])}`} – ${outcome === 'ripe' ? `${harvest}%` : outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
 };
 
 /** Опыт из журнала, чтобы его повторить */
-const planNote = ({ strainId, factor, values, care }: LabNote): ExperimentPlan => {
+const planNote = ({ strainId, factor, values, care, bushes, setup }: LabNote): ExperimentPlan => {
+  const strain = findStrain(strainId);
+  if (bushes && setup && strain) return { ...createBushPlan(strain, bushes), base: setup };
   if (!care) return { ...createPlan(strainId, factor), values };
   const plan = createCarePlan(strainId);
   return { ...plan, plans: decodeCare(plan.strain, care) ?? plan.plans };
+};
+
+/** Опыт с клоном из питомника */
+const planClone = (clone?: CloneLine): ExperimentPlan | null => {
+  const strain = clone && findStrain(clone.strainId);
+  return strain ? createBushPlan(strain, [getOrdinaryBush(strain), clone]) : null;
 };
 
 interface RowProps { mark: string; isDone: boolean; title: string; text: string; onClick: () => void }
@@ -57,11 +68,11 @@ const Row = ({ mark, isDone, title, text, onClick }: RowProps) => (
 
 /** Лаборатория: уроки, больные растения, свои опыты и журнал */
 export const Lab = () => {
-  const { labLessons, labNotes, labRescued, labBook } = useGameStore();
+  const { labLessons, labNotes, labRescued, labBook, clones } = useGameStore();
   const book = useMemo(() => readBook({ labBook, labLessons, labNotes }), [labBook, labLessons, labNotes]);
   const [params, setParams] = useSearchParams();
   const lesson = LESSONS.find((l) => l.id === params.get('lesson'));
-  const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: createPlan(), isRunning: false, run: 0 }));
+  const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: planClone(clones.find((c) => c.id === params.get('clone'))) ?? createPlan(), isRunning: false, run: 0 }));
   const patient = PATIENTS.find((p) => p.id === params.get('patient'));
   const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
   const code = params.get('try');
@@ -80,6 +91,10 @@ export const Lab = () => {
   const openOwn = (plan: ExperimentPlan) => {
     setOwn({ ...own, plan, isRunning: false });
     open({ own: '1' });
+  };
+  const openMode = (mode: LabMode, strainId: string) => {
+    const clone = clones.find((c) => c.strainId === strainId) ?? clones.find((c) => findStrain(c.strainId));
+    setOwn({ ...own, plan: mode === 'care' ? createCarePlan(strainId) : mode === 'factor' ? createPlan(strainId) : planClone(clone) ?? createBushPlan(createPlan(strainId).strain) });
   };
   const start = (plan: ExperimentPlan) => {
     setOwn({ plan, isRunning: true, run: own.run + 1 });
@@ -140,7 +155,7 @@ export const Lab = () => {
               return (
                 <li key={note.at} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
                   <button type="button" disabled={!strain} onClick={() => openOwn(planNote(note))} className="w-full py-2.5 text-left">
-                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {note.care ? 'уход по этапам' : findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
+                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {note.bushes ? 'сравнение клонов' : note.care ? 'уход по этапам' : findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
                     <span className={`block ${MUTED}`}>{describeNote(note)}</span>
                   </button>
                 </li>
@@ -179,10 +194,12 @@ export const Lab = () => {
           <Weekly key={code} from={invite} onBack={() => open({})} />
         ) : isOwn && own.isRunning ? (
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
+        ) : isOwn && own.plan.bushes ? (
+          <BushForm key={`bush-${own.run}`} plan={own.plan} onStart={start} onSwitch={openMode} />
         ) : isOwn && own.plan.plans ? (
-          <CareForm key={`care-${own.run}`} plan={own.plan} onStart={start} onSwitch={(id) => setOwn({ ...own, plan: createPlan(id) })} />
+          <CareForm key={`care-${own.run}`} plan={own.plan} onStart={start} onSwitch={openMode} />
         ) : isOwn ? (
-          <PlanForm key={own.run} plan={own.plan} onStart={start} onSwitch={(id) => setOwn({ ...own, plan: createCarePlan(id) })} />
+          <PlanForm key={own.run} plan={own.plan} onStart={start} onSwitch={openMode} />
         ) : shared ? (
           <Experiment key={code} plan={shared} isShared onBack={() => open({})} onChange={() => openOwn(shared)} />
         ) : (

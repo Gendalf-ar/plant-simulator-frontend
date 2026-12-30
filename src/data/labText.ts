@@ -54,8 +54,8 @@ export const findFactor = (key: LabFactor): FactorInfo => LAB_FACTORS.find((f) =
 
 export const PLANT_NAMES = ['А', 'Б', 'В'];
 
-export const describeRun = ({ outcome, days, harvest, quality, events }: LabRun): string =>
-  outcome === 'ripe' ? `Урожай собран на ${Math.round(days)}-й день. Это ${harvest}% от возможного, качество ${quality}%.` : `${events[events.length - 1].text}. День ${Math.max(1, Math.round(days))}.`;
+export const describeRun = ({ outcome, days, harvest, quality, events }: LabRun, share = 'от возможного'): string =>
+  outcome === 'ripe' ? `Урожай собран на ${Math.round(days)}-й день. Это ${harvest}% ${share}, качество ${quality}%.` : `${events[events.length - 1].text}. День ${Math.max(1, Math.round(days))}.`;
 
 export interface Lesson {
   id: string;

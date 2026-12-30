@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { findStrain } from '../../config/seeds/registry';
 import type { CloneLine } from '../../store/clones';
 import { MAX_CUTTINGS, MAX_LINES } from '../../store/clones';
@@ -61,6 +62,7 @@ const Line = ({ line }: { line: CloneLine }) => {
             <input type="text" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} onBlur={handleRename} className="field mt-1 w-full" />
           </label>
           <p className="text-xs text-surface-500 dark:text-surface-400">{line.cuttings > 0 ? 'Черенок сажают в саду вместо семени. Он хранится сколько угодно.' : growing > 0 ? 'Черенков нет. Возьмите новый с куста, который растёт в саду.' : 'Не осталось ни черенков, ни кустов, взять новый не с чего.'}</p>
+          <Link to={`/lab?own=1&clone=${line.id}`} className="btn w-full rounded-xl px-3 py-2 text-xs">Проверить в лаборатории</Link>
           <Button size="sm" variant="outline" className="w-full" onClick={handleDelete}>Удалить из питомника</Button>
         </div>
       )}
