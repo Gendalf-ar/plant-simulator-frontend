@@ -13,6 +13,7 @@ import { useNotificationStore } from '../store/notificationStore';
 import { useHistoryStore } from '../store/historyStore';
 import { usePlantStore } from '../store/plantStore';
 import { createNonce } from '../utils/nonce';
+import { findTroubles } from '../utils/exam';
 import { getHarvestReminders } from '../utils/reminders';
 import { decideSync, getFingerprint, META_KEY } from '../utils/saveSync';
 import type { SyncMeta } from '../utils/saveSync';
@@ -60,6 +61,13 @@ const readLocal = (): SaveData => ({
   game: { state: useGameStore.getState(), version: versionOf(useGameStore) },
   plants: { state: usePlantStore.getState(), version: versionOf(usePlantStore) },
 });
+
+/** Сад для сервера. Беды растений считаем здесь: друг увидит признаки, а условия в саду ему знать незачем */
+const readForServer = (): SaveData => {
+  const { game, plants } = readLocal();
+  const { selectedEquipment } = useGameStore.getState();
+  return { game, plants: { ...plants, state: { ...plants.state, plants: usePlantStore.getState().plants.map((p) => ({ ...p, troubles: findTroubles(p, selectedEquipment) })) } } };
+};
 
 const resetLocal = () => {
   useGameStore.setState({ ...useGameStore.getInitialState(), lastSyncTime: getNow() / 1000 }, true);
@@ -140,7 +148,7 @@ const push = async (baseRevision: number, catchUps = 0, force = false): Promise<
   const fingerprint = localFingerprint();
   touched = false;
   try {
-    const result = await storeSave(baseRevision, meta.device, readLocal(), getHarvestReminders(usePlantStore.getState().plants), force);
+    const result = await storeSave(baseRevision, meta.device, readForServer(), getHarvestReminders(usePlantStore.getState().plants), force);
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
     else if ('missed' in result) {
       if (catchUps >= MAX_CATCH_UPS) throw new Error('Сад не догоняет сделки');

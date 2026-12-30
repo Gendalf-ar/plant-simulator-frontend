@@ -1,3 +1,4 @@
+import type { TroubleId } from '../data/knowledge';
 import type { DecorSetup } from '../data/decor';
 import type { Season } from '../types/game';
 import type { PlantStage, PlantVariety } from '../types/plant';
@@ -10,6 +11,8 @@ export interface Friend {
   level: number | null;
   harvests: number;
   plants: number;
+  /** Скольким растениям плохо */
+  sick?: number;
   /** Когда сад друга можно полить снова. null – уже можно */
   nextHelpAt: number | null;
 }
@@ -34,6 +37,9 @@ export interface GuestPlant {
   health: number;
   waterLevel: number;
   diseases: string[];
+  /** Что беспокоит растение и о чём хозяину уже подсказали. Нет, если сервер ещё старый */
+  troubles?: TroubleId[];
+  advised?: TroubleId[];
   potId?: string;
   substrateId?: string;
 }
@@ -59,6 +65,21 @@ export type HelpResult =
   | 'empty'; // в саду ничего не растёт
 
 
+/** Друг осмотрел растение игрока и назвал причину */
+export interface Tip {
+  /** Время подсказки. Растёт с каждой записью */
+  id: number;
+  plantId: string;
+  trouble: TroubleId;
+  friendName: string;
+}
+
+export type TipResult =
+  | 'sent'
+  | 'already' // об этом хозяину уже сказали
+  | 'limit' // на сегодня подсказки кончились
+  | 'gone'; // растению уже помогли или его убрали
+
 export interface Gift {
   id: number;
   /** welcome – новичку за приход, invite – пригласившему за первый урожай друга */
@@ -75,9 +96,16 @@ export interface FriendsInfo {
   helps: Help[];
   /** Скольких друзей ещё можно полить сегодня */
   helpsLeft: number;
+  /** Подсказки друзей этому игроку */
+  tips?: Tip[];
+  /** Сколько подсказок ещё можно оставить друзьям сегодня */
+  tipsLeft?: number;
 }
 
 export const loadFriends = async (): Promise<FriendsInfo> => (await request('GET', '/friends')).body;
 export const loadGarden = async (id: number): Promise<FriendGarden> => (await request('GET', `/friends/${id}/garden`)).body;
 export const helpFriend = async (id: number): Promise<FriendsInfo & { result: HelpResult }> => (await request('PUT', `/friends/${id}/help`)).body;
+/** plant – номер растения на показе, начиная с нуля */
+export const sendTip = async (id: number, plant: number, trouble: TroubleId): Promise<FriendsInfo & { result: TipResult }> =>
+  (await request('PUT', `/friends/${id}/tip`, JSON.stringify({ plant, trouble }))).body;
 export const removeFriend = async (id: number): Promise<FriendsInfo> => (await request('DELETE', `/friends/${id}`)).body;

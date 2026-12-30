@@ -16,7 +16,9 @@ const srv=await createServer({root,configFile:false,server:{middlewareMode:true,
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(f,ms=4000)=>{const e=Date.now()+ms;while(!f()&&Date.now()<e)await wait(10);return f()};
 let G,P,C,X;
-const boot=async(user,{old}={})=>{L={};iv=[];srv.moduleGraph.invalidateAll();
+// Закрытая страница теряет свои таймеры: отложенную запись (2 с) и повтор без связи (30 с). Иначе прежний «телефон» писал бы свой сад в уже другой аккаунт
+const timeout=globalThis.setTimeout,pageTimers=[];globalThis.setTimeout=(f,ms,...a)=>{const id=timeout(f,ms,...a);if(ms===2000||ms===30000)pageTimers.push(id);return id};
+const boot=async(user,{old}={})=>{pageTimers.splice(0).forEach(clearTimeout);L={};iv=[];srv.moduleGraph.invalidateAll();
  globalThis.Telegram=user?{WebApp:{initData:T.createInitData({id:user,first_name:'a'},TOKEN,old?Date.now()-2*864e5:Date.now()),initDataUnsafe:{user:{id:user}}}}:undefined;
  X=await srv.ssrLoadModule('/src/services/cloudSave.ts');G=(await srv.ssrLoadModule('/src/store/gameStore.ts')).useGameStore;P=(await srv.ssrLoadModule('/src/store/plantStore.ts')).usePlantStore;C=(await srv.ssrLoadModule('/src/store/cloudStore.ts')).useCloudStore;
  calls=[];X.startCloudSave();await until(()=>C.getState().ready&&C.getState().status!=='loading');};
@@ -59,7 +61,7 @@ const s=saves.get(1);const d=structuredClone(s.data);d.game.version=99;saves.put
 // second account on same phone
 m=new Map();await boot(10);G.getState().addCoins(300);const c10=coins();await until(()=>srvCoins(10)===c10&&settled(10));net='off';G.getState().addCoins(1);
 net='on';await boot(11);ok(st()==='saved'&&coins()===G.getInitialState().profile.coins&&srvCoins(11)===coins(),'other account starts fresh');G.getState().addCoins(20);const c11=coins();
-await boot(10);ok(coins()===c10+1&&srvCoins(10)===c10+1,'first account back with unsent progress');await boot(11);ok(coins()===c11&&srvCoins(11)===c11,'second account back too');
+await boot(10);await until(()=>srvCoins(10)===c10+1);ok(coins()===c10+1&&srvCoins(10)===c10+1,`first account back with unsent progress ${coins()} ${srvCoins(10)} ${c10+1} ${st()}`);await boot(11);ok(coins()===c11&&srvCoins(11)===c11,'second account back too');
 // old version save migrates
 {const x=saves.get(11);const y=structuredClone(x.data);y.game.version=1;delete y.game.state.orders;y.game.state.selectedEquipment.autoWaterInterval=3600;saves.put(11,x.revision,'z',y);await hide(true);await hide(false);ok(G.getState().selectedEquipment.autoWaterInterval===120&&Array.isArray(G.getState().orders),'old save migrated on pull');}
 // gifts

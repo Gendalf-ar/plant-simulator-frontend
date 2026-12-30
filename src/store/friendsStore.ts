@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { getInitData } from '../api/http';
-import { helpFriend, loadFriends, removeFriend } from '../api/friendsApi';
-import type { FriendsInfo, Gift, HelpResult } from '../api/friendsApi';
+import { helpFriend, loadFriends, removeFriend, sendTip } from '../api/friendsApi';
+import type { FriendsInfo, Gift, HelpResult, Tip, TipResult } from '../api/friendsApi';
+import type { TroubleId } from '../data/knowledge';
 import { useGameStore } from './gameStore';
 
 interface FriendsState {
@@ -12,6 +13,8 @@ interface FriendsState {
   remove: (id: number) => Promise<boolean>;
   /** Поливает сад друга. null, если сервер не ответил */
   help: (id: number) => Promise<HelpResult | null>;
+  /** Подсказывает другу, что с растением. null, если сервер не ответил */
+  tip: (id: number, plant: number, trouble: TroubleId) => Promise<TipResult | null>;
 }
 
 export const useFriendsStore = create<FriendsState>()((set) => ({
@@ -34,6 +37,15 @@ export const useFriendsStore = create<FriendsState>()((set) => ({
       return null;
     }
   },
+  tip: async (id, plant, trouble) => {
+    try {
+      const { result, ...info } = await sendTip(id, plant, trouble);
+      set({ info, failed: false });
+      return result;
+    } catch {
+      return null;
+    }
+  },
   remove: async (id) => {
     try {
       set({ info: await removeFriend(id), failed: false });
@@ -43,6 +55,10 @@ export const useFriendsStore = create<FriendsState>()((set) => ({
     }
   },
 }));
+
+/** Что друг подсказал об этой беде */
+export const useTip = (plantId: string, trouble: TroubleId | undefined): Tip | undefined =>
+  useFriendsStore((s) => s.info?.tips?.find((t) => t.plantId === plantId && t.trouble === trouble));
 
 const NO_GIFTS: Gift[] = [];
 

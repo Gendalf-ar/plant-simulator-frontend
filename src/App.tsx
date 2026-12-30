@@ -13,6 +13,7 @@ import { lazyPart, preloadParts } from './utils/lazyPage';
 import { AdBanner } from './components/Ads/AdBanner';
 import { useDeliveries } from './hooks/useDeliveries';
 import { useWheelRefresh } from './hooks/useWheelRefresh';
+import { useFriendTips } from './hooks/useFriendTips';
 import { useFriendHelp } from './hooks/useFriendHelp';
 import { AgeGate } from './components/Layout/AgeGate';
 import { CloudGate } from './components/Layout/CloudGate';
@@ -53,6 +54,7 @@ const PRELOAD_DELAY_MS = 3000;
 const GameClock = () => {
   useGameClock();
   useFriendHelp();
+  useFriendTips();
   useDeliveries();
   useWheelRefresh();
   // Сначала спокойно открывается сад, потом догружается остальное

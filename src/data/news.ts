@@ -6,8 +6,13 @@ export interface NewsItem {
 
 /** Главное в последнем обновлении: два-три пункта. Чтобы окно показалось снова, увеличьте id */
 export const NEWS: { id: number; items: NewsItem[] } = {
-  id: 34,
+  id: 35,
   items: [
+    {
+      image: '/icons/ui/lab.svg',
+      title: 'Помогите другу советом',
+      text: 'Зайдите в сад друга, осмотрите больное растение и отправьте подсказку. Другу – помощь, а вам – новые знания.',
+    },
     {
       image: '/icons/equipment/heater.svg',
       title: 'В теплице теперь настоящая зима',

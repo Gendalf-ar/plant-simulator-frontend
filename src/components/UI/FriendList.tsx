@@ -51,6 +51,7 @@ const FriendRow = ({ friend }: { friend: Friend }) => {
         <p className="text-xs text-surface-500 dark:text-surface-400">
           {friend.level === null ? 'Ещё не заходил в игру' : `Уровень ${friend.level}, ${friend.plants === 0 ? 'сад пуст' : friend.nextHelpAt !== null ? 'сад полит' : 'можно полить сад'}`}
         </p>
+        {!!friend.sick && <p className="text-xs font-semibold text-amber-800 dark:text-amber-200">Нужен ваш совет: растений – {friend.sick}</p>}
       </div>
       {!confirming && friend.level !== null && (
         <Link to={`/friends/${friend.id}`} className="shrink-0 rounded-full bg-primary-100 px-3 py-2 text-xs font-bold text-primary-800 dark:bg-primary-900/40 dark:text-primary-200" aria-label={`Зайти в сад: ${friend.name}`}>

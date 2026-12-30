@@ -24,16 +24,28 @@ if (unknown.length) { console.error('Нет такой проверки: ' + unk
 const queue = names.filter(n => !wanted.length || wanted.includes(n)).flatMap(n => PARTS[n] ? [...PARTS[n]].map(p => [n, p]) : [[n]]);
 const total = queue.length, failed = [];
 
-const run = ([name, part]) => new Promise(done => {
+/** Windows иногда на миг запрещает запуск, поэтому пробуем ещё несколько раз */
+const launch = async (args, options) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return spawn(process.execPath, args, options);
+    } catch (error) {
+      if (error.code !== 'EPERM' || attempt === 5) throw error;
+      await new Promise(next => setTimeout(next, attempt * 1000));
+    }
+  }
+};
+
+const run = async ([name, part]) => {
   const title = part ? `${name}-${part}` : name, started = Date.now();
   // Самому характеру семян нужен настоящий бросок
   const plain = name === 'nature' || name === 'select' ? [] : ['--import', pathToFileURL(path.join(here, 'lib/plain-seeds.mjs')).href];
-  const child = spawn(process.execPath, [...plain, path.join(here, name + '.mjs'), root.replaceAll('\\', '/'), ...(part ? [part] : [])],
+  const child = await launch([...plain, path.join(here, name + '.mjs'), root.replaceAll('\\', '/'), ...(part ? [part] : [])],
     { cwd: root, env: { ...process.env, BACKEND_DIR: backend.replaceAll('\\', '/') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: TIMEOUT });
   let text = '';
   child.stdout.setEncoding('utf8').on('data', d => { text += d; });
   child.stderr.setEncoding('utf8').on('data', d => { text += d; });
-  child.on('close', (code, signal) => {
+  await new Promise(done => child.on('close', (code, signal) => {
     writeFileSync(path.join(logs, title + '.txt'), text);
     // Часть проверок пишет FAIL, но завершается с кодом 0, поэтому смотрим и на текст
     const bad = text.split('\n').filter(l => /^\s*(FAIL|BAD|not ok)\b/.test(l));
@@ -42,8 +54,8 @@ const run = ([name, part]) => new Promise(done => {
     console.log(`${isOk ? 'ok  ' : 'FAIL'} ${title} (${((Date.now() - started) / 1000).toFixed(0)} с)${signal ? ' — не уложилась во время' : ''}`);
     if (!isOk) console.log((bad.length ? bad : text.trim().split('\n').slice(-5)).slice(0, 10).map(l => '       ' + l).join('\n'));
     done();
-  });
-});
+  }));
+};
 
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async () => { while (queue.length) await run(queue.shift()); }));
 console.log(failed.length ? `\nНе прошли ${failed.length} из ${total}: ${failed.join(', ')}` : `\nВсе проверки прошли: ${total}`);

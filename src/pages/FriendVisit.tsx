@@ -5,8 +5,11 @@ import { loadGarden } from '../api/friendsApi';
 import type { FriendGarden, HelpResult } from '../api/friendsApi';
 import GardenScene from '../components/Garden/GardenScene';
 import { Button, Card, Icon, TabBar } from '../components/UI';
+import { FriendExam } from '../components/Plant/FriendExam';
+import { TROUBLES } from '../data/knowledge';
 import { Avatar } from '../components/UI/Avatar';
 import { findStrain } from '../config/seeds/registry';
+import type { TroubleId } from '../data/knowledge';
 import { getStageLabel } from '../data/stageLabels';
 import { useNotification } from '../hooks/useNotification';
 import { useFriendsStore } from '../store/friendsStore';
@@ -26,7 +29,7 @@ const getWaitText = (nextAt: number) => {
   return hours > 1 ? `Сад полит. Снова можно через ${hours} ч` : 'Сад полит. Снова можно меньше чем через час';
 };
 
-/** В гостях у друга: посмотреть сад и полить его раз в день */
+/** В гостях у друга: посмотреть сад, полить его раз в день и подсказать, что с растением */
 export const FriendVisit = () => {
   const id = Number(useParams().id);
   const { info, refresh, help } = useFriendsStore();
@@ -35,6 +38,7 @@ export const FriendVisit = () => {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState<number | null>(null);
 
   useEffect(() => {
     let isOpen = true;
@@ -52,10 +56,13 @@ export const FriendVisit = () => {
     setBusy(false);
     if (result === null) return error('Нет связи с сервером, попробуйте позже');
     if (result !== 'helped') return error(REFUSALS[result]);
-    setGarden((g) => g && { ...g, plants: g.plants.map((p) => ({ ...p, waterLevel: 100 })) });
+    setGarden((g) => g && { ...g, plants: g.plants.map((p) => ({ ...p, waterLevel: 100, troubles: p.troubles?.filter((t) => t !== 'dry') })) });
     const coins = useFriendsStore.getState().info?.helps.filter((h) => h.role === 'guest').at(-1)?.coins ?? 0;
     success(coins > 0 ? `Сад полит! Вам +${coins} монет` : 'Сад полит!');
   };
+
+  const markAdvised = (index: number, trouble: TroubleId) =>
+    setGarden((g) => g && { ...g, plants: g.plants.map((p, i) => (i === index ? { ...p, advised: [...(p.advised ?? []), trouble] } : p)) });
 
   const refusal = !garden || !info ? null
     : garden.plants.length === 0 ? REFUSALS.empty
@@ -88,11 +95,27 @@ export const FriendVisit = () => {
             {garden.plants.length > 0 && (
               <Card>
                 <p className="font-semibold text-surface-800 dark:text-surface-100">Что растёт: {garden.plants.length}</p>
+                {garden.plants.some((p) => p.troubles?.length) && (
+                  <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">
+                    Кому-то здесь плохо. Осмотрите растение и подскажите другу, что делать. Угадаете с первого раза – станете лучше разбираться в теме.
+                  </p>
+                )}
                 <ul>
                   {garden.plants.map((plant, i) => (
-                    <li key={i} className="flex justify-between gap-3 border-b border-surface-100 py-2 text-sm last:border-0 dark:border-surface-700">
+                    <li key={i} className="border-b border-surface-100 py-2 text-sm last:border-0 dark:border-surface-700">
+                      <div className="flex justify-between gap-3">
                       <span className="min-w-0 break-words font-medium text-surface-800 dark:text-surface-100">{plant.ownName ?? findStrain(plant.strainId)?.name ?? 'Растение'}</span>
                       <span className="shrink-0 text-surface-500 dark:text-surface-400">{getStageLabel(plant.stage, plant.variety)}</span>
+                      </div>
+                      {!!plant.troubles?.length && (
+                        <div className="mt-1 flex items-center justify-between gap-3">
+                          {plant.troubles.every((t) => plant.advised?.includes(t))
+                            ? <span className="min-w-0 text-primary-700 dark:text-primary-300">✓ Хозяину подсказали</span>
+                            : <span className="min-w-0 text-amber-800 dark:text-amber-200">{TROUBLES[plant.troubles.find((t) => !plant.advised?.includes(t))!].sign}</span>}
+                          <button type="button" aria-expanded={opened === i} className="chip shrink-0" onClick={() => setOpened(opened === i ? null : i)}>{opened === i ? 'Свернуть' : 'Осмотреть'}</button>
+                        </div>
+                      )}
+                      {opened === i && !!plant.troubles?.length && <FriendExam friendId={id} index={i} plant={plant} onAdvised={(t) => markAdvised(i, t)} />}
                     </li>
                   ))}
                 </ul>
