@@ -10,6 +10,8 @@ const CELL = 120;
 const HEIGHT = 196;
 const FLOOR = 184;
 const SCALE = 0.98;
+/** Дни в опыте летят быстро, и куст меняется быстрее, чем в саду */
+const LAB_MORPH_MS = 450;
 
 interface LabSceneProps {
   frames: LabFrame[];
@@ -33,13 +35,13 @@ export const LabScene = ({ frames, hours, isRoots = false }: LabSceneProps) => (
         <rect x={26} y={6} width={CELL - 52} height={5} rx={2.5} fill={hours[i] > 0 ? '#ffd75e' : '#8b93a0'} />
         <path d={`M 4 ${FLOOR - 6} H ${CELL - 4} V ${HEIGHT - 14} Q ${CELL - 4} ${HEIGHT - 3} ${CELL - 15} ${HEIGHT - 3} H 15 Q 4 ${HEIGHT - 3} 4 ${HEIGHT - 14} Z`} fill="#c9a877" />
         <g transform={`translate(${CELL / 2} ${FLOOR - getPot(plant.potId).height * SCALE}) scale(${SCALE})`}>
-          {isRoots ? <RootsView plant={plant} bush={getBushScale(plant)} /> : (
+          {isRoots ? <RootsView plant={plant} bush={getBushScale(plant)} morphMs={LAB_MORPH_MS} /> : (
             <>
               <PotFigure potId={plant.potId} substrateId={plant.substrateId} moisture={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} />
               <g transform={`scale(${getBushScale(plant)})`}>
               <PlantFigure
                 variety={plant.variety} strainId={plant.strainId} stage={plant.stage} progress={Math.round(plant.progress)} health={Math.round(plant.health)}
-                water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getPlantLook(plant)}
+                water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getPlantLook(plant)} morphMs={LAB_MORPH_MS}
               />
               </g>
             </>

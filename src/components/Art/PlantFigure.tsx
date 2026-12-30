@@ -1,123 +1,43 @@
-import { memo } from 'react';
+import { lazy, memo, Suspense, useEffect, useState } from 'react';
 import type { FruitForm } from '../../config/seeds/forms';
 import type { FruitColor } from '../../config/seeds/genetics';
-import { rnd } from './artUtils';
-import { getFruitShot, getKind, getPlantFrame, getSpread } from './plantFrames';
-import type { PlantLook } from './plantFrames';
-import { LEAF_POINTS, PLANT_SHOTS } from './plantShots';
+import { loadShot, useMorph } from '../../hooks/useMorph';
+import { Fade } from './Fade';
+import { getDroop, getFruitShot, getKind, getPlantFrame, getShotBox, getSpread } from './plantFrames';
+import type { Droop, PlantFrame, PlantLook } from './plantFrames';
+import { PLANT_SHOTS } from './plantShots';
 
 export interface PlantFigureProps extends PlantLook {
-  diseases?: string[];
   /** По листьям ползают божьи коровки */
   hasLadybugs?: boolean;
   animated?: boolean;
+  /** За сколько миллисекунд один снимок перетекает в другой */
+  morphMs?: number;
 }
 
+/** Без связи сад обойдётся без насекомых: из-за них он не должен ломаться */
+const Insects = lazy(() => import('./Insects').catch(() => ({ default: () => <></> })));
+const PESTS = ['aphids', 'mites', 'whitefly'];
+
+/** Растение растёт на глазах: снимки сменяются медленно */
+const MORPH_MS = 2600;
+/** Листья повисают и поднимаются в два приёма, каждый короче обычного */
+const DROOP_SHARE = 0.55;
+
 /** Снимок объёмной модели. 0,0 – место, где стебель выходит из земли */
-const Shot = ({ name, opacity }: { name: string; opacity: number }) => {
-  const box = PLANT_SHOTS[name];
+const Shot = ({ name, opacity, isReady }: { name: string; opacity: number; isReady: boolean }) => {
+  const [isLoaded, setLoaded] = useState(isReady);
+  useEffect(() => {
+    if (isLoaded) return;
+    let isActual = true;
+    loadShot(name).then(() => { if (isActual) setLoaded(true); }, () => {});
+    return () => { isActual = false; };
+  }, [name, isLoaded, opacity]);
+  const box = getShotBox(name);
   if (!box) return null;
   const [x, y, width, height] = box;
-  return <image href={`/images/plants/real/${name}.webp`} x={x} y={y} width={width} height={height} opacity={opacity} preserveAspectRatio="none" />;
+  return <image href={`/images/plants/real/${name}.webp`} x={x} y={y} width={width} height={height} className={name.includes('-ill-') ? 'art-tint art-ill' : 'art-tint'} style={{ opacity: isLoaded ? opacity : 0 }} preserveAspectRatio="none" />;
 };
-
-/** Бурые пятна фитофторы на листьях */
-const Spots = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g>
-    {points.map(([x, y], i) => {
-      const r = size * (0.8 + rnd(i + 3) * 0.7);
-      return (
-        <g key={i} transform={`translate(${x} ${y}) rotate(${rnd(i) * 180})`}>
-          <ellipse rx={r * 1.35} ry={r * 0.95} fill="#a58a34" opacity={0.6} />
-          <ellipse rx={r} ry={r * 0.68} fill="#4a2d17" opacity={0.88} />
-          <ellipse cx={r * 0.15} cy={-r * 0.08} rx={r * 0.45} ry={r * 0.28} fill="#7b5a3a" opacity={0.8} />
-        </g>
-      );
-    })}
-  </g>
-);
-
-/** Колонии тли: мелкие светло-зелёные насекомые */
-const Aphids = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g>
-    {points.flatMap(([x, y], i) => Array.from({ length: 3 }, (_, k) => {
-      const n = i * 3 + k;
-      return (
-        <g key={n} transform={`translate(${x + (rnd(n) - 0.5) * 8 * size} ${y + (rnd(n + 40) - 0.5) * 6 * size}) rotate(${rnd(n + 80) * 360}) scale(${size * (0.75 + rnd(n + 9) * 0.4)})`}>
-          <g className="art-crawl" style={{ animationDelay: `${-rnd(n) * 5}s` }}>
-            <path d="M -1.6 1.9 L -0.8 0 L -1.6 -1.9 M 0 2.2 L 0 -2.2 M 1.8 1.9 L 0.9 0 L 1.8 -1.9" stroke="#4e5a1e" strokeWidth={0.32} fill="none" />
-            <ellipse rx={2.1} ry={1.4} fill="#c3d95c" />
-            <ellipse cx={-0.4} cy={-0.45} rx={1} ry={0.5} fill="#eef6bd" opacity={0.8} />
-            <circle cx={2} r={0.75} fill="#93a838" />
-          </g>
-        </g>
-      );
-    }))}
-  </g>
-);
-
-/** Мучнистая роса: белый налёт пятнами */
-const Mildew = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g fill="#fbfcf6">
-    {points.flatMap(([x, y], i) => Array.from({ length: 4 }, (_, k) => {
-      const n = i * 4 + k + 200;
-      const r = size * (1.6 + rnd(n) * 2.2);
-      return <ellipse key={n} cx={x + (rnd(n + 1) - 0.5) * 9 * size} cy={y + (rnd(n + 2) - 0.5) * 6 * size} rx={r * 1.3} ry={r * 0.8} opacity={0.42 + rnd(n + 3) * 0.35} />;
-    }))}
-  </g>
-);
-
-/** Паутинный клещ: светлые проколы, нити между листьями и рыжие точки */
-const Mites = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g>
-    {points.flatMap(([x, y], i) => Array.from({ length: 7 }, (_, k) => {
-      const n = i * 7 + k + 400;
-      return <circle key={n} cx={x + (rnd(n) - 0.5) * 11 * size} cy={y + (rnd(n + 1) - 0.5) * 7 * size} r={size * (0.45 + rnd(n + 2) * 0.35)} fill={k < 2 ? '#c4481f' : '#f2eeb0'} opacity={0.95} />;
-    }))}
-    <g fill="none" stroke="#fff" strokeWidth={0.55 * size} opacity={0.75}>
-      {points.slice(1).map(([x, y], i) => {
-        const [fromX, fromY] = points[i];
-        return Math.hypot(x - fromX, y - fromY) < 60 && [0, 4, 8].map((d) => (
-          <path key={`${i}-${d}`} d={`M ${fromX} ${fromY - d * size} Q ${(fromX + x) / 2} ${(fromY + y) / 2 + d * size} ${x} ${y + (d - 4) * size}`} />
-        ));
-      })}
-    </g>
-  </g>
-);
-
-/** Белокрылка: белые мушки на листьях и рядом с ними */
-const Whiteflies = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g>
-    {points.flatMap(([x, y], i) => Array.from({ length: 2 }, (_, k) => {
-      const n = i * 2 + k + 600;
-      return (
-        <g key={n} transform={`translate(${x + (rnd(n) - 0.5) * 16 * size} ${y - rnd(n + 1) * 9 * size}) rotate(${rnd(n + 2) * 80 - 40}) scale(${size * (0.8 + rnd(n + 3) * 0.4)})`}>
-          <g className="art-crawl" style={{ animationDelay: `${-rnd(n) * 5}s` }}>
-            <path d="M 0 -1.6 Q -3.6 0 -2.6 3.2 Q -0.6 3.2 0 0.4 Q 0.6 3.2 2.6 3.2 Q 3.6 0 0 -1.6 Z" fill="#fff" stroke="#8d9a86" strokeWidth={0.4} />
-            <circle cy={-1.6} r={0.9} fill="#e6d27a" stroke="#8a7a3a" strokeWidth={0.25} />
-          </g>
-        </g>
-      );
-    }))}
-  </g>
-);
-
-/** Божьи коровки на листьях, пока они в саду */
-const Ladybugs = ({ points, size }: { points: [number, number][]; size: number }) => (
-  <g>
-    {points.filter((_, i) => i % 3 === 1).slice(0, 3).map(([x, y], i) => (
-      <g key={i} transform={`translate(${x} ${y}) rotate(${rnd(i + 800) * 360}) scale(${size * 1.25})`}>
-        <g className="art-crawl" style={{ animationDelay: `${-i * 1.7}s` }}>
-          <circle cx={3.1} r={1.5} fill="#1d1a18" />
-          <ellipse rx={3.4} ry={2.9} fill="#d9301c" stroke="#5a120a" strokeWidth={0.4} />
-          <path d="M -3.4 0 H 3" stroke="#1d1a18" strokeWidth={0.5} />
-          {[[1.2, 1.3], [1.2, -1.3], [-1.2, 1.5], [-1.2, -1.5]].map(([cx, cy]) => <circle key={`${cx}${cy}`} cx={cx} cy={cy} r={0.65} fill="#1d1a18" />)}
-          <ellipse cx={0.6} cy={-1.1} rx={1.3} ry={0.5} fill="#fff" opacity={0.35} />
-        </g>
-      </g>
-    ))}
-  </g>
-);
 
 /** Верёвочки от веток к краю горшка */
 const Ties = ({ base }: { base: string }) => {
@@ -139,26 +59,92 @@ const Ties = ({ base }: { base: string }) => {
   );
 };
 
+type Layer = PlantFrame['layers'][number];
+
+/** Снимок со всеми оттенками, пятнами и насекомыми */
+interface Drawn extends PlantFrame {
+  look: string;
+  /** Масштаб по ширине и по высоте */
+  wide: number;
+  high: number;
+  /** На ростке насекомые мельче */
+  insectSize: number;
+  isDead: boolean;
+  isTied: boolean;
+  ailments: string[];
+  hasLadybugs: boolean;
+}
+
+const Snapshot = ({ base, layers, wide, high, insectSize: size, isDead, isTied, ailments, hasLadybugs, ms }: Drawn & { ms: number }) => {
+  // Исчезнувший оттенок остаётся прозрачным: так он гаснет, а не пропадает
+  const [seen, setSeen] = useState(() => layers.map((layer) => ({ ...layer, isReady: true })));
+  const fresh = layers.filter(({ name }) => !seen.some((s) => s.name === name));
+  if (fresh.length) setSeen([...seen, ...fresh.map((layer) => ({ ...layer, isReady: false }))]);
+  const getOpacity = (name: string) => layers.find((layer) => layer.name === name)?.opacity ?? 0;
+  // Признаки на листьях лежат под плодами
+  const getRank = ({ name, tint }: Layer) => (name === base ? 0 : tint === 'leaf' ? 1 : 2);
+  // Насекомые и места для них загружаются, когда на растении впервые кто-то появился
+  const isCrawling = hasLadybugs || ailments.some((id) => PESTS.includes(id));
+  const [hasInsects, setHasInsects] = useState(isCrawling);
+  if (isCrawling && !hasInsects) setHasInsects(true);
+  return (
+    <g
+      className="art-grow"
+      style={{ transform: `scale(${wide.toFixed(3)}, ${high.toFixed(3)})`, transitionDuration: `${ms}ms`, filter: isDead ? 'sepia(0.9) saturate(0.7) brightness(0.62)' : undefined }}
+    >
+      {[...seen].sort((a, b) => getRank(a) - getRank(b)).map(({ name, isReady }) => <Shot key={name} name={name} opacity={getOpacity(name)} isReady={isReady} />)}
+      {hasInsects && <Suspense fallback={null}><Insects base={base} size={size} ailments={ailments} hasLadybugs={hasLadybugs} /></Suspense>}
+      <Fade show={isTied}><Ties base={base} /></Fade>
+    </g>
+  );
+};
+
+/** Во сколько раз один снимок на сцене шире и выше другого */
+const getRatio = (from: Drawn, to: Drawn) => {
+  const [a, b] = [PLANT_SHOTS[from.base], PLANT_SHOTS[to.base]];
+  const limit = (value: number) => Math.max(0.4, Math.min(2.5, value));
+  return a && b ? [limit((a[2] * from.wide) / (b[2] * to.wide)), limit((a[1] * from.high) / (b[1] * to.high))] : [1, 1];
+};
+
+/** Прежний куст тянется к размеру нового и тает, новый проступает из его размера */
+const getMorphStyle = ([x, y]: number[], ms: number) => ({ '--morph-x': x.toFixed(3), '--morph-y': y.toFixed(3), animationDuration: `${ms}ms` }) as React.CSSProperties;
+
 /** Растение целиком. Точка 0,0 – место, где стебель выходит из земли */
-export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated = false, ...look }: PlantFigureProps) => {
-  const { base, scale, layers } = getPlantFrame(look);
+export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated = false, morphMs = MORPH_MS, ...rest }: PlantFigureProps) => {
+  const target = getDroop(rest);
+  const [droop, setDroop] = useState(target);
+  const look: PlantLook = { ...rest, diseases, droop };
+  const isDead = (look.health ?? 100) <= 0;
+  const frame = getPlantFrame(look);
   const [wide, high] = getSpread(look);
-  const points = LEAF_POINTS[base] ?? [];
-  // На ростке пятна и насекомые мельче
-  const size = look.stage === 'sprout' ? 0.55 : 1;
-  const sways = animated && (look.health ?? 100) > 0 && look.stage !== 'seed' && getKind(look.variety) !== 'cactus';
+  const live: Drawn = {
+    ...frame, wide: frame.scale * wide, high: frame.scale * high, insectSize: look.stage === 'sprout' ? 0.55 : 1,
+    isDead, isTied: look.tied ?? false, ailments: diseases, hasLadybugs,
+    look: JSON.stringify([frame, wide, high, isDead, look.tied, diseases, hasLadybugs]),
+  };
+  const [isDrooping, setIsDrooping] = useState(false);
+  const ms = isDrooping ? morphMs * DROOP_SHARE : morphMs;
+  const { shown, next } = useMorph(live, ms);
+  // Следующий шаг – когда закончился прежний: листья не перескакивают из бодрых сразу в повисшие
+  if (!next && shown.key === live.key) {
+    if (droop !== target) {
+      setDroop((droop + Math.sign(target - droop)) as Droop);
+      setIsDrooping(true);
+    } else if (isDrooping) setIsDrooping(false);
+  }
+  const sways = animated && !isDead && look.stage !== 'seed' && getKind(look.variety) !== 'cactus';
+  // Семя не тянется вместе с ростком
+  const leaving = next && (/-s\d$/.test(shown.base) ? [1, 1] : getRatio(next, shown));
   return (
     <g className={sways ? 'art-sway-slow' : undefined}>
-      <g transform={`scale(${(scale * wide).toFixed(3)} ${(scale * high).toFixed(3)})`} style={(look.health ?? 100) <= 0 ? { filter: 'sepia(0.9) saturate(0.7) brightness(0.62)' } : undefined}>
-        {layers.map((layer) => <Shot key={layer.name} {...layer} />)}
-        {diseases.includes('phytophthora') && <Spots points={points} size={2.6 * size} />}
-        {diseases.includes('aphids') && <Aphids points={points.slice(0, 6)} size={size} />}
-        {diseases.includes('mildew') && <Mildew points={points} size={size} />}
-        {diseases.includes('mites') && <Mites points={points} size={size} />}
-        {diseases.includes('whitefly') && <Whiteflies points={points.slice(0, 7)} size={size} />}
-        {hasLadybugs && <Ladybugs points={points} size={size} />}
-        {look.tied && <Ties base={base} />}
+      <g key={shown.key} className={leaving ? 'art-morph-out' : undefined} style={leaving ? getMorphStyle(leaving, ms) : undefined}>
+        <Snapshot {...shown} ms={ms} />
       </g>
+      {next && (
+        <g key={next.key} className="art-morph-in" style={getMorphStyle(getRatio(shown, next), ms)}>
+          <Snapshot {...next} ms={ms} />
+        </g>
+      )}
     </g>
   );
 });
@@ -171,7 +157,7 @@ const FRUIT_SIZE = 48;
 /** Один спелый плод сорта, центр в 0,0 */
 export const HarvestFruit = ({ variety, color, form }: { variety: string; color?: FruitColor; form?: FruitForm }) => {
   const name = getFruitShot(variety, color, form);
-  const [, , width, height] = PLANT_SHOTS[name] ?? [0, 0, 1, 1];
+  const [, , width, height] = getShotBox(name) ?? [0, 0, 1, 1];
   const k = FRUIT_SIZE / Math.max(width, height);
   return <image href={`/images/plants/real/${name}.webp`} x={(-width * k) / 2} y={(-height * k) / 2} width={width * k} height={height * k} />;
 };

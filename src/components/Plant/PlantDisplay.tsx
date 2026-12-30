@@ -5,7 +5,6 @@ import { AILMENTS } from '../../data/ailments';
 
 import { getFloodState } from '../../utils/flooding';
 import { Icon } from '../UI/Icon';
-import { m as motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
 import { PlantArt } from '../Art/PlantArt';
@@ -162,13 +161,7 @@ export const PlantDisplay = ({
 
   return (
     <div className={`flex flex-col items-center ${className}`}>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={stage}
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 1.05, opacity: 0 }}
-          transition={{ duration: 0.4 }}
+        <div
           className={`relative h-52 flex items-center justify-center ${symptom ? 'cursor-pointer' : ''}`}
           onClick={() => setShowHint(!showHint)}
         >
@@ -194,8 +187,7 @@ export const PlantDisplay = ({
             label={label}
             className="h-full w-auto"
           />
-        </motion.div>
-      </AnimatePresence>
+        </div>
       {symptom && (
         <SymptomTooltip
           visible={showHint}

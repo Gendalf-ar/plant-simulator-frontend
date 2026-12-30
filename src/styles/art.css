@@ -16,6 +16,13 @@
 .art-breeze { animation: art-breeze 1.5s ease-in-out infinite; }
 .art-rain { animation: art-fall 1.1s linear infinite; }
 .art-snow { animation: art-fall 11s linear infinite; }
+.art-tint { transition: opacity 2.2s linear, visibility 2.2s linear; }
+/* Болезнь расползается медленнее, чем меняется цвет */
+.art-ill { transition-duration: 7s; }
+.art-grow { transition: transform 2.6s linear, filter 2.6s linear; }
+.art-appear { animation: art-appear 2.2s linear; }
+.art-morph-in { animation: art-morph-in 2.6s ease-in-out both; }
+.art-morph-out { animation: art-morph-out 2.6s ease-in-out both; }
 .art-drop { opacity: 0; animation: art-drop 0.75s ease-in both; }
 
 .art-plant { cursor: pointer; outline: none; }
@@ -40,6 +47,21 @@
 @keyframes art-need {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
+}
+
+@keyframes art-appear { from { opacity: 0; } }
+
+/* Сначала проступает новый куст, потом тает прежний: просвета между ними нет */
+@keyframes art-morph-in {
+  from { opacity: 0; transform: scale(var(--morph-x), var(--morph-y)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes art-morph-out {
+  from { opacity: 1; transform: none; }
+  40% { opacity: 1; }
+  to { opacity: 0; transform: scale(var(--morph-x), var(--morph-y)); }
 }
 
 @keyframes art-sway {
@@ -89,7 +111,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [class*='art-'] { animation: none; }
+  [class*='art-'] { animation: none; transition: none; }
   .reward-ready { animation: none; }
   .tutorial-target { animation: none; box-shadow: 0 0 0 4px rgb(245 158 11 / 0.7); }
 }

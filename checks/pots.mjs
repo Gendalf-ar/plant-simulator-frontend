@@ -17,8 +17,7 @@ const { EQUIPMENT_SHOP: E } = await L('/src/config/equipment/index.ts');
 const T = await L('/src/utils/pots.ts');
 const { getLeafSign, getPlantLook } = await L('/src/utils/plantLook.ts');
 const { getRootState, describeRoots } = await L('/src/utils/roots.ts');
-const { getPlantFrame } = await L('/src/components/Art/plantFrames.ts');
-const { PLANT_SHOTS } = await L('/src/components/Art/plantShots.ts');
+const { getPlantFrame, getShotBox } = await L('/src/components/Art/plantFrames.ts');
 const { getGrowthSpeed } = await L('/src/utils/growthTime.ts');
 
 const { findStrain } = await L('/src/config/seeds/registry.ts');
@@ -79,8 +78,9 @@ ok(sign({ nitrogen: 20, phosphorus: 20, potassium: 20 }) === 'n' && sign({ salts
 ok(sign({ stage: 'seed', nitrogen: 0 }) === null && sign({ health: 0, nitrogen: 0 }) === null, 'no signs on seed and dead');
 const layers = (o) => getPlantFrame({ ...fed, ...o, water: 60, ...getPlantLook({ ...fed, ...o }) }).layers.map((l) => l.name);
 ok(layers({ nitrogen: 10 }).some((n) => n.endsWith('-n')) && !layers({}).some((n) => /-[nkpb]$/.test(n)), 'sign gets its own layer');
-const bases = Object.keys(PLANT_SHOTS).filter((n) => n.endsWith('-y')).map((n) => n.slice(0, -2));
-const lost = bases.flatMap((b) => ['n', 'k', 'p', 'b'].map((x) => `${b}-${x}`)).filter((n) => !PLANT_SHOTS[n] || !fs.existsSync(`${root}/public/images/plants/real/${n}.webp`));
+const shots = fs.readdirSync(`${root}/public/images/plants/real`).map((n) => n.replace('.webp', ''));
+const bases = shots.filter((n) => /(?<!-[ed])-y$/.test(n)).map((n) => n.slice(0, -2));
+const lost = bases.flatMap((b) => ['n', 'k', 'p', 'b'].map((x) => `${b}-${x}`)).filter((n) => !getShotBox(n) || !fs.existsSync(`${root}/public/images/plants/real/${n}.webp`));
 ok(bases.length > 100 && lost.length === 0, 'every bush has all four signs', `${bases.length} ${lost.slice(0, 3)}`);
 
 // Корни

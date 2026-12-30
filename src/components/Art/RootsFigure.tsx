@@ -156,7 +156,7 @@ const PotCut = memo(({ potId, substrateId, fill, state, moisture, flood, salts }
 PotCut.displayName = 'PotCut';
 
 /** Растение и его корни в разрезе. Встраивается в чужую картинку, 0,0 – поверхность земли */
-export const RootsView = ({ plant, bush = 1 }: { plant: PlantState; bush?: number }) => {
+export const RootsView = ({ plant, bush = 1, morphMs }: { plant: PlantState; bush?: number; morphMs?: number }) => {
   const flood = findSystem(plant.potId) ? 0 : Math.round((plant.flood ?? 0) / 5) * 5;
   return (
     <g>
@@ -168,7 +168,7 @@ export const RootsView = ({ plant, bush = 1 }: { plant: PlantState; bush?: numbe
       <g transform={`scale(${bush})`}>
         <PlantFigure
           variety={plant.variety} strainId={plant.strainId} stage={plant.stage} progress={Math.round(plant.progress)} health={Math.round(plant.health)}
-          water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getPlantLook(plant)}
+          water={Math.round(plant.waterLevel)} flood={Math.round(plant.flood ?? 0)} diseases={plant.diseases} {...getPlantLook(plant)} morphMs={morphMs}
         />
       </g>
     </g>
