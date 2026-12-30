@@ -14,7 +14,7 @@ const srv=await createServer({root,configFile:false,server:{middlewareMode:true,
 const L=p=>srv.ssrLoadModule(p);
 const {useGameStore:G}=await L('/src/store/gameStore.ts');
 const {usePlantStore:P}=await L('/src/store/plantStore.ts');
-const W=await L('/src/utils/weather.ts'); const H=await L('/src/data/help.ts'); const {GOALS}=await L('/src/data/goals.ts'); const {ICONS}=await L('/src/config/icons.ts'); const {TUTORIAL_TEXT}=await L('/src/data/tutorial.ts');
+const W=await L('/src/utils/weather.ts'); const H={...await L('/src/data/help.ts'),...await L('/src/data/hints.ts')}; const {GOALS}=await L('/src/data/goals.ts'); const {ICONS}=await L('/src/config/icons.ts'); const {TUTORIAL_TEXT}=await L('/src/data/tutorial.ts');
 const {isInSeason,SEASONS}=await L('/src/data/seasons.ts'); const {SEED_STRAINS}=await L('/src/data/seedData.ts'); const {shopService}=await L('/src/services/shopService.ts');
 const fs=await import('fs'); const g=()=>G.getState();
 ok(W.getMinutesToDemand('summer',7,'tomato')===0,'in season now'); ok(W.getMinutesToDemand('spring',5,'tomato')===10,'2 days left = 10 min '+W.getMinutesToDemand('spring',5,'tomato')); ok(W.getMinutesToDemand('spring',5,'cactus')===null,'far season hidden');

@@ -1,9 +1,11 @@
 // src/components/Modals/EquipmentListModal.tsx
 
 import { useGameStore } from '../../store/gameStore';
+import { shopService } from '../../services/shopService';
 import { Link } from 'react-router-dom';
 import { getSettingsLink, SLOT_ROWS } from '../../utils/settingsLink';
 import { Icon, Button } from '../UI';
+import { GearKits } from '../Equipment/GearKits';
 
 interface EquipmentListModalProps {
   onClose: () => void;
@@ -50,7 +52,7 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
         id,
         label: meta.label,
         icon: meta.icon,
-        name: invItem?.name || id,
+        name: invItem?.name ?? shopService.getById(id)?.name ?? id,
         equipment: invItem?.equipment,
       };
     });
@@ -67,6 +69,8 @@ export const EquipmentListModal = ({ onClose }: EquipmentListModalProps) => {
             ✕
           </button>
         </div>
+
+        <div className="mb-4 border-b border-surface-200 pb-4 dark:border-surface-700"><GearKits /></div>
 
         {equippedItems.length === 0 ? (
           <p className="text-sm text-gray-500 text-center py-8">

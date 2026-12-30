@@ -3,6 +3,7 @@ import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Button, Icon, Select } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { useSettingsRow } from '../hooks/useSettingsRow';
+import { GearKits } from '../components/Equipment/GearKits';
 import { NumberStepper } from '../components/UI/NumberStepper';
 import { SensorList } from '../components/UI/SensorList';
 import { SectionContent, SectionHeader } from '../components/UI/SettingsSection';
@@ -22,6 +23,7 @@ import { getPpm, getPpmPerMl } from '../utils/nutrition';
 import { readMeter } from '../utils/sensors';
 
 export const Settings = () => {
+  const kitCount = useGameStore((s) => s.gearKits.length);
   useSettingsRow();
   const {
     selectedEquipment,
@@ -252,6 +254,11 @@ export const Settings = () => {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
           >
+            <Card className="!p-0 overflow-hidden">
+              <SectionHeader section="kits" icon="equipment.box" label="Наборы оборудования" count={kitCount} />
+              <SectionContent section="kits"><GearKits hasTitle={false} /></SectionContent>
+            </Card>
+
             {/* ЛАМПА */}
             {lightItem && lightData && (
               <div>

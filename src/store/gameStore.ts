@@ -27,6 +27,8 @@ import { createKitchen } from './kitchen';
 import type { KitchenState } from './kitchen';
 import { createKnowledge } from './knowledge';
 import type { KnowledgeState } from './knowledge';
+import { createGearKits } from './gearKits';
+import type { GearKitsState } from './gearKits';
 import { createLab } from './lab';
 import type { LabState } from './lab';
 import { createGames } from './games';
@@ -96,7 +98,7 @@ export interface SellOffer {
   coins: number;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState {
+interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -237,6 +239,7 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
   buyEquipment: (type: string, id: string, price?: number) => boolean;
   equipItem: (type: string, id: string) => void;
   unequipItem: (type: string) => void;
+  countEquipped: () => void;
   setTimerHours: (onHour: number, offHour: number) => void;
   setLightDimLevel: (level: number | null) => void;
   setLightSpectrumMode: (mode: 'veg' | 'flower' | 'full' | null) => void;
@@ -354,6 +357,7 @@ export const useGameStore = create<GameState>()(
       ...createKitchen<GameState>(set, get),
       ...createLab<GameState>(set, get),
       ...createKnowledge<GameState>(set, get),
+      ...createGearKits<GameState>(set, get),
       ...createJournal<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
@@ -732,6 +736,9 @@ export const useGameStore = create<GameState>()(
             }
           };
         });
+        get().countEquipped();
+      },
+      countEquipped: () => {
         get().updateQuestProgress('equip');
         const equipped = get().selectedEquipment;
         if (ACHIEVEMENT_SLOTS.every((slot) => equipped[slot])) {

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 export type Section =
+  | 'kits'
   | 'light'
   | 'timer'
   | 'climate'

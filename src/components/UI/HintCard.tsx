@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { getHintId, HINTS } from '../../data/help';
+import { getHintId, HINTS } from '../../data/hints';
 import { useTutorialStep } from '../../hooks/useTutorial';
 import { useGameStore } from '../../store/gameStore';
 

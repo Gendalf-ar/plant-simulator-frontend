@@ -29,6 +29,7 @@ export interface GameProgress {
   labNotes?: { at: number }[];
   labWeek?: { week: number; tries: number } | null;
   frame?: string | null;
+  gearKits?: { id: string; at: number }[];
 }
 
 export interface SaveData {
