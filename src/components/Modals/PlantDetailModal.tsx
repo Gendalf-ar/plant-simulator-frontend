@@ -1,7 +1,7 @@
 // src/components/Modals/PlantDetailModal.tsx
 
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import type { PlantState } from '../../types/plant';
 import { findStrain } from '../../config/seeds/registry';
 import { Icon, Button } from '../UI';

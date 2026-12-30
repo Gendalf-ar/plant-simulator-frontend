@@ -20,7 +20,7 @@ export const HelpersCard = () => {
       <ul className="mt-2 space-y-2">
         {active.map((h) => (
           <li key={h.kind} className="flex items-center gap-3">
-            <span className="tile h-11 w-11 shrink-0"><img src={getEquipmentImage(h.itemId)} alt="" className="h-9 w-9 object-contain" /></span>
+            <span className="tile h-11 w-11 shrink-0"><img loading="lazy" fetchPriority="low" src={getEquipmentImage(h.itemId)} alt="" className="h-9 w-9 object-contain" /></span>
             <span className="min-w-0 flex-1 text-xs text-surface-500 dark:text-surface-400">
               <b className="block text-sm text-surface-800 dark:text-surface-100">{h.name}</b>{h.work}
             </span>
@@ -29,7 +29,7 @@ export const HelpersCard = () => {
         ))}
         {neighbors.map((n) => (
           <li key={n.id} className="flex items-center gap-3">
-            <span className="tile h-11 w-11 shrink-0"><img src={n.image} alt="" className="h-9 w-9 object-contain" /></span>
+            <span className="tile h-11 w-11 shrink-0"><img loading="lazy" fetchPriority="low" src={n.image} alt="" className="h-9 w-9 object-contain" /></span>
             <span className="min-w-0 flex-1 text-xs text-surface-500 dark:text-surface-400">
               <b className="block text-sm text-surface-800 dark:text-surface-100">{n.name}</b>{n.work}
             </span>

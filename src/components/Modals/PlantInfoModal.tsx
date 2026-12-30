@@ -14,7 +14,7 @@ import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import type { PlantState } from '../../types/plant';
 import { findStrain } from '../../config/seeds/registry';
 import { Icon, Button } from '../UI';

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { openFeedbackGroup } from '../api/feedback';
-import { Button, Card, Icon, TabBar } from '../components/UI';
+import { Button, Card, Icon, Select, TabBar } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { createReport, describeGame, getLastSection, SECTION_NAMES } from '../services/bugReport';
 
@@ -43,9 +43,7 @@ export const Report = () => {
             <form onSubmit={handleSubmit} className="space-y-3 text-sm font-medium text-surface-700 dark:text-surface-200">
               <label className="block">
                 Где это случилось
-                <select className="field" value={section} onChange={(e) => setSection(e.target.value)}>
-                  {SECTION_NAMES.map((name) => <option key={name}>{name}</option>)}
-                </select>
+                <Select label="Где это случилось" value={section} options={SECTION_NAMES.map((name) => ({ value: name, label: name }))} onChange={setSection} />
               </label>
               <label className="block">
                 Что произошло

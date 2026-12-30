@@ -25,7 +25,8 @@ import {
   TankFigure,
   TimerFigure,
 } from '../Art/EquipmentFigures';
-import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
+import { FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
+import { LazyFigure } from '../Decor/LazyFigure';
 import { TALL_FIGURES } from '../../data/decor';
 import { isHoliday } from '../../data/holiday';
 import type { DecorSetup } from '../../data/decor';
@@ -372,12 +373,12 @@ const GardenScene = ({ onPlantClick, onNeed, onGear, tryOn, visit, full }: Garde
         {/* Фигурки стоят на переднем плане. Если угол занят баком или баллоном, они отодвигаются к растениям */}
         {decor.left && (
           <g transform={`translate(${hasTank ? 76 : 44} ${ground}) scale(${getFigureScale(decor.left, hasTank)})`} pointerEvents="none">
-            <DecorFigure id={decor.left} night={night} />
+            <LazyFigure id={decor.left} night={night} />
           </g>
         )}
         {decor.right && (
           <g transform={`translate(${eq.co2GeneratorId ? 328 : 353} ${ground}) scale(${getFigureScale(decor.right, !!eq.co2GeneratorId)})`} pointerEvents="none">
-            <DecorFigure id={decor.right} night={night} />
+            <LazyFigure id={decor.right} night={night} />
           </g>
         )}
         {eq.timerId && <g transform={full ? `translate(${left + 78} ${ceiling + 20})` : 'translate(382 64)'}><TimerFigure hour={hour} /></g>}

@@ -1,7 +1,7 @@
 // src/pages/Profile.tsx
 
 import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
 import { Card, TabBar, Icon } from '../components/UI';
 import { Avatar } from '../components/UI/Avatar';

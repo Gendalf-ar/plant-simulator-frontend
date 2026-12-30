@@ -5,10 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Сад</title>
-    <style>#root:empty { min-height: 100vh; background: linear-gradient(#d9efd0, #f5efe0); }</style>
+    <link rel="preload" as="image" href="/icons/ui/garden.svg" />
+    <style>
+      /* Видно сразу, ещё до загрузки игры */
+      #splash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; background: linear-gradient(#d9efcb, #f7f2e4 420px); color: #4d5a49; font: 1rem/1.5 system-ui, sans-serif; }
+      #splash p { margin: 0; }
+      @media (prefers-color-scheme: dark) { #splash { background: linear-gradient(#20382a, #14201a 420px); color: #d5dccf; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="splash" role="status"><img src="/icons/ui/garden.svg" alt="" width="48" height="48" /><p>Загружаем ваш сад…</p></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

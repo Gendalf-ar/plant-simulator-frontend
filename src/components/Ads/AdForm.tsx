@@ -6,7 +6,11 @@ import { openLink } from '../../api/http';
 import { useNotification } from '../../hooks/useNotification';
 import { Button } from '../UI/Button';
 import { Card } from '../UI/Card';
+import { Select } from '../UI/Select';
+import type { SelectOption } from '../UI/Select';
 import { AdCard } from './AdCard';
+
+const POSITIONS: SelectOption<AdInput['position']>[] = [{ value: 'bottom', label: 'Снизу экрана' }, { value: 'top', label: 'Сверху экрана' }];
 
 const IMAGE_SIZE = 256;
 
@@ -104,10 +108,7 @@ export const AdForm = ({ ad, onSave, onCancel }: AdFormProps) => {
         </Field>
         {image && <Button size="sm" variant="outline" onClick={() => change({ image: null })}>Убрать картинку</Button>}
         <Field label="Где показывать">
-          <select className="field" value={form.position} onChange={(e) => change({ position: e.target.value as AdInput['position'] })}>
-            <option value="bottom">Снизу экрана</option>
-            <option value="top">Сверху экрана</option>
-          </select>
+          <Select label="Где показывать" value={form.position} options={POSITIONS} onChange={(position) => change({ position })} />
         </Field>
         <Field label="Последний день показа" hint="Оставьте пустым, чтобы показывать без срока">
           <input className="field" type="date" value={form.until ?? ''} onChange={(e) => change({ until: e.target.value || null })} />

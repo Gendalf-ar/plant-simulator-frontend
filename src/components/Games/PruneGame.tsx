@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 import type { PointerEvent } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useFrames } from '../../hooks/useFrames';
 import { BUSH, createPruneGame, getPruneStars, isExtra, PART_BOXES, playPrune, PRUNE_MISTAKE_SECONDS, PRUNE_TIME } from '../../utils/pruneGame';
 import type { Part, PartKind } from '../../utils/pruneGame';

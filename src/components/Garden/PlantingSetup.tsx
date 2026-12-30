@@ -39,7 +39,7 @@ export const PlantingSetup = () => {
           );
           return (
             <div key={slot} className="flex items-center gap-3">
-              <img src={getEquipmentImage(owned?.id ?? image)} alt="" className="w-10 h-10 object-contain" />
+              <img loading="lazy" fetchPriority="low" src={getEquipmentImage(owned?.id ?? image)} alt="" className="w-10 h-10 object-contain" />
               <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">
                 {owned?.name ?? label}
                 {slot === 'substrate' && mostMix > 0 && freePotId && (
@@ -58,14 +58,14 @@ export const PlantingSetup = () => {
         })}
         {potsBusy && (
           <div className="flex items-center gap-3">
-            <img src={getEquipmentImage('pot-small')} alt="" className="w-10 h-10 object-contain" />
+            <img loading="lazy" fetchPriority="low" src={getEquipmentImage('pot-small')} alt="" className="w-10 h-10 object-contain" />
             <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">Ещё один горшок: все заняты растениями</span>
             <Button size="sm" variant="secondary" onClick={() => navigate('/shop')}>В магазин</Button>
           </div>
         )}
         {!hasSeeds && (
           <div className="flex items-center gap-3">
-            <img src={seedImages.tomato} alt="" className="w-10 h-10 object-contain" />
+            <img loading="lazy" fetchPriority="low" src={seedImages.tomato} alt="" className="w-10 h-10 object-contain" />
             <span className="flex-1 text-sm text-surface-700 dark:text-surface-200">Семена</span>
             <Button size="sm" variant="secondary" onClick={() => navigate('/shop')}>В магазин</Button>
           </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { BETA_CODE, createCode, loadCodes, removeCode } from '../api/rarityApi';
 import type { GiftCode, GiftCodeInput, GiftCodes } from '../api/rarityApi';
-import { Button, Card, TabBar } from '../components/UI';
+import { Button, Card, Select, TabBar } from '../components/UI';
 import { NumberStepper } from '../components/UI/NumberStepper';
 import { describeRarity } from '../data/rarity';
 import { useNotification } from '../hooks/useNotification';
@@ -93,10 +93,8 @@ export const ManageCodes = () => {
               <form onSubmit={handleSubmit} className="space-y-3 text-sm font-medium text-surface-700 dark:text-surface-200">
                 <label className="block">
                   Что подарить
-                  <select className="field" value={form.itemId ?? ''} onChange={(e) => setForm({ ...form, itemId: e.target.value || null })}>
-                    <option value="">Жетоны</option>
-                    {data.items.map((i) => <option key={i.id} value={i.id}>{describe(i)}{i.kind === 'seeds' && ' (семена)'}</option>)}
-                  </select>
+                  <Select label="Что подарить" value={form.itemId ?? ''} onChange={(itemId) => setForm({ ...form, itemId: itemId || null })}
+                    options={[{ value: '', label: 'Жетоны' }, ...data.items.map((i) => ({ value: i.id, label: `${describe(i)}${i.kind === 'seeds' ? ' (семена)' : ''}` }))]} />
                 </label>
                 {!form.itemId && (
                   <NumberStepper label="Сколько жетонов" value={form.tokens} min={1} max={50} step={1} onChange={(tokens) => setForm({ ...form, tokens: Math.round(tokens) })} />

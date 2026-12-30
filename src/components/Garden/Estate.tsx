@@ -90,16 +90,16 @@ export const Estate = () => {
           <Icon name="status.quest" size="xl" />
         </Place>
         <Place to="/kitchen" label="Кухня" isLocked={noKitchen} ready={cooked + givable} status={noKitchen ? `с ${KITCHEN_LEVEL} уровня` : cooking.length > cooked ? `готовится ${cooking.length - cooked}` : dishes.length > 0 ? `блюд ${dishes.length}` : 'свободна'}>
-          <img src={getEquipmentImage('kitchen-stove')} alt="" className="h-11 w-11" />
+          <img loading="lazy" fetchPriority="low" src={getEquipmentImage('kitchen-stove')} alt="" className="h-11 w-11" />
         </Place>
         <Place to="/workshop" label="Мастерская" ready={airing} status={dry > 0 ? `высохло ${dry}` : batches.length > 0 ? `партий ${batches.length}` : 'свободна'}>
-          <img src={getEquipmentImage('press-neo')} alt="" className="h-11 w-11" />
+          <img loading="lazy" fetchPriority="low" src={getEquipmentImage('press-neo')} alt="" className="h-11 w-11" />
         </Place>
         <Place to="/seeds" label="Свои сорта" isLocked={noBreeding} status={noBreeding ? `с ${BREEDING_LEVEL} уровня` : ownStrains.length > 0 ? `сортов ${ownStrains.length}` : 'пока нет'}>
           <Icon name="plant.seed" size="xl" />
         </Place>
         <Place to="/games" label="Мини-игры" status={tries > 0 ? `наград ${tries}` : 'сыграно'}>
-          <img src="/images/seeds/seed-weed.webp" alt="" className="h-10 w-10" />
+          <img loading="lazy" fetchPriority="low" src="/images/seeds/seed-weed.webp" alt="" className="h-10 w-10" />
         </Place>
         <Place to="/decor" label="Украшения" status={`${decorOwned.length} из ${DECOR.length}`}>
           <DecorPicture item={findDecor('figure-gnome') ?? DECOR[0]} className="h-11 w-11" />

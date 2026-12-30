@@ -1,0 +1,22 @@
+// Что загружается при входе в игру и открываются ли списки на любом телефоне
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
+const root = path.resolve(process.argv[2]); process.chdir(root);
+const ok = (c, m) => console.log(c ? 'PASS' : 'FAIL', m);
+const files = fs.readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f.replaceAll('\\', '/'), fs.readFileSync(path.join('src', f), 'utf8')]);
+const find = (re) => files.filter(([, text]) => re.test(text)).map(([f]) => f).join(', ');
+ok(!find(/^\s*<select\b|=> <select\b/m), 'нет обычных <select>, вместо них Select ' + find(/^\s*<select\b|=> <select\b/m));
+ok(!find(/import \{[^}]*(?<!m as )\bmotion\b[^}]*\} from 'framer-motion'/), 'анимации облегчённые: m as motion ' + find(/import \{[^}]*(?<!m as )\bmotion\b[^}]*\} from 'framer-motion'/));
+const { build } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
+const { output } = await build({ root, logLevel: 'error', build: { write: false } });
+const chunks = new Map(output.filter((o) => o.type === 'chunk').map((c) => [c.fileName, c])), start = new Set();
+const walk = (f) => { if (start.has(f) || !chunks.has(f)) return; start.add(f); chunks.get(f).imports.forEach(walk); };
+walk([...chunks.values()].find((c) => c.isEntry).fileName);
+const gz = (list) => list.reduce((sum, f) => sum + zlib.gzipSync(chunks.get(f).code).length, 0) / 1024;
+const libs = [...start].filter((f) => /\/(react|motion)-/.test(f)), size = gz([...start]);
+console.log(`при входе ${size.toFixed(0)} КБ, из них библиотеки ${gz(libs).toFixed(0)} КБ`);
+ok(size < 290, 'при входе меньше 290 КБ');
+const modules = [...start].flatMap((f) => Object.keys(chunks.get(f).modules).map((id) => id.replaceAll('\\', '/')));
+for (const name of ['PlantInfoModal', 'SeedSelectionModal', 'HarvestCelebration', 'WeatherModal', 'DecorFigure', 'EventFigures', 'GraphModal']) ok(!modules.some((id) => id.endsWith(`/${name}.tsx`)), name + ' загружается следом за садом');
+ok(libs.length === 2 && libs.every((f) => Object.keys(chunks.get(f).modules).every((id) => id.includes('node_modules') || !id.includes(root))), 'библиотеки лежат отдельно от игры');
+const html = String(output.find((o) => o.fileName === 'index.html').source);
+ok(html.includes('id="splash"') && html.includes('Загружаем ваш сад'), 'экран загрузки виден до кода игры');

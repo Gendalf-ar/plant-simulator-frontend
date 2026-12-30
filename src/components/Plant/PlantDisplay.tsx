@@ -3,7 +3,7 @@ import { AILMENTS } from '../../data/ailments';
 
 import { getFloodState } from '../../utils/flooding';
 import { Icon } from '../UI/Icon';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useState } from 'react';
 import type { PlantStage } from '../../types/plant';
 import { PlantArt } from '../Art/PlantArt';

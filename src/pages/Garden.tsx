@@ -1,7 +1,7 @@
 // src/pages/Garden.tsx
 
-import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import type { HarvestResult } from '../store/plantStore';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
@@ -13,15 +13,13 @@ import {
   TabBar,
 } from '../components/UI';
 import { PlantCard } from '../components/Plant/PlantCard';
-import { PlantInfoModal } from '../components/Modals/PlantInfoModal';
-import { EquipmentListModal } from '../components/Modals/EquipmentListModal';
-import { SeedSelectionModal } from '../components/Modals/SeedSelectionModal';
+import { WindowLoading } from '../components/Layout/WindowLoading';
 import { PlantRecommendations } from '../components/UI/PlantRecommendations';
 import { HelpersCard } from '../components/Garden/HelpersCard';
 import { CopperCan } from '../components/Garden/CopperCan';
 import GardenScene from '../components/Garden/GardenScene';
 import { PlantingSetup } from '../components/Garden/PlantingSetup';
-import { CoinFlight, CountUp, HarvestCelebration } from '../components/Garden/HarvestCelebration';
+import { CoinFlight, CountUp } from '../components/Garden/Coins';
 import type { PlantState } from '../types/plant';
 import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
@@ -33,17 +31,25 @@ import { SceneActions } from '../components/Garden/SceneActions';
 import { HintCard } from '../components/UI/HintCard';
 import { TodoCard } from '../components/Garden/TodoCard';
 import { TutorialCard } from '../components/Garden/TutorialCard';
-import { WeatherButton, WeatherModal } from '../components/Garden/WeatherModal';
+import { WeatherButton } from '../components/Garden/WeatherButton';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
-import { HarvestChoice } from '../components/Garden/HarvestChoice';
-import { PantryChoice } from '../components/Kitchen/PantryChoice';
 import { isEdible, KITCHEN_LEVEL } from '../data/recipes';
 import { PlantVariety } from '../types/plant';
 import { HarvestKit } from '../components/Rewards/HarvestKit';
 import type { PlantNeed } from '../utils/plantNeeds';
 import { hasSoilFor } from '../utils/soil';
 import { useNotification } from '../hooks/useNotification';
+import { lazyPart } from '../utils/lazyPage';
+
+// Окна загружаются следом за садом: при входе они не нужны
+const PlantInfoModal = lazyPart(() => import('../components/Modals/PlantInfoModal').then((m) => m.PlantInfoModal));
+const SeedSelectionModal = lazyPart(() => import('../components/Modals/SeedSelectionModal').then((m) => m.SeedSelectionModal));
+const HarvestCelebration = lazyPart(() => import('../components/Garden/HarvestCelebration').then((m) => m.HarvestCelebration));
+const HarvestChoice = lazyPart(() => import('../components/Garden/HarvestChoice').then((m) => m.HarvestChoice));
+const PantryChoice = lazyPart(() => import('../components/Kitchen/PantryChoice').then((m) => m.PantryChoice));
+const EquipmentListModal = lazyPart(() => import('../components/Modals/EquipmentListModal').then((m) => m.EquipmentListModal));
+const WeatherModal = lazyPart(() => import('../components/Garden/WeatherModal').then((m) => m.WeatherModal));
 
 /** Поля под кнопками сверху и под меню снизу, в точках экрана */
 const MARGINS = { top: 56, bottom: 92 };
@@ -268,6 +274,7 @@ export const Garden = () => {
         </div>
 
         {/* Модалки */}
+        <Suspense fallback={<WindowLoading />}>
         {selectedPlantId && (
           <PlantInfoModal
             plants={displayPlants}
@@ -293,10 +300,13 @@ export const Garden = () => {
             onClose={() => setShowSeedModal(false)}
           />
         )}
+        </Suspense>
       </div>
+      <Suspense fallback={<WindowLoading />}>
       {choosingId && <HarvestChoice plantId={choosingId} onChoose={(keep) => collect(choosingId, keep)} onClose={() => setChoosingId(null)} />}
       {pantryId && <PantryChoice plantId={pantryId} onChoose={(keep) => collect(pantryId, keep)} onClose={() => setPantryId(null)} />}
       {harvested && !coinTarget && <HarvestCelebration result={harvested} onClose={collectCoins} />}
+      </Suspense>
       {coinTarget && (
         <CoinFlight target={coinTarget} onDone={() => { setCoinTarget(null); setHarvested(null); }} />
       )}

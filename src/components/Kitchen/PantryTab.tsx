@@ -4,7 +4,10 @@ import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
 import { PlantVariety } from '../../types/plant';
 import { MAX_DISHES, MAX_PORTIONS } from '../../utils/cooking';
-import { Button, Card, Icon } from '../UI';
+import { Button, Card, Icon, Select } from '../UI';
+import type { SelectOption } from '../UI/Select';
+
+const CHOICES: SelectOption<'ask' | 'keep' | 'sell'>[] = [{ value: 'ask', label: 'Спрашивать' }, { value: 'keep', label: 'В кладовую' }, { value: 'sell', label: 'Продавать' }];
 
 const EDIBLE = Object.values(PlantVariety).filter(isEdible);
 
@@ -58,11 +61,7 @@ export const PantryTab = () => {
         {EDIBLE.map((variety) => (
           <label key={variety} className="flex min-h-12 items-center justify-between gap-3 text-sm text-surface-700 dark:text-surface-200">
             <span className="first-letter:uppercase">{VARIETY_NAMES[variety]}</span>
-            <select className="field !mt-0 !w-44" value={pantryChoice[variety] ?? 'ask'} onChange={(e) => setPantryChoice(variety, e.target.value === 'ask' ? null : (e.target.value as 'sell' | 'keep'))}>
-              <option value="ask">Спрашивать</option>
-              <option value="keep">В кладовую</option>
-              <option value="sell">Продавать</option>
-            </select>
+            <Select className="!mt-0 !w-40 shrink-0" label={`Урожай: ${VARIETY_NAMES[variety]}`} value={pantryChoice[variety] ?? 'ask'} options={CHOICES} onChange={(choice) => setPantryChoice(variety, choice === 'ask' ? null : choice)} />
           </label>
         ))}
       </Card>

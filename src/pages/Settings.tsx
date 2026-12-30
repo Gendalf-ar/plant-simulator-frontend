@@ -1,6 +1,6 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { Card, TabBar, Button, Icon } from '../components/UI';
+import { Card, TabBar, Button, Icon, Select } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { useSettingsRow } from '../hooks/useSettingsRow';
 import { NumberStepper } from '../components/UI/NumberStepper';
@@ -841,19 +841,8 @@ export const Settings = () => {
             <h3 className="text-lg font-bold mb-3">Добавить удобрение</h3>
             <div className="space-y-3">
               <div>
-                <label className="text-sm text-surface-600">Выберите удобрение</label>
-                <select
-                  value={selectedFertilizerId}
-                  onChange={(e) => setSelectedFertilizerId(e.target.value)}
-                  className="w-full px-3 py-2 border border-surface-300 dark:border-surface-600 rounded bg-white dark:bg-surface-700"
-                >
-                  <option value="">-- Выберите --</option>
-                  {fertilizers.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} (доступно: {f.quantity} мл)
-                    </option>
-                  ))}
-                </select>
+                <p className="text-sm text-surface-600 dark:text-surface-300">Выберите удобрение</p>
+                <Select label="Удобрение" value={selectedFertilizerId} options={fertilizers.map((f) => ({ value: f.id, label: `${f.name}, ${f.quantity} мл` }))} onChange={setSelectedFertilizerId} />
               </div>
               <div>
                 <Slider label="Количество" text={`${fertilizerMl} мл`} value={fertilizerMl} min={1} max={maxFertilizerMl} step={1} onChange={setFertilizerMl} />
@@ -877,20 +866,9 @@ export const Settings = () => {
             </h3>
             <div className="space-y-3">
               <div>
-                <label className="text-sm text-surface-600">Выберите регулятор</label>
-                <select
-                  value={selectedPHAdjusterId}
-                  onChange={(e) => setSelectedPHAdjusterId(e.target.value)}
-                  className="w-full px-3 py-2 border border-surface-300 dark:border-surface-600 rounded bg-white dark:bg-surface-700"
-                >
-                  {phAdjusters
-                    .filter(item => getPHAdjusterType(item.id) === phModalType)
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name} (доступно: {item.quantity} мл)
-                      </option>
-                    ))}
-                </select>
+                <p className="text-sm text-surface-600 dark:text-surface-300">Выберите регулятор</p>
+                <Select label="Регулятор" value={selectedPHAdjusterId} onChange={setSelectedPHAdjusterId}
+                  options={phAdjusters.filter((item) => getPHAdjusterType(item.id) === phModalType).map((item) => ({ value: item.id, label: `${item.name}, ${item.quantity} мл` }))} />
                 {phAdjusters.filter(item => getPHAdjusterType(item.id) === phModalType).length === 0 && (
                   <p className="text-xs text-danger mt-1">Нет доступных регуляторов этого типа</p>
                 )}

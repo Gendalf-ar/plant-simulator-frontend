@@ -1,7 +1,7 @@
 // src/components/UI/Toast.tsx
 
 import { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useNotificationStore } from '../../store/notificationStore';
 import { Icon } from './Icon';
 

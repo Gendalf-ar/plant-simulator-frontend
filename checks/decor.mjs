@@ -1,7 +1,7 @@
 import {pathToFileURL} from 'url';const root=process.argv[2];const {createServer}=await import(pathToFileURL(root+'/node_modules/vite/dist/node/index.js').href);
 globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};console.log=(l=>(...a)=>/^(PASS|FAIL|INFO)/.test(a[0])&&l(...a))(console.log);
 const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/decor',logLevel:'error',esbuild:{jsx:'automatic'}});
-const RQ=(await import('module')).createRequire(root+'/package.json');const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,D=await L('/src/data/decor.ts'),SY=await L('/src/utils/saveSync.ts'),FG=await L('/src/components/Decor/DecorFigures.tsx');
+const RQ=(await import('module')).createRequire(root+'/package.json');const L=p=>s.ssrLoadModule(p);const G=(await L('/src/store/gameStore.ts')).useGameStore,D=await L('/src/data/decor.ts'),SY=await L('/src/utils/saveSync.ts'),FG={...await L('/src/components/Decor/DecorFigures.tsx'),...await L('/src/components/Decor/DecorFigure.tsx')};
 const {renderToStaticMarkup:rs}=RQ('react-dom/server'),{createElement:h}=RQ('react'),{EQUIPMENT_SHOP:E}=await L('/src/config/equipment/index.ts');
 let f=0;const ok=(c,n,x='')=>{if(!c)f++;console.log(c?'PASS':'FAIL',n,x)};const g=()=>G.getState();const prof=(coins,level)=>G.setState(x=>({profile:{...x.profile,coins,level}}));
 ok(new Set(D.DECOR.map(d=>d.id)).size===D.DECOR.length&&D.DECOR.every(d=>(d.price>0)===!D.isGiftOnly(d)&&d.level>=1&&d.id.startsWith(d.kind+'-')),'unique items',D.DECOR.length);

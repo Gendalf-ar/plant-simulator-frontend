@@ -1,5 +1,6 @@
 import type { AdSchedule } from '../../api/adsApi';
 import { Card } from '../UI/Card';
+import { Select } from '../UI/Select';
 
 const PAUSES = [5, 10, 15, 20, 30, 45, 60, 120, 180, 360, 720, 1440];
 const LIMITS = [1, 2, 3, 4, 5, 7, 10, 15, 20];
@@ -19,15 +20,11 @@ export const ScheduleCard = ({ schedule, busy, onChange }: ScheduleCardProps) =>
     <h2 className="font-semibold text-surface-800 dark:text-surface-100">Как часто показывать</h2>
     <label className="block mt-3 text-sm font-medium text-surface-700 dark:text-surface-200">
       Игрок видит рекламу не чаще
-      <select className="field" disabled={busy} value={schedule.pauseMinutes} onChange={(e) => onChange({ ...schedule, pauseMinutes: Number(e.target.value) })}>
-        {PAUSES.map((minutes) => <option key={minutes} value={minutes}>{describePause(minutes)}</option>)}
-      </select>
+      <Select label="Показывать рекламу не чаще" disabled={busy} value={schedule.pauseMinutes} options={PAUSES.map((value) => ({ value, label: describePause(value) }))} onChange={(pauseMinutes) => onChange({ ...schedule, pauseMinutes })} />
     </label>
     <label className="block mt-3 text-sm font-medium text-surface-700 dark:text-surface-200">
       Одно объявление – не больше
-      <select className="field" disabled={busy} value={schedule.dailyLimit} onChange={(e) => onChange({ ...schedule, dailyLimit: Number(e.target.value) })}>
-        {LIMITS.map((times) => <option key={times} value={times}>{describeLimit(times)}</option>)}
-      </select>
+      <Select label="Одно объявление – не больше" disabled={busy} value={schedule.dailyLimit} options={LIMITS.map((value) => ({ value, label: describeLimit(value) }))} onChange={(dailyLimit) => onChange({ ...schedule, dailyLimit })} />
     </label>
     <p className="text-xs text-surface-500 dark:text-surface-400 mt-2">
       Действует на все объявления. Кто сейчас в игре, получит новую частоту при следующем показе или входе.

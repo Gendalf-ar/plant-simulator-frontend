@@ -1,6 +1,7 @@
 // src/components/UI/index.ts
 
 export { Button } from './Button';
+export { Select } from './Select';
 export { Card } from './Card';
 export { TabBar } from './TabBar';
 export { ProgressBar } from './ProgressBar';

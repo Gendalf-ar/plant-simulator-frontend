@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useState } from 'react';
 import { BAG } from '../../api/wheelApi';
 import { getEquipmentImage } from '../../data/imagePaths';

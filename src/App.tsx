@@ -1,6 +1,7 @@
 // src/App.tsx
 
 import { Suspense, useEffect } from 'react';
+import { domAnimation, LazyMotion } from 'framer-motion';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useTelegram } from './hooks/useTelegram';
 import { useGameClock } from './hooks/useGameClock';
@@ -73,7 +74,9 @@ function App() {
     }
   }, [isDark]);
 
+  // Перетаскивания и перестановки в игре нет, поэтому берём облегчённые анимации. В компонентах нужен m, а не motion
   return (
+    <LazyMotion features={domAnimation} strict>
     <CloudGate>
       <AgeGate>
         <GameClock />
@@ -118,6 +121,7 @@ function App() {
         <Toast />
       </AgeGate>
     </CloudGate>
+    </LazyMotion>
   );
 }
 

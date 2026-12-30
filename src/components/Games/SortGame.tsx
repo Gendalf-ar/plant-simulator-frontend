@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useFrames } from '../../hooks/useFrames';
 import { PlantVariety } from '../../types/plant';
 import { createSortGame, getSortStars, MISTAKE_SECONDS, playSort, SORT_TIME, SORT_VARIETIES } from '../../utils/sortGame';

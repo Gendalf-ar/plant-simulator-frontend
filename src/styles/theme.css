@@ -248,6 +248,8 @@ body {
 }
 
 /* Страница лежит внутри общего фона: свой фон дал бы шов под подсказкой */
+.window-loading { animation: window-loading 0.2s 0.3s both; }
+@keyframes window-loading { from { opacity: 0; } }
 .bg-gradient-green .bg-gradient-green {
   background: none;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 import { countAd, getAdImage } from '../../api/adsApi';
 import type { Ad } from '../../api/adsApi';

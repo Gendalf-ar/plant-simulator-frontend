@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import { blocksBox } from '../utils/neighbors';
 import { useGameStore } from '../store/gameStore';

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 
 const COLORS = ['#e2453c', '#f6c02c', '#4caf50', '#8f5cc9', '#3aa0d8', '#ff8fb1'];
 /** Разброс без случайных чисел: при перерисовке бумажки не перескакивают */

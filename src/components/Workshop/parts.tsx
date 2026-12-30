@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getStrainName } from '../../utils/rosin';
 import type { RawBatch } from '../../utils/rosin';
-import { Card } from '../UI';
+import { Card, Select } from '../UI';
 
 /** category – раздел магазина, где продаётся недостающее */
 export const Missing = ({ text, category }: { text: string; category: string }) => (
@@ -23,13 +23,8 @@ export const BatchSelect = ({ batches, value, disabled, describe, onChange }: Ba
   <div>
   <label className="block text-sm font-medium text-surface-700 dark:text-surface-200">
     Сырьё
-    <select className="field" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      {batches.map((b) => (
-        <option key={b.id} value={b.id}>
-          {getStrainName(b.strainId)}{describe ? `, ${describe(b)}` : ''}: {b.grams.toLocaleString('ru-RU')} г, {b.quality}%
-        </option>
-      ))}
-    </select>
+    <Select label="Сырьё" value={value} disabled={disabled} onChange={onChange}
+      options={batches.map((b) => ({ value: b.id, label: `${getStrainName(b.strainId)}${describe ? `, ${describe(b)}` : ''}: ${b.grams.toLocaleString('ru-RU')} г, ${b.quality}%` }))} />
   </label>
   {describe && (
     <p className="mt-1 text-xs text-surface-600 dark:text-surface-300 tabular-nums">

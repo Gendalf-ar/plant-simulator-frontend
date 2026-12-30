@@ -1,7 +1,8 @@
 import { isGiftOnly, TALL_FIGURES } from '../../data/decor';
 import type { DecorItem, DecorKind } from '../../data/decor';
 import { OutdoorBackdrop } from '../Art/EquipmentFigures';
-import { DecorFigure, FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from './DecorFigures';
+import { LazyFigure } from './LazyFigure';
+import { FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from './DecorFigures';
 
 /** Какой кусочек картинки сада показать в плитке */
 const CROP: Record<DecorKind, string> = {
@@ -18,7 +19,7 @@ export const DecorPicture = ({ item, className = '' }: { item: DecorItem; classN
   const { id, kind } = item;
   return (
   <svg viewBox={TALL_FIGURES.includes(id) ? '-45 -108 90 116' : isGiftOnly(item) && kind === 'figure' ? '-35 -66 70 70' : CROP[kind]} preserveAspectRatio="xMidYMid slice" className={className} aria-hidden="true">
-    {kind === 'figure' && <DecorFigure id={id} night={false} />}
+    {kind === 'figure' && <LazyFigure id={id} night={false} />}
     {kind === 'garland' && <GarlandLayer id={id} night={false} />}
     {kind === 'view' && <OutdoorBackdrop night={false} season="summer" weather="sunny" view={id} />}
     {kind === 'fence' && <FenceLayer id={id} />}
