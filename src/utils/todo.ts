@@ -32,7 +32,7 @@ export interface Todo {
 /** Больше трёх дел сразу только путает */
 export const MAX_TODO = 3;
 
-const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'exam', 'flush', 'water', 'feed', 'dead', 'flood'];
+const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'exam', 'flush', 'cold', 'water', 'feed', 'dead', 'flood'];
 const NEED_TITLES: Record<NeedKind, string> = {
   harvest: 'Соберите урожай',
   disease: 'Вылечите растение',
@@ -43,6 +43,7 @@ const NEED_TITLES: Record<NeedKind, string> = {
   dead: 'Уберите погибшее растение',
   flood: 'Дайте земле просохнуть',
   exam: 'Осмотрите растение',
+  cold: 'Согрейте растения',
 };
 
 const getPlantTodo = (game: GameState, plants: PlantState[]): Todo | null => {

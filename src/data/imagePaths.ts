@@ -28,7 +28,7 @@ const RENAMED: Record<string, string> = {
 
 /** Начала id тех товаров, для которых есть снимок */
 const FAMILIES = [
-  'pot-', 'hydro-', 'box-', 'vent-', 'filter-', 'substrate-', 'humidifier-', 'cooler-', 'co2-', 'climate-', 'timer-', 'treatment-', 'booster-', 'fertilizer-',
+  'pot-', 'hydro-', 'box-', 'vent-', 'filter-', 'substrate-', 'humidifier-', 'cooler-', 'heater-', 'co2-', 'climate-', 'timer-', 'treatment-', 'booster-', 'fertilizer-',
   'auto-', 'can-', 'sensor-', 'tds-meter-', 'ph-', 'press-', 'trichome-sifter', 'wash-', 'freezer-', 'drying-', 'curing-', 'kitchen-',
 ];
 

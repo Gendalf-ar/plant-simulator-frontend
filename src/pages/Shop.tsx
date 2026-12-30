@@ -36,6 +36,7 @@ const categoryToEquipmentType: Record<string, string> = {
   'Лечение': 'treatment',
   'Автоматизация': 'automation',
   'Кондиционеры': 'cooler',
+  'Обогреватели': 'heater',
   'CO₂-генераторы': 'co2',
   'Таймеры': 'timer',
   'Датчики': 'sensor',
@@ -151,19 +152,19 @@ export const Shop = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6">
         {/* Шапка */}
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center gap-2">
+        <div className="flex justify-between items-center gap-2 mb-4">
+          <div className="flex min-w-0 items-center gap-2">
             {showBack && (
               <button onClick={goBack} aria-label="Назад" className="tile w-10 h-10">
                 <Icon name="common.back" size="md" />
               </button>
             )}
-            <h1 key={page} className="page-title">
+            <h1 key={page} className="page-title min-w-0 truncate max-[359px]:text-xl">
               {page === 'root' ? <Icon name="ui.shop" size="lg" className="mr-2" /> : null}
               {title}
             </h1>
           </div>
-          <span key="balance" className="text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1">
+          <span key="balance" className="shrink-0 text-sm font-bold tabular-nums text-surface-800 dark:text-surface-100 bg-white dark:bg-surface-800 pl-1.5 pr-3 py-1.5 rounded-full shadow-card flex items-center gap-1">
             <Icon name="common.coins" size="md" className="-my-1" /> {formatCoins(profile.coins)}
           </span>
         </div>

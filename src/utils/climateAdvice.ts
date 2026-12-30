@@ -1,5 +1,6 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { getAirflow } from './airFilter';
+import { isGreenhouse } from './place';
 
 export type AirTrouble = 'hot' | 'cold' | 'damp' | 'arid';
 
@@ -11,6 +12,8 @@ export interface AirGear {
   exhaustCurrentPower?: number | null;
   coolerId: string | null;
   coolerMode?: 'on' | 'off';
+  heaterId?: string | null;
+  heaterMode?: 'on' | 'off';
   humidifierId?: string | null;
   humidifierMode?: 'auto' | 'on' | 'off';
   humidifierWater?: number | null;
@@ -34,11 +37,12 @@ export const getAirAdvice = (trouble: AirTrouble, gear: AirGear, roomTemperature
       // Вытяжка берёт воздух из комнаты: холоднее, чем там, она не сделает
       if (!isOpen && !hasExhaust && roomTemperature < limit) return 'Поставьте вытяжку: она унесёт жар лампы';
       if (!isOpen && hasExhaust && !isBlowing) return 'Включите вытяжку: она унесёт жар лампы';
-      if (!cooler) return roomTemperature >= limit ? 'В комнате тоже жарко, одной вытяжки мало. Поможет кондиционер' : 'Прибавьте вытяжку или возьмите лампу послабее';
+      if (!cooler) return roomTemperature >= limit ? `${isGreenhouse(gear.boxId) ? 'На улице' : 'В комнате'} тоже жарко, одной вытяжки мало. Поможет кондиционер` : 'Прибавьте вытяжку или возьмите лампу послабее';
       return isCooling ? 'Поставьте кондиционеру температуру пониже' : 'Включите кондиционер';
     case 'cold':
+      if (gear.heaterId) return (gear.heaterMode ?? 'on') === 'off' ? 'Включите обогреватель' : hasExhaust && isGreenhouse(gear.boxId) && isBlowing && gear.exhaustId ? 'Обогреватель не справляется: вытяжка выдувает тепло. Снимите её на зиму или поставьте регулируемую' : 'Поставьте обогревателю температуру повыше';
       if (cooler?.heats) return isCooling ? 'Поставьте сплит-системе температуру повыше' : 'Включите сплит-систему, она греет в холод';
-      return isOpen ? 'Перенесите растения в бокс с лампой: она их согреет' : 'Согреют лампа помощнее или сплит-система. Обычный кондиционер только охлаждает';
+      return isGreenhouse(gear.boxId) ? 'Поставьте в теплицу обогреватель: стёкла от мороза не спасут' : 'Поставьте обогреватель. Обычный кондиционер только охлаждает';
     case 'damp':
       if (isOpen) return 'На улице сыро. В боксе или теплице влагу унесёт вытяжка';
       if (gear.humidifierId && gear.humidifierMode === 'on') return 'Выключите увлажнитель';
@@ -71,6 +75,7 @@ export const getControlled = (gear: AirGear & { sensorTempId: string | null; sen
     ...(gear.exhaustId ? [{ label: 'Обычная вытяжка', state: 'off' as const, text: 'дует всегда' }] : []),
     device('Увлажнитель', gear.humidifierId, (gear.humidifierMode ?? 'auto') === 'auto', 'увлажняет'),
     device('Кондиционер', gear.coolerId, (gear.coolerMode ?? 'on') === 'on', EQUIPMENT_SHOP.coolers.find((c) => c.id === gear.coolerId)?.heats ? 'остужает, греет' : 'остужает', 'выключен'),
+    device('Обогреватель', gear.heaterId, (gear.heaterMode ?? 'on') === 'on', 'греет', 'выключен'),
     ...(gear.co2GeneratorId ? [
       sensor('Датчик CO₂', gear.sensorCo2Id),
       device('Генератор CO₂', gear.co2GeneratorId, (gear.co2Mode ?? 'auto') === 'auto', 'даёт CO₂'),

@@ -40,6 +40,7 @@ const equipmentCategories = [
   { key: 'treatments', label: 'Лечение', iconKey: 'equipment.treatment' as IconName, color: 'bg-pink-100' },
   { key: 'automations', label: 'Автоматизация', iconKey: 'equipment.automation' as IconName, color: 'bg-indigo-100' },
   { key: 'coolers', label: 'Кондиционеры', iconKey: 'equipment.cooler' as IconName, color: 'bg-sky-100' },
+  { key: 'heaters', label: 'Обогреватели', iconKey: 'equipment.heater' as IconName, color: 'bg-orange-100' },
   { key: 'co2Generators', label: 'CO₂-генераторы', iconKey: 'equipment.co2' as IconName, color: 'bg-lime-100' },
   { key: 'timers', label: 'Таймеры', iconKey: 'equipment.timer' as IconName, color: 'bg-stone-100' },
   { key: 'sensors', label: 'Датчики', iconKey: 'equipment.sensor' as IconName, color: 'bg-teal-100' },

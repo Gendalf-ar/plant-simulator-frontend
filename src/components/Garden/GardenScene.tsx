@@ -9,7 +9,8 @@ import { usePlantStore } from '../../store/plantStore';
 import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { findStrain } from '../../config/seeds/registry';
 import { isLightCurrentlyOn } from '../../utils/lighting';
-import { getClimateTargets } from '../../utils/climateTargets';
+import { getClimateTargets, getHeaterTarget } from '../../utils/climateTargets';
+import { isWintering } from '../../utils/place';
 import { getWeather } from '../../utils/weather';
 import { getPot, mix } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
@@ -18,9 +19,11 @@ import {
   CoolerFigure,
   FanFigure,
   FilterFigure,
+  HeaterFigure,
   HumidifierFigure,
   LampFigure,
   OutdoorBackdrop,
+  Precipitation,
   SensorFigure,
   TankFigure,
   TimerFigure,
@@ -87,11 +90,14 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   const decor = tryOn?.decor ?? ownDecor;
   const box = EQUIPMENT_SHOP.boxes.find((b) => b.id === eq.boxId);
   const boxType = box?.type ?? 'none';
-  const outdoor = boxType === 'open' || boxType === 'greenhouse';
+  // На примерке улица остаётся улицей: забор и дорожку в комнате не показать
+  const isHome = !tryOn && isWintering(eq.boxId, season);
+  const outdoor = !isHome && (boxType === 'open' || boxType === 'greenhouse');
   const hour = new Date(getNow()).getHours();
   const night = hour < 6 || hour >= 21;
 
   const weather = getWeather(season, day).kind;
+  const falls = weather === 'rain' || weather === 'snow';
   // На примерке показываем сад таким, каким он будет и после праздника
   const isFestive = !tryOn && isHoliday();
 
@@ -104,7 +110,9 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   // Вентиляция, климат, полив
   const hasExhaust = !!eq.exhaustId || !!eq.variableExhaustId;
   const exhaustSpeed = eq.variableExhaustId && !eq.exhaustId ? (eq.exhaustCurrentPower ?? 0) / 100 : 0.8;
-  const { humidity: targetHumidity } = getClimateTargets(eq, plants);
+  const targets = getClimateTargets(eq, plants);
+  const targetHumidity = targets.humidity;
+  const heaterTarget = getHeaterTarget(eq, targets);
   const humidifier = inventory.find((i) => i.id === eq.humidifierId)?.equipment;
   const humidifierCapacity = humidifier && 'capacity' in humidifier ? Number(humidifier.capacity) : 3;
   const humidifierWater = eq.humidifierWater ?? 0;
@@ -130,7 +138,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
 
   /** Насколько ниже обычного лежит пол комнаты */
   const lift = full ? ground - 295 : 0;
-  const width = full ? (outdoor ? 344 : 352) : outdoor ? 270 : BOX_WIDTH[eq.boxId ?? ''] ?? 216;
+  const width = full ? (outdoor ? 344 : 352) : outdoor || isHome ? 270 : BOX_WIDTH[eq.boxId ?? ''] ?? 216;
   const left = 200 - width / 2;
   const right = 200 + width / 2;
   const eaves = full ? ceiling + 84 : 96;
@@ -152,6 +160,12 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   const horizon = Math.min((grid?.rows[0].floor ?? 0) - 30, height * 0.62);
   const backdrop = full ? { transform: `translate(-110 ${horizon - 238 * 1.55}) scale(1.55)`, tall: { top: 300, bottom: (height - horizon) / 1.55 } } : { transform: undefined, tall: undefined };
 
+  // Под крышу теплицы ни снег, ни дождь не попадают
+  const isGlass = boxType === 'greenhouse';
+  const sheltered = `M -10 -10 H 410 V ${height + 10} H -10 Z${isGlass ? ` M ${left - 8} ${floor} V ${eaves} L 200 ${roof - 5} L ${right + 8} ${eaves} V ${floor} Z` : ''}`;
+  /** Окно за растениями, когда горшки зимуют дома */
+  const view = { x: full ? 62 : 112, y: ceiling + (full ? 44 : 14), width: full ? 276 : 176, height: full ? Math.min(300, (floor - ceiling) * 0.52) : 118 };
+
   /** Где на картинке нарисованы приборы */
   const hits: GearHit[] = [
     ...(lamp ? [{ row: 'light' as const, label: 'Лампа', x: 200, y: ceiling - 4 + 22 * gear, width: 112 * gear, height: 34 * gear }] : []),
@@ -162,6 +176,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
     ...(eq.coolerId ? [{ row: 'cooler' as const, label: 'Кондиционер', x: (full ? left + 6 : 6) + 23 * gear, y: (full ? ceiling + 52 : 44) + 13 * gear, width: 48 * gear, height: 24 * gear }] : []),
     ...(eq.timerId ? [{ row: 'timer' as const, label: 'Таймер', x: full ? left + 78 : 382, y: full ? ceiling + 20 : 64, width: 34, height: 36 }] : []),
     ...(eq.humidifierId ? [{ row: 'humidifier' as const, label: 'Увлажнитель', x: left + 17, y: floor - 16, width: 36, height: 42 }] : []),
+    ...(eq.heaterId ? [{ row: 'heater' as const, label: 'Обогреватель', x: right - 24, y: floor - 16, width: 44, height: 46 }] : []),
     ...(hasTank ? [{ row: 'tank' as const, label: 'Бак', x: 28, y: 258 + (full ? lift + 4 : 0), width: 54, height: 58 }] : []),
     ...(eq.co2GeneratorId ? [{ row: 'co2' as const, label: 'Углекислый газ', x: full ? 372 : 379, y: ground - 36, width: 42, height: 58 }] : []),
   ];
@@ -170,6 +185,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
     <div ref={ref} className={`relative w-full mx-auto overflow-hidden ${full ? 'h-full' : 'rounded-2xl shadow-card-hover ring-4 ring-white dark:ring-surface-700'}`}>
       <svg viewBox={`0 0 400 ${height}`} preserveAspectRatio="xMidYMax slice" className={`block w-full select-none ${full ? 'h-full' : 'h-auto'}`} role="group" aria-label="Сад">
         <defs>
+          <clipPath id={`${uid}dry`}><path d={sheltered} clipRule="evenodd" /></clipPath>
           <linearGradient id={`${uid}light`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={lampColor} stopOpacity={0.75} />
             <stop offset="1" stopColor={lampColor} stopOpacity={0.12} />
@@ -196,11 +212,16 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
         {/* Фон */}
         {outdoor ? (
           <>
-            <g transform={backdrop.transform}><OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} isFestive={isFestive} tall={backdrop.tall} /></g>
+            <g transform={backdrop.transform}><OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} tall={backdrop.tall} /></g>
             <g transform={full && `translate(0 ${horizon - 238})`} style={night ? { filter: 'brightness(0.55) saturate(0.8)' } : undefined}>
               {decor.fence && <FenceLayer id={decor.fence} />}
               {decor.path && <g transform={full && `translate(0 ${ground - 295 - (horizon - 238)})`}><PathLayer id={decor.path} /></g>}
             </g>
+            {falls && (
+              <g clipPath={`url(#${uid}dry)`}>
+                <g transform={backdrop.transform}><Precipitation snow={weather === 'snow'} shifts={full ? [-600, -300, 0, 300] : undefined} /></g>
+              </g>
+            )}
           </>
         ) : (
           <g>
@@ -216,15 +237,29 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             <path d="M 0 266 H 400 M 0 283 H 400 M 70 251 L 58 266 M 240 251 L 247 266 M 150 266 L 138 283 M 330 266 L 342 283 M 60 283 L 46 300 M 226 283 L 230 300" stroke="#94643b" strokeWidth={1.1} opacity={0.55} />
             {decor.rug && <RugLayer id={decor.rug} />}
             </g>
-            {!full && <>
+            {!full && !isHome && <>
             {/* Окно с погодой, между кондиционером и баком */}
             <rect x={3} y={100} width={left - 18} height={80} rx={7} fill="#fffdf6" stroke="#c9a972" strokeWidth={1.3} />
             <svg x={8} y={105} width={left - 28} height={66} viewBox={decor.view ? '232 44 140 176' : '232 0 140 176'} preserveAspectRatio="xMidYMid slice">
-              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} isFestive={isFestive} />
+              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
+              {falls && <Precipitation snow={weather === 'snow'} />}
             </svg>
             <path d={`M ${8 + (left - 28) / 2} 104 V 172 M 8 137 H ${left - 20}`} stroke="#fffdf6" strokeWidth={3} />
             <rect x={0} y={173} width={left - 12} height={8} rx={3} fill="#fffaf0" stroke="#c9a972" strokeWidth={1.2} />
             </>}
+          </g>
+        )}
+
+        {/* Зимой горшки с открытого грунта стоят у окна */}
+        {isHome && (
+          <g>
+            <rect x={view.x - 9} y={view.y - 9} width={view.width + 18} height={view.height + 18} rx={8} fill="#fffdf6" stroke="#c9a972" strokeWidth={1.4} />
+            <svg x={view.x} y={view.y} width={view.width} height={view.height} viewBox="70 10 260 250" preserveAspectRatio="xMidYMid slice">
+              <OutdoorBackdrop night={night} season={season} weather={weather} view={decor.view} />
+              {falls && <Precipitation snow={weather === 'snow'} />}
+            </svg>
+            <path d={`M 200 ${view.y} V ${view.y + view.height} M ${view.x} ${view.y + view.height * 0.4} H ${view.x + view.width}`} stroke="#fffdf6" strokeWidth={6} />
+            <rect x={view.x - 20} y={view.y + view.height + 8} width={view.width + 40} height={11} rx={4} fill="#fffaf0" stroke="#c9a972" strokeWidth={1.3} />
           </g>
         )}
 
@@ -252,6 +287,8 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
         )}
         {boxType === 'greenhouse' && (
           <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+            {/* Земля под стеклом без снега */}
+            {season === 'winter' && <rect x={left - 6} y={full ? horizon : 238} width={width + 12} height={floor - (full ? horizon : 238)} fill={night ? '#4a4038' : '#8f7460'} />}
             <path d={`M ${left - 8} ${floor - 2} V ${eaves} L 200 ${roof} L ${right + 8} ${eaves} V ${floor - 2} Z`} fill="#eafaff" fillOpacity={0.36} stroke="#5c8f86" strokeWidth={6.4} />
             <path
               d={`M ${left - 8} ${floor - 2} V ${eaves} L 200 ${roof} L ${right + 8} ${eaves} V ${floor - 2} M ${left - 8} ${eaves} H ${right + 8} M 200 ${roof} V ${eaves} M ${left + 60} ${slope} V ${floor - 2} M ${right - 60} ${slope} V ${floor - 2} M ${left - 8} ${(eaves + floor) / 2} H ${right + 8}`}
@@ -260,6 +297,9 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             />
             <path d={`M ${left - 14} ${eaves} L 200 ${roof - 5} L ${right + 14} ${eaves}`} stroke="#3c7d6d" strokeWidth={7.4} />
             <path d={`M ${left - 13} ${eaves - 1.6} L 200 ${roof - 6.6} L ${right + 10} ${eaves - 3.4}`} stroke="#79c4ae" strokeWidth={2.6} />
+            {season === 'winter' && (
+              <path d={`M ${left - 16} ${eaves + 3} Q ${left - 22} ${eaves - 9} ${left - 4} ${eaves - 14} L 186 ${roof - 18} Q 200 ${roof - 25} 214 ${roof - 18} L ${right + 4} ${eaves - 14} Q ${right + 22} ${eaves - 9} ${right + 16} ${eaves + 3} L 200 ${roof - 3} Z`} fill={night ? '#b9c9e0' : '#fff'} stroke={night ? '#8ea3c4' : '#a9c3d8'} strokeWidth={1.6} />
+            )}
             <path d={`M ${left + 10} ${eaves + 70} l 34 -40 M ${left + 25} ${eaves + 72} l 22 -26 M ${right - 46} ${eaves + 70} l 34 -40 M 150 ${eaves - 14} l 22 -20`} stroke="#fff" strokeWidth={4.4} opacity={0.75} />
             <rect x={left - 13} y={floor - 8} width={width + 26} height={17} rx={4} fill="#c98f58" stroke="#7f5228" strokeWidth={1.4} />
             <path d={`M ${left - 8} ${floor - 4} H ${right - 20}`} stroke="#f0c896" strokeWidth={2} opacity={0.8} />
@@ -356,6 +396,9 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
           <g transform={`translate(${left + 17} ${floor + 4}) scale(0.85)`}>
             <HumidifierFigure id={eq.humidifierId} on={humidifierOn} level={Math.min(1, humidifierWater / humidifierCapacity)} />
           </g>
+        )}
+        {eq.heaterId && (
+          <g transform={`translate(${right - 24} ${floor + 4})`}><HeaterFigure on={(eq.heaterMode ?? 'on') === 'on' && climate.temperature < heaterTarget + 0.5} /></g>
         )}
         {eq.coolerId && <g transform={full ? `translate(${left + 6} ${ceiling + 52}) scale(${gear})` : 'translate(6 44)'}><CoolerFigure on={eq.coolerMode === 'on'} /></g>}
         {hasTank && (

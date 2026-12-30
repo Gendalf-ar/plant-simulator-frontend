@@ -17,6 +17,7 @@ fill(EQUIPMENT_SHOP.lights, 'light');
 fill(EQUIPMENT_SHOP.substrates, 'substrate');
 fill(EQUIPMENT_SHOP.boxes, 'box');
 fill(EQUIPMENT_SHOP.coolers, 'cooler');
+fill(EQUIPMENT_SHOP.heaters, 'heater');
 fill(EQUIPMENT_SHOP.co2Generators, 'co2');
 fill(EQUIPMENT_SHOP.timers, 'timer');
 fill(EQUIPMENT_SHOP.climateControllers, 'climate');
@@ -48,6 +49,7 @@ export const SLOT_KEYS: Record<string, string> = {
   'auto-water': 'autoWaterId',
   'auto-fertilizer': 'autoFertilizerId',
   'cooler': 'coolerId',
+  'heater': 'heaterId',
   'co2': 'co2GeneratorId',
   'timer': 'timerId',
   'sensor-co2': 'sensorCo2Id',

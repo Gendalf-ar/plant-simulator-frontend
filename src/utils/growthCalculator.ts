@@ -16,7 +16,7 @@ import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
 import { getNatureStress } from './nature';
-import { getClimateTargets, getCoolerTarget } from './climateTargets';
+import { getClimateTargets, getCoolerTarget, getHeaterTarget } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
 import { growOlder } from './training';
 import { EQUIPMENT_SHOP } from '../config/equipment';
@@ -26,8 +26,9 @@ import { dryFlood, getFloodDamage, isDead } from './flooding';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
 import { getLifeStage } from './lifeStage';
-import { getOutdoorTemperature, getWeather } from './weather';
-import { getExhaustExchange, getLeak, getWallLoss, stepAir, warmHumidity } from './air';
+import { isGreenhouse } from './place';
+import { getOutdoorTemperature, getStreetTemperature, getWeather } from './weather';
+import { getExhaustExchange, getLeak, getThermostatHeat, getWallLoss, stepAir, warmHumidity } from './air';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
 const air = SIMULATION.air;
@@ -89,7 +90,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const now = new Date(getNow());
   const hour = now.getHours();
   const baseExternalTemp = getOutdoorTemperature(season, day, hour);
-  useGameStore.getState().setBaseExternalTemperature(baseExternalTemp);
+  // Теплица стоит на улице: приборы греют и остужают воздух в ней самой, а не вокруг
+  const onStreet = isGreenhouse(boxId);
+  const streetTemp = getStreetTemperature(season, day, hour);
+  useGameStore.getState().setBaseExternalTemperature(onStreet ? streetTemp : baseExternalTemp);
 
   let roomTemp = useGameStore.getState().externalTemperature;
   if (roomTemp === undefined || roomTemp === null || isNaN(roomTemp)) {
@@ -98,11 +102,19 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
   const coolerId = selectedEquipment.coolerId;
   const coolerMode = selectedEquipment.coolerMode ?? 'on';
-  if (coolerId && coolerMode === 'on') {
+  const cooling = coolerMode === 'on' ? EQUIPMENT_SHOP.coolers.find((c) => c.id === coolerId) : undefined;
+  const heating = (selectedEquipment.heaterMode ?? 'on') === 'on' ? EQUIPMENT_SHOP.heaters.find((h) => h.id === selectedEquipment.heaterId) : undefined;
+  const coolerTarget = getCoolerTarget(selectedEquipment, targets);
+  // Греть теплее, чем остужает кондиционер, нет смысла
+  const heaterTarget = Math.min(getHeaterTarget(selectedEquipment, targets), cooling ? coolerTarget : 99);
+  if (!onStreet && heating && commonTemp < heaterTarget && roomTemp < heaterTarget) {
+    roomTemp = Math.min(heaterTarget, roomTemp + heating.heatingPower * 0.0002 * seconds);
+  }
+  if (!onStreet && coolerId && coolerMode === 'on') {
     const coolerItem = inventory.find(item => item.id === coolerId && item.type === 'equipment');
     if (coolerItem && coolerItem.equipment && 'coolingPower' in coolerItem.equipment) {
       const cooler = coolerItem.equipment as Cooler;
-      const target = getCoolerTarget(selectedEquipment, targets);
+      const target = coolerTarget;
       const diff = roomTemp - target;
       if (diff > 0) {
         const coolingRate = cooler.coolingPower * 0.015 * seconds;
@@ -115,9 +127,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // Комната остывает и греется сама по себе, бокс в ней на это не влияет
-  const roomBalance = air.roomTemperature + (baseExternalTemp - air.roomTemperature) * air.streetShare;
+  if (!onStreet) roomTemp = Math.max(air.roomMin, roomTemp);
+  const roomBalance = onStreet && season === 'winter'
+    ? streetTemp + Math.max(0, air.glassWarmth - streetTemp) * air.glassShare
+    : air.roomTemperature + (baseExternalTemp - air.roomTemperature) * air.streetShare;
   roomTemp += (roomBalance - roomTemp) * (1 - Math.exp(-air.roomDrift * seconds));
-  roomTemp = Math.max(-5, Math.min(45, roomTemp));
+  roomTemp = Math.max(-15, Math.min(45, roomTemp));
   useGameStore.getState().setExternalTemperature(roomTemp);
   // Сырость с улицы доходит до комнаты ослабленной
   const outside = { temperature: roomTemp, humidity: air.roomHumidity + (weather.humidity - air.roomHumidity) * air.weatherShare, co2: air.outdoorCo2 };
@@ -357,12 +372,22 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room) || isExhaustResting;
 
   // ---- 13. Расчёт климата ----
+  const wallLoss = getWallLoss(room);
+  const watt = air.lampHeatPerWatt * volumeFactor;
+  let deviceHeat = 0;
+  if (onStreet) {
+    const state = { temperature: commonTemp, outside: roomTemp, heatRate: exchange + wallLoss, heat: lampHeat * volumeFactor };
+    const coolerHeat = (cooling?.coolingPower ?? 0) * air.coolerWatts * watt;
+    const fromCooler = cooling ? getThermostatHeat({ ...state, target: coolerTarget, maxHeat: cooling.heats ? coolerHeat : 0, maxCool: coolerHeat }) : 0;
+    const fromHeater = heating ? getThermostatHeat({ ...state, target: heaterTarget, maxHeat: heating.heatingPower * watt, maxCool: 0 }) : 0;
+    deviceHeat = fromHeater > 0 ? Math.max(fromHeater, fromCooler) : fromCooler;
+  }
   const next = stepAir({ temperature: commonTemp, humidity: commonHumidity, co2: commonCo2 }, {
     outside,
     exchange,
-    wallLoss: getWallLoss(room),
-    heat: lampHeat * volumeFactor,
-    transpiration: transpiration * volumeFactor,
+    wallLoss,
+    heat: lampHeat * volumeFactor + deviceHeat,
+    transpiration: (transpiration + (onStreet && season === 'winter' ? air.groundMoisture : 0)) * volumeFactor,
     mist: humidifierEffect,
     co2Flow: co2Flow * volumeFactor,
     seconds,
@@ -433,8 +458,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Для старых сохранений начинаем с фактического времени после посадки.
     const nowMs = getNow();
     const msPerDay = DAY_DURATION_SECONDS * 1000;
-    const growthSpeed = isAsleep(plant) ? 0 : getGrowthSpeed(plant);
     const sinceLastUpdate = Math.max(0, nowMs - (plant.lastGrowthUpdate ?? nowMs));
+    const ideal = strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
+    // Пока игрока нет, мороз в теплице не вредит: зима за это время могла и пройти
+    const isSpared = onStreet && sinceLastUpdate / 1000 > absence.afterSeconds;
+    const temperature = isSpared ? Math.max(ideal.tempMin, newCommonTemp) : newCommonTemp;
+    const frozen = !isRipe(plant) && temperature <= ideal.tempMin - air.frozenGap;
+    const grower = isSpared ? { ...plant, frozen: false, temperature: Math.max(ideal.tempMin, plant.temperature) } : plant;
+    const growthSpeed = isAsleep(grower) ? 0 : getGrowthSpeed(grower);
     const elapsedDays = growOlder(plant, plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay, (sinceLastUpdate / msPerDay) * growthSpeed);
 
     const life = getLifeStage(plant, strain, elapsedDays, getDayLength(selectedEquipment) <= FLOWERING_HOURS);
@@ -526,10 +557,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const substrateMoisture = newWater;
 
     // ---- Болезни ----
-    const ideal = strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety];
     const health = stepAilments(
-      { plant, stage: currentStage, ideal, temperature: newCommonTemp, humidity: newCommonHumidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
-      { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, basil, isCalm: away || ripe },
+      { plant, stage: currentStage, ideal, temperature, humidity: newCommonHumidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
+      { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, basil, isCalm: away || ripe || frozen },
     );
     const diseaseHealthDrain = getAilmentDrain(health.diseases);
 
@@ -575,7 +605,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // ---- Здоровье ----
     let newHealth = plant.health;
     if (ideal) {
-      const tempScore = rangeScore(newCommonTemp, ideal.tempMin, ideal.tempMax);
+      const tempScore = rangeScore(temperature, ideal.tempMin, ideal.tempMax);
       const humidityScore = rangeScore(newCommonHumidity, ideal.humidityMin, ideal.humidityMax);
       const co2Score = rangeScore(newCommonCo2, ideal.co2Min, ideal.co2Max, 100);
       const npkScore = getFeedScore({ ...plant, stage: currentStage, nitrogen: newNitrogen, phosphorus: newPhosphorus, potassium: newPotassium });
@@ -622,6 +652,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHealth = Math.min(100, Math.max(Math.min(plant.health, absence.minHealth), newHealth));
     newHealth = Math.max(0, newHealth - floodDamage);
     if (ripe) newHealth = Math.max(plant.health, newHealth);
+    // Замёрзшее растение не слабеет, а ждёт тепла
+    if (frozen && floodDamage === 0) newHealth = Math.max(plant.health, newHealth);
 
     // Шмели прилетают, только пока подсолнух и сосед цветут одновременно
     const bloomed = plant.stage === 'flowering' ? (currentStage === PlantStageEnum.FLOWERING ? life.daysInFlowering : plant.floweringDurationDays ?? stages.defaultFloweringDuration) - (plant.daysInFlowering ?? 0) : 0;
@@ -637,9 +669,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       nitrogen: newNitrogen,
       phosphorus: newPhosphorus,
       potassium: newPotassium,
-      temperature: newCommonTemp,
+      temperature,
       humidity: newCommonHumidity,
       co2: newCommonCo2,
+      frozen: frozen || undefined,
       health: newHealth,
       diseases: health.diseases,
       pests: health.pests,

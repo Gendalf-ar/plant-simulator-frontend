@@ -112,6 +112,7 @@ export const Garden = () => {
     else if (need.kind === 'water') water(plant);
     else if (need.kind === 'feed') feed(plant);
     else if (need.kind === 'flush') flush(plant);
+    else if (need.kind === 'cold') navigate(selectedEquipment.heaterId ? getSettingsLink('heater') : '/shop?category=heaters');
     else setSelectedPlantId(plant.plantId);
   };
 

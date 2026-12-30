@@ -11,6 +11,7 @@ export type Section =
   | 'exhaust'
   | 'automation'
   | 'cooler'
+  | 'heater'
   | 'co2'
   | 'sensors'
   | 'tank'; // ✅ добавлено

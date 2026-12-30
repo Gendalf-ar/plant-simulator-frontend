@@ -124,6 +124,9 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
     autoFertilizerId: string | null;
     coolerId: string | null;
     coolerTargetTemp: number | null;
+    heaterId: string | null;
+    heaterTargetTemp: number | null;
+    heaterMode: 'on' | 'off';
     co2GeneratorId: string | null;
     timerId: string | null;
     timerOnHour: number | null;
@@ -244,6 +247,8 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
   setAutoFertilizerTargetK: (value: number) => void;
   setCo2Mode: (mode: 'auto' | 'on' | 'off') => void;
   setCoolerMode: (mode: 'on' | 'off') => void;
+  setHeaterMode: (mode: 'on' | 'off') => void;
+  setHeaterTargetTemp: (temp: number | null) => void;
   setCoolerTargetTemp: (temp: number | null) => void;
   setExhaustMode: (mode: 'off' | 'on' | 'auto') => void;
   setAutoWaterEnabled: (enabled: boolean) => void;
@@ -372,6 +377,9 @@ export const useGameStore = create<GameState>()(
         autoFertilizerId: null,
         coolerId: null,
         coolerTargetTemp: null,
+        heaterId: null,
+        heaterTargetTemp: null,
+        heaterMode: 'on',
         co2GeneratorId: null,
         timerId: null,
         timerOnHour: 8,
@@ -585,6 +593,7 @@ export const useGameStore = create<GameState>()(
           'treatment': EQUIPMENT_SHOP.treatments,
           'automation': EQUIPMENT_SHOP.automations,
           'cooler': EQUIPMENT_SHOP.coolers,
+          'heater': EQUIPMENT_SHOP.heaters,
           'co2': EQUIPMENT_SHOP.co2Generators,
           'timer': EQUIPMENT_SHOP.timers,
           'sensor': EQUIPMENT_SHOP.sensors,
@@ -937,6 +946,9 @@ export const useGameStore = create<GameState>()(
             co2Mode: mode,
           }
         })),
+
+      setHeaterMode: (mode) => set((state) => ({ selectedEquipment: { ...state.selectedEquipment, heaterMode: mode } })),
+      setHeaterTargetTemp: (temp) => set((state) => ({ selectedEquipment: { ...state.selectedEquipment, heaterTargetTemp: temp } })),
 
       setCoolerMode: (mode) =>
         set((state) => ({
@@ -1378,7 +1390,7 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 5,
+      version: 6,
       // Новые достижения появляются и у тех, кто играл раньше
       merge: (saved, current) => {
         const old = { ...(saved ?? {}) } as Partial<GameState>;
@@ -1393,7 +1405,10 @@ export const useGameStore = create<GameState>()(
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
       migrate: (saved, version) => {
         const state = withStarterKit(saved as GameState);
-        const eq = state.selectedEquipment;
+        const greenhouses = EQUIPMENT_SHOP.boxes.filter((b) => b.type === 'greenhouse').map((b) => b.id);
+        // Теплица раньше была тёплой сама по себе, поэтому обогреватель её хозяевам в подарок
+        const heater = version < 6 && EQUIPMENT_SHOP.heaters.find(() => state.inventory.some((i) => greenhouses.includes(i.id) && i.quantity > 0) && !state.inventory.some((i) => i.type === 'equipment' && i.id.startsWith('heater-')));
+        const eq = heater && greenhouses.includes(state.selectedEquipment.boxId ?? '') ? { ...state.selectedEquipment, heaterId: heater.id } : state.selectedEquipment;
         const profile = version < 4
           ? { ...state.profile, experience: convertOldExperience(state.profile.experience) }
           : version < 5 ? { ...state.profile, experience: convertEvenExperience(state.profile.experience) } : state.profile;
@@ -1406,6 +1421,7 @@ export const useGameStore = create<GameState>()(
           tutorialDone: state.profile.totalHarvests > 0 ? [...TUTORIAL_STEPS] : state.tutorialDone ?? [],
           inventory: [
             ...state.inventory.filter((i) => i.quantity > 0),
+            ...(heater ? [{ id: heater.id, type: 'equipment' as const, name: heater.name, quantity: 1, equipment: heater }] : []),
             ...WELCOME_GIFT.filter((gift) => version < 2 && !state.inventory.some((i) => i.id === gift.id && i.quantity > 0)),
           ],
           selectedEquipment: {

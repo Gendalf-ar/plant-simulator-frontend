@@ -1,3 +1,4 @@
+import { isGreenhouse } from '../../utils/place';
 import { Suspense, useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
@@ -112,7 +113,9 @@ export const EnvironmentStats = () => {
 
   const selectedEquipment = useGameStore((state) => state.selectedEquipment);
   const externalTemperature = useGameStore((state) => state.externalTemperature);
+  const streetTemperature = useGameStore((state) => state.baseExternalTemperature);
   const season = useGameStore((state) => state.season);
+  const inGreenhouse = isGreenhouse(selectedEquipment.boxId);
   const tankNPK = selectedEquipment.tankNPK;
   const climate = useGameStore((state) => state.climate); // 🔥 климат из gameStore
 
@@ -275,9 +278,9 @@ export const EnvironmentStats = () => {
         className="flex justify-between items-center p-2 bg-white dark:bg-surface-800 rounded-lg border border-gray-200 dark:border-surface-700 shadow-sm hover:shadow-md transition cursor-pointer"
         onClick={() => handleParamClick('externalTemp')}
       >
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name="equipment.climate" size="sm" /> Температура вокруг бокса</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300"><Icon name="equipment.climate" size="sm" /> {inGreenhouse ? 'Температура на улице' : 'Температура в комнате'}</span>
         <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
-          {externalTemperature?.toFixed(1) ?? '--'}°C
+          {(inGreenhouse ? streetTemperature : externalTemperature)?.toFixed(1) ?? '--'}°C
         </span>
       </div>
     </>

@@ -10,6 +10,6 @@ export const getSettingsLink = (row: SettingsRow): string => `/settings?row=${ro
 export const SLOT_ROWS: Partial<Record<string, SettingsRow>> = {
   lightId: 'light', timerId: 'timer', climateControllerId: 'climate', humidifierId: 'humidifier',
   exhaustId: 'ventilation', fanId: 'ventilation', variableExhaustId: 'exhaust', filterId: 'filter',
-  autoWaterId: 'automation', autoFertilizerId: 'automation', coolerId: 'cooler', co2GeneratorId: 'co2',
+  autoWaterId: 'automation', autoFertilizerId: 'automation', coolerId: 'cooler', heaterId: 'heater', co2GeneratorId: 'co2',
   sensorTempId: 'sensors', sensorHumidityId: 'sensors', sensorCo2Id: 'sensors', sensorSubstrateId: 'sensors',
 };

@@ -146,6 +146,15 @@ export interface Cooler {
   requiredLevel: number;
 }
 
+export interface Heater {
+  id: string;
+  name: string;
+  /** Сколько тепла даёт, Вт */
+  heatingPower: number;
+  price: number;
+  requiredLevel: number;
+}
+
 export interface CO2Generator {
   id: string;
   name: string;
@@ -410,6 +419,7 @@ export type Equipment =
   | Treatment
   | Automation
   | Cooler
+  | Heater
   | CO2Generator
   | Timer
   | Sensor

@@ -4,7 +4,7 @@ import type { PlantState } from '../types/plant';
 import { getFeedState } from './nutrition';
 import { getFloodState, isDead } from './flooding';
 
-export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush' | 'flood' | 'dead' | 'exam';
+export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush' | 'flood' | 'dead' | 'exam' | 'cold';
 
 export interface PlantNeed {
   kind: NeedKind;
@@ -20,20 +20,22 @@ const NEEDS: Record<NeedKind, PlantNeed> = {
   feed: { kind: 'feed', icon: 'action.fertilize', label: 'Нужна подкормка' },
   flood: { kind: 'flood', icon: 'status.critical', label: 'Залито, не поливайте' },
   dead: { kind: 'dead', icon: 'action.remove', label: 'Погибло от перелива' },
+  cold: { kind: 'cold', icon: 'equipment.heater', label: 'Замёрзло, не растёт' },
   exam: { kind: 'exam', icon: 'status.critical', label: 'Осмотрите растение' },
   flush: { kind: 'flush', icon: 'action.water', label: 'Перекормлено, промойте' },
 };
 
 export const isRipe = (p: PlantState): boolean => p.health > 0 && p.stage === 'fruiting' && p.progress >= 100;
 
-/** Без воды или питания растение засыпает: не растёт, пока его не польют и не подкормят */
+/** Без воды, питания или тепла растение засыпает: не растёт, пока его не польют, не подкормят или не согреют */
 export const isAsleep = (p: PlantState): boolean =>
-  !isDead(p) && !isRipe(p) && (p.waterLevel <= 0 || (p.stage !== 'seed' && p.nutrition <= 0));
+  !isDead(p) && !isRipe(p) && (!!p.frozen || p.waterLevel <= 0 || (p.stage !== 'seed' && p.nutrition <= 0));
 
 /** Самое важное, что сейчас нужно растению, или null, если всё хорошо */
 export const getPlantNeed = (p: PlantState): PlantNeed | null => {
   if (isDead(p)) return NEEDS.dead;
   if (isRipe(p)) return NEEDS.harvest;
+  if (p.frozen) return NEEDS.cold;
   if (isAsleep(p)) return p.waterLevel <= 0 ? { ...NEEDS.water, label: 'Спит, полейте' } : { ...NEEDS.feed, label: 'Спит, подкормите' };
   const flood = getFloodState(p);
   if (flood === 'rot') return { ...NEEDS.flood, label: 'Корни гниют, не поливайте' };

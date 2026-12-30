@@ -12,6 +12,7 @@ import type { Light } from '../types/equipment';
 import { getFilterEffect } from '../utils/airFilter';
 import { getControlled, getHumidifierNote } from '../utils/climateAdvice';
 import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
+import { isGreenhouse } from '../utils/place';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { TankSolution } from '../components/Garden/TankSolution';
 import { usePlantStore } from '../store/plantStore';
@@ -44,6 +45,8 @@ export const Settings = () => {
     setAutoFertilizerTargetK,
     setCo2Mode,
     setCoolerMode,
+    setHeaterMode,
+    setHeaterTargetTemp,
     setCoolerTargetTemp,
     setExhaustMode,
     setAutoWaterEnabled,
@@ -60,6 +63,7 @@ export const Settings = () => {
   } = useGameStore();
 
   const externalTemperature = useGameStore((state) => state.externalTemperature);
+  const streetTemperature = useGameStore((state) => state.baseExternalTemperature);
   const tankCapacity = useGameStore((state) => state.selectedEquipment.tankCapacity);
   const tankWater = useGameStore((state) => state.selectedEquipment.tankWater);
   const tankPH = useGameStore((state) => state.selectedEquipment.tankPH);
@@ -101,6 +105,11 @@ export const Settings = () => {
 
   const coolerItem = getEquippedItem(selectedEquipment.coolerId);
   const coolerData = coolerItem?.equipment && 'coolingPower' in coolerItem.equipment ? coolerItem.equipment : null;
+
+  const heaterItem = getEquippedItem(selectedEquipment.heaterId);
+  const heaterMode = selectedEquipment.heaterMode ?? 'on';
+  const inGreenhouse = isGreenhouse(selectedEquipment.boxId);
+  const aroundText = `${inGreenhouse ? 'На улице' : 'В комнате'} сейчас ${(inGreenhouse ? streetTemperature : externalTemperature)?.toFixed(1) ?? '--'}°C`;
 
   const co2Item = getEquippedItem(selectedEquipment.co2GeneratorId);
   const co2Data = co2Item?.equipment && 'co2Boost' in co2Item.equipment ? co2Item.equipment : null;
@@ -401,7 +410,7 @@ export const Settings = () => {
                     ))}
                   </ul>
                   <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">
-                    Климат-контроль сам не греет и не охлаждает: он управляет этими приборами. Греют лампа и сплит-система.
+                    Климат-контроль сам не греет и не охлаждает: он управляет этими приборами. Греют обогреватель, лампа и сплит-система.
                   </p>
                 </SectionContent>
               </Card>
@@ -644,12 +653,12 @@ export const Settings = () => {
                 <SectionHeader section="cooler" icon="equipment.cooler" label={coolerItem.name} />
                 <SectionContent section="cooler">
                   <div className="mb-3">
-                    <NumberStepper label="Температура в комнате" unit="°C" value={selectedEquipment.coolerTargetTemp ?? null} min={10} max={40} step={0.5} start={25} onChange={setCoolerTargetTemp} onClear={() => setCoolerTargetTemp(null)} />
+                    <NumberStepper label={inGreenhouse ? 'Температура в теплице' : 'Температура в комнате'} unit="°C" value={selectedEquipment.coolerTargetTemp ?? null} min={10} max={40} step={0.5} start={25} onChange={setCoolerTargetTemp} onClear={() => setCoolerTargetTemp(null)} />
                     <p className="text-xs text-surface-400 mt-1">
-                      {coolerData.heats ? 'Сплит-система держит эту температуру: охлаждает в жару и греет в холод.' : 'Кондиционер будет охлаждать комнату до этой температуры.'}
+                      {coolerData.heats ? 'Сплит-система держит эту температуру: охлаждает в жару и греет в холод.' : 'Кондиционер охлаждает до этой температуры, но не греет.'}
                       {climateItem && autoTargets.temperature !== null && ` Сейчас её задаёт климат-контроль: ${autoTargets.temperature} °C.`}
                       <br />
-                      Текущая температура снаружи: {externalTemperature?.toFixed(1) ?? '--'}°C
+                      {aroundText}
                     </p>
                   </div>
                   <p className="text-sm text-surface-600 dark:text-surface-300">
@@ -670,6 +679,28 @@ export const Settings = () => {
                     >
                       Выкл
                     </Button>
+                  </div>
+                </SectionContent>
+              </Card>
+              </div>
+            )}
+
+            {/* ОБОГРЕВАТЕЛЬ */}
+            {heaterItem && (
+              <div id="section-heater" className="scroll-mt-4 rounded-2xl">
+              <Card className="!p-0 overflow-hidden">
+                <SectionHeader section="heater" icon="equipment.heater" label={heaterItem.name} />
+                <SectionContent section="heater">
+                  <NumberStepper label="Греть до" unit="°C" value={selectedEquipment.heaterTargetTemp ?? null} min={10} max={40} step={0.5} start={24} onChange={setHeaterTargetTemp} onClear={() => setHeaterTargetTemp(null)} />
+                  <p className="mt-1 text-xs text-surface-500 dark:text-surface-300">
+                    {climateItem && autoTargets.temperature !== null
+                      ? `Температуру задаёт климат-контроль: ${autoTargets.temperature} °C.`
+                      : `Включается сам, когда холоднее ${selectedEquipment.heaterTargetTemp ?? 24} °C.`} {aroundText}.
+                    {inGreenhouse && ' Вытяжка уносит тепло: на зиму её лучше убавить.'}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" variant={heaterMode === 'on' ? 'primary' : 'outline'} onClick={() => setHeaterMode('on')}>Вкл</Button>
+                    <Button size="sm" variant={heaterMode === 'off' ? 'danger' : 'outline'} onClick={() => setHeaterMode('off')}>Выкл</Button>
                   </div>
                 </SectionContent>
               </Card>

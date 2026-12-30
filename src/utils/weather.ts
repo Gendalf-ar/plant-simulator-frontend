@@ -26,8 +26,8 @@ const WEATHER: Record<WeatherKind, Omit<Weather, 'kind'>> = {
   rain: { name: 'Дождь', icon: 'weather.rain', temperature: -2, humidity: 75, hint: 'Земля сохнет вдвое медленнее, воздух сырой' },
   heat: { name: 'Жара', icon: 'weather.heat', temperature: 4, humidity: 40, hint: 'Земля сохнет намного быстрее, следите за поливом' },
   fog: { name: 'Туман', icon: 'weather.fog', temperature: -1, humidity: 75, hint: 'Воздух сырой, поливать можно реже' },
-  snow: { name: 'Снег', icon: 'weather.snow', temperature: -1.5, humidity: 60, hint: 'Прохладно, поливать можно реже' },
-  frost: { name: 'Мороз', icon: 'weather.frost', temperature: -3, humidity: 45, hint: 'Холодно и сухо, в боксе с утеплением теплее' },
+  snow: { name: 'Снег', icon: 'weather.snow', temperature: -1.5, humidity: 60, hint: 'Морозно, снег ложится на крышу теплицы' },
+  frost: { name: 'Мороз', icon: 'weather.frost', temperature: -3, humidity: 45, hint: 'Самый холодный день. Проверьте обогреватель в теплице' },
 };
 
 // Чем чаще вид погоды повторяется в списке, тем он вероятнее
@@ -68,6 +68,13 @@ export const getMinutesToDemand = (season: Season, day: number, variety: PlantVa
 export const willRipenInSeason = (season: Season, day: number, { category, growthMinutes, floweringType }: SeedStrain): boolean =>
   growthMinutes <= 180 && floweringType !== 'photoperiod'
   && [0.9, 1.1].every((pace) => isInSeason(getSeasonAfter(season, day, Math.round((growthMinutes * pace) / DAY_MINUTES)), category));
+
+/** Мороз за стеклом теплицы. В другие сезоны на улице примерно так же, как у бокса */
+export const getStreetTemperature = (season: Season, day: number, hour: number): number => {
+  if (season !== 'winter') return getOutdoorTemperature(season, day, hour);
+  const noise = (((Math.sin(day * 1000 + hour) * 10000) % 1) + 1) % 1;
+  return Math.round((-6 + 3 * Math.sin(((hour - 9) / 12) * Math.PI) + (noise - 0.5) * 4 + getWeather(season, day).temperature) * 10) / 10;
+};
 
 /** Температура вокруг бокса: зависит от сезона, времени суток и погоды */
 export const getOutdoorTemperature = (season: Season, day: number, hour: number): number => {

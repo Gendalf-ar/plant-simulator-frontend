@@ -38,6 +38,12 @@ export const getExhaustExchange = (power: number, { volume, isOpen }: Room): num
 export const getWallLoss = ({ volume, insulation, isOpen }: Room): number =>
   isOpen ? 0 : AIR.wallLoss * (1 - insulation) * Math.cbrt(baseBoxVolume / volume);
 
+interface Thermostat { target: number; temperature: number; outside: number; heatRate: number; heat: number; maxHeat: number; maxCool: number }
+
+/** Сколько тепла в секунду добавить (или забрать, если меньше нуля), чтобы в теплице держалась заданная температура. Больше своей мощности прибор не даст */
+export const getThermostatHeat = ({ target, temperature, outside, heatRate, heat, maxHeat, maxCool }: Thermostat): number =>
+  Math.max(-maxCool, Math.min(maxHeat, heatRate * (target - outside) - heat + (target - temperature) * AIR.thermostat));
+
 export interface AirChange {
   /** Воздух вокруг бокса */
   outside: Air;

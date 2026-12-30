@@ -20,6 +20,7 @@ const equipmentTypeMap: Record<string, { label: string; icon: string }> = {
   autoWaterId: { label: 'Автополив', icon: 'equipment.automation' },
   autoFertilizerId: { label: 'Дозатор', icon: 'equipment.automation' },
   coolerId: { label: 'Кондиционер', icon: 'equipment.cooler' },
+  heaterId: { label: 'Обогреватель', icon: 'equipment.heater' },
   co2GeneratorId: { label: 'CO₂-генератор', icon: 'equipment.co2' },
   timerId: { label: 'Таймер', icon: 'equipment.timer' },
   sensorCo2Id: { label: 'Датчик CO₂', icon: 'equipment.sensor' },

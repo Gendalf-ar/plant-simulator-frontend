@@ -28,6 +28,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   protection: ['Защита', percent],
   plantSlots: ['Мест для растений', plain],
   coolingPower: ['Охлаждение', plain],
+  heatingPower: ['Мощность', (v) => `${v / 1000} кВт`],
   co2Boost: ['CO₂', (v) => `+${v} ppm`],
   durationHours: ['Работает', (v) => `${v} ч`],
   capacity: ['Бак', (v) => `${v} л`],
@@ -76,10 +77,12 @@ export const getEquipmentSpecs = (equipment: object): { label: string; value: st
   }
   const cured = AILMENTS.filter((a) => a.cure === data.type).map((a) => CURED[a.id]);
   if (cured.length > 0) specs.push({ label: 'Помогает от', value: cured.join(' и ') });
+  if (data.type === 'greenhouse') specs.push({ label: 'Зимой', value: 'нужен обогреватель' });
+  if (data.heatingPower) specs.push({ label: 'Греет', value: 'теплицу, бокс и комнату' });
   if (data.climateControl === true) specs.push({ label: 'Рост под крышей', value: '+10%' });
   if ('airflow' in data) specs.push({ label: 'Работает', value: 'вместе с вытяжкой' });
   if (data.id === 'timer-basic') specs.push({ label: 'С лампой и верными часами', value: 'рост +5%' });
-  if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, кондиционером, CO₂' }, { label: 'Нужны', value: 'датчики температуры и влажности' });
+  if (typeof data.id === 'string' && data.id.startsWith('climate-')) specs.push({ label: 'Управляет', value: 'вытяжкой, увлажнителем, кондиционером, обогревателем, CO₂' }, { label: 'Нужны', value: 'датчики температуры и влажности' });
   if (data.npkPercent && typeof data.tier === 'number') {
     const { n, p, k } = data.npkPercent as { n: number; p: number; k: number };
     specs.push(

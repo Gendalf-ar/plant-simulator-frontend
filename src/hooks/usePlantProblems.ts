@@ -93,8 +93,8 @@ export const usePlantProblems = () => {
           plantName,
           type: 'health',
           severity: 'high',
-          message: `${plantName}: растение спит и не растёт`,
-          recommendation: thirsty ? 'Полейте его, и рост продолжится' : 'Подкормите его, и рост продолжится',
+          message: plant.frozen ? `${plantName}: замёрзло и не растёт` : `${plantName}: растение спит и не растёт`,
+          recommendation: plant.frozen ? getAirAdvice('cold', selectedEquipment, externalTemperature, ideal?.tempMax ?? 28) : thirsty ? 'Полейте его, и рост продолжится' : 'Подкормите его, и рост продолжится',
           requiredLevel: 1,
         });
       }

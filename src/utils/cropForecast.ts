@@ -45,11 +45,19 @@ const RECENT = 6;
 /** На такую долю может ошибиться расчёт срока. Если за это время сменится сезон, цена остаётся под вопросом */
 const TIME_ERROR = 0.07;
 
-/** Каким станет растение к сбору, если ухаживать за ним так же, как сейчас */
-const growUp = (plant: PlantState, days: number): PlantState => {
-  // Сытость скачет от подкормки до подкормки, поэтому берём среднюю по последним записям дневника
+/** Сытость скачет от подкормки до подкормки: средняя по последним записям дневника и её обычный разброс */
+const getFeeding = (plant: PlantState): { mean: number; swing: number } => {
   const recent = [getFeedScore(plant), ...(plant.diary ?? []).slice(-RECENT).map((point) => point[5] / 100)];
-  const level = 10 + 50 * (recent.reduce((sum, score) => sum + score, 0) / recent.length);
+  const mean = recent.reduce((sum, score) => sum + score, 0) / recent.length;
+  return { mean, swing: Math.sqrt(recent.reduce((sum, score) => sum + (score - mean) ** 2, 0) / recent.length) };
+};
+
+/** Уровень питания, который даёт такую сытость */
+const getLevel = (score: number): number => 10 + 50 * score;
+
+/** Каким станет растение к сбору, если ухаживать за ним так же, как сейчас */
+const growUp = (plant: PlantState, days: number, score: number): PlantState => {
+  const level = getLevel(score);
   const grown: PlantState = {
     ...plant, stage: 'fruiting', progress: 100,
     health: plant.health < 60 ? plant.health : 100,
@@ -77,7 +85,8 @@ export const getCropForecast = (plant: PlantState): CropForecast | null => {
   const minutes = getMinutesToHarvest(plant);
   const days = minutes === null ? Math.max(0, plant.totalDays - (plant.growthDays ?? 0)) : (minutes * 60) / DAY_DURATION_SECONDS;
   const { estimateHarvest } = usePlantStore.getState();
-  const grown = growUp(plant, days);
+  const { mean, swing } = getFeeding(plant);
+  const grown = growUp(plant, days, mean);
   // Все сезоны, в которые урожай может созреть: у долгих сортов их бывает несколько
   const first = Math.max(0, Math.floor(days * (1 - TIME_ERROR) - 0.5));
   const last = Math.ceil(days * (1 + TIME_ERROR) + 0.5);
@@ -85,8 +94,11 @@ export const getCropForecast = (plant: PlantState): CropForecast | null => {
   const middle = estimateHarvest(grown);
   if (!middle) return null;
 
-  const from = Math.max(0, Math.round(middle.quality - spread * (1 + getSkew(plant.plantId))));
-  const to = Math.min(100, from + spread * 2);
+  // Качество зависит и от сытости в миг сбора. Кто кормит рывками, может попасть и на сытый день, и на голодный
+  const hungry = getLevel(Math.max(0, mean - swing));
+  const luck = middle.quality - (estimateHarvest({ ...grown, nitrogen: hungry, phosphorus: hungry, potassium: hungry })?.quality ?? middle.quality);
+  const from = Math.max(0, Math.round(middle.quality - luck - spread * (1 + getSkew(plant.plantId))));
+  const to = Math.min(100, Math.round(from + (spread + luck) * 2));
   const guesses = seasons.flatMap((season) => [from, to].map((quality) => estimateHarvest(grown, { season, quality })!));
   const coins = guesses.map(({ reward }) => reward.coins);
   const isMixed = guesses.some((g) => g.inSeason !== guesses[0].inSeason);

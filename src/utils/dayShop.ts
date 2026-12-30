@@ -55,6 +55,7 @@ const GEAR = [
   ...withType('ventilation', EQUIPMENT_SHOP.ventilations),
   ...withType('automation', EQUIPMENT_SHOP.automations),
   ...withType('cooler', EQUIPMENT_SHOP.coolers),
+  ...withType('heater', EQUIPMENT_SHOP.heaters),
   ...withType('co2', EQUIPMENT_SHOP.co2Generators),
   ...withType('timer', EQUIPMENT_SHOP.timers),
   ...withType('sensor', EQUIPMENT_SHOP.sensors),

@@ -15,9 +15,9 @@ export const applyToGarden = (factor: LabFactor, value: number): string => {
       game.setTimerHours(MORNING, (MORNING + value) % 24);
       return `Таймер в саду поставлен на ${value} ч света.`;
     case 'temperature':
-      if (!climateControllerId) return `Держите в саду около ${value}°. Помогут лампа, вытяжка и кондиционер, а климат-контроль научится управлять ими сам.`;
+      if (!climateControllerId) return `Держите в саду около ${value}°. Помогут обогреватель, вытяжка и кондиционер, а климат-контроль научится управлять ими сам.`;
       game.setTargetTemperature(value);
-      return `Климат-контроль в саду настроен на ${value}°. Держать их он будет вытяжкой и кондиционером, если они стоят.`;
+      return `Климат-контроль в саду настроен на ${value}°. Держать их он будет вытяжкой, кондиционером и обогревателем, если они стоят.`;
     case 'humidity':
       if (!climateControllerId) return `Держите в саду влажность около ${value}%. Поднимает её увлажнитель, опускает вытяжка.`;
       game.setTargetHumidity(value);

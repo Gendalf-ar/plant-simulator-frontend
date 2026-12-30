@@ -48,6 +48,8 @@ export interface PlantState {
   nutrition: number;
   temperature: number;
   humidity: number;
+  /** Замёрзло: не растёт, пока не станет теплее */
+  frozen?: boolean;
   co2: number;
   nitrogen: number;
   phosphorus: number;

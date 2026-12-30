@@ -120,6 +120,17 @@ export const CoolerFigure = ({ on }: { on: boolean }) => (
   </g>
 );
 
+/** Обогреватель. 0,0 – центр дна */
+export const HeaterFigure = ({ on }: { on: boolean }) => (
+  <g>
+    {on && [-9, 0, 9].map((x, i) => (
+      <path key={x} className="art-breeze" d={`M ${x} -48 q 4 -5 0 -10 q -4 -5 0 -10`} stroke="#ff9a4a" strokeWidth={2.4} strokeLinecap="round" fill="none" style={{ animationDelay: `${-i * 0.5}s` }} />
+    ))}
+    <Shadow rx={18} />
+    <Shot name={`heater-${on ? 'on' : 'off'}`} half={0.85} at={0.72} k={29} />
+  </g>
+);
+
 /** Табло датчиков. 0,0 – левый верхний угол */
 export const SensorFigure = ({ lines }: { lines: string[] }) => (
   <g>
@@ -143,13 +154,13 @@ const GROUND: Record<Season, { sky: string; far: string; near: string; grass: st
   spring: { sky: '#bfe6f7', far: '#a8d98c', near: '#86c56a', grass: '#6fb155', soil: '#8a6240' },
   summer: { sky: '#aee0f8', far: '#9fd08a', near: '#7fbd68', grass: '#6aa654', soil: '#8a6240' },
   autumn: { sky: '#d3e2ea', far: '#d9b35c', near: '#c98f45', grass: '#b0893f', soil: '#7d5838' },
-  winter: { sky: '#d6e6f2', far: '#e6eff6', near: '#f3f8fb', grass: '#ffffff', soil: '#8f7a69' },
+  winter: { sky: '#d6e6f2', far: '#e6eff6', near: '#f3f8fb', grass: '#ffffff', soil: '#dfe9f2' },
 };
 
 const DULL: WeatherKind[] = ['rain', 'fog', 'snow'];
 
 /** Капли или снежинки. Два одинаковых слоя сдвигаются вниз, чтобы движение не прерывалось */
-const Precipitation = ({ snow, shifts = [-300, 0] }: { snow: boolean; shifts?: number[] }) => (
+export const Precipitation = ({ snow, shifts = [-300, 0] }: { snow: boolean; shifts?: number[] }) => (
   <g className={snow ? 'art-snow' : 'art-rain'}>
     {shifts.flatMap((shift) => Array.from({ length: 34 }, (_, i) => {
       const x = rnd(i) * 420 - 10;
@@ -161,15 +172,11 @@ const Precipitation = ({ snow, shifts = [-300, 0] }: { snow: boolean; shifts?: n
   </g>
 );
 
-export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeather, view, isFestive = false, tall }: {
+export const OutdoorBackdrop = ({ night, season, weather, view, tall }: {
   night: boolean; season: Season; weather: WeatherKind; view?: string;
-  /** В новогодние праздники вокруг сада лежит снег. На растения он не влияет */
-  isFestive?: boolean;
   /** Сколько неба сверху и земли снизу добавить для высокой картинки */
   tall?: { top: number; bottom: number };
 }) => {
-  const season = isFestive ? 'winter' : realSeason;
-  const weather = isFestive && (realWeather === 'heat' || realWeather === 'rain') ? 'cloudy' : realWeather;
   const ground = GROUND[season];
   const dull = DULL.includes(weather);
   const shade = (c: string) => (night ? mix(c, '#14233f', 0.62) : c);
@@ -217,7 +224,6 @@ export const OutdoorBackdrop = ({ night, season: realSeason, weather: realWeathe
       {weather === 'fog' && [96, 140, 186].map((y, i) => (
         <rect key={y} x={i % 2 ? 40 : -30} y={y} width={390} height={26} rx={13} fill={shade('#eef2f4')} opacity={0.6} />
       ))}
-      {(weather === 'rain' || weather === 'snow' || isFestive) && <Precipitation snow={weather === 'snow' || isFestive} shifts={tall ? [-600, -300, 0, 300] : undefined} />}
     </g>
   );
 };

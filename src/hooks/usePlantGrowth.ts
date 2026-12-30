@@ -29,7 +29,7 @@ export const usePlantGrowth = () => {
         const name = findStrain(p.strainId)?.name ?? 'Растение';
         if (isDead(p) && !isDead(currentPlants[i])) useNotificationStore.getState().show(`${name}: корни сгнили, растение погибло от перелива`, 'error');
         if (!isAsleep(p) || isAsleep(currentPlants[i])) return;
-        useNotificationStore.getState().show(`${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
+        useNotificationStore.getState().show(p.frozen ? `${name}: замёрзло и не растёт. Согрейте теплицу` : `${name}: растение уснуло и не растёт. Полейте и подкормите его`, 'warning');
       });
 
       const now = getNow();

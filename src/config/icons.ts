@@ -43,6 +43,7 @@ export type IconName =
   | 'equipment.treatment'
   | 'equipment.automation'
   | 'equipment.cooler'
+  | 'equipment.heater'
   | 'equipment.co2'
   | 'equipment.timer'
   | 'equipment.sensor'
@@ -138,6 +139,7 @@ export const ICONS: Record<IconName, string> = {
   'equipment.treatment': '/icons/equipment/treatment.svg',
   'equipment.automation': '/icons/equipment/automation.svg',
   'equipment.cooler': '/icons/equipment/cooler.svg',
+  'equipment.heater': '/icons/equipment/heater.svg',
   'equipment.co2': '/icons/equipment/co2.svg',
   'equipment.timer': '/icons/equipment/timer.svg',
   'equipment.sensor': '/icons/equipment/sensor.svg',
@@ -233,6 +235,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'equipment.treatment': '💊',
   'equipment.automation': '🤖',
   'equipment.cooler': '❄️',
+  'equipment.heater': '🔥',
   'equipment.co2': '🧪',
   'equipment.timer': '⏱️',
   'equipment.sensor': '📡',
@@ -305,6 +308,7 @@ export const CATEGORY_ICON_KEY: Record<string, IconName> = {
   'Лечение': 'equipment.treatment',
   'Автоматизация': 'equipment.automation',
   'Кондиционеры': 'equipment.cooler',
+  'Обогреватели': 'equipment.heater',
   'CO₂-генераторы': 'equipment.co2',
   'Таймеры': 'equipment.timer',
   'Датчики': 'equipment.sensor',

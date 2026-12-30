@@ -312,7 +312,7 @@ export const Inventory = () => {
                       if (window.confirm('Сбросить всю экипировку?')) {
                         const types = [
                           'pot', 'light', 'substrate', 'box', 'exhaust', 'fan',
-                          'auto-water', 'auto-fertilizer', 'cooler', 'co2', 'timer',
+                          'auto-water', 'auto-fertilizer', 'cooler', 'heater', 'co2', 'timer',
                           'sensor-co2', 'sensor-temp', 'sensor-humidity', 'sensor-substrate',
                           'climate', 'humidifier', 'variable-exhaust',
                           'ph-meter', 'tds-meter',

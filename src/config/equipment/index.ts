@@ -8,6 +8,7 @@ import { ventilations } from './ventilations';
 import { treatments } from './treatments';
 import { automations } from './automations';
 import { coolers } from './coolers';
+import { heaters } from './heaters';
 import { co2Generators } from './co2Generators';
 import { timers } from './timers';
 import { sensors } from './sensors';
@@ -38,6 +39,7 @@ export const EQUIPMENT_SHOP = {
   treatments,
   automations,
   coolers,
+  heaters,
   co2Generators,
   timers,
   sensors,
@@ -70,6 +72,7 @@ export type {
   Treatment,
   Automation,
   Cooler,
+  Heater,
   CO2Generator,
   Timer,
   Sensor,

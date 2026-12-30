@@ -53,7 +53,7 @@ set(0); ok(!G.getState().getCalendar().canClaim&&G.getState().claimDailyReward()
 const {getEquipSlot}=await L('/src/utils/equipSlot.ts');
 const {shopService}=await L('/src/services/shopService.ts');
 const fresh=()=>{P.setState({plants:[]});G.setState(G.getInitialState(),true);};
-const buyType={kitchen:'kitchen',pots:'pot',hydroSystems:'pot',hydroParts:'hydroPart',lights:'light',substrates:'substrate',boxes:'box',ventilations:'ventilation',treatments:'treatment',automations:'automation',coolers:'cooler',co2Generators:'co2',timers:'timer',sensors:'sensor',climateControllers:'climate',humidifiers:'humidifier',variableExhausts:'variable-exhaust',carbonFilters:'filter',fertilizers:'fertilizer',phAdjusters:'phAdjuster',phMeters:'phMeter',tdsMeters:'tdsMeter',autoPHMeters:'autoPHMeter',autoTDSMeters:'autoTDSMeter',presses:'press',pressSupplies:'pressSupply',dryingRacks:'drying',extraction:'extraction',freezers:'freezer',boosters:'booster'};
+const buyType={kitchen:'kitchen',pots:'pot',hydroSystems:'pot',hydroParts:'hydroPart',lights:'light',substrates:'substrate',boxes:'box',ventilations:'ventilation',treatments:'treatment',automations:'automation',coolers:'cooler',heaters:'heater',co2Generators:'co2',timers:'timer',sensors:'sensor',climateControllers:'climate',humidifiers:'humidifier',variableExhausts:'variable-exhaust',carbonFilters:'filter',fertilizers:'fertilizer',phAdjusters:'phAdjuster',phMeters:'phMeter',tdsMeters:'tdsMeter',autoPHMeters:'autoPHMeter',autoTDSMeters:'autoTDSMeter',presses:'press',pressSupplies:'pressSupply',dryingRacks:'drying',extraction:'extraction',freezers:'freezer',boosters:'booster'};
 const consumable=new Set(['kitchen','hydroParts','treatments','fertilizers','phAdjusters','presses','pressSupplies','dryingRacks','extraction','freezers','boosters']);
 let n=0;
 for(const [cat,list] of Object.entries(EQUIPMENT_SHOP)) for(const it of list){
@@ -70,7 +70,7 @@ for(const [cat,list] of Object.entries(EQUIPMENT_SHOP)) for(const it of list){
   if(!r||![r.health,r.waterLevel,r.temperature,r.humidity,r.co2].every(Number.isFinite)) ok(false,'7 simulation breaks with '+it.id);
   G.getState().unequipItem(slot); if(G.getState().selectedEquipment[keys[0]]!==null) ok(false,'7 unequip '+it.id);
 }
-ok(n===139,'7 checked items '+n);
+ok(n===140,'7 checked items '+n);
 const sl=id=>getEquipSlot(id);
 ok(sl('sensor-hygrometer-basic')==='sensor-humidity'&&sl('sensor-thermometer-basic')==='sensor-temp'&&sl('vent-fan-small')==='fan'&&sl('vent-exhaust-small')==='exhaust','7 right slots');
 // ===== 8 new game: any level-1 seed affordable can be planted

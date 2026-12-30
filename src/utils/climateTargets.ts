@@ -23,6 +23,10 @@ export const hasAutoTargets = (controllerId: string | null) =>
 export const getCoolerTarget = (settings: ClimateSettings & { coolerTargetTemp?: number | null }, targets: ClimateTargets): number =>
   (settings.climateControllerId ? targets.temperature : null) ?? settings.coolerTargetTemp ?? 25;
 
+/** До скольких градусов греет обогреватель. С климат-контролем командует он */
+export const getHeaterTarget = (settings: ClimateSettings & { heaterTargetTemp?: number | null }, targets: ClimateTargets): number =>
+  (settings.climateControllerId ? targets.temperature : null) ?? settings.heaterTargetTemp ?? 24;
+
 /** Какой климат держать. Контроллер PRO сам берёт середину между пожеланиями всех растений в саду */
 export const getClimateTargets = (settings: ClimateSettings, plants: { strainId: string }[]): ClimateTargets => {
   const manual = { temperature: settings.targetTemperature, humidity: settings.targetHumidity, co2: settings.targetCo2, isAuto: false };
