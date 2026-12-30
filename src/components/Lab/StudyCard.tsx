@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom';
 import { findDiscovery } from '../../data/labBook';
 import { getBookStatus } from '../../utils/labStudy';
 import type { Study } from '../../utils/labStudy';
+import type { findGrown } from '../../utils/knowledge';
 import { Card } from '../UI';
+import { GrownLine } from './GrownLine';
 
 const TEXT = 'text-sm text-surface-700 dark:text-surface-200';
 const MUTED = 'text-xs text-surface-500 dark:text-surface-400';
 
 /** Что опыт добавил в книгу открытий. Если ничего – карточки нет */
-export const StudyCard = ({ study: { book, opened, proved, isRepeat }, before }: { study: Study; before?: string }) => {
+export const StudyCard = ({ study: { book, opened, proved, isRepeat }, before, grown }: { study: Study; before?: string; grown: ReturnType<typeof findGrown> }) => {
   if (opened.length + proved.length === 0) return null;
   const { rank } = getBookStatus(book);
   return (
@@ -26,6 +28,7 @@ export const StudyCard = ({ study: { book, opened, proved, isRepeat }, before }:
           );
         })}
       </ul>
+      <GrownLine grown={grown} />
       {opened.length > 0 && <p className={`mt-3 ${MUTED}`}>Работает ли это у других? Предскажите то же на другом сорте, и закон станет проверенным.</p>}
       {isRepeat && <p className={`mt-3 ${MUTED}`}>Такой опыт уже есть в журнале, поэтому прогноз не засчитан.</p>}
       <Link to="/lab?tab=book" state={{ toBook: true }} className="mt-3 inline-block py-1 text-sm underline underline-offset-2 text-surface-700 dark:text-surface-200">Книга открытий</Link>

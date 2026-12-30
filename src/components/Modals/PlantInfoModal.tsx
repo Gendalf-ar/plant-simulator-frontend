@@ -2,6 +2,9 @@
 
 import { CropLine } from '../Plant/CropLine';
 import { AilmentCard } from '../Plant/AilmentCard';
+import { ExamBlock } from '../Plant/ExamBlock';
+import { findTroubles, isMystery } from '../../utils/exam';
+import type { AilmentId } from '../../data/ailments';
 import { TrainingBlock } from '../Plant/TrainingBlock';
 import { NatureBlock } from '../Plant/NatureBlock';
 import { getPlantLook } from '../../utils/plantLook';
@@ -51,13 +54,15 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
   const plant = plants[currentIndex];
   const { removePlant } = usePlantStore();
   const { water, feed } = usePlantCare();
-  const { selectedEquipment, refillTank, inventory } = useGameStore();
+  const game = useGameStore();
+  const { selectedEquipment, refillTank, inventory } = game;
   const { success } = useNotification();
 
   if (!plant) return null;
 
   const strain = findStrain(plant.strainId);
   const system = findSystem(plant.potId);
+  const unknown = findTroubles(plant, selectedEquipment).filter((id) => isMystery(plant, id, game));
   const roots = describeRoots(plant);
   const daysSincePlanted = Math.floor((getNow() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
 
@@ -155,6 +160,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
             potId={plant.potId}
             substrateId={plant.substrateId}
             interactive={true}
+            unknown={unknown}
           />
         </div>
 
@@ -190,7 +196,8 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
 
         <div className="space-y-4">
           <FloodLine plant={plant} />
-          {plant.diseases.map((id) => <AilmentCard key={id} plant={plant} id={id} />)}
+          <ExamBlock key={`exam-${plant.plantId}`} plant={plant} />
+          {plant.diseases.filter((id) => !unknown.includes(id as AilmentId)).map((id) => <AilmentCard key={id} plant={plant} id={id} />)}
           {system && <HydroPanel plant={plant} system={system} />}
           <FeedPanel plant={plant} isHydro={!!system} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />

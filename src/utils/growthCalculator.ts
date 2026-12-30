@@ -6,7 +6,7 @@ import type { Cooler, CO2Generator, VariableExhaust, Humidifier, Pot } from '../
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurrentlyOn } from './lighting';
-import { addToLog, applyWatering, getBurn, getDiet, getFeedScore, getFeedState } from './nutrition';
+import { addToLog, applyWatering, getBurn, getFeedScore, getFeedState } from './nutrition';
 import { readSensor } from './sensors';
 import { rangeScore } from './conditions';
 import { getBasilShare, getPollinatorShare, needsBees } from './neighbors';
@@ -15,23 +15,21 @@ import { addCareLog } from './careLog';
 import { addClimate } from './climateLog';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
-import { getNatureAppetite, getNatureStress } from './nature';
+import { getNatureStress } from './nature';
 import { getClimateTargets } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
 import { growOlder } from './training';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
-import { getBoost } from './boosters';
+import { getDrain } from './drain';
 import { dryFlood, getFloodDamage, isDead } from './flooding';
-import { findSubstrate } from './soil';
 import { findSystem, PUMP_LEVEL } from './hydro';
 import { findStrain } from '../config/seeds/registry';
-import { getLifeStage, getWaterAppetite, STAGE_APPETITE } from './lifeStage';
+import { getLifeStage } from './lifeStage';
 import { getOutdoorTemperature, getWeather } from './weather';
-import { getExhaustExchange, getLeak, getThirst, getWallLoss, stepAir, warmHumidity } from './air';
+import { getExhaustExchange, getLeak, getWallLoss, stepAir, warmHumidity } from './air';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
-const dailyDrain = SIMULATION.dailyDrain;
 const air = SIMULATION.air;
 const stages = SIMULATION.stages;
 const absence = SIMULATION.absence;
@@ -348,6 +346,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     co2Flow += (isDay ? -air.co2Uptake : air.co2Breath) * activity;
   }
 
+  // Влажный воздух, который не движется, – дом для грибка
+  const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room);
+
   // ---- 13. Расчёт климата ----
   const next = stepAir({ temperature: commonTemp, humidity: commonHumidity, co2: commonCo2 }, {
     outside,
@@ -370,6 +371,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       humidity: newCommonHumidity,
       co2: newCommonCo2,
       at: getNow(),
+      hasAirflow,
     }
   });
 
@@ -401,8 +403,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const { healthBonus } = useGameStore.getState().getEquipmentBonus();
   const waterFloor = autoWaterId && autoWaterEnabled ? absence.automatedFloor : absence.waterFloor;
   const nutritionFloor = autoFertilizerId && autoFertilizerEnabled ? absence.automatedFloor : absence.nutritionFloor;
-  // Влажный воздух, который не движется, – дом для грибка
-  const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room);
   const passed = (getNow() - (climateState?.at ?? getNow())) / 1000;
   if (Object.keys(helpers).length > 0 && passed > 0 && passed <= absence.afterSeconds) {
     useGameStore.setState({ helpers: tireHelpers(helpers, passed / DAY_DURATION_SECONDS) });
@@ -433,40 +433,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const life = getLifeStage(plant, strain, elapsedDays, getDayLength(selectedEquipment) <= FLOWERING_HOURS);
     const { stage: currentStage } = life;
 
-    const stageMultiplier = STAGE_APPETITE[currentStage];
-
-    const substrate = findSubstrate(plant.substrateId);
     const hydro = findSystem(plant.potId);
 
     const potId = plant.potId;
     const potItem = potId ? inventory.find(i => i.id === potId) : null;
     const pot = potItem?.equipment as Pot | null;
 
-    // Питает тот грунт, в котором растение посажено
-    const nutritionBonus = substrate?.nutritionBonus ?? 1;
-    const waterRetentionFactor = substrate ? 1 / substrate.waterRetention : 1;
-    const volumeFactorForPot = pot ? 1 / (pot.volumeMultiplier || 1) : 1;
-    const combinedWaterFactor = waterRetentionFactor * volumeFactorForPot;
-
-    const cec = substrate?.cec ?? 20;
-    const cecNormalized = cec / 20;
-    const npkRetentionFactor = 1 / cecNormalized;
-
-    const daySeconds = DAY_DURATION_SECONDS;
-    const appetite = (strain.appetite ?? 1) * getNatureAppetite(plant);
     const stress = strain.stress * getNatureStress(plant);
-    const hunger = appetite * getDiet(plant.strainId);
-    // Сухой и тёплый воздух тянет воду, сырой почти не берёт. Погода и утепление бокса уже учтены в этом воздухе
-    const thirst = getThirst(next, strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety]);
-    const baseWaterDrain = (dailyDrain.water / daySeconds) * getWaterAppetite(currentStage, life.progress) * appetite * thirst;
-    const baseNPKDrain = (dailyDrain.npk / daySeconds) * stageMultiplier.npk * hunger;
-    const baseNutritionDrain = (dailyDrain.nutrition / daySeconds) * stageMultiplier.nutrition * hunger;
-
-    const effectiveWaterDrain = baseWaterDrain * combinedWaterFactor;
-    const thrift = 1 - getBoost(plant, 'organic');
-    const effectiveNPKDrain = baseNPKDrain * npkRetentionFactor * thrift;
-    // Питательный субстрат сам кормит растение: 1 – обычный расход
-    const effectiveNutritionDrain = (baseNutritionDrain / (0.5 + 0.5 * nutritionBonus)) * thrift;
+    const { thirst, ...use } = getDrain({ ...plant, stage: currentStage, progress: life.progress }, strain, next, pot?.volumeMultiplier);
 
     // Спелое растение ждёт хозяина и ничего не тратит
     const ripe = isRipe(plant);
@@ -477,11 +451,11 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     const flood = dryFlood(plant.flood ?? 0, sinceLastUpdate / 1000, plant.substrateId, thirst);
     const floodDamage = getFloodDamage(plant.flood ?? 0, flood, sinceLastUpdate / 1000);
-    let newWater = drain(plant.waterLevel, effectiveWaterDrain, waterFloor);
-    let newNutrition = drain(plant.nutrition, effectiveNutritionDrain, nutritionFloor);
-    let newNitrogen = drain(plant.nitrogen, effectiveNPKDrain, nutritionFloor);
-    let newPhosphorus = drain(plant.phosphorus, effectiveNPKDrain, nutritionFloor);
-    let newPotassium = drain(plant.potassium, effectiveNPKDrain, nutritionFloor);
+    let newWater = drain(plant.waterLevel, use.water, waterFloor);
+    let newNutrition = drain(plant.nutrition, use.nutrition, nutritionFloor);
+    let newNitrogen = drain(plant.nitrogen, use.npk, nutritionFloor);
+    let newPhosphorus = drain(plant.phosphorus, use.npk, nutritionFloor);
+    let newPotassium = drain(plant.potassium, use.npk, nutritionFloor);
 
     // ---- Автополив ----
     let salts = plant.salts ?? 0;

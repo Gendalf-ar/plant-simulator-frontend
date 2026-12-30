@@ -9,6 +9,7 @@ import type { useGameStore } from '../store/gameStore';
 import type { PlantState } from '../types/plant';
 import { countPossible, getStation } from './cooking';
 import { needsAiring } from './curing';
+import { blurNeed } from './exam';
 import { getPlantNeed } from './plantNeeds';
 import type { NeedKind, PlantNeed } from './plantNeeds';
 import { isFree } from './rosin';
@@ -31,7 +32,7 @@ export interface Todo {
 /** Больше трёх дел сразу только путает */
 export const MAX_TODO = 3;
 
-const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'flush', 'water', 'feed', 'dead', 'flood'];
+const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'exam', 'flush', 'water', 'feed', 'dead', 'flood'];
 const NEED_TITLES: Record<NeedKind, string> = {
   harvest: 'Соберите урожай',
   disease: 'Вылечите растение',
@@ -41,11 +42,12 @@ const NEED_TITLES: Record<NeedKind, string> = {
   flush: 'Промойте землю',
   dead: 'Уберите погибшее растение',
   flood: 'Дайте земле просохнуть',
+  exam: 'Осмотрите растение',
 };
 
-const getPlantTodo = (plants: PlantState[]): Todo | null => {
+const getPlantTodo = (game: GameState, plants: PlantState[]): Todo | null => {
   const found = plants
-    .map((plant) => ({ plant, need: getPlantNeed(plant) }))
+    .map((plant) => ({ plant, need: blurNeed(plant, getPlantNeed(plant), game) }))
     .filter((p): p is { plant: PlantState; need: PlantNeed } => p.need !== null)
     .sort((a, b) => NEED_ORDER.indexOf(a.need.kind) - NEED_ORDER.indexOf(b.need.kind));
   if (found.length === 0) return null;
@@ -54,13 +56,13 @@ const getPlantTodo = (plants: PlantState[]): Todo | null => {
   const name = findStrain(plant.strainId)?.name ?? 'Растение';
   return {
     id: 'plant', image: ICONS[need.icon], title: NEED_TITLES[need.kind], isReady: true, plant, need,
-    text: same > 1 ? `${name} и ещё ${same - 1}` : name,
+    text: same > 1 ? `${name} и ещё ${same - 1}` : need.kind === 'exam' ? `${name}: ${need.label[0].toLowerCase()}${need.label.slice(1)}` : name,
   };
 };
 
 /** Что полезнее всего сделать сейчас. Сначала то, что уже ждёт игрока, потом идеи, чем заняться */
 export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number): Todo[] => {
-  const todo: (Todo | null | false)[] = [getPlantTodo(plants)];
+  const todo: (Todo | null | false)[] = [getPlantTodo(game, plants)];
 
   const cooked = game.cooking.filter((c) => c.readyAt <= now);
   todo.push(cooked.length > 0 && {

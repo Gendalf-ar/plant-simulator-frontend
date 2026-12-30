@@ -25,6 +25,8 @@ import type { SoilState } from './soil';
 import type { RarityState } from './rarity';
 import { createKitchen } from './kitchen';
 import type { KitchenState } from './kitchen';
+import { createKnowledge } from './knowledge';
+import type { KnowledgeState } from './knowledge';
 import { createLab } from './lab';
 import type { LabState } from './lab';
 import { createGames } from './games';
@@ -84,7 +86,7 @@ interface InventoryItem {
   equipment?: Equipment;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState {
+interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -178,6 +180,8 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
     tankNPK: { n: number; p: number; k: number };
   };
   climate: {
+    /** Движется ли воздух: вентилятор или вытяжка */
+    hasAirflow?: boolean;
     temperature: number;
     humidity: number;
     co2: number;
@@ -332,6 +336,7 @@ export const useGameStore = create<GameState>()(
       ...createGames<GameState>(set, get),
       ...createKitchen<GameState>(set, get),
       ...createLab<GameState>(set, get),
+      ...createKnowledge<GameState>(set, get),
       ...createJournal<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,

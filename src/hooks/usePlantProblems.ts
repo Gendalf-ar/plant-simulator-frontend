@@ -11,6 +11,9 @@ import { getMoldHumidity, NPK_ENOUGH } from '../utils/conditions';
 import { AILMENTS } from '../data/ailments';
 import { SIMULATION } from '../config/simulation';
 import { getFeedState, getUptake } from '../utils/nutrition';
+import { TROUBLES } from '../data/knowledge';
+import type { TroubleId } from '../data/knowledge';
+import { isMystery } from '../utils/exam';
 
 export interface PlantProblem {
   plantId: string;
@@ -31,6 +34,10 @@ const fmt = (v: number) => v.toFixed(1);
 export const usePlantProblems = () => {
   const { plants } = usePlantStore();
   const level = useGameStore((state) => state.profile.level);
+  const labBook = useGameStore((state) => state.labBook);
+  const labRescued = useGameStore((state) => state.labRescued);
+  const practice = useGameStore((state) => state.practice);
+  const exams = useGameStore((state) => state.exams);
   const { selectedEquipment } = useGameStore.getState();
 
   // ---- Проверка активности автоматического климат-контроля ----
@@ -47,6 +54,9 @@ export const usePlantProblems = () => {
       const strain = findStrain(plant.strainId);
       const plantName = strain?.name || 'Неизвестное растение';
       const ideal = strain?.idealConditions;
+      // Пока игрок не знает причины, показываем признак
+      const blur = (id: TroubleId, problem: PlantProblem): PlantProblem => (isMystery(plant, id, { labBook, labRescued, practice, exams })
+        ? { ...problem, type: 'health', message: `${plantName}: ${TROUBLES[id].sign[0].toLowerCase()}${TROUBLES[id].sign.slice(1)}`, recommendation: 'Откройте растение и осмотрите его' } : problem);
 
       if (isDead(plant)) {
         problems.push({
@@ -88,7 +98,7 @@ export const usePlantProblems = () => {
       }
 
       if (getFeedState(plant) === 'burn') {
-        problems.push({
+        problems.push(blur('salty', {
           plantId: plant.plantId,
           plantName,
           type: 'health',
@@ -96,7 +106,7 @@ export const usePlantProblems = () => {
           message: `${plantName}: перекормлено, соли жгут корни`,
           recommendation: 'Промойте землю чистой водой и разбавьте раствор в баке',
           requiredLevel: 1,
-        });
+        }));
       }
 
       if (isSoaked(plant)) {
@@ -129,7 +139,7 @@ export const usePlantProblems = () => {
       for (const ailment of AILMENTS) {
         const isIll = plant.diseases.includes(ailment.id);
         if (plant.helped?.includes(ailment.id) || (!isIll && (plant.pests?.[ailment.id] ?? 0) < WARN_FROM)) continue;
-        problems.push({
+        const problem: PlantProblem = {
           plantId: plant.plantId,
           plantName,
           type: ailment.kind === 'mold' ? 'disease' : 'pest',
@@ -137,7 +147,8 @@ export const usePlantProblems = () => {
           message: `${plantName}: ${isIll ? ailment.name[0].toLowerCase() + ailment.name.slice(1) : ailment.warning[0].toLowerCase() + ailment.warning.slice(1)}`,
           recommendation: isIll ? `Обработайте: нужен ${ailment.cureName}${ailment.helper ? ', или выпустите помощников' : ''}` : ailment.prevention,
           requiredLevel: 1,
-        });
+        };
+        problems.push(isIll ? blur(ailment.id, problem) : problem);
       }
 
       // ---- 2. Здоровье (уровень 1) ----
@@ -206,7 +217,7 @@ export const usePlantProblems = () => {
 
       const { tankPH, tankNPK } = selectedEquipment;
       if (level >= 5 && plant.stage !== 'seed' && tankNPK.n + tankNPK.p + tankNPK.k > 20 && getUptake(tankPH) < 0.75) {
-        problems.push({
+        problems.push(blur('ph', {
           plantId: plant.plantId,
           plantName,
           type: 'deficiency',
@@ -214,7 +225,7 @@ export const usePlantProblems = () => {
           message: `Из-за pH раствора корни усваивают только ${Math.round(getUptake(tankPH) * 100)}% питания`,
           recommendation: `Добавьте в бак ${tankPH > 6 ? 'PH-' : 'PH+'}`,
           requiredLevel: 5,
-        });
+        }));
       }
 
       // ---- 5. Причины (уровень 8) ----
@@ -298,5 +309,5 @@ export const usePlantProblems = () => {
       nextLevel: level + 1,
       problemsAtNextLevel: sorted.filter(p => p.requiredLevel === level + 1).length,
     };
-  }, [plants, level, autoClimateActive]);
+  }, [plants, level, autoClimateActive, labBook, labRescued, practice, exams]);
 };

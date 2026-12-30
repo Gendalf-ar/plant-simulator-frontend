@@ -7,6 +7,7 @@ import { getPot, OUTLINE } from '../Art/artUtils';
 import { useGameStore } from '../../store/gameStore';
 import { ICONS } from '../../config/icons';
 import { getPlantLook } from '../../utils/plantLook';
+import { blurNeed } from '../../utils/exam';
 import { getPlantNeed } from '../../utils/plantNeeds';
 import type { PlantNeed } from '../../utils/plantNeeds';
 
@@ -28,7 +29,7 @@ interface ScenePlantProps {
 
 /** Растение в саду: горшок, само растение и капли в момент полива */
 export const ScenePlant = ({ plant, name, x, floor, scale, top: limit = 24, isStill, onClick, onPot, onNeed }: ScenePlantProps) => {
-  const need = getPlantNeed(plant);
+  const need = blurNeed(plant, getPlantNeed(plant), useGameStore());
   const hasLadybugs = useGameStore((s) => (s.helpers.ladybugs ?? 0) > 0);
   // Вода сама только убывает, поэтому любой заметный рост уровня – это полив
   const [lastWater, setLastWater] = useState(plant.waterLevel);

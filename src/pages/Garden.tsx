@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { m as motion, useReducedMotion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import type { HarvestResult } from '../store/plantStore';
+import { useLearning } from '../hooks/useLearning';
 import { usePlantGrowth } from '../hooks/usePlantGrowth';
 import { useGameStore } from '../store/gameStore';
 import {
@@ -58,6 +59,7 @@ const LEARNING_MARGINS = { top: 56, bottom: 8 };
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
   const currentPlants = usePlantGrowth();
+  useLearning();
   const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes, clones } = useGameStore();
   const { error, success } = useNotification();
   const { water, feed, flush } = usePlantCare();

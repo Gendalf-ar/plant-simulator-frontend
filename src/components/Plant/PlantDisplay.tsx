@@ -1,3 +1,5 @@
+import { TROUBLES } from '../../data/knowledge';
+import type { TroubleId } from '../../data/knowledge';
 import { AILMENTS } from '../../data/ailments';
 // src/components/Plant/PlantDisplay.tsx
 
@@ -32,6 +34,8 @@ interface PlantDisplayProps {
   substrateId?: string;
   className?: string;
   interactive?: boolean;
+  /** Беды, причину которых игрок пока не знает: вместо неё показываем признак */
+  unknown?: TroubleId[];
   showLabels?: boolean;
 }
 
@@ -145,6 +149,7 @@ export const PlantDisplay = ({
   onPot,
   className = '',
   interactive = false,
+  unknown = [],
   showLabels = true,
 }: PlantDisplayProps) => {
   const [showHint, setShowHint] = useState(false);
@@ -152,7 +157,8 @@ export const PlantDisplay = ({
 
   const label = getStageLabel(stage, variety);
   const symptomKey = interactive ? getMainSymptom(diseases, health, waterLevel, flood, sign) : null;
-  const symptom = symptomKey ? symptomDescriptions[symptomKey] : null;
+  const hidden = unknown.find((id) => symptomKey === (id === 'salty' ? 'sign_b' : id));
+  const symptom = hidden ? { title: TROUBLES[hidden].sign, description: 'Что это значит?', recommendation: 'Ответ ищите ниже, в разделе «Что с растением?».' } : symptomKey ? symptomDescriptions[symptomKey] : null;
 
   return (
     <div className={`flex flex-col items-center ${className}`}>
@@ -206,7 +212,7 @@ export const PlantDisplay = ({
           <p className="text-sm text-gray-600"><Icon name="status.health" size="sm" /> {Math.round(health)}%</p>
           {diseases.length > 0 && (
             <p className="text-xs text-red-500 mt-1">
-              {diseases.map((d) => symptomDescriptions[d]?.title ?? d).join(', ')}
+              {diseases.map((d) => (unknown.some((id) => id === d) ? TROUBLES[d as TroubleId].sign : symptomDescriptions[d]?.title ?? d)).join(', ')}
             </p>
           )}
         </>

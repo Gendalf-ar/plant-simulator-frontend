@@ -40,7 +40,6 @@ export const AilmentCard = ({ plant, id }: { plant: PlantState; id: string }) =>
       <p className="flex items-center gap-1.5 text-sm font-bold text-red-700 dark:text-red-300">
         <Icon name={ailment.icon} size="sm" /> {ailment.name}
       </p>
-      <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">{ailment.looks}</p>
       {isHelped && helper ? (
         <div className="mt-2 flex items-center gap-2 rounded-lg bg-green-100 p-2 text-xs text-green-800 dark:bg-green-900/40 dark:text-green-200">
           <img src={getEquipmentImage(helper.itemId)} alt="" className="h-9 w-9 object-contain" />

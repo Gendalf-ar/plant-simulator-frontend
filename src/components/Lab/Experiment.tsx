@@ -17,6 +17,7 @@ import { LabChart } from './LabChart';
 import { LabScene, ViewSwitch } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { ShareButton } from './ShareButton';
+import { findGrown } from '../../utils/knowledge';
 import { StudyCard } from './StudyCard';
 import { usePlayback } from './usePlayback';
 
@@ -59,7 +60,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   // Книга и журнал до этого опыта: с ними сравниваем, что нового он показал
   const [past] = useState(() => {
     const game = useGameStore.getState();
-    return { book: readBook(game), notes: game.labNotes };
+    return { book: readBook(game), notes: game.labNotes, labRescued: game.labRescued, practice: game.practice };
   });
   const [guess, setGuess] = useState<number | null>(null);
   /** Прогноз для остальных растений. Делать его не обязательно */
@@ -208,7 +209,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
             </div>
           </Card>
 
-          <StudyCard study={study} before={getBookStatus(past.book).rank?.name} />
+          <StudyCard study={study} before={getBookStatus(past.book).rank?.name} grown={findGrown({ ...past, labBook: past.book }, { ...past, labBook: study.book })} />
 
           <Card>
             <h2 className={`mb-2 ${TITLE}`}>По дням</h2>

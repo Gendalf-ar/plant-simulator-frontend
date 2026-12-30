@@ -4,7 +4,7 @@ import type { PlantState } from '../types/plant';
 import { getFeedState } from './nutrition';
 import { getFloodState, isDead } from './flooding';
 
-export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush' | 'flood' | 'dead';
+export type NeedKind = 'harvest' | 'disease' | 'pest' | 'water' | 'feed' | 'flush' | 'flood' | 'dead' | 'exam';
 
 export interface PlantNeed {
   kind: NeedKind;
@@ -20,6 +20,7 @@ const NEEDS: Record<NeedKind, PlantNeed> = {
   feed: { kind: 'feed', icon: 'action.fertilize', label: 'Нужна подкормка' },
   flood: { kind: 'flood', icon: 'status.critical', label: 'Залито, не поливайте' },
   dead: { kind: 'dead', icon: 'action.remove', label: 'Погибло от перелива' },
+  exam: { kind: 'exam', icon: 'status.critical', label: 'Осмотрите растение' },
   flush: { kind: 'flush', icon: 'action.water', label: 'Перекормлено, промойте' },
 };
 

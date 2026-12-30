@@ -6,7 +6,9 @@ import type { CureOption, Patient } from '../../data/patients';
 import { useGameStore } from '../../store/gameStore';
 import { getFrame, getIdealSetup, runLab } from '../../utils/lab';
 import type { LabRun } from '../../utils/lab';
+import { findGrown } from '../../utils/knowledge';
 import { Button, Card } from '../UI';
+import { GrownLine } from './GrownLine';
 import { LabChart } from './LabChart';
 import { RootsFigure } from '../Art/RootsFigure';
 import { LabScene, ViewSwitch } from './LabScene';
@@ -33,6 +35,11 @@ interface ResultProps {
 const Result = ({ patient, runs, cure, isRight, onRetry, onBack, onNext }: ResultProps) => {
   const addRescued = useGameStore((s) => s.addRescued);
   const [isRoots, setIsRoots] = useState(false);
+  const [grown] = useState(() => {
+    const { labBook, labRescued, practice } = useGameStore.getState();
+    const known = { labBook, practice };
+    return findGrown({ ...known, labRescued }, { ...known, labRescued: [...new Set([...labRescued, patient.id])] });
+  });
   const maxDay = Math.max(...runs.map((run) => run.days));
   const { day, isPlaying, isOver, isSeen, jump, toggle, skip } = usePlayback(maxDay, patient.day, true);
   const frames = runs.map((run) => getFrame(run, day));
@@ -73,6 +80,7 @@ const Result = ({ patient, runs, cure, isRight, onRetry, onBack, onNext }: Resul
             <div className="mt-3 border-t border-surface-200 pt-3 dark:border-surface-700">
               <p className={TEXT}>{patient.answer}</p>
               <p className={`mt-2 ${TITLE}`}>{patient.rule}</p>
+              <GrownLine grown={grown} />
             </div>
           ) : <p className={`mt-3 ${TEXT}`}>Причина осталась. Подумайте, что поможет именно от неё, и попробуйте ещё раз: здесь время можно вернуть.</p>}
           <div className="mt-4 flex flex-col gap-2">

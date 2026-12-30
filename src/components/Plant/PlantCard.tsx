@@ -9,6 +9,7 @@ import { usePlantStore } from '../../store/plantStore';
 import { findTimelyBooster } from '../../utils/boosters';
 import { usePlantCare } from '../../hooks/usePlantCare';
 import type { TutorialStep } from '../../data/tutorial';
+import { blurNeed } from '../../utils/exam';
 import { getPlantNeed, isAsleep as isPlantAsleep, isRipe as isPlantRipe } from '../../utils/plantNeeds';
 import { getPlantLook } from '../../utils/plantLook';
 import { getStageLabel } from '../../data/stageLabels';
@@ -60,7 +61,7 @@ export const PlantCard = ({ plant, onInfoClick, onHarvest, hint = null }: PlantC
 
   const isAsleep = isPlantAsleep(plant);
   const isRipe = isPlantRipe(plant);
-  const need = getPlantNeed(plant);
+  const need = blurNeed(plant, getPlantNeed(plant), useGameStore());
   const minutesLeft = getMinutesToHarvest(plant);
   const minutesToDemand = getMinutesToDemand(useGameStore((s) => s.season), useGameStore((s) => s.day), plant.variety);
   const timely = findTimelyBooster(plant, useGameStore((s) => s.inventory));

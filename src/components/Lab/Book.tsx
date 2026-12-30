@@ -6,6 +6,7 @@ import { createBookPlan } from '../../utils/labPlan';
 import { getBookStatus, LAB_RANKS } from '../../utils/labStudy';
 import type { LabBook } from '../../utils/labStudy';
 import { Button, Card } from '../UI';
+import { KnowledgeCard } from './KnowledgeCard';
 import type { ExperimentPlan } from './Experiment';
 
 const TITLE = 'font-semibold text-surface-800 dark:text-surface-100';
@@ -17,10 +18,12 @@ const getName = (id: string) => findStrain(id)?.name ?? 'удалённый со
 /** Книга открытий: что игрок узнал из своих опытов, что проверил прогнозом и что ещё неизвестно */
 export const Book = ({ book, onStart }: { book: LabBook; onStart: (plan: ExperimentPlan) => void }) => {
   const top = useRef<HTMLDivElement>(null);
+  const knowledge = useRef<HTMLDivElement>(null);
   const { state } = useLocation();
   // Пришли по ссылке на книгу: она ниже опытов, и её не должно быть нужно искать
   useEffect(() => {
     if (state?.toBook) top.current?.scrollIntoView();
+    if (state?.toKnowledge) knowledge.current?.scrollIntoView();
   }, [state]);
   const { opened, proved, rank, next } = getBookStatus(book);
   const missing = next && [next.opened > opened && `открыть ещё ${next.opened - opened}`, next.proved > proved && `проверить ещё ${next.proved - proved}`].filter(Boolean).join(' и ');
@@ -44,6 +47,8 @@ export const Book = ({ book, onStart }: { book: LabBook; onStart: (plan: Experim
         </ol>
         <p className={`mt-2 ${MUTED}`}>{next ? `До звания «${next.name}»: ${missing}.` : 'Все звания получены.'} Проверено законов: {proved}.{book.total > 0 && ` Сбылось прогнозов: ${book.right} из ${book.total}.`}</p>
       </Card>
+
+      <div ref={knowledge} className="scroll-mt-4"><KnowledgeCard book={book} /></div>
 
       {PAGES.map((page) => {
         const items = DISCOVERIES.filter((d) => d.page === page);

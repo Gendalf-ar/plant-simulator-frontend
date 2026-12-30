@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -145,6 +145,16 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Купите помощников в магазине, в разделе «Лечение», и нажмите «Выпустить» в инвентаре или в карточке больного растения.',
     ],
     link: { to: '/shop?category=treatments', label: 'Средства в магазине' },
+  },
+  {
+    id: 'knowledge', title: 'Знания', icon: 'status.health',
+    text: [
+      'Нажмите на растение: раздел «Что с растением?» расскажет о нём. Сколько он расскажет, зависит от ваших знаний.',
+      'Сначала вы видите только признаки и называете причину сами. Ошибиться не страшно: будет подсказка. Главное, жажду, голод и перелив, видно всегда.',
+      'Тем пять: вода, питание, воздух, свет, болезни. Открывайте законы в опытах, проверяйте их, спасайте больных и помогайте растениям в саду. Знания не пропадают.',
+      'На второй ступени игра объясняет, отчего случилась беда. На третьей говорит заранее, что будет дальше.',
+    ],
+    link: { to: '/lab?tab=book', label: 'К знаниям' },
   },
   {
     id: 'training', title: 'Формировка куста', icon: 'plant.sprout',
