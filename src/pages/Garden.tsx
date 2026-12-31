@@ -30,6 +30,7 @@ import { LabCard } from '../components/Lab/LabCard';
 import { Estate } from '../components/Garden/Estate';
 import { SceneActions } from '../components/Garden/SceneActions';
 import { HintCard } from '../components/UI/HintCard';
+import { LeavingButton } from '../components/Garden/LeavingButton';
 import { TodoCard } from '../components/Garden/TodoCard';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherButton } from '../components/Garden/WeatherButton';
@@ -50,6 +51,7 @@ const HarvestCelebration = lazyPart(() => import('../components/Garden/HarvestCe
 const HarvestChoice = lazyPart(() => import('../components/Garden/HarvestChoice').then((m) => m.HarvestChoice));
 const PantryChoice = lazyPart(() => import('../components/Kitchen/PantryChoice').then((m) => m.PantryChoice));
 const EquipmentListModal = lazyPart(() => import('../components/Modals/EquipmentListModal').then((m) => m.EquipmentListModal));
+const LeavingModal = lazyPart(() => import('../components/Garden/LeavingModal').then((m) => m.LeavingModal));
 const WeatherModal = lazyPart(() => import('../components/Garden/WeatherModal').then((m) => m.WeatherModal));
 
 /** Поля под кнопками сверху и под меню снизу, в точках экрана */
@@ -76,6 +78,7 @@ export const Garden = () => {
     if (startMixId) navigate('/', { replace: true });
   }, [startMixId, navigate]);
   const [showWeather, setShowWeather] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const [harvested, setHarvested] = useState<HarvestResult | null>(null);
   const [coinTarget, setCoinTarget] = useState<DOMRect | null>(null);
@@ -231,6 +234,7 @@ export const Garden = () => {
         <CopperCan plants={displayPlants} />
         <HelpersCard />
         {!tutorialStep && <TodoCard plants={displayPlants} onNeed={handleNeed} />}
+        {!tutorialStep && hasPlants && <LeavingButton onClick={() => setIsLeaving(true)} />}
 
         {/* Список растений */}
         {hasPlants ? (
@@ -294,6 +298,15 @@ export const Garden = () => {
         )}
         {showEquipmentModal && (
           <EquipmentListModal onClose={() => setShowEquipmentModal(false)} />
+        )}
+        {isLeaving && (
+          <LeavingModal
+            plants={displayPlants}
+            canPlant={canPlant && remainingSlots > 0}
+            onNeed={handleNeed}
+            onPlant={() => setShowSeedModal(true)}
+            onClose={() => setIsLeaving(false)}
+          />
         )}
         {showWeather && <WeatherModal onClose={() => setShowWeather(false)} />}
         {showSeedModal && canPlant && remainingSlots > 0 && (

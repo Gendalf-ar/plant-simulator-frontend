@@ -1,7 +1,9 @@
 import type { SeedStrain } from '../config/seeds/types';
+import { findStrain } from '../config/seeds/registry';
 import { SIMULATION } from '../config/simulation';
 import type { PlantState } from '../types/plant';
 import { getThirst } from './air';
+import { POUR_GAIN } from './flooding';
 import { getBoost } from './boosters';
 import { DAY_DURATION_SECONDS, IDEAL_CONDITIONS } from './constants';
 import { getWaterAppetite, STAGE_APPETITE } from './lifeStage';
@@ -27,4 +29,13 @@ export const getDrain = (plant: PlantState, strain: SeedStrain, air: { temperatu
     // Питательный субстрат сам кормит растение: 1 – обычный расход
     nutrition: (((dailyDrain.nutrition / DAY_DURATION_SECONDS) * stage.nutrition * hunger) / (0.5 + 0.5 * (substrate?.nutritionBonus ?? 1))) * thrift,
   };
+};
+
+/** Столько литров выливает один полив в обычный горшок */
+const POUR = 0.5;
+
+/** Сколько литров воды из бака растение выпивает за минуту при нынешнем воздухе */
+export const getLitersPerMinute = (plant: PlantState, volume = 1): number => {
+  const strain = findStrain(plant.strainId);
+  return strain ? (getDrain(plant, strain, plant, volume).water * 60 * POUR * volume) / POUR_GAIN : 0;
 };

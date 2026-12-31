@@ -32,8 +32,8 @@ export interface Todo {
 /** Больше трёх дел сразу только путает */
 export const MAX_TODO = 3;
 
-const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'exam', 'flush', 'cold', 'water', 'feed', 'dead', 'flood'];
-const NEED_TITLES: Record<NeedKind, string> = {
+export const NEED_ORDER: NeedKind[] = ['harvest', 'disease', 'pest', 'exam', 'flush', 'cold', 'water', 'feed', 'dead', 'flood'];
+export const NEED_TITLES: Record<NeedKind, string> = {
   harvest: 'Соберите урожай',
   disease: 'Вылечите растение',
   pest: 'Прогоните вредителей',

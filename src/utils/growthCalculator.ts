@@ -22,8 +22,9 @@ import { growOlder } from './training';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { useGameStore } from '../store/gameStore';
 import { getDrain } from './drain';
-import { dryFlood, getFloodDamage, isDead } from './flooding';
+import { dryFlood, getDrySeconds, getFloodDamage, isDead } from './flooding';
 import { findSystem, PUMP_LEVEL } from './hydro';
+import { getAwayFloors } from './awayFloors';
 import { findStrain } from '../config/seeds/registry';
 import { getLifeStage } from './lifeStage';
 import { isGreenhouse } from './place';
@@ -433,8 +434,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
   // ---- 18. Обновление растений (если есть) ----
   const { healthBonus } = useGameStore.getState().getEquipmentBonus();
-  const waterFloor = autoWaterId && autoWaterEnabled ? absence.automatedFloor : absence.waterFloor;
-  const nutritionFloor = autoFertilizerId && autoFertilizerEnabled ? absence.automatedFloor : absence.nutritionFloor;
   const passed = (getNow() - (climateState?.at ?? getNow())) / 1000;
   if (Object.keys(helpers).length > 0 && passed > 0 && passed <= absence.afterSeconds) {
     useGameStore.setState({ helpers: tireHelpers(helpers, passed / DAY_DURATION_SECONDS) });
@@ -485,15 +484,17 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const seconds = ripe ? 0 : sinceLastUpdate / 1000;
     const away = seconds > absence.afterSeconds;
     const drain = (level: number, perSecond: number, floor: number) =>
-      Math.max(away ? Math.min(level, hydro ? absence.automatedFloor : floor) : 0, level - perSecond * seconds);
+      Math.max(away ? Math.min(level, floor) : 0, level - perSecond * seconds);
+    const floors = getAwayFloors({ autoWaterId, autoWaterEnabled, autoFertilizerId, autoFertilizerEnabled }, potId);
 
     const flood = dryFlood(plant.flood ?? 0, sinceLastUpdate / 1000, plant.substrateId, thirst);
-    const floodDamage = getFloodDamage(plant.flood ?? 0, flood, sinceLastUpdate / 1000);
-    let newWater = drain(plant.waterLevel, use.water, waterFloor);
-    let newNutrition = drain(plant.nutrition, use.nutrition, nutritionFloor);
-    let newNitrogen = drain(plant.nitrogen, use.npk, nutritionFloor);
-    let newPhosphorus = drain(plant.phosphorus, use.npk, nutritionFloor);
-    let newPotassium = drain(plant.potassium, use.npk, nutritionFloor);
+    // Корни страдают, только пока земля мокрая, а не всё время, что игрока не было
+    const floodDamage = getFloodDamage(plant.flood ?? 0, flood, Math.min(sinceLastUpdate / 1000, getDrySeconds(plant.flood ?? 0, plant.substrateId, thirst, 0)));
+    let newWater = drain(plant.waterLevel, use.water, floors.water);
+    let newNutrition = drain(plant.nutrition, use.nutrition, floors.food);
+    let newNitrogen = drain(plant.nitrogen, use.npk, floors.food);
+    let newPhosphorus = drain(plant.phosphorus, use.npk, floors.food);
+    let newPotassium = drain(plant.potassium, use.npk, floors.food);
 
     // ---- Автополив ----
     let salts = plant.salts ?? 0;
@@ -688,8 +689,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       salts,
       micro,
     };
-    // Спелое растение уже набрало вес, дневник закрыт
-    const lived = elapsedDays - (plant.growthDays ?? elapsedDays);
+    // Спелое растение уже набрало вес, дневник закрыт. Если оно созрело без игрока, дни после спелости не в счёт
+    const lived = Math.max(0, elapsedDays - (plant.growthDays ?? elapsedDays) - (life.ripeDays ?? 0));
     if (ripe) return grown;
     return {
       ...grown,

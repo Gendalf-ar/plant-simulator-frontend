@@ -23,11 +23,16 @@ export const isWetEnough = (plant: Pick<PlantState, 'waterLevel'>): boolean => p
 export const addFlood = ({ waterLevel, flood = 0 }: Pick<PlantState, 'waterLevel' | 'flood'>): number =>
   Math.min(100, flood + Math.max(0, waterLevel + POUR_GAIN - 100 - DRAINED) * FLOOD_RATE);
 
-/** Земля просыхает: рыхлая быстрее, а в сухом и тёплом воздухе ещё быстрее */
-export const dryFlood = (flood: number, seconds: number, substrateId: string | undefined, thirst: number): number => {
-  const retention = findSubstrate(substrateId)?.waterRetention ?? 0.8;
-  return Math.max(0, flood - ((100 * seconds) / DRY_OUT_SECONDS) * thirst * Math.min(2, 0.8 / retention));
-};
+/** Земля просыхает: рыхлая быстрее, а в сухом и тёплом воздухе ещё быстрее. Сколько лишней воды уходит за секунду */
+const getDrySpeed = (substrateId: string | undefined, thirst: number): number =>
+  (100 / DRY_OUT_SECONDS) * thirst * Math.min(2, 0.8 / (findSubstrate(substrateId)?.waterRetention ?? 0.8));
+
+export const dryFlood = (flood: number, seconds: number, substrateId: string | undefined, thirst: number): number =>
+  Math.max(0, flood - seconds * getDrySpeed(substrateId, thirst));
+
+/** Через сколько секунд воды станет не больше level. По умолчанию – пока корни снова не задышат */
+export const getDrySeconds = (flood: number, substrateId: string | undefined, thirst: number, level = FLOOD_LIMIT): number =>
+  flood <= level ? 0 : (flood - level) / getDrySpeed(substrateId, thirst);
 
 /** Вред от перелива: 0 – нет, 1 – самый сильный */
 export const getFloodHarm = (flood = 0): number => Math.min(1, Math.max(0, (flood - FLOOD_LIMIT) / (100 - FLOOD_LIMIT)));

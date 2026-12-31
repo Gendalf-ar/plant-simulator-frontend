@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -221,6 +221,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Не успели – ничего страшного. Спелый урожай ждёт вас и не портится, просто будет обычным.',
       'Можно снять и раньше срока, если нужно место. Но вес и качество будут ниже.',
       'Чем больше урожаев сорта вы собрали, тем больше подскажет лупа: сначала пора ли собирать, потом прибавку, а под конец и время до лучшего момента.',
+    ],
+    link: { to: '/', label: 'В сад' },
+  },
+  {
+    id: 'leaving', title: 'Уезжаю на пару дней', icon: 'status.calendar',
+    text: [
+      'Кнопка «Уезжаю на пару дней» лежит под садом. Выберите срок, и игра покажет, что созреет без вас, а что ещё будет расти.',
+      'Растения растут и когда игра закрыта, а спелый урожай ждёт вас и не портится.',
+      'Вода и питание без вас опускаются только до безопасного уровня. Вода в баке и CO₂ почти не тратятся.',
+      'Каким растение было перед уходом, так оно и растёт всё это время. Поэтому разбудите спящих, накормите голодных и поправьте воздух до отъезда.',
+      'На долгий срок выгоднее сажать медленные сорта: место не будет пустовать.',
+      'Залитую землю лучше дождаться сухой: корни страдают, пока она мокрая.',
     ],
     link: { to: '/', label: 'В сад' },
   },

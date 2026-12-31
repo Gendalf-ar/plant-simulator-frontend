@@ -10,7 +10,7 @@ import type { PlantState } from '../types/plant';
 import { stepAilments } from './ailments';
 import { DAY_DURATION_SECONDS } from './constants';
 import { getDrain } from './drain';
-import { addFlood, dryFlood, FLOOD_LIMIT, getFloodDamage, isDead, isWetEnough, ROT_LIMIT } from './flooding';
+import { addFlood, FLOOD_LIMIT, getDrySeconds, getFloodDamage, isDead, isWetEnough, ROT_LIMIT } from './flooding';
 import { formatMinutes, getBestLightHours, getGrowthSpeed, getHoursSpeed, getMinutesToHarvest } from './growthTime';
 import { findSystem } from './hydro';
 import { getLifeStage } from './lifeStage';
@@ -66,7 +66,7 @@ const foreseeWater = (plant: PlantState): string[] => {
   const { thirst } = getDrain(plant, strain, plant);
   const { flood = 0, waterLevel } = plant;
   if (flood > FLOOD_LIMIT) {
-    const seconds = (flood - FLOOD_LIMIT) / (flood - dryFlood(flood, 1, plant.substrateId, thirst));
+    const seconds = getDrySeconds(flood, plant.substrateId, thirst);
     const loss = getFloodDamage(flood, FLOOD_LIMIT, seconds);
     return [loss >= plant.health ? 'Даже без полива корни не успеют просохнуть, и растение погибнет.'
       : `Без полива корни отойдут ${inTime(seconds / 60)}. Здоровья за это время уйдёт ещё ${Math.max(1, Math.round(loss))}%.`];
