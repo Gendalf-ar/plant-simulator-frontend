@@ -30,6 +30,8 @@ import { SIMULATION } from '../config/simulation';
 import { cutTop, getTrainingFactor, removeShoots, tieBranches, TRAINING_LEVEL } from '../utils/training';
 import { addCare } from '../utils/diary';
 import { getPotFactor, getWavesLeft, startNextWave } from '../utils/waves';
+import { canPick, getRipeness } from '../utils/ripeness';
+import type { Ripeness } from '../utils/ripeness';
 import { getPotCrop } from '../utils/pots';
 import { getCutPrice, getCutProblem, getNatureCrop, inheritNature, NATURE_LEVEL, rollNature } from '../utils/nature';
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
@@ -63,6 +65,8 @@ export interface HarvestResult extends HarvestReward {
   kept: { how: KeepMethod; grams: number } | null;
   /** Из чего сложилось качество */
   report: QualityReport;
+  /** Насколько удачно выбран момент */
+  ripeness: Ripeness;
   /** Куст остался в горшке: сколько урожаев он ещё даст */
   wavesLeft: number;
   /** Растение в момент сбора: по нему рисуется дневник */
@@ -84,6 +88,8 @@ interface HarvestPreview {
   nature: number;
   /** Во сколько раз питание изменило вес урожая */
   feeding: number;
+  /** Насколько удачен момент. Нет в прогнозе: когда игрок соберёт урожай, неизвестно */
+  ripeness?: Ripeness;
 }
 
 interface PlantStore {
@@ -93,14 +99,14 @@ interface PlantStore {
   /** soilId – своя смесь земли. Без неё берётся обычная земля. lineId – посадить черенок из питомника, а не семя */
   plantSeed: (plantedAtDay: number, strainId?: string, soilId?: string | null, chosenPotId?: string | null, lineId?: string) => boolean;
   updatePlant: (plantId: string, newState: PlantState) => void;
-  /** Собирает спелый урожай. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   /** Качество, если собрать растение сейчас, и из чего оно сложилось */
   getQualityReport: (plant: PlantState) => QualityReport;
+  /** Собирает урожай, спелый или почти спелый. keep – не продавать, а высушить или заморозить. null, если собирать рано или нет места */
   harvest: (plantId: string, keep?: KeepMethod) => HarvestResult | null;
-  /** Что даст спелое растение, если собрать его сейчас */
+  /** Что даст растение, если собрать его сейчас. null, если снимать ещё нечего */
   previewHarvest: (plantId: string) => HarvestPreview | null;
   /** Что дало бы такое растение, даже если оно ещё не созрело. guess – другое качество или время года */
-  estimateHarvest: (plant: PlantState, guess?: { quality?: number; season?: Season }) => HarvestPreview | null;
+  estimateHarvest: (plant: PlantState, guess?: { quality?: number; season?: Season; ripeness?: Ripeness }) => HarvestPreview | null;
   waterPlant: (plantId: string, volume?: number) => boolean;
   /** Промывает землю чистой водой из крана: уносит соли после передозировки */
   flushPlant: (plantId: string) => void;
@@ -400,7 +406,9 @@ export const usePlantStore = create<PlantStore>()(
 
       previewHarvest: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
-        return plant && plant.stage === 'fruiting' && plant.progress >= 100 && plant.health > 0 ? get().estimateHarvest(plant) : null;
+        if (!plant || !canPick(plant)) return null;
+        const ripeness = getRipeness(plant);
+        return get().estimateHarvest(plant, { ripeness, quality: Math.round(get().getQualityReport(plant).quality * ripeness.quality) });
       },
 
       estimateHarvest: (plant, guess = {}) => {
@@ -412,17 +420,19 @@ export const usePlantStore = create<PlantStore>()(
         const reward = getHarvestReward(strain, quality, game.profile.level, getRays(plant), inSeason ? SEASON_BONUS : 1);
         const isPollinated = plant.pollinated !== undefined;
         const potCrop = getPotCrop(plant);
-        const crop = potCrop * (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant) * getNatureCrop(plant)
+        const timing = guess.ripeness?.crop ?? 1;
+        const crop = timing * potCrop * (1 + getBoost(plant, 'bloom')) * (isPollinated ? POLLINATED_CROP : 1) * getYieldFactor(plant) * getTrainingFactor(plant) * getBeeFactor(plant) * getNatureCrop(plant)
           * getPotFactor(plant, game.inventory.find((i) => i.id === plant.potId)?.equipment as Pot | undefined);
         return {
           strain, quality, inSeason,
-          reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * potCrop * getMasteryBonus(game.mastery, 'science')) },
+          reward: { ...reward, coins: Math.round(reward.coins * crop * getMasteryBonus(game.mastery, 'crop')), exp: Math.round(reward.exp * Math.min(1, timing) * potCrop * getMasteryBonus(game.mastery, 'science')) },
           grams: Math.round(getHarvestGrams(strain, quality) * crop),
           resinBoost: getBoost(plant, 'resin'),
           isPollinated,
           feeding: getYieldFactor(plant),
           training: getTrainingFactor(plant),
           nature: getNatureCrop(plant),
+          ripeness: guess.ripeness,
         };
       },
 
@@ -431,10 +441,15 @@ export const usePlantStore = create<PlantStore>()(
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
         const { strain, quality, reward, inSeason, grams, resinBoost } = preview;
+        const ripeness = preview.ripeness ?? getRipeness(plant);
 
         const game = useGameStore.getState();
         const levelBefore = game.profile.level;
-        const report = get().getQualityReport(plant);
+        const full = get().getQualityReport(plant);
+        const report: QualityReport = quality === full.quality ? full : {
+          quality,
+          lines: [...full.lines, { key: 'early' as const, points: quality - full.quality, title: 'Сняли раньше срока', advice: 'Дайте урожаю дозреть. Лупа покажет лучший момент.' }].sort((a, b) => a.points - b.points),
+        };
         if (keep === 'pantry') {
           if (!game.storeHarvest(strain.category, quality, reward.coins)) return null;
         } else if (keep) {
@@ -482,6 +497,7 @@ export const usePlantStore = create<PlantStore>()(
           order,
           newLevel: level > levelBefore ? level : null,
           report,
+          ripeness,
           wavesLeft: next ? getWavesLeft(next) : 0,
           plant,
         };

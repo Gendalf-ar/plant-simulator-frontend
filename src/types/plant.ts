@@ -121,6 +121,8 @@ export interface PlantState {
   floweringTriggerDay: number | null;
   daysInFlowering: number;
   daysInFruiting: number;
+  /** Сколько дней роста урожай ждёт после полной спелости */
+  ripeDays?: number;
   isPhotoperiod: boolean;
   // Накопленный возраст в игровых днях с учётом ускорения от оборудования.
   // Нет у растений из старых сохранений

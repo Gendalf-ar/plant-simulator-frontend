@@ -17,6 +17,7 @@ import { BloomLine } from '../Plant/BloomLine';
 import { CropForecastLine } from '../Plant/CropForecastLine';
 import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
+import { LoupePanel } from '../Plant/LoupePanel';
 import { FeedPanel } from '../Plant/FeedPanel';
 import { useState } from 'react';
 import { m as motion } from 'framer-motion';
@@ -32,6 +33,8 @@ import { BoosterList } from '../Plant/BoosterList';
 import PlantDisplay from '../Plant/PlantDisplay';
 import { RootsFigure } from '../Art/RootsFigure';
 import { describeRoots } from '../../utils/roots';
+import { isRipe } from '../../utils/plantNeeds';
+import { canPick } from '../../utils/ripeness';
 import { getStageLabel } from '../../data/stageLabels';
 import { DAY_DURATION_SECONDS } from '../../utils/constants';
 
@@ -50,7 +53,7 @@ const formatDate = (timestamp: number) => {
 
 export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClose, onHarvest }: PlantInfoModalProps) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [isRoots, setIsRoots] = useState(showRoots);
+  const [view, setView] = useState<'plant' | 'roots' | 'loupe'>(showRoots ? 'roots' : 'plant');
   const total = plants.length;
   const plant = plants[currentIndex];
   const { removePlant } = usePlantStore();
@@ -63,6 +66,9 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
 
   const strain = findStrain(plant.strainId);
   const system = findSystem(plant.potId);
+  const isPickable = canPick(plant);
+  const isLoupe = view === 'loupe' && isPickable;
+  const isRoots = view === 'roots';
   const unknown = findTroubles(plant, selectedEquipment).filter((id) => isMystery(plant, id, game));
   const roots = describeRoots(plant);
   const daysSincePlanted = Math.floor((getNow() - plant.plantedAt) / (DAY_DURATION_SECONDS * 1000));
@@ -106,7 +112,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
   };
 
   // ----- СБОР УРОЖАЯ -----
-  const canHarvest = plant.stage === 'fruiting' && plant.health > 0 && plant.progress >= 100;
+  const canHarvest = isRipe(plant);
 
   const handleHarvest = () => {
     if (!canHarvest) return;
@@ -127,7 +133,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           damping: 25,
           duration: 0.4,
         }}
-        className="bg-white dark:bg-surface-800 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl"
+        className="bg-white dark:bg-surface-800 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto [overflow-anchor:none] p-6 shadow-2xl"
       >
         <div className="flex justify-between items-start mb-4">
           <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">
@@ -139,6 +145,13 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           </button>
         </div>
 
+        <div className={`mb-4 grid gap-2 ${isPickable ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {([['Растение', 'plant'], ['Корни', 'roots'], ...(isPickable ? [['Лупа', 'loupe']] : [])] as [string, typeof view][]).map(([label, value]) => {
+            const isOn = value === (isLoupe ? 'loupe' : isRoots ? 'roots' : 'plant');
+            return <button key={value} type="button" aria-pressed={isOn} className={`chip justify-center ${isOn ? 'chip-active' : ''}`} onClick={() => setView(value)}>{label}</button>;
+          })}
+        </div>
+
         {isRoots && (
           <div className="mb-3">
             <RootsFigure plant={plant} className="mx-auto h-56 w-auto max-w-full" />
@@ -146,7 +159,8 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
             <p className="text-center text-sm text-surface-600 dark:text-surface-300">{roots.text}</p>
           </div>
         )}
-        <div className={isRoots ? 'hidden' : 'flex justify-center mb-3'}>
+        {isLoupe && <LoupePanel key={`loupe-${plant.plantId}`} plant={plant} onHarvest={onHarvest} />}
+        <div className={isRoots || isLoupe ? 'hidden' : 'flex justify-center mb-3'}>
           <PlantDisplay
             stage={plant.stage}
             progress={plant.progress}
@@ -157,18 +171,12 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
             waterLevel={plant.waterLevel}
             flood={plant.flood}
             {...getPlantLook(plant)}
-            onPot={() => setIsRoots(true)}
+            onPot={() => setView('roots')}
             potId={plant.potId}
             substrateId={plant.substrateId}
             interactive={true}
             unknown={unknown}
           />
-        </div>
-
-        <div className="mb-4 grid grid-cols-2 gap-2">
-          {[['Растение', false], ['Корни', true]].map(([label, value]) => (
-            <button key={String(label)} type="button" aria-pressed={isRoots === value} className={`chip justify-center ${isRoots === value ? 'chip-active' : ''}`} onClick={() => setIsRoots(!!value)}>{label}</button>
-          ))}
         </div>
 
         {total > 1 && (
@@ -277,7 +285,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
                 <Icon name="action.harvest" size="sm" className="mr-1" /> Собрать урожай
               </Button>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 text-center">
-                Растение готово к сбору! Вы получите монеты и опыт.
+                Урожай созрел и не испортится. Лучший момент для сбора покажет лупа.
               </p>
             </div>
           )}

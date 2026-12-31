@@ -227,7 +227,7 @@ export const DISCOVERIES: Discovery[] = [
   {
     id: 'overripe', page: 'Защита и сбор', factor: 'pick', strainId: TOMATO,
     question: 'Если подождать ещё, урожай станет лучше?', hint: 'Сравните спелый урожай и перезрелый.',
-    law: 'Перезрелое теряет качество', use: 'Созрело – собирайте.',
+    law: 'Перезрелое теряет качество', use: 'Созрело – собирайте. У каждого куста свой лучший момент, в саду его покажет лупа.',
     isShown: ({ rows, best }) => rows.some((r) => r.value >= 120 && r.harvest <= best.harvest - 5),
   },
   {

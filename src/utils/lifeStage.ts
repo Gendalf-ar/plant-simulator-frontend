@@ -23,7 +23,7 @@ const VEG_WATER = { from: 0.4, to: 1 };
 export const getWaterAppetite = (stage: PlantStage, progress: number): number =>
   stage === 'vegetative' ? VEG_WATER.from + (VEG_WATER.to - VEG_WATER.from) * Math.min(1, progress / 100) : STAGE_APPETITE[stage].water;
 
-type LifeStage = Pick<PlantState, 'stage' | 'progress' | 'seedElapsedDays' | 'sproutElapsedDays' | 'daysInVeg' | 'daysInFlowering' | 'daysInFruiting' | 'floweringTriggerDay'>;
+type LifeStage = Pick<PlantState, 'stage' | 'progress' | 'seedElapsedDays' | 'sproutElapsedDays' | 'daysInVeg' | 'daysInFlowering' | 'daysInFruiting' | 'floweringTriggerDay' | 'ripeDays'>;
 
 const percent = (done: number, total: number) => Math.min(100, Math.max(0, (done / total) * 100));
 
@@ -47,7 +47,7 @@ export const getLifeStage = (plant: PlantState, strain: SeedStrain, age: number,
   const life: LifeStage = {
     stage: plant.stage, progress: 0, floweringTriggerDay,
     seedElapsedDays: plant.seedElapsedDays, sproutElapsedDays: plant.sproutElapsedDays,
-    daysInVeg: plant.daysInVeg, daysInFlowering: plant.daysInFlowering, daysInFruiting: plant.daysInFruiting,
+    daysInVeg: plant.daysInVeg, daysInFlowering: plant.daysInFlowering, daysInFruiting: plant.daysInFruiting, ripeDays: undefined,
   };
   if (age < seed) return { ...life, stage: 'seed', seedElapsedDays: age, progress: percent(age, seed) };
   if (age < vegStart) return { ...life, stage: 'sprout', sproutElapsedDays: age - seed, progress: percent(age - seed, sprout) };
@@ -59,6 +59,7 @@ export const getLifeStage = (plant: PlantState, strain: SeedStrain, age: number,
     return { ...life, stage: 'vegetative', progress: percent(age - vegStart, plant.isPhotoperiod ? Math.max(1, minVegDays - vegStart) : veg) };
   }
   if (age < flowerStart + flowering) return { ...life, stage: 'flowering', daysInFlowering: age - flowerStart, progress: percent(age - flowerStart, flowering) };
-  const fruitElapsed = Math.min(fruiting, age - flowerStart - flowering);
-  return { ...life, stage: 'fruiting', daysInFruiting: fruitElapsed, progress: percent(fruitElapsed, fruiting) };
+  const passed = age - flowerStart - flowering;
+  const fruitElapsed = Math.min(fruiting, passed);
+  return { ...life, stage: 'fruiting', daysInFruiting: fruitElapsed, progress: percent(fruitElapsed, fruiting), ...(passed >= fruiting && { ripeDays: passed - fruiting }) };
 };

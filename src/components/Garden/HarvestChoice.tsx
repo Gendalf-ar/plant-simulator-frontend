@@ -3,6 +3,7 @@ import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { formatMinutes } from '../../utils/growthTime';
 import { getDryingMinutes, getRack } from '../../utils/curing';
+import { formatShare } from '../../utils/ripenessText';
 import { FROZEN_WEIGHT } from '../../utils/rosin';
 import type { KeepMethod } from '../../utils/rosin';
 import { Button } from '../UI';
@@ -24,13 +25,15 @@ export const HarvestChoice = ({ plantId, onChoose, onClose }: HarvestChoiceProps
   const inventory = useGameStore((s) => s.inventory);
   const dryRoom = useGameStore((s) => s.dryRoom);
   if (!preview) return null;
+  const { crop = 1, quality = 1 } = preview.ripeness ?? {};
+  const isRipe = crop >= 1 && quality === 1;
   const rack = getRack(inventory);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Что сделать с урожаем">
       <div className="bg-white dark:bg-surface-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl max-h-full overflow-y-auto">
-        <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">{preview.strain.name}: урожай созрел</h2>
-        <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Качество {preview.quality}%.{Math.abs(preview.feeding - 1) >= 0.03 && ` Из-за питания урожая ${preview.feeding > 1 ? 'больше' : 'меньше'} на ${Math.round(Math.abs(preview.feeding - 1) * 100)}%.`}{Math.abs(preview.training - 1) >= 0.01 && ` Формировка куста: ${preview.training > 1 ? '+' : '−'}${Math.round(Math.abs(preview.training - 1) * 100)}% урожая.`}{Math.abs(preview.nature - 1) >= 0.01 && ` Характер куста: ${preview.nature > 1 ? '+' : '−'}${Math.round(Math.abs(preview.nature - 1) * 100)}% урожая.`} Что с ним сделать?</p>
+        <h2 className="text-xl font-bold text-surface-800 dark:text-surface-100">{preview.strain.name}: {isRipe ? 'урожай созрел' : 'снять раньше срока'}</h2>
+        <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Качество {preview.quality}%.{Math.abs(preview.feeding - 1) >= 0.03 && ` Из-за питания урожая ${preview.feeding > 1 ? 'больше' : 'меньше'} на ${Math.round(Math.abs(preview.feeding - 1) * 100)}%.`}{Math.abs(preview.training - 1) >= 0.01 && ` Формировка куста: ${preview.training > 1 ? '+' : '−'}${Math.round(Math.abs(preview.training - 1) * 100)}% урожая.`}{Math.abs(preview.nature - 1) >= 0.01 && ` Характер куста: ${preview.nature > 1 ? '+' : '−'}${Math.round(Math.abs(preview.nature - 1) * 100)}% урожая.`}{Math.abs(crop - 1) >= 0.01 && ` ${crop > 1 ? 'Удачный' : 'Ранний'} срок сбора: ${formatShare(crop)} урожая.`} Что с ним сделать?</p>
         {preview.isPollinated && <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Растение опылено, поэтому урожая меньше. Семена попадут в банк семян при любом выборе.</p>}
         {preview.resinBoost > 0 && <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Смоляной комплекс сработал: из этого урожая выйдет больше розина.</p>}
         <div className="mt-4 space-y-3">

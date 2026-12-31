@@ -7,7 +7,7 @@ import { ELEMENT_NAMES, getBurn, getFeedQuality, getShortage } from './nutrition
 import { getSoilQuality } from './soil';
 
 export interface QualityLine {
-  key: 'temperature' | 'humidity' | 'co2' | 'feed' | 'health' | 'disease' | 'burn' | 'soil' | 'hydro' | 'decor' | 'filter';
+  key: 'temperature' | 'humidity' | 'co2' | 'feed' | 'health' | 'disease' | 'burn' | 'soil' | 'hydro' | 'decor' | 'filter' | 'early';
   /** Сколько процентов качества прибавилось или пропало */
   points: number;
   title: string;

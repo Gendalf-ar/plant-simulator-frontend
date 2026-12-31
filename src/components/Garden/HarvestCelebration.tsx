@@ -10,6 +10,7 @@ import { QualityBreakdown } from '../Plant/QualityBreakdown';
 import { Button, Icon } from '../UI';
 import { Coin, CountUp } from './Coins';
 import { formatNature } from '../../utils/nature';
+import { describeTiming } from '../../utils/ripenessText';
 import { isOrderDone } from '../../data/orders';
 import { SEASON_BONUS } from '../../data/seasons';
 import { useGameStore } from '../../store/gameStore';
@@ -73,6 +74,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
   const grown = album[result.strainId];
   // Стал ли сорт знакомее именно от этого урожая
   const learned = !!grown && getStrainKnowledge({ album: { ...album, [result.strainId]: { ...grown, harvests: grown.harvests - 1 } }, labBook }, result.strainId).step < step;
+  const timing = describeTiming(result.ripeness);
   const close = () => {
     if (closing) return;
     setClosing(true);
@@ -127,6 +129,7 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         {result.kept && (
           <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">{result.kept.how === 'pantry' ? `Порций в кладовой прибавилось: ${result.kept.grams}. Приготовьте из них что-нибудь на «Кухне»` : <>{result.kept.grams} г {result.kept.how === 'freeze' ? 'убраны в морозилку' : 'повешены сушиться'}. Ищите их в «Мастерской»</>}</p>
         )}
+        {timing && <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">{timing}</p>}
         {result.inSeason && !result.kept && (
           <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">Урожай в сезоне: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
         )}

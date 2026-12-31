@@ -29,7 +29,7 @@ export const CropForecastLine = ({ plant }: { plant: PlantState }) => {
             {forecast.inSeason === 'yes' && ' Созреет в свой сезон, надбавка уже учтена.'}
             {forecast.inSeason === 'maybe' && ' К сбору может смениться сезон, а с ним и цена.'}
           </p>
-          <p className={MUTED}>Если ухаживать так же, как сейчас.{left !== null && ` ${describeLeft(left)} прогноз станет точнее.`}</p>
+          <p className={MUTED}>Если ухаживать так же, как сейчас. Больше всего даст сбор в лучший момент.{left !== null && ` ${describeLeft(left)} прогноз станет точнее.`}</p>
         </>
       ) : (
         <p className="mt-1">Вырастите этот сорт хотя бы раз, и игра начнёт предсказывать его урожай. <Link to="/help?topic=knowledge" className="underline underline-offset-2">Подробнее</Link></p>

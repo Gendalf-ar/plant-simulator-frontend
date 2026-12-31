@@ -9,6 +9,7 @@ import { getMinutesToHarvest } from './growthTime';
 import type { Learned } from './knowledge';
 import { addToLog, getFeedScore } from './nutrition';
 import { isRipe } from './plantNeeds';
+import { BEST_CROP } from './ripeness';
 import { getSeasonAfter } from './weather';
 
 /** Насколько хорошо игрок знает сорт: с какого урожая и на сколько единиц качества может ошибиться прогноз */
@@ -35,6 +36,7 @@ export const getStrainKnowledge = ({ album, labBook }: { album: Album; labBook: 
 
 export interface CropForecast {
   quality: [from: number, to: number];
+  /** Верхняя граница – если собрать в лучший момент */
   coins: [from: number, to: number];
   /** Урожай созреет в свой сезон, и надбавка уже в цене. maybe – сезон может смениться раньше */
   inSeason: 'yes' | 'no' | 'maybe';
@@ -103,7 +105,7 @@ export const getCropForecast = (plant: PlantState): CropForecast | null => {
   const coins = guesses.map(({ reward }) => reward.coins);
   const isMixed = guesses.some((g) => g.inSeason !== guesses[0].inSeason);
   return {
-    quality: [from, to], coins: [round(Math.min(...coins)), round(Math.max(...coins))],
+    quality: [from, to], coins: [round(Math.min(...coins)), round(Math.max(...coins) * (1 + BEST_CROP))],
     inSeason: isMixed ? 'maybe' : guesses[0].inSeason ? 'yes' : 'no',
   };
 };

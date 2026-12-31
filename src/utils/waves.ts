@@ -22,6 +22,7 @@ export const startNextWave = (plant: PlantState): PlantState | null => {
     vegDurationDays: age - plant.seedDurationDays - plant.sproutDurationDays,
     daysInFlowering: 0,
     daysInFruiting: 0,
+    ripeDays: undefined,
     lastGrowthUpdate: getNow(),
     // Бустер цветения действует на один сбор
     boosters: { ...(organic !== undefined && { organic }), ...(root !== undefined && { root }) },

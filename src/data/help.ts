@@ -9,7 +9,7 @@ import { DAILY_TRIES } from './games';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -211,6 +211,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Канну можно продать сразу, высушить или заморозить для мастерской.',
     ],
     link: { to: '/album', label: 'Альбом сортов' },
+  },
+  {
+    id: 'loupe', title: 'Лупа: когда собирать', icon: 'action.harvest',
+    text: [
+      'Когда урожай почти созрел, в окне растения появляется «Лупа». В неё видно капли смолы, семечки или кожицу плода.',
+      'Мелкие и бледные – рано, полные и яркие – пора, тусклые – лучший момент прошёл.',
+      'У каждого куста свой лучший момент: чуть раньше полной спелости или чуть позже. Попадёте – урожая будет до 6% больше.',
+      'Не успели – ничего страшного. Спелый урожай ждёт вас и не портится, просто будет обычным.',
+      'Можно снять и раньше срока, если нужно место. Но вес и качество будут ниже.',
+      'Чем больше урожаев сорта вы собрали, тем больше подскажет лупа: сначала пора ли собирать, потом прибавку, а под конец и время до лучшего момента.',
+    ],
+    link: { to: '/', label: 'В сад' },
   },
   {
     id: 'workshop', title: 'Мастерская и розин', icon: 'action.press',
