@@ -28,19 +28,19 @@ const MUTED = 'text-xs text-surface-500 dark:text-surface-400';
 
 const planLesson = (lesson: Lesson): ExperimentPlan => ({ ...createPlan(lesson.strainId, lesson.factor), values: lesson.values, lesson });
 
-const describeNote = ({ factor, values, care, bushes, results }: LabNote) => {
+const describeNote = ({ factor, values, care, bushes, isScent, results }: LabNote) => {
   const { format } = findFactor(factor);
-  return results.map(({ outcome, harvest }, i) =>
-    `${PLANT_NAMES[i]}${care ? '' : `: ${bushes ? bushes[i].name : format(values[i])}`} – ${outcome === 'ripe' ? `${harvest}%` : outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
+  return results.map(({ outcome, harvest, scent }, i) =>
+    `${PLANT_NAMES[i]}${care ? '' : `: ${bushes ? bushes[i].name : format(values[i])}`} – ${outcome === 'ripe' ? (isScent && scent !== undefined ? `запах ${scent}` : `${harvest}%`) : outcome === 'dead' ? 'погибло' : 'не созрело'}`).join('; ');
 };
 
 /** Опыт из журнала, чтобы его повторить */
-const planNote = ({ strainId, factor, values, care, bushes, setup }: LabNote): ExperimentPlan => {
+const planNote = ({ strainId, factor, values, care, bushes, setup, isScent }: LabNote): ExperimentPlan => {
   const strain = findStrain(strainId);
   if (bushes && setup && strain) return { ...createBushPlan(strain, bushes), base: setup };
-  if (!care) return { ...createPlan(strainId, factor), values };
+  if (!care) return { ...createPlan(strainId, factor), values, isScent };
   const plan = createCarePlan(strainId);
-  return { ...plan, plans: decodeCare(plan.strain, care) ?? plan.plans };
+  return { ...plan, plans: decodeCare(plan.strain, care) ?? plan.plans, isScent };
 };
 
 /** Опыт с клоном из питомника */

@@ -5,7 +5,7 @@ import type { CareFactor, CarePlan, LabFactor, LabOutcome, LabSetup } from '../u
 import { NEVER_TREAT } from './labLimits';
 
 /** Одно растение законченного опыта */
-export interface LabRow { value: number; harvest: number; days: number; outcome: LabOutcome }
+export interface LabRow { value: number; harvest: number; days: number; outcome: LabOutcome; scent?: number }
 
 interface Findings {
   strain: SeedStrain;
@@ -34,6 +34,10 @@ export interface Discovery {
   isShownByCare?: (findings: CareFindings) => boolean;
   /** Идея из формы ухода, с которой удобно начать */
   idea?: string;
+  /** Значения, с которых удобно начать. Нет – обычные для условия */
+  values?: number[];
+  /** Закон о запахе: проверяют его прогнозом о запахе, а не об урожае */
+  isScent?: true;
 }
 
 /** Закон виден, только если рядом есть здоровое растение: иначе сравнивать не с чем */
@@ -44,6 +48,7 @@ const CLEAR = 15;
 const isWorse = (row: LabRow, best: LabRow) => row.harvest <= best.harvest - CLEAR;
 const isSlower = (row: LabRow, best: LabRow) => row.outcome === 'ripe' && row.days >= best.days * 1.12;
 const isSame = (row: LabRow, best: LabRow) => row.outcome === 'ripe' && row.harvest >= best.harvest - CLOSE && row.days <= best.days * 1.08;
+const smellsWeaker = (row: LabRow, best: LabRow) => row.scent !== undefined && best.scent !== undefined && row.scent <= best.scent - 6;
 /** Есть растение с таким условием, которому хуже лучшего */
 const suffers = ({ rows, best }: Findings, isWrong: (value: number) => boolean) => rows.some((r) => isWrong(r.value) && r !== best && (isWorse(r, best) || isSlower(r, best)));
 
@@ -247,6 +252,27 @@ export const DISCOVERIES: Discovery[] = [
     question: 'Когда сырость опаснее всего?', hint: 'В уходе по этапам устройте сырой воздух одному ростку и другому растению на цветении.',
     law: 'Сырость страшнее всего на цветении', use: 'Когда появились цветки, снижайте влажность.',
     isShownByCare: (f) => isWorseInBloom(f, 'humidity'),
+  },
+  {
+    id: 'coolscent', page: 'Запах', factor: 'temperature', strainId: 'weed-lemon-haze-auto', values: [22, 25, 28], isScent: true,
+    question: 'Почему одинаковые кусты пахнут по-разному?', hint: 'Сравните запах канны при 22° и 28°. Урожай будет один и тот же.',
+    law: 'В тепле запах улетает, хотя урожай не меньше', use: 'Пока шишки созревают, держите не теплее 23°.',
+    isShown: ({ rows }) => rows.some((a) => a.harvest >= HEALTHY && rows.some((b) => b.value > a.value && Math.abs(b.harvest - a.harvest) <= 5 && smellsWeaker(b, a))),
+  },
+  {
+    id: 'greenscent', page: 'Запах', factor: 'pick', strainId: 'weed-lemon-haze-auto', values: [80, 90, 100], isScent: true,
+    question: 'Когда запах сильнее всего?', hint: 'Снимите один куст канны раньше срока, а другой спелым.',
+    law: 'Незрелые шишки пахнут слабо', use: 'Запах набирается последним. Лучший момент покажет лупа.',
+    isShown: ({ rows }) => rows.some((a) => a.value >= 98 && a.value <= 105 && rows.some((b) => b.value < 95 && smellsWeaker(b, a))),
+  },
+  {
+    id: 'latescent', page: 'Запах', factor: 'temperature', strainId: 'weed-lemon-haze-auto', idea: 'warm', isScent: true,
+    question: 'Надо ли беречь прохладу всю жизнь куста?', hint: 'В уходе по этапам дайте канне 28° одному кусту в пору роста, а другому на цветении.',
+    law: 'Запах складывается в конце жизни', use: 'Прохлада нужна только к созреванию. Пока куст растёт, тепло запаху не мешает.',
+    isShownByCare: (f) => {
+      const slips = findSlips(f, 'temperature');
+      return slips.some((a) => a.stage === 'growth' && slips.some((b) => b.stage === 'bloom' && b.value === a.value && smellsWeaker(b.row, a.row)));
+    },
   },
 ];
 

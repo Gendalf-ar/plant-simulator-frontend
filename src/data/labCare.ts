@@ -21,6 +21,8 @@ interface CareIdea {
   factor: CareFactor;
   /** Значения для ростка, роста и цветения у А и Б. null – как любит сорт */
   plans: [(number | null)[], (number | null)[]];
+  /** Вопрос о запахе: он есть только у канны */
+  isScent?: true;
 }
 
 /** Вопросы, с которых интересно начать. Остальное в обоих планах такое, какое любит сорт */
@@ -29,6 +31,7 @@ export const CARE_IDEAS: CareIdea[] = [
   { id: 'damp', label: 'Сырой воздух', question: 'Когда сырой воздух опаснее: у ростка или на цветении?', factor: 'humidity', plans: [[90, null, null], [null, null, 90]] },
   { id: 'feed', label: 'Питание', question: 'Когда без удобрения можно обойтись?', factor: 'feed', plans: [[0, null, null], [null, null, 0]] },
   { id: 'cold', label: 'Холод', question: 'Когда холод отнимет больше: в начале или в конце?', factor: 'temperature', plans: [[16, null, null], [null, null, 16]] },
+  { id: 'warm', label: 'Тепло и запах', question: 'Когда тепло отнимает запах: пока куст растёт или на цветении?', factor: 'temperature', plans: [[null, 28, null], [null, null, 28]], isScent: true },
 ];
 
 const applyIdea = (strain: SeedStrain, factor: CareFactor, values: (number | null)[]): CarePlan => {

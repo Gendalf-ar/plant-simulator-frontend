@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/gameStore';
 import { calculatePress, canPress, describeBatch, formatPressTime, getKind, getPressLoad, getRosinFlow, isFree, LIMITS, MAX_JARS, MICRONS, ROSIN_NAMES, START_SETTINGS } from '../../utils/rosin';
 import type { PressResult, PressSettings, RawKind } from '../../utils/rosin';
 import { PRESS_MS, PressFigure } from '../Art/PressFigures';
+import { ScentText } from '../Scent/ScentText';
 import { Button, Card } from '../UI';
 import { Slider } from '../UI/Slider';
 import { BatchSelect, Missing } from './parts';
@@ -15,12 +16,13 @@ const HEAT_MS = 1200;
 
 const toStep = (tons: number) => Math.max(LIMITS.tons.min, Math.round(tons / LIMITS.tons.step) / 10);
 
-const ResultCard = ({ kind, result }: { kind: RawKind; result: PressResult }) => (
+const ResultCard = ({ kind, strainId, result }: { kind: RawKind; strainId: string; result: PressResult }) => (
   <Card className="border-l-4 border-amber-400">
     <p role="status" className="font-bold text-surface-800 dark:text-surface-100 tabular-nums">{ROSIN_NAMES[kind]}: {result.grams.toLocaleString('ru-RU')} г, качество {result.quality}%</p>
     <p className="text-sm text-surface-600 dark:text-surface-300 tabular-nums">
       Выход {result.yieldPercent.toLocaleString('ru-RU')}%, цена {result.coins} монет, +{result.exp} опыта. Плиты были нагреты до {result.plateTemperature} °C.
     </p>
+    {result.scent !== undefined && <p className="text-sm text-surface-600 dark:text-surface-300">Запах: <ScentText strainId={strainId} strength={result.scent} />. Холоднее плиты – сильнее запах.</p>}
     {result.tips.length > 0
       ? <ul className="mt-2 space-y-1 text-sm text-surface-700 dark:text-surface-200">{result.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
       : <p className="mt-2 text-sm font-medium text-primary-700 dark:text-primary-300">Отличный отжим: настройки подходят этому сорту.</p>}
@@ -42,7 +44,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
   /** Сколько розина течёт из-под плит на картинке */
   const [flow, setFlow] = useState(0);
   const figureRef = useRef<HTMLDivElement>(null);
-  const [result, setResult] = useState<{ kind: RawKind; data: PressResult } | null>(null);
+  const [result, setResult] = useState<{ kind: RawKind; strainId: string; data: PressResult } | null>(null);
 
   const press = owned.find((p) => p.id === pressId) ?? owned[owned.length - 1];
   const dry = batches.filter((b) => canPress(b) && isFree(b, now));
@@ -68,7 +70,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
       }
       // Отжим засчитывается в конце: если уйти со страницы раньше, сырьё останется целым
       const done = pressBatch({ ...settings, tons, load, batchId: batch.id, pressId: press.id });
-      if (done) setResult({ kind, data: done });
+      if (done) setResult({ kind, strainId: batch.strainId, data: done });
       else {
         setFlow(0);
         error('Отжать не получилось: проверьте мешки и бумагу');
@@ -126,7 +128,7 @@ export const PressBench = ({ batchId, onBatch }: { batchId: string | null; onBat
         <p className="text-center text-xs text-surface-500 dark:text-surface-400">{press.maxTons} т, плиты {press.plates}</p>
       </Card>
 
-      {result && !busy && <ResultCard kind={result.kind} result={result.data} />}
+      {result && !busy && <ResultCard kind={result.kind} strainId={result.strainId} result={result.data} />}
 
       {!batch ? (
         <Card><p className="text-sm text-surface-600 dark:text-surface-300">Нет готового сырья. Высушите цветы или сделайте из них сифт и бабл хэш.</p></Card>

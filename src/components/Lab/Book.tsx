@@ -6,6 +6,7 @@ import { createBookPlan } from '../../utils/labPlan';
 import { getBookStatus, LAB_RANKS } from '../../utils/labStudy';
 import type { LabBook } from '../../utils/labStudy';
 import { Button, Card } from '../UI';
+import { ScentBook } from '../Scent/ScentBook';
 import { KnowledgeCard } from './KnowledgeCard';
 import type { ExperimentPlan } from './Experiment';
 
@@ -50,6 +51,8 @@ export const Book = ({ book, onStart }: { book: LabBook; onStart: (plan: Experim
 
       <div ref={knowledge} className="scroll-mt-4"><KnowledgeCard book={book} /></div>
 
+      <ScentBook />
+
       {PAGES.map((page) => {
         const items = DISCOVERIES.filter((d) => d.page === page);
         return (
@@ -73,7 +76,7 @@ export const Book = ({ book, onStart }: { book: LabBook; onStart: (plan: Experim
                       </summary>
                       <div className="pb-3 pl-11">
                         <p className={TEXT}>{seen ? d.use : d.hint}</p>
-                        {seen && <p className={`mt-1 ${MUTED}`}>Увидели на сорте {getName(seen)}.{proof ? ` Предсказали на сорте ${getName(proof)}.` : ' Чтобы проверить, поставьте опыт на другом сорте и угадайте лучшее растение.'}</p>}
+                        {seen && <p className={`mt-1 ${MUTED}`}>Увидели на сорте {getName(seen)}.{proof ? ` Предсказали на сорте ${getName(proof)}.` : ` Чтобы проверить, поставьте опыт на другом сорте и угадайте, какое растение ${d.isScent ? 'пахнет сильнее' : 'лучшее'}.`}</p>}
                         {!proof && <Button size="sm" variant="outline" className="mt-2" onClick={() => onStart(createBookPlan(d, seen))}>{seen ? 'Проверить' : 'Поставить опыт'}</Button>}
                       </div>
                     </details>

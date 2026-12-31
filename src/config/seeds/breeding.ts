@@ -4,6 +4,8 @@ import { expressForm, getDefaultForm } from './forms';
 import type { FruitForm } from './forms';
 import { expressTrait } from './genetics';
 import type { Allele, Genes, TraitKey } from './genetics';
+import { expressScent } from './scents';
+import type { Aroma, Scent } from './scents';
 import { buildStrain } from './build';
 import { findStrain } from './registry';
 import type { Habit, SeedConfig, SeedStrain } from './types';
@@ -24,6 +26,10 @@ export interface Dna {
   habit?: Pair<Habit>;
   resin?: Pair<Allele>;
   form?: Pair<FruitForm>;
+  /** Главный запах */
+  scent?: Pair<Scent>;
+  /** Нотка в запахе */
+  note?: Pair<Scent>;
 }
 
 /** F – от разных родителей, S – от самоопыления, BX – от возврата к одному из предков */
@@ -62,7 +68,17 @@ const getOldForm = (own: OwnStrain): Pair<FruitForm> | undefined => {
   return form && twice(form);
 };
 
-export const getOwnDna = (own: OwnStrain): Dna => (own.dna.form ? own.dna : { ...own.dna, form: getOldForm(own) });
+/** У сортов, выведенных до появления запахов, он тоже как у матери */
+const UNKNOWN_AROMA: Aroma = ['earth', 'earth'];
+const getOldAroma = (own: OwnStrain): Pick<Dna, 'scent' | 'note'> => {
+  if (own.category !== PlantVariety.WEED) return {};
+  const [scent, note] = findStrain(own.motherId)?.aroma ?? UNKNOWN_AROMA;
+  return { scent: twice(scent), note: twice(note) };
+};
+
+/** Записаны ли все признаки, которые есть у этого вида */
+export const isFullDna = ({ dna, category }: OwnStrain): boolean => (!!dna.form || !getDefaultForm(category)) && (category !== PlantVariety.WEED || !!dna.scent);
+export const getOwnDna = (own: OwnStrain): Dna => (isFullDna(own) ? own.dna : { ...own.dna, ...(!own.dna.scent && getOldAroma(own)), form: own.dna.form ?? getOldForm(own) });
 const getForm = (strain: SeedStrain) => strain.form ?? getDefaultForm(strain.category);
 
 export const getDna = (strain: SeedStrain): Dna => (strain.own ? getOwnDna(strain.own) : {
@@ -72,11 +88,12 @@ export const getDna = (strain: SeedStrain): Dna => (strain.own ? getOwnDna(strai
   ...(strain.habit && { habit: twice(strain.habit) }),
   ...(strain.resin && { resin: twice(strain.resin as Allele) }),
   ...(getForm(strain) && { form: twice(getForm(strain)!) }),
+  ...(strain.aroma && { scent: twice(strain.aroma[0]), note: twice(strain.aroma[1]) }),
 });
 
 /** Пары генов по одной. Порядок в паре не важен */
-const getLoci = ({ genes, base, auto, habit, resin, form }: Dna): Pair<string>[] =>
-  [...Object.keys(genes).sort().map((k) => genes[k as keyof Genes]), base, auto, habit, resin, form]
+const getLoci = ({ genes, base, auto, habit, resin, form, scent, note }: Dna): Pair<string>[] =>
+  [...Object.keys(genes).sort().map((k) => genes[k as keyof Genes]), base, auto, habit, resin, form, scent, note]
     .flatMap((pair) => (pair ? [pair.map((v) => (typeof v === 'object' ? `${v.growth}/${v.level}` : String(v))).sort() as Pair<string>] : []));
 
 const getDnaKey = (dna: Dna) => JSON.stringify(getLoci(dna));
@@ -101,6 +118,8 @@ const crossDna = (mother: Dna, father: Dna, random: () => number): Dna => {
     ...(mother.habit && father.habit && { habit: pick(mother.habit, father.habit) }),
     ...(mother.resin && father.resin && { resin: pick(mother.resin, father.resin) }),
     ...(mother.form && father.form && { form: pick(mother.form, father.form) }),
+    ...(mother.scent && father.scent && { scent: pick(mother.scent, father.scent) }),
+    ...(mother.note && father.note && { note: pick(mother.note, father.note) }),
   };
 };
 
@@ -124,9 +143,11 @@ export const breedSeeds = (mother: SeedStrain, father: SeedStrain, quality: numb
   return [...lots.values()];
 };
 
-/** Если у одного из сортов форма ещё не записана, сравниваем без неё */
-export const isSameDna = (a: Dna, b: Dna) =>
-  (a.form && b.form ? getDnaKey(a) === getDnaKey(b) : getDnaKey({ ...a, form: undefined }) === getDnaKey({ ...b, form: undefined }));
+/** То, что у одного из сортов ещё не записано, не сравниваем */
+export const isSameDna = (a: Dna, b: Dna) => {
+  const known = (dna: Dna): Dna => ({ ...dna, form: a.form && b.form && dna.form, scent: a.scent && b.scent && dna.scent, note: a.note && b.note && dna.note });
+  return getDnaKey(known(a)) === getDnaKey(known(b));
+};
 
 type Descent = Pick<OwnStrain, 'generation' | 'family' | 'recurrent'>;
 
@@ -177,7 +198,7 @@ export const mixIdeal = (a: Ideal, b: Ideal): Ideal => {
 /** Собирает сорт игрока для всех расчётов игры */
 export const buildOwnStrain = (own: OwnStrain): SeedStrain => {
   const { genes, base: [a, b], auto, habit, resin } = own.dna;
-  const form = getOwnDna(own).form;
+  const { form, scent, note } = getOwnDna(own);
   const lean = habit && HABIT_SCALE[habit[0]] + HABIT_SCALE[habit[1]];
   return {
     ...buildStrain({
@@ -195,6 +216,7 @@ export const buildOwnStrain = (own: OwnStrain): SeedStrain => {
       ...(lean !== undefined && { habit: lean <= 1 ? 'indica' : lean >= 3 ? 'sativa' : 'hybrid' } as const),
       ...(resin && { resin: expressTrait(resin) }),
       ...(form && { form: expressForm(form) }),
+      ...(scent && note && { aroma: [expressScent(scent), expressScent(note)] as Aroma }),
     }),
     own,
   };
@@ -205,6 +227,14 @@ export const getAutoForecast = (mother: SeedStrain, father: SeedStrain): 'all' |
   const [m, f] = [getDna(mother).auto, getDna(father).auto];
   if ([...m, ...f].every(Boolean)) return 'all';
   return m.some(Boolean) && f.some(Boolean) ? 'some' : 'none';
+};
+
+/** Какие запахи встретятся у потомков */
+export const getAromaForecast = (mother: SeedStrain, father: SeedStrain): { main: Scent[]; note: Scent[] } | null => {
+  const [m, f] = [getDna(mother), getDna(father)];
+  if (!m.scent || !f.scent || !m.note || !f.note) return null;
+  const mix = (a: Pair<Scent>, b: Pair<Scent>) => [...new Set(a.flatMap((x) => b.map((y) => expressScent([x, y]))))];
+  return { main: mix(m.scent, f.scent), note: mix(m.note, f.note) };
 };
 
 export interface TraitRange { key: TraitKey | 'resin'; min: number; max: number }

@@ -2,6 +2,7 @@ import type { FruitColor } from '../../config/seeds/genetics';
 import { FORM_NAMES, getDefaultForm } from '../../config/seeds/forms';
 import { expressColor, expressTrait } from '../../config/seeds/genetics';
 import { HABIT_NAMES } from '../../config/seeds/look';
+import { describeAroma } from '../../config/seeds/scents';
 import { TRAITS } from '../../data/traits';
 import type { SeedStrain } from '../../config/seeds/types';
 
@@ -50,6 +51,12 @@ export const StrainTraits = ({ strain }: { strain: SeedStrain }) => {
       <div className="flex justify-between gap-3">
         <dt className="text-surface-600">Тип</dt>
         <dd className="font-bold text-surface-800">{HABIT_NAMES[strain.habit]}</dd>
+      </div>
+    )}
+    {strain.aroma && (
+      <div className="flex justify-between gap-3">
+        <dt className="text-surface-600">Запах</dt>
+        <dd className="text-right font-bold text-surface-800">{describeAroma(strain.aroma)}</dd>
       </div>
     )}
     {form && (

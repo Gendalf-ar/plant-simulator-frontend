@@ -15,7 +15,9 @@ export interface LabNote {
   /** Кусты с разным характером и условия, в которых их сравнивали */
   bushes?: LabBush[];
   setup?: LabSetup;
-  results: { outcome: LabOutcome; harvest: number; days: number }[];
+  results: { outcome: LabOutcome; harvest: number; days: number; scent?: number }[];
+  /** Сравнивали запах, а не урожай */
+  isScent?: true;
   /** Угадал ли игрок. null – не пробовал */
   isRight: boolean | null;
 }

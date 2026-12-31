@@ -6,7 +6,7 @@ import type { LabBush } from '../../data/labBush';
 import { describeRun, describeStage, findFactor, PLANT_NAMES } from '../../data/labText';
 import type { Lesson } from '../../data/labText';
 import { useGameStore } from '../../store/gameStore';
-import { findWinners, getFrame, runCare, runLab } from '../../utils/lab';
+import { findScentWinners, findWinners, getFrame, runCare, runLab } from '../../utils/lab';
 import type { CarePlan, LabEvent, LabFactor, LabSetup } from '../../utils/lab';
 import { describeShared, encodeCare, encodePlan } from '../../utils/labShare';
 import { getBookStatus, readBook, studyNote } from '../../utils/labStudy';
@@ -18,6 +18,7 @@ import { LabScene, ViewSwitch } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { ShareButton } from './ShareButton';
 import { findGrown } from '../../utils/knowledge';
+import { describeStrength } from '../../utils/scent';
 import { StudyCard } from './StudyCard';
 import { usePlayback } from './usePlayback';
 
@@ -30,6 +31,8 @@ export interface ExperimentPlan {
   plans?: CarePlan[];
   /** Кусты с разным характером в одинаковых условиях. Тогда factor и values не нужны */
   bushes?: LabBush[];
+  /** Сравнить запах, а не урожай */
+  isScent?: boolean;
   lesson?: Lesson;
 }
 
@@ -66,13 +69,15 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   /** Прогноз для остальных растений. Делать его не обязательно */
   const [fates, setFates] = useState<Record<number, Fate>>({});
   const [isStarted, setIsStarted] = useState(false);
+  const canSmell = !!strain.aroma && !lesson && !ownLabels && !bushes;
+  const [isScent, setIsScent] = useState(canSmell && !!plan.isScent);
   const [isRoots, setIsRoots] = useState(false);
   const [applied, setApplied] = useState<string | null>(null);
   const info = findFactor(factor);
   const labels = ownLabels ?? (bushes ? bushes.map((b) => b.name) : plans ? plans.map((_, i) => `План ${PLANT_NAMES[i]}`) : values.map(info.format));
 
   const runs = useMemo(() => (bushes ? bushes.map((b) => runLab(strain, base, [], undefined, b.nature)) : plans ? plans.map((care) => runCare(strain, care)) : values.map((value) => runLab(strain, { ...base, [factor]: value }))), [strain, base, factor, values, plans, bushes]);
-  const winners = useMemo(() => (bushes ? findWinners(runs, 0, 1.01) : findWinners(runs)), [bushes, runs]);
+  const winners = useMemo(() => (isScent ? findScentWinners(runs) : bushes ? findWinners(runs, 0, 1.01) : findWinners(runs)), [bushes, runs, isScent]);
   const maxDay = Math.max(...runs.map((run) => run.days));
   const { day, isPlaying, isOver, isSeen, speed, setSpeed, jump, toggle, skip } = usePlayback(maxDay);
   const frames = runs.map((run) => getFrame(run, day));
@@ -80,7 +85,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   const traits = useMemo(() => (isSeen && bushes ? bushes.map(({ nature }) => (nature ? explainBush(strain, base, nature) : [])) : null), [isSeen, bushes, strain, base]);
   const isRight = guess === null ? null : winners.includes(guess);
 
-  const note = useMemo(() => ({ strainId: strain.id, factor, values: plans ? [] : values, ...(plans && { care: encodeCare(strain, plans) }), ...(bushes && { bushes, setup: base }), isRight, results: runs.map(({ outcome, harvest, days }) => ({ outcome, harvest, days: Math.round(days) })) }), [strain, base, factor, values, plans, bushes, isRight, runs]);
+  const note = useMemo(() => ({ strainId: strain.id, factor, values: plans ? [] : values, ...(plans && { care: encodeCare(strain, plans) }), ...(bushes && { bushes, setup: base }), isRight, ...(isScent && { isScent: true as const }), results: runs.map(({ outcome, harvest, days, scent }) => ({ outcome, harvest, days: Math.round(days), ...(scent !== undefined && { scent }) })) }), [strain, base, factor, values, plans, bushes, isRight, isScent, runs]);
   const study = useMemo(() => studyNote(past.book, past.notes, note), [past, note]);
   const getFate = (i: number): Fate => (winners.includes(i) ? 'same' : runs[i].outcome === 'ripe' ? 'less' : 'none');
 
@@ -127,7 +132,13 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
 
         {!isStarted && ownLabels ? <Button className="mt-4 w-full" onClick={() => start(null)}>Посмотреть</Button> : !isStarted ? (
           <div className="mt-4">
-            <p className={TEXT}>Сначала сделайте прогноз. Какое растение даст лучший урожай?</p>
+            {canSmell && (
+              <div className="mb-3 flex items-center gap-2" role="group" aria-label="Что сравниваем">
+                <span className={TEXT}>Сравнить</span>
+                {[false, true].map((value) => <button key={String(value)} type="button" aria-pressed={isScent === value} className={`chip ${isScent === value ? 'chip-active' : ''}`} onClick={() => { setIsScent(value); setFates({}); }}>{value ? 'Запах' : 'Урожай'}</button>)}
+              </div>
+            )}
+            <p className={TEXT}>Сначала сделайте прогноз. {isScent ? 'Какое растение будет пахнуть сильнее?' : 'Какое растение даст лучший урожай?'}</p>
             <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
               {runs.map((_, i) => <Button key={i} size="sm" ariaLabel={`Растение ${PLANT_NAMES[i]}, ${labels[i]}`} variant={lesson || guess === null || guess === i ? 'primary' : 'outline'} onClick={() => (lesson ? start(i) : setGuess(i))}>{PLANT_NAMES[i]}</Button>)}
             </div>
@@ -172,8 +183,9 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
                 <li key={i} className="flex gap-2">
                   <PlantBadge index={i} />
                   <div className={`min-w-0 ${TEXT}`}>
-                    <p><b>{labels[i]}</b>{winners.includes(i) && <span className="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900">Лучший</span>}</p>
+                    <p><b>{labels[i]}</b>{winners.includes(i) && <span className="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-900">{isScent ? 'Сильнее пахнет' : 'Лучший'}</span>}</p>
                     <p>{describeRun(run, bushes && 'от обычного урожая')}</p>
+                    {run.scent !== undefined && <p>Запах {describeStrength(run.scent)}: {run.scent} из 100.</p>}
                     {fates[i] && i !== guess && <p className="text-xs text-surface-500 dark:text-surface-400">Ваш прогноз: {FATES[fates[i]].toLowerCase()}. {fates[i] === getFate(i) ? 'Сбылся ✓' : `Вышло: ${FATES[getFate(i)].toLowerCase()}`}</p>}
                     {run.lines.filter((line) => line.points <= -3).slice(0, 2).map((line) => <p key={line.key} className="text-xs text-surface-500 dark:text-surface-400">{line.title}: {Math.round(line.points)}% качества</p>)}
                     {traits?.[i].map(({ text, result }) => <p key={text} className="text-xs text-surface-600 dark:text-surface-300"><b className="inline-block first-letter:uppercase">{text}:</b> {result}</p>)}

@@ -14,6 +14,7 @@ import { HydroPanel } from '../Plant/HydroPanel';
 import { findSystem } from '../../utils/hydro';
 import { NeighborLine } from '../Plant/NeighborLine';
 import { BloomLine } from '../Plant/BloomLine';
+import { ScentLine } from '../Scent/ScentLine';
 import { CropForecastLine } from '../Plant/CropForecastLine';
 import { DiaryPanel } from '../Plant/DiaryPanel';
 import { FloodLine } from '../Plant/FloodLine';
@@ -216,6 +217,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           <CropLine plant={plant} />
           <NeighborLine plant={plant} />
           <BloomLine plant={plant} />
+          <ScentLine plant={plant} />
           {!system && <SoilLine plant={plant} />}
 
           {/* Информация о растении */}

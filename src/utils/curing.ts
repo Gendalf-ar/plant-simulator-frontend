@@ -3,6 +3,7 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 import type { CuringJars, DryingRack } from '../types/equipment';
 import { getVpd } from './air';
 import type { RawBatch } from './rosin';
+import { changeScent, CURE_SCENT } from './scent';
 
 type Inventory = { id: string; quantity: number }[];
 type Harvest = Pick<RawBatch, 'quality' | 'value'>;
@@ -90,7 +91,7 @@ export const openJar = (batch: RawBatch): RawBatch => {
   const before = batch.cured ?? 0;
   const { steps } = batch.jar;
   const cured = before + steps;
-  return { ...improve(batch, CURE_QUALITY * steps, (1 + CURE_VALUE * cured) / (1 + CURE_VALUE * before)), cured, jar: undefined };
+  return { ...improve(batch, CURE_QUALITY * steps, (1 + CURE_VALUE * cured) / (1 + CURE_VALUE * before)), ...changeScent(batch.scent, CURE_SCENT * steps), cured, jar: undefined };
 };
 
 export const needsAiring = (batch: RawBatch, now: number): boolean => !!batch.jar && batch.jar.until <= now;

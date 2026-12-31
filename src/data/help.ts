@@ -7,10 +7,11 @@ import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
 import { DAILY_TRIES } from './games';
 import { GARDEN_LEVEL, GARDEN_STEPS } from './gardens';
+import { COOL, ORDER_BONUS, ORDER_STRENGTH } from '../utils/scent';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -258,6 +259,19 @@ export const HELP_TOPICS: HelpTopic[] = [
       'У каждого сорта свои лучшие температура, время и давление. После отжима игра подскажет, что изменить, а лучшие настройки запомнит в журнале.',
       'Из сухих цветов можно сделать сифт или бабл хэш, а из замороженных – лайв хэш. Розин из них дороже.',
       'Для пресса нужны бумага и мешки. Они лежат в магазине сразу после прессов.',
+    ],
+    link: { to: '/workshop', label: 'В мастерскую' },
+  },
+  {
+    id: 'scent', title: 'Запах канны', icon: 'plant.flowering',
+    text: [
+      'У каждого сорта канны свой запах: главный и нотка. Их видно в признаках сорта. Сила запаха – от 1 до 100.',
+      `Запах набирается, пока созревают шишки. Если в это время теплее ${COOL}°, часть его улетает. Раньше тепло ему не мешает.`,
+      'Не снимайте урожай рано: запах приходит последним. Лучший момент покажет лупа.',
+      'Сушка на верёвке или сетке забирает немного запаха, а в шкафу при 18° и 55% он сохраняется. Заморозка тоже его бережёт. Каждая неделя в банке прибавляет.',
+      'На прессе запах уносят горячие плиты и долгий отжим. Холодный отжим ароматнее, но розина выйдет меньше.',
+      'Потомки получают запах от обоих родителей. Сильный перебивает слабый: топливо, цитрус, пряности, хвоя, ягоды, фрукты, земля, сладости.',
+      `Обычную цену запах не меняет. Но раз в неделю дегустатор Лев берёт в мастерской одну партию на ${ORDER_BONUS * 100}% дороже, если она пахнет тем, что он просит, с силой от ${ORDER_STRENGTH}.`,
     ],
     link: { to: '/workshop', label: 'В мастерскую' },
   },

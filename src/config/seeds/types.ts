@@ -2,6 +2,7 @@ import { PlantVariety } from '../../types/plant';
 import type { OwnStrain } from './breeding';
 import type { FruitForm } from './forms';
 import type { Genes } from './genetics';
+import type { Aroma } from './scents';
 
 /** Вид куста: индика низкая с широкими листьями, сатива высокая с узкими */
 export type Habit = 'indica' | 'sativa' | 'hybrid';
@@ -23,6 +24,8 @@ export interface SeedConfig {
   form?: FruitForm;
   /** Смолистость: от неё зависят выход и цена розина. Только у канны */
   resin?: number;
+  /** Главный запах и нотка. Только у канны */
+  aroma?: Aroma;
   requiredLevel: number;
   idealConditions: {
     tempMin: number; tempMax: number;

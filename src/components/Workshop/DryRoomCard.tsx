@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { DRY_ROOM_LIMITS, getDryingMinutes, judgeDrying } from '../../utils/curing';
 import { formatMinutes } from '../../utils/growthTime';
+import { getDryScentLoss } from '../../utils/scent';
 import { Card } from '../UI';
 import { Slider } from '../UI/Slider';
 
@@ -21,7 +22,7 @@ export const DryRoomCard = () => {
         <Slider label="Влажность" text={`${dryRoom.humidity}%`} value={dryRoom.humidity} {...DRY_ROOM_LIMITS.humidity} onChange={(humidity) => setDryRoom({ ...dryRoom, humidity })} />
       </div>}
       <p className="mt-2 text-sm font-medium text-surface-800 dark:text-surface-100 tabular-nums">
-        Высохнет за {formatMinutes(getDryingMinutes(dryRoom))}, качество {change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change)}%
+        Высохнет за {formatMinutes(getDryingMinutes(dryRoom))}, качество {change > 0 ? '+' : change < 0 ? '−' : ''}{Math.abs(change)}%, запах {getDryScentLoss(dryRoom) > 0 ? `−${getDryScentLoss(dryRoom)}` : 'сохранится'}
       </p>
       <p className="text-xs text-surface-600 dark:text-surface-300">{advice}{open && ' Настройка действует на урожай, который повесите после неё.'}</p>
     </Card>

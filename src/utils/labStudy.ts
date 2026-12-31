@@ -1,5 +1,5 @@
 import { findStrain } from '../config/seeds/registry';
-import { DISCOVERIES, findLaws } from '../data/labBook';
+import { DISCOVERIES, findDiscovery, findLaws } from '../data/labBook';
 import { LESSONS } from '../data/labText';
 import type { LabNote } from '../store/lab';
 import { getIdealCare } from './lab';
@@ -29,7 +29,7 @@ export const LESSON_LAWS: Record<string, string[]> = {
   ph: ['acid', 'alkaline'], pot: ['tight', 'early'], pests: ['aphids', 'delay'], pick: ['unripe', 'overripe'],
 };
 
-const getKey = ({ strainId, factor, values, care }: NewNote) => [strainId, care ?? factor, ...[...values].sort((a, b) => a - b)].join();
+const getKey = ({ strainId, factor, values, care, isScent }: NewNote) => [strainId, ...(isScent ? ['scent'] : []), care ?? factor, ...[...values].sort((a, b) => a - b)].join();
 
 const findNoteLaws = ({ strainId, factor, values, care, results }: NewNote): string[] => {
   const strain = findStrain(strainId);
@@ -54,7 +54,7 @@ export const studyNote = (book: LabBook, notes: NewNote[], note: NewNote): Study
     if (!seen) {
       laws[id] = [note.strainId];
       opened.push(id);
-    } else if (!proof && note.isRight && !isRepeat && seen !== note.strainId) {
+    } else if (!proof && note.isRight && !!findDiscovery(id)?.isScent === !!note.isScent && !isRepeat && seen !== note.strainId) {
       laws[id] = [seen, note.strainId];
       proved.push(id);
     }

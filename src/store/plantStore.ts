@@ -38,6 +38,8 @@ import { getCutPrice, getCutProblem, getNatureCrop, inheritNature, NATURE_LEVEL,
 import { getWaves, isHerb, WAVE_SHARE } from '../config/seeds/waves';
 import { explainQuality } from '../utils/qualityReport';
 import type { QualityReport } from '../utils/qualityReport';
+import { getFreshScent } from '../utils/scent';
+import type { FreshScent } from '../utils/scent';
 import { addFlood, isDead, isWetEnough } from '../utils/flooding';
 import { isInSeason, SEASON_BONUS } from '../data/seasons';
 import type { Pot } from '../types/equipment';
@@ -68,6 +70,8 @@ export interface HarvestResult extends HarvestReward {
   report: QualityReport;
   /** Насколько удачно выбран момент */
   ripeness: Ripeness;
+  /** Чем пахнет канна */
+  scent: FreshScent | null;
   /** Куст остался в горшке: сколько урожаев он ещё даст */
   wavesLeft: number;
   /** Растение в момент сбора: по нему рисуется дневник */
@@ -91,6 +95,7 @@ interface HarvestPreview {
   feeding: number;
   /** Насколько удачен момент. Нет в прогнозе: когда игрок соберёт урожай, неизвестно */
   ripeness?: Ripeness;
+  scent: FreshScent | null;
 }
 
 interface PlantStore {
@@ -443,6 +448,7 @@ export const usePlantStore = create<PlantStore>()(
           training: getTrainingFactor(plant),
           nature: getNatureCrop(plant),
           ripeness: guess.ripeness,
+          scent: guess.ripeness ? getFreshScent(plant, quality, guess.ripeness) : null,
         };
       },
 
@@ -450,7 +456,7 @@ export const usePlantStore = create<PlantStore>()(
         const plant = get().plants.find((p) => p.plantId === plantId);
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
-        const { strain, quality, reward, inSeason, grams, resinBoost } = preview;
+        const { strain, quality, reward, inSeason, grams, resinBoost, scent } = preview;
         const ripeness = preview.ripeness ?? getRipeness(plant);
 
         const game = useGameStore.getState();
@@ -464,8 +470,9 @@ export const usePlantStore = create<PlantStore>()(
           if (!game.storeHarvest(strain.category, quality, reward.coins)) return null;
         } else if (keep) {
           const store = keep === 'dry' ? game.dryHarvest : game.freezeHarvest;
-          if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins, ...(resinBoost > 0 && { resinBoost }) })) return null;
+          if (strain.category !== PlantVariety.WEED || !store({ strainId: strain.id, quality, grams, value: reward.coins, ...(resinBoost > 0 && { resinBoost }), ...(scent && { scent: scent.strength }) })) return null;
         }
+        game.noteScent(strain.id, scent?.strength);
 
         // Редкое семя дают только за долгий урожай, иначе скороспелки приносили бы его каждые 17 минут
         const rareSeed = quality > 90 && strain.growth >= 480 && Math.random() < 0.2 * (getWaves(strain.category) > 1 ? WAVE_SHARE : 1);
@@ -508,6 +515,7 @@ export const usePlantStore = create<PlantStore>()(
           newLevel: level > levelBefore ? level : null,
           report,
           ripeness,
+          scent,
           wavesLeft: next ? getWavesLeft(next) : 0,
           plant,
         };

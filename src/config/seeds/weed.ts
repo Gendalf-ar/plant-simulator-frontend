@@ -17,6 +17,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Blueberry и Haze. Растёт быстро, пахнет ягодами, урожай хороший.',
     growth: 480,
     genes: genes(4, [3, 5], 3, [2, 4], 3, ['green', 'purple']),
+    aroma: ['berry', 'sweet'],
     requiredLevel: 2,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -40,6 +41,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Chemdawg, Lemon Thai и пакистанский Kush. Компактный куст с сильным хвойно-лимонным запахом.',
     growth: 480,
     genes: genes(3, 3, 4, 3, 2, 'green'),
+    aroma: ['pine', 'citrus'],
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -63,6 +65,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Она же GG4: Chem’s Sister, Sour Dubb и Chocolate Diesel. Очень смолистая, ножницы к ней прилипают.',
     growth: 1440,
     genes: genes(2, 5, 4, 3, 2, 'green'),
+    aroma: ['fuel', 'earth'],
     requiredLevel: 12,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -86,6 +89,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Высокая сатива с цитрусовым запахом. Цветёт долго, зато урожай большой.',
     growth: 1440,
     genes: genes(3, 4, 4, 2, 2, 'green'),
+    aroma: ['citrus', 'earth'],
     requiredLevel: 12,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -109,6 +113,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Почти чистая индика: низкий куст, широкие листья и тёмные плотные соцветия. Урожай высокий.',
     growth: 1440,
     genes: genes(2, 5, 5, 3, 1, 'purple'),
+    aroma: ['spice', 'earth'],
     requiredLevel: 16,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -132,6 +137,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Потомок афганских сортов и Skunk. Тяжёлые соцветия и щедрый урожай, но растению нужно много питания.',
     growth: 480,
     genes: genes(3, 5, 2, 3, 2, 'green'),
+    aroma: ['earth', 'citrus'],
     requiredLevel: 4,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -155,6 +161,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Голландская классика: бразильская сатива и южноиндийская индика. Соцветия так густо покрыты трихомами, что кажутся белыми.',
     growth: 480,
     genes: genes(3, 3, 3, 4, 3, 'white'),
+    aroma: ['pine', 'spice'],
     requiredLevel: 5,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -178,6 +185,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Высокий куст с хвойным и пряным ароматом. В родословной Haze, Northern Lights #5 и Shiva Skunk.',
     growth: 480,
     genes: genes(3, 4, 4, 3, 2, 'green'),
+    aroma: ['pine', 'spice'],
     requiredLevel: 6,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -201,6 +209,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Местный сорт с гор на границе Афганистана и Пакистана. Приземистый, выносливый и очень смолистый: из таких веками делают гашиш.',
     growth: 480,
     genes: genes(3, 2, 3, 5, 4, 'green'),
+    aroma: ['earth', 'pine'],
     requiredLevel: 7,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -224,6 +233,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Chemdawg и Super Skunk. Рослая сатива с резким запахом топлива и цитруса. Растёт долго и любит внимание.',
     growth: 1440,
     genes: genes(2, 5, 4, 2, 2, 'yellow'),
+    aroma: ['fuel', 'citrus'],
     requiredLevel: 9,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -247,6 +257,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Потомок OG Kush и Durban Poison. Небольшие, но ценные соцветия с запахом выпечки и мяты.',
     growth: 480,
     genes: genes(3, 2, 5, 3, 3, 'purple'),
+    aroma: ['sweet', 'spice'],
     requiredLevel: 9,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -270,6 +281,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Сатива из Южной Африки. Для своего роста созревает быстро и легко переносит ошибки.',
     growth: 480,
     genes: genes(5, 3, 3, 4, 2, 'green'),
+    aroma: ['spice', 'sweet'],
     requiredLevel: 11,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -293,6 +305,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Наследник California Orange и Skunk. Пахнет мандарином, розин из него сохраняет цитрусовый аромат.',
     growth: 480,
     genes: genes(4, 3, 4, 3, 2, 'orange'),
+    aroma: ['citrus', 'fruit'],
     requiredLevel: 11,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -316,6 +329,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Citral и Ice. Невысокий куст с фруктовым ароматом. Соцветий немного, зато смолы много.',
     growth: 480,
     genes: genes(3, 3, 4, 3, 3, 'yellow'),
+    aroma: ['fruit', 'sweet'],
     requiredLevel: 13,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -339,6 +353,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Плотные светлые соцветия с ванильным ароматом. Родителями называют Triangle Kush и Animal Mints, а по другой версии GSC и Cherry Pie.',
     growth: 1440,
     genes: genes(2, 4, 5, 3, 2, 'white'),
+    aroma: ['sweet', 'spice'],
     requiredLevel: 15,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -362,6 +377,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Larry OG и Granddaddy Purple. Низкий куст с тёмно-фиолетовыми соцветиями и запахом виноградных конфет.',
     growth: 480,
     genes: genes(3, 3, 5, 3, 3, 'purple'),
+    aroma: ['berry', 'sweet'],
     requiredLevel: 17,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -385,6 +401,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Zkittlez и Gelato. Яркие соцветия с конфетным ароматом стоят дорого, но растение капризное.',
     growth: 1440,
     genes: genes(3, 4, 5, 1, 2, 'pink'),
+    aroma: ['sweet', 'fruit'],
     requiredLevel: 18,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -408,6 +425,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Сложный гибрид, полное имя Miracle Alien Cookies. Белоснежные соцветия для опытных садоводов.',
     growth: 1440,
     genes: genes(2, 5, 5, 2, 2, 'white'),
+    aroma: ['citrus', 'fuel'],
     requiredLevel: 20,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -432,6 +450,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Классический автоцвет, 70–80 дней от посева, устойчив к ошибкам.',
     growth: 180,
     genes: genes(3, 3, 3, 5, 3, 'green'),
+    aroma: ['earth', 'fruit'],
     requiredLevel: 2,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -455,6 +474,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Компактный куст с фиолетовыми соцветиями и сладким ароматом.',
     growth: 180,
     genes: genes(3, 2, 5, 3, 3, 'purple'),
+    aroma: ['sweet', 'berry'],
     requiredLevel: 8,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -478,6 +498,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Крупная автоцветущая версия Amnesia Haze. Для автоцвета растёт долго и даёт много.',
     growth: 480,
     genes: genes(3, 5, 3, 3, 2, 'green'),
+    aroma: ['citrus', 'earth'],
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -501,6 +522,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Автоцветущая версия Gelato, потомка Sunset Sherbet и Thin Mint GSC. Сладкий сливочный аромат.',
     growth: 180,
     genes: genes(4, 3, 5, 2, 2, 'purple'),
+    aroma: ['sweet', 'fruit'],
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -524,6 +546,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Автоцветущая версия Blueberry с ягодным ароматом. Подходит новичкам.',
     growth: 60,
     genes: genes(4, 3, 4, 3, 3, 'purple'),
+    aroma: ['berry', 'berry'],
     requiredLevel: 10,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -547,6 +570,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Strawberry Banana и Strawberry Pie. Фруктовый аромат и много смолы.',
     growth: 480,
     genes: genes(4, 4, 5, 2, 2, 'pink'),
+    aroma: ['fruit', 'berry'],
     requiredLevel: 14,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -570,6 +594,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Автоцветущая версия знаменитой индики с афганскими и тайскими корнями. Компактная, неприхотливая и быстрая: хорошее начало для новичка.',
     growth: 60,
     genes: genes(4, 2, 3, 5, 4, 'green'),
+    aroma: ['pine', 'earth'],
     requiredLevel: 3,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -593,6 +618,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Автоцветущая версия британского Cheese, а он происходит от Skunk #1. Узнаваемый сырный запах.',
     growth: 180,
     genes: genes(3, 4, 3, 4, 2, 'green'),
+    aroma: ['earth', 'spice'],
     requiredLevel: 4,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -616,6 +642,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Лимонный аромат и золотистые соцветия. Созревает быстро, но часто просит воды.',
     growth: 60,
     genes: genes(5, 3, 4, 3, 1, 'yellow'),
+    aroma: ['citrus', 'sweet'],
     requiredLevel: 6,
     idealConditions: {
       tempMin: 22, tempMax: 28,
@@ -639,6 +666,7 @@ export const weedSeeds: SeedConfig[] = [
     description: 'Автоцветущая версия Zkittlez, потомка Grape Ape и Grapefruit. Разноцветные соцветия с ягодным запахом. Урожай средний, зато ценный.',
     growth: 180,
     genes: genes(3, 3, 5, 3, 2, 'pink'),
+    aroma: ['berry', 'fruit'],
     requiredLevel: 13,
     idealConditions: {
       tempMin: 22, tempMax: 28,

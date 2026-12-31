@@ -1,6 +1,7 @@
 import { useNotification } from '../../hooks/useNotification';
 import { useGameStore } from '../../store/gameStore';
 import { ContestLink } from '../Contest/ContestLink';
+import { ScentText } from '../Scent/ScentText';
 import { Button, Card } from '../UI';
 import { getKind, getStrainName, ROSIN_NAMES } from '../../utils/rosin';
 
@@ -46,6 +47,7 @@ export const RosinShelf = () => {
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-surface-800 dark:text-surface-100">{getStrainName(jar.strainId)}</p>
                 <p className="text-xs text-surface-600 dark:text-surface-300 tabular-nums">{ROSIN_NAMES[getKind(jar)]}, {jar.grams.toLocaleString('ru-RU')} г, качество {jar.quality}%</p>
+                {jar.scent !== undefined && <p className="text-xs text-surface-600 dark:text-surface-300">Запах: <ScentText strainId={jar.strainId} strength={jar.scent} /></p>}
               </div>
               <Button size="sm" variant="outline" onClick={() => sell(jar.id)}>+{jar.coins}</Button>
             </Card>

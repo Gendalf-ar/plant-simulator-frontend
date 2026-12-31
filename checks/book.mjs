@@ -4,10 +4,10 @@ globalThis.window=globalThis;const m=new Map();globalThis.localStorage={getItem:
 const s=await createServer({root,configFile:false,server:{middlewareMode:true,hmr:false,ws:false},appType:'custom',optimizeDeps:{noDiscovery:true},cacheDir:root+'/node_modules/.checks/book',logLevel:'error',esbuild:{jsx:'automatic'}});
 let bad=0;const ok=(c,n,x='')=>{if(!c)bad++;console.log(c?'PASS':'FAIL',n,x)};const I=p=>s.ssrLoadModule(p),J=JSON.stringify;
 const L=await I('/src/utils/lab.ts'),T=await I('/src/data/labText.ts'),R=await I('/src/config/seeds/registry.ts'),B=await I('/src/data/labBook.ts'),C=await I('/src/data/labCare.ts'),S=await I('/src/utils/labStudy.ts'),P=await I('/src/utils/labPlan.ts'),H=await I('/src/utils/labShare.ts');
-const row=(r,value)=>({value,harvest:r.harvest,days:r.days,outcome:r.outcome}),memo=new Map();
+const row=(r,value)=>({value,harvest:r.harvest,days:r.days,outcome:r.outcome,scent:r.scent}),memo=new Map();
 const run=(st,f,v)=>{const k=st.id+f+v;if(!memo.has(k))memo.set(k,row(L.runLab(st,{...L.getIdealSetup(st),[f]:v}),v));return memo.get(k)};
 const note=(st,f,vals,isRight=null)=>({strainId:st.id,factor:f,values:vals,isRight,results:vals.map(v=>run(st,f,v)).map(({value,...r})=>r)});
-ok(new Set(B.DISCOVERIES.map(d=>d.id)).size===30&&B.DISCOVERIES.every(d=>R.findStrain(d.strainId)&&!!d.idea===!!d.isShownByCare&&!!d.isShown===!d.idea),'30 законов, сорта есть');
+ok(new Set(B.DISCOVERIES.map(d=>d.id)).size===33&&B.DISCOVERIES.every(d=>R.findStrain(d.strainId)&&!!d.idea===!!d.isShownByCare&&!!d.isShown===!d.idea),'33 закона, сорта есть');
 const lost=[],usual=[];for(const d of B.DISCOVERIES){const a=P.createBookPlan(d),b=P.createBookPlan(d,d.strainId);ok(a.strain.id===d.strainId&&b.strain.id!==a.strain.id,d.id+': проверка на другом сорте',b.strain.id);
  for(const pl of [a,b]){const st=pl.strain;let how=null;
   if(d.idea){const rows=pl.plans.map(c=>row(L.runCare(st,c),0));if(B.findLaws(st,'watering',rows,{plans:pl.plans,ideal:L.getIdealCare(st)}).includes(d.id))how='сразу'}

@@ -4,6 +4,7 @@ import { BatchList } from '../components/Workshop/BatchList';
 import { PressBench } from '../components/Workshop/PressBench';
 import { RosinShelf } from '../components/Workshop/RosinShelf';
 import { SeparatorBench } from '../components/Workshop/SeparatorBench';
+import { ScentOrderCard } from '../components/Scent/ScentOrderCard';
 import { TabBar } from '../components/UI';
 
 const TABS = [
@@ -29,6 +30,7 @@ export const Workshop = () => {
             <button key={key} type="button" aria-pressed={tab === key} className={`chip ${tab === key ? 'chip-active' : ''}`} onClick={() => setTab(key)}>{label}</button>
           ))}
         </div>
+        {(tab === 'raw' || tab === 'rosin') && <ScentOrderCard />}
         {tab === 'raw' && <BatchList onPress={(id) => { setBatchId(id); setTab('press'); }} onSeparate={(id) => { setBatchId(id); setTab('hash'); }} />}
         {tab === 'hash' && <SeparatorBench batchId={batchId} onBatch={setBatchId} onPress={(id) => { setBatchId(id); setTab('press'); }} />}
         {tab === 'press' && <PressBench batchId={batchId} onBatch={setBatchId} />}

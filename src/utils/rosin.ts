@@ -4,6 +4,7 @@ import { findStrain } from '../config/seeds/registry';
 import type { SeedStrain } from '../config/seeds/types';
 import type { Press, PressBag } from '../types/equipment';
 import { CURE_STEPS } from './curing';
+import { changeScent, getPressScentLoss } from './scent';
 
 /** Сухие и замороженные цветы, сифт, бабл хэш и лайв хэш */
 export type RawKind = 'flower' | 'frozen' | 'sift' | 'hash' | 'live';
@@ -27,6 +28,8 @@ export interface RawBatch {
   value: number;
   /** Прибавка к смолистости от удобрения */
   resinBoost?: number;
+  /** Сила запаха, 1–100. Нет у сырья, собранного до появления запахов */
+  scent?: number;
   /** Когда высохнет */
   readyAt: number;
   /** Сколько недель цветы уже выдержаны */
@@ -43,6 +46,7 @@ export interface RosinJar {
   quality: number;
   grams: number;
   coins: number;
+  scent?: number;
 }
 
 export interface PressSettings {
@@ -73,6 +77,7 @@ export interface PressResult {
   /** Настоящая температура плит: у каждого пресса своя погрешность */
   plateTemperature: number;
   tips: string[];
+  scent?: number;
   /** Лучше всех прежних отжимов этого сорта */
   isBest: boolean;
 }
@@ -192,7 +197,7 @@ const CONCENTRATE_BAGS: typeof FLOWER_BAGS = {
 };
 
 /** Считает отжим. heat – настоящая температура плит */
-export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost'>, load: number, settings: PressSettings, heat: number): Omit<PressResult, 'isBest'> => {
+export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost' | 'scent'>, load: number, settings: PressSettings, heat: number): Omit<PressResult, 'isBest'> => {
   const kind = getKind(batch);
   const spot = getSweetSpot(batch.strainId, kind, batch.resinBoost);
   const bag = (kind === 'flower' ? FLOWER_BAGS : CONCENTRATE_BAGS)[settings.micron];
@@ -236,6 +241,7 @@ export const calculatePress = (batch: Pick<RawBatch, 'kind' | 'strainId' | 'qual
     coins: Math.max(1, Math.round(value * ROSIN_BONUS * getResinPrice(batch.strainId, batch.resinBoost ?? 0) * getYieldBoost(batch) * yieldShare * cleanShare)),
     exp: Math.max(1, Math.round((kind === 'flower' ? load / 5 : load) * (quality / 20))),
     plateTemperature: Math.round(heat),
+    ...changeScent(batch.scent, -getPressScentLoss(heat, settings.seconds)),
     tips: TIPS.filter(([loss]) => loss > 0.03).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, tip]) => tip),
   };
 };

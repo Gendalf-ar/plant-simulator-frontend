@@ -54,7 +54,7 @@ export const CareForm = ({ plan: first, onStart, onSwitch }: CareFormProps) => {
         <h2 className={TITLE}>С чего начать</h2>
         <p className={`mt-1 ${MUTED}`}>Возьмите готовый вопрос или настройте оба плана сами.</p>
         <ul className="mt-2">
-          {CARE_IDEAS.map((idea) => (
+          {CARE_IDEAS.filter((idea) => !idea.isScent || strain.aroma).map((idea) => (
             <li key={idea.id} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
               <button type="button" onClick={() => setPlans(createCare(strain, idea))} className="flex w-full items-center gap-3 py-2.5 text-left text-sm text-surface-700 dark:text-surface-200">
                 <span className="min-w-0 flex-1"><b>{idea.label}.</b> {idea.question}</span>
@@ -91,7 +91,7 @@ export const CareForm = ({ plan: first, onStart, onSwitch }: CareFormProps) => {
         <div className="mt-2">{isSame ? <p className="text-sm text-surface-700 dark:text-surface-200" role="status">Пока ничем. Измените что-нибудь в одном из них.</p> : <CareTable plans={plans} />}</div>
       </Card>
 
-      <Button className="w-full" size="lg" disabled={isSame} onClick={() => onStart({ ...createPlan(strain.id), plans })}>К опыту</Button>
+      <Button className="w-full" size="lg" disabled={isSame} onClick={() => onStart({ ...createPlan(strain.id), plans, isScent: CARE_IDEAS.some((idea) => idea.isScent && JSON.stringify(plans) === JSON.stringify(createCare(strain, idea))) })}>К опыту</Button>
     </div>
   );
 };

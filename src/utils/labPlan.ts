@@ -32,12 +32,12 @@ export const createBushPlan = (strain: SeedStrain, bushes: LabBush[] = []): Expe
   ({ strain, base: createTrial(strain, 'good'), factor: 'watering', values: [], bushes });
 
 /** Опыт из книги открытий. Проверять закон нужно на другом сорте, поэтому тот, на котором его увидели, заменяем похожим */
-export const createBookPlan = ({ strainId, factor, idea }: Discovery, seen?: string): ExperimentPlan => {
+export const createBookPlan = ({ strainId, factor, idea, values, isScent }: Discovery, seen?: string): ExperimentPlan => {
   const main = findStrain(strainId)!;
   const getGap = (strain: typeof main) => Math.abs(strain.growthMinutes - main.growthMinutes);
   const twins = getAllStrains().filter((s) => s.id !== seen && s.category === main.category && s.floweringType === main.floweringType);
   const { id } = seen === strainId ? twins.reduce((a, b) => (getGap(b) < getGap(a) ? b : a)) : main;
-  if (!idea) return createPlan(id, factor);
+  if (!idea) return { ...createPlan(id, factor), ...(values && { values }), isScent };
   const plan = createCarePlan(id);
-  return { ...plan, plans: createCare(plan.strain, CARE_IDEAS.find((i) => i.id === idea)) };
+  return { ...plan, plans: createCare(plan.strain, CARE_IDEAS.find((i) => i.id === idea)), isScent };
 };

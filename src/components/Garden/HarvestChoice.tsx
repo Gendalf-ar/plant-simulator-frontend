@@ -6,6 +6,7 @@ import { getDryingMinutes, getRack } from '../../utils/curing';
 import { formatShare } from '../../utils/ripenessText';
 import { FROZEN_WEIGHT } from '../../utils/rosin';
 import type { KeepMethod } from '../../utils/rosin';
+import { ScentText } from '../Scent/ScentText';
 import { Button } from '../UI';
 
 interface HarvestChoiceProps {
@@ -36,6 +37,7 @@ export const HarvestChoice = ({ plantId, onChoose, onClose }: HarvestChoiceProps
         <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Качество {preview.quality}%.{Math.abs(preview.feeding - 1) >= 0.03 && ` Из-за питания урожая ${preview.feeding > 1 ? 'больше' : 'меньше'} на ${Math.round(Math.abs(preview.feeding - 1) * 100)}%.`}{Math.abs(preview.training - 1) >= 0.01 && ` Формировка куста: ${preview.training > 1 ? '+' : '−'}${Math.round(Math.abs(preview.training - 1) * 100)}% урожая.`}{Math.abs(preview.nature - 1) >= 0.01 && ` Характер куста: ${preview.nature > 1 ? '+' : '−'}${Math.round(Math.abs(preview.nature - 1) * 100)}% урожая.`}{Math.abs(crop - 1) >= 0.01 && ` ${crop > 1 ? 'Удачный' : 'Ранний'} срок сбора: ${formatShare(crop)} урожая.`} Что с ним сделать?</p>
         {preview.isPollinated && <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Растение опылено, поэтому урожая меньше. Семена попадут в банк семян при любом выборе.</p>}
         {preview.resinBoost > 0 && <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Смоляной комплекс сработал: из этого урожая выйдет больше розина.</p>}
+        {preview.scent && <p className="text-sm text-surface-600 dark:text-surface-300 mt-1">Запах: <ScentText strainId={preview.strain.id} strength={preview.scent.strength} />. Его сохранят сушка в прохладе и заморозка.</p>}
         <div className="mt-4 space-y-3">
           <Button className="w-full" onClick={() => onChoose()}>Продать сразу: +{preview.reward.coins} монет</Button>
           <div>

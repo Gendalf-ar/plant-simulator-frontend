@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BREEDING_LEVEL, canCross, formatGeneration, getAutoForecast, getDescent, getForecast, getStability, MAX_SEEDS, MIN_SEEDS } from '../../config/seeds/breeding';
+import { BREEDING_LEVEL, canCross, formatGeneration, getAromaForecast, getAutoForecast, getDescent, getForecast, getStability, MAX_SEEDS, MIN_SEEDS } from '../../config/seeds/breeding';
 import { isHerb } from '../../config/seeds/waves';
 import { findStrain } from '../../config/seeds/registry';
+import { SCENTS } from '../../config/seeds/scents';
 import type { SeedStrain } from '../../config/seeds/types';
 import { TRAITS } from '../../data/traits';
 import { useNotification } from '../../hooks/useNotification';
@@ -24,6 +25,7 @@ const AUTO_TEXT = {
 
 /** Чего ждать от потомков */
 const Forecast = ({ mother, father, selection }: { mother: SeedStrain; father: SeedStrain; selection: string }) => {
+  const aroma = getAromaForecast(mother, father);
   const isUniform = getStability(mother) === 100 && getStability(father) === 100;
   return (
     <div className="rounded-lg bg-surface-50 dark:bg-surface-700 p-3 text-xs text-surface-700 dark:text-surface-200">
@@ -40,6 +42,7 @@ const Forecast = ({ mother, father, selection }: { mother: SeedStrain; father: S
           );
         })}
       </dl>
+      {aroma && <p className="mt-2"><b>Запах.</b> {aroma.main.map((s) => SCENTS[s].name).join(' или ')} с ноткой {aroma.note.map((s) => SCENTS[s].of).join(' или ')}.</p>}
       <p className="mt-2 border-t border-surface-200 pt-2 dark:border-surface-600"><b>Отбор.</b> {selection}</p>
     </div>
   );

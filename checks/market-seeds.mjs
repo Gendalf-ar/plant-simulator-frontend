@@ -10,7 +10,7 @@ for(const c of [...new Set(all.map(x=>x.category))].sort()){const g=all.filter(x
  const pick=k=>uniq(d.flatMap(x=>x[k]??[]));const ideal={};for(const x of g)for(const [k,v] of flat(x.idealConditions)){const r=ideal[k]??=[v,v];r[0]=Math.min(r[0],v);r[1]=Math.max(r[1],v)}
  // До лаборатории у «Чёрной домины» в данных стояло 3 ч: выведенные от неё сорта остаются годными
  if(c==='weed')ideal.photoperiodVeg[0]=Math.min(3,ideal.photoperiodVeg[0]);
- pools[c]={ids:g.map(x=>x.id).sort(),genes:Object.fromEntries(Object.keys(d[0].genes).map(k=>[k,uniq(d.flatMap(x=>x.genes[k]))])),base:uniq(d.flatMap(x=>x.base).map(b=>[b.growth,b.level])),auto:pick('auto'),habit:pick('habit'),resin:pick('resin'),form:uniq([...pick('form'),...(F.getDefaultForm(c)?[F.getDefaultForm(c)]:[])]),ideal}}
+ pools[c]={ids:g.map(x=>x.id).sort(),genes:Object.fromEntries(Object.keys(d[0].genes).map(k=>[k,uniq(d.flatMap(x=>x.genes[k]))])),base:uniq(d.flatMap(x=>x.base).map(b=>[b.growth,b.level])),auto:pick('auto'),habit:pick('habit'),resin:pick('resin'),scent:pick('scent'),note:pick('note'),form:uniq([...pick('form'),...(F.getDefaultForm(c)?[F.getDefaultForm(c)]:[])]),ideal}}
 const text=`/** Гены и условия всех сортов игры по видам. Записывает tools/market-seeds: после изменения сортов обновите и этот файл */
 export interface SeedPool {
   ids: string[];
@@ -20,6 +20,9 @@ export interface SeedPool {
   auto: boolean[];
   habit: string[];
   resin: number[];
+  /** Главный запах и нотка */
+  scent: string[];
+  note: string[];
   form: string[];
   /** Условия: от и до */
   ideal: Record<string, number[]>;
@@ -36,7 +39,7 @@ if(fs.existsSync((process.env.BACKEND_DIR??root+'/../plant-simulator-backend')+'
  let bad=0,n=0,names=0,maxPrice=0;
  for(const m of all)for(const f of all){if(!B.canCross(m,f))continue;
   for(const {dna} of B.breedSeeds(m,f,100)){const own={id:`${m.category}-own-abc123def456`,name:'Сорт',category:m.category,dna,ideal:B.mixIdeal(m.idealConditions,f.idealConditions),motherId:m.id,fatherId:f.id,motherName:m.name,fatherName:f.name,...B.getDescent(m,f),note:'мои секреты',createdAt:1};
-   const r=S.checkStrain(own);const b=B.buildOwnStrain(own);n++;if(typeof r==="string"||S.getSeedPrice(dna)!==b.price||S.getSeedLevel(dna)!==b.requiredLevel||r.note||JSON.stringify(B.buildOwnStrain(r).genes)!==JSON.stringify(b.genes)||B.buildOwnStrain(r).price!==b.price)bad++;maxPrice=Math.max(maxPrice,b.price)}
+   const r=S.checkStrain(own);const b=B.buildOwnStrain(own);n++;if(typeof r==="string"||S.getSeedPrice(dna)!==b.price||S.getSeedLevel(dna)!==b.requiredLevel||r.note||JSON.stringify([B.buildOwnStrain(r).genes,B.buildOwnStrain(r).aroma])!==JSON.stringify([b.genes,b.aroma])||B.buildOwnStrain(r).price!==b.price)bad++;maxPrice=Math.max(maxPrice,b.price)}
   if(!S.isNiceName(m.name)){names++;console.log('name',m.name)}}
  ok(!bad,`all crosses accepted, same price and level: ${n}, bad ${bad}, dearest seed ${maxPrice}`);ok(!names,'every strain name passes the filter');}
 await s.close();process.exit(fail?1:0);

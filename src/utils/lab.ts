@@ -21,6 +21,7 @@ import { calculateQuality } from './qualityCalculator';
 import { explainQuality, getBestCo2 } from './qualityReport';
 import type { QualityLine } from './qualityReport';
 import { findSubstrate, getSoilSpeed } from './soil';
+import { addScentLog, rateScent } from './scent';
 
 /** Условия, в которых растёт одно растение опыта. Держатся ровно от семени до урожая */
 export interface LabSetup {
@@ -80,6 +81,8 @@ export interface LabRun {
   harvest: number;
   /** Что испортило урожай, от главного к мелочам */
   lines: QualityLine[];
+  /** Сила запаха, 1–100. Только у канны, которая дала урожай */
+  scent?: number;
 }
 
 const DAY = SIMULATION.time.dayDurationSeconds;
@@ -289,7 +292,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     const flood = dryFlood(before, seconds * (DRYING.soil + DRYING.roots * drinks), SOIL, thirst);
     const floodDamage = getFloodDamage(before, flood, seconds);
     let next: PlantState = {
-      ...plant, ...life, growthDays: age, isLit, photoperiod: hours, flood,
+      ...plant, ...life, growthDays: age, isLit, photoperiod: hours, flood, temperature: setup.temperature, humidity: setup.humidity,
       waterLevel: drain(plant.waterLevel, (dailyDrain.water * drinks * appetiteShare * thirst * (isCrowded ? 1.6 : 1)) / soil.waterRetention),
       nutrition: drain(plant.nutrition, (dailyDrain.nutrition * appetite.nutrition * hunger) / (0.5 + 0.5 * soil.nutritionBonus)),
       nitrogen: drain(plant.nitrogen, npkDrain), phosphorus: drain(plant.phosphorus, npkDrain), potassium: drain(plant.potassium, npkDrain),
@@ -340,7 +343,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
 
     const lived = age - (plant.growthDays ?? 0);
     next = {
-      ...next, feedLog: addToLog(plant.feedLog, lived, next), climateLog: addClimate(plant.climateLog, lived, next),
+      ...next, feedLog: addToLog(plant.feedLog, lived, next), climateLog: addClimate(plant.climateLog, lived, next), scentLog: addScentLog(plant.scentLog, lived, next),
       care: trackCare(next, lived, 0, false), diary: next.stage === 'seed' ? undefined : addPoint(plant.diary, age, next),
     };
     plant = next;
@@ -379,6 +382,7 @@ export const runLab = (strain: SeedStrain, start: LabSetup, changes: LabChange[]
     setup: start, frames, events, outcome, days: day, quality,
     harvest: outcome === 'ripe' ? Math.round(Math.min(100, mass * 100) * getNatureCrop({ nature })) : 0,
     lines: outcome === 'ripe' ? explainQuality(plant, quality, { decor: 0, filter: 0 }).lines : [],
+    ...(outcome === 'ripe' && strain.aroma && { scent: rateScent(plant, quality, unripe, overripe > 0.1).strength }),
   };
 };
 
@@ -396,6 +400,12 @@ export const getFrame = ({ frames }: LabRun, day: number): LabFrame => {
     else to = middle - 1;
   }
   return frames[from];
+};
+
+/** Кто пахнет сильнее всех. Правила те же */
+export const findScentWinners = (runs: LabRun[]): number[] => {
+  const best = Math.max(...runs.map(({ scent = 0 }) => scent));
+  return best > 0 ? runs.map((_, i) => i).filter((i) => (runs[i].scent ?? 0) >= best - SAME_HARVEST) : [];
 };
 
 /** Ближе этого урожаи считаются одинаковыми */

@@ -7,6 +7,7 @@ import { OUTLINE, rnd } from '../Art/artUtils';
 import { DiaryChart } from '../Plant/DiaryChart';
 import { ReviewButton } from '../Plant/ReviewButton';
 import { QualityBreakdown } from '../Plant/QualityBreakdown';
+import { HarvestScent } from '../Scent/HarvestScent';
 import { Button, Icon } from '../UI';
 import { Coin, CountUp } from './Coins';
 import { formatNature } from '../../utils/nature';
@@ -168,6 +169,8 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
         {result.rareSeed && (
           <p className="mt-3 text-sm font-medium text-surface-700 dark:text-surface-200"><Icon name="ui.rewards" size="sm" /> В корзине нашлось редкое семя</p>
         )}
+
+        {result.scent && <HarvestScent strainId={result.strainId} scent={result.scent} />}
 
         <div className="mt-3 rounded-xl bg-surface-50 px-3 py-2 dark:bg-surface-700">
           {worst && !showDiary && <p className="text-sm text-surface-700 dark:text-surface-200"><b>{worst.title}: −{Math.round(-worst.points)}% качества.</b> {worst.advice}</p>}

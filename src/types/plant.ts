@@ -75,6 +75,8 @@ export interface PlantState {
   /** Уход за всю жизнь: поливы вручную, из них лишние, подкормки; дни с болезнью и с залитыми корнями; минуты сна */
   care?: PlantCare;
   careLog?: CareLog;
+  /** Созревание канны: прожитые дни и сумма лишних градусов. От них зависит сила запаха */
+  scentLog?: [days: number, heat: number];
   training?: PlantTraining;
   /** Нет у растений, посаженных до появления характера и новичками */
   nature?: PlantNature;

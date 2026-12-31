@@ -13,6 +13,9 @@ import type { Achievement } from '../types/game';
 import { ICE } from '../config/equipment/extraction';
 import type { EventState } from './events';
 import { getMasteryBonus } from '../data/mastery';
+import { getTaskReward, getWeek } from '../data/events';
+import { changeScent, fitsScentOrder, getDryScentLoss, getScents, ORDER_BONUS, PREP_SCENT_LOSS } from '../utils/scent';
+import type { Scent } from '../config/seeds/scents';
 import type { MasteryState } from './mastery';
 import type { PrepKind, PressNote, PressResult, PressSettings, RawBatch, RosinJar } from '../utils/rosin';
 
@@ -30,7 +33,7 @@ export interface PrepOrder {
 }
 
 /** grams – вес после сушки */
-type FreshHarvest = Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost'>;
+type FreshHarvest = Pick<RawBatch, 'strainId' | 'quality' | 'grams' | 'value' | 'resinBoost' | 'scent'>;
 
 /** Переработка: сушка, пресс и готовый розин. Часть игрового хранилища, поэтому сохраняется вместе с ним */
 export interface ProcessingState {
@@ -65,10 +68,18 @@ export interface ProcessingState {
   pressBatch: (order: PressOrder) => PressResult | null;
   /** Продаёт банку, без номера – все */
   sellRosin: (id?: string) => number;
+  /** Самый сильный запах каждого вида и сорт, у которого он вышел */
+  scentBook: Partial<Record<Scent, { strength: number; strainId: string }>>;
+  noteScent: (strainId: string, strength?: number) => void;
+  /** Неделя, когда дегустатору уже отдали партию */
+  scentOrderWeek: number;
+  /** Отдаёт партию цветов или розина дегустатору и возвращает плату */
+  sendScent: (id: string) => number;
 }
 
 interface Owner extends ProcessingState, Pick<MasteryState, 'mastery'>, Pick<EventState, 'trackEvent'> {
   inventory: { id: string; quantity: number }[];
+  profile: { level: number };
   achievements: Achievement[];
   addCoins: (amount: number) => void;
   addExperience: (amount: number) => void;
@@ -91,8 +102,9 @@ const addPart = (batches: RawBatch[], part: RawBatch): RawBatch[] => {
   if (!same) return [...batches, part];
   const grams = round1(same.grams + part.grams);
   const quality = Math.round((same.quality * same.grams + part.quality * part.grams) / (same.grams + part.grams));
+  const scent = same.scent === undefined || part.scent === undefined ? undefined : Math.round((same.scent * same.grams + part.scent * part.grams) / (same.grams + part.grams));
   const resinBoost = ((same.resinBoost ?? 0) * same.grams + (part.resinBoost ?? 0) * part.grams) / (same.grams + part.grams);
-  return batches.map((b) => (b === same ? { ...same, grams, quality, resinBoost, value: same.value + part.value, readyAt: Math.max(same.readyAt, part.readyAt) } : b));
+  return batches.map((b) => (b === same ? { ...same, grams, quality, resinBoost, scent, value: same.value + part.value, readyAt: Math.max(same.readyAt, part.readyAt) } : b));
 };
 
 const isBetween = (value: number, min: number, max: number) => value >= min && value <= max;
@@ -108,6 +120,8 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
     prepNotes: [],
     rosinStats: { presses: 0, grams: 0, bestQuality: 0 },
     dryRoom: START_ROOM,
+    scentBook: {},
+    scentOrderWeek: 0,
 
     setDryRoom: ({ temperature, humidity }) => {
       const { temperature: t, humidity: h } = DRY_ROOM_LIMITS;
@@ -126,7 +140,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const { inventory, dryRoom } = get();
       const rack = getRack(inventory);
       const readyAt = getNow() + (rack.climateSet ? getDryingMinutes(dryRoom) : rack.dryingMinutes) * 60_000;
-      set({ batches: [...get().batches, { ...(rack.climateSet ? applyDrying(harvest, dryRoom) : harvest), id: createId('batch'), readyAt }] });
+      set({ batches: [...get().batches, { ...(rack.climateSet ? applyDrying(harvest, dryRoom) : harvest), ...changeScent(harvest.scent, -getDryScentLoss(rack.climateSet ? dryRoom : START_ROOM)), id: createId('batch'), readyAt }] });
       return true;
     },
 
@@ -167,6 +181,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const batch = batches.find((b) => b.id === id);
       if (!batch || !needsAiring(batch, now)) return false;
       const aired = openJar(batch);
+      get().noteScent(aired.strainId, aired.scent);
       const jars = getJars(inventory);
       // Банку закрывают снова, пока цветы не дозреют
       const next = jars && (aired.cured ?? 0) < CURE_STEPS ? closeJar(aired, jars, now) : aired;
@@ -201,7 +216,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       const result = calculatePrep(kind, batch, load, minutes, bags);
       const left = takePart(batches, batchId, load);
       const readyAt = getNow() + dryingMinutes * 60_000;
-      const next = result.parts.reduce((list, part) => addPart(list, { ...part, kind, id: createId(kind), strainId: batch.strainId, resinBoost: batch.resinBoost, readyAt }), left);
+      const next = result.parts.reduce((list, part) => addPart(list, { ...part, kind, id: createId(kind), strainId: batch.strainId, resinBoost: batch.resinBoost, ...changeScent(batch.scent, -PREP_SCENT_LOSS[kind]), readyAt }), left);
       if (!result.parts.length || next.length > MAX_BATCHES) return null;
       const isBest = result.score > (prepNotes.find((n) => n.strainId === batch.strainId && n.kind === kind)?.score ?? 0);
       set({
@@ -244,7 +259,7 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
         inventory: inventory
           .map((i) => (i.id === bagId || i.id === 'press-paper' ? { ...i, quantity: i.quantity - 1 } : i))
           .filter((i) => i.quantity > 0),
-        rosin: [...rosin, { id: createId('rosin'), kind, strainId: batch.strainId, quality: result.quality, grams: result.grams, coins: result.coins }],
+        rosin: [...rosin, { id: createId('rosin'), kind, strainId: batch.strainId, quality: result.quality, grams: result.grams, coins: result.coins, ...(result.scent !== undefined && { scent: result.scent }) }],
         pressNotes: isBest
           ? [...pressNotes.filter((n) => n.strainId !== batch.strainId || getKind(n) !== kind), {
               ...settings, kind, strainId: batch.strainId, load, quality: result.quality, yieldPercent: result.yieldPercent, score,
@@ -268,6 +283,26 @@ export const createProcessing = <T extends Owner>(setState: StoreApi<T>['setStat
       if (!coins) return 0;
       set({ rosin: get().rosin.filter((jar) => !sold.includes(jar)) });
       get().addCoins(coins);
+      return coins;
+    },
+
+    noteScent: (strainId, strength) => {
+      if (strength === undefined) return;
+      const better = getScents(strainId).filter((s) => strength > (get().scentBook[s]?.strength ?? 0));
+      if (better.length) set({ scentBook: { ...get().scentBook, ...Object.fromEntries(better.map((s) => [s, { strength, strainId }])) } });
+    },
+
+    sendScent: (id) => {
+      const { batches, rosin, profile, scentOrderWeek } = get();
+      const week = getWeek();
+      const batch = batches.find((b) => b.id === id && getKind(b) !== 'frozen' && isFree(b, getNow()));
+      const jar = rosin.find((r) => r.id === id);
+      const item = batch ?? jar;
+      if (!item || scentOrderWeek === week || !fitsScentOrder(item, week)) return 0;
+      const coins = Math.round((batch ? getDryValue(batch) : jar!.coins) * (1 + ORDER_BONUS));
+      set({ scentOrderWeek: week, batches: batches.filter((b) => b.id !== id), rosin: rosin.filter((r) => r.id !== id) });
+      get().addCoins(coins);
+      get().addExperience(getTaskReward(profile.level).exp);
       return coins;
     },
   };

@@ -75,14 +75,14 @@ const configs: SeedConfig[] = [
     id: 'weed-amethyst', name: 'Аметист', category: PlantVariety.WEED,
     isAutoflower: true, thcContent: '19–23%', habit: 'indica', resin: 5,
     description: 'Приземистый куст с тёмно-фиолетовыми шишками. Смолы много, поэтому розина выходит больше.',
-    growth: 480, genes: genes(3, 4, 5, 4, 3, 'purple'), requiredLevel: 3,
+    growth: 480, genes: genes(3, 4, 5, 4, 3, 'purple'), aroma: ['berry', 'spice'], requiredLevel: 3,
     idealConditions: WEED, floweringType: 'auto',
   },
   {
     id: 'weed-amber', name: 'Янтарь', category: PlantVariety.WEED,
     isAutoflower: true, thcContent: '17–21%', habit: 'sativa', resin: 5,
     description: 'Высокий куст с оранжевыми шишками. Зреет быстро, смолы много.',
-    growth: 480, genes: genes(4, 4, 4, 4, 3, 'orange'), requiredLevel: 3,
+    growth: 480, genes: genes(4, 4, 4, 4, 3, 'orange'), aroma: ['fruit', 'citrus'], requiredLevel: 3,
     idealConditions: WEED, floweringType: 'auto',
   },
 ];

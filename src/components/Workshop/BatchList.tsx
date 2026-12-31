@@ -7,6 +7,7 @@ import { PREP } from '../../utils/extraction';
 import { canCure, CURE_BONUS, CURE_STEP_MINUTES, CURE_STEPS, getDryingMinutes, getJars, getRack, needsAiring } from '../../utils/curing';
 import { canPress, describeBatch, getDryValue, getFreezer, getKind, getStrainName, isDry } from '../../utils/rosin';
 import type { RawBatch } from '../../utils/rosin';
+import { ScentText } from '../Scent/ScentText';
 import { Button, Card } from '../UI';
 import { DryRoomCard } from './DryRoomCard';
 
@@ -65,6 +66,7 @@ const BatchCard = ({ batch, now, dryingMinutes, onPress, onSeparate }: {
     <Card>
       <p className="font-semibold text-surface-800 dark:text-surface-100">{getStrainName(batch.strainId)}</p>
       <p className="text-xs text-surface-600 dark:text-surface-300 tabular-nums">{describeBatch(batch)}, {batch.grams.toLocaleString('ru-RU')} г, качество {batch.quality}%</p>
+      {batch.scent !== undefined && <p className="text-xs text-surface-600 dark:text-surface-300">Запах: <ScentText strainId={batch.strainId} strength={batch.scent} /></p>}
       {batch.jar ? <JarStatus batch={batch} now={now} /> : dry ? (
         <div className={`mt-3 gap-2 ${isFlower ? 'grid grid-cols-2' : 'flex'}`}>
           {canPress(batch) && <Button size="sm" className="flex-1" onClick={onPress}>На пресс</Button>}
