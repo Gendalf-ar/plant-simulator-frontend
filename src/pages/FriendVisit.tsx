@@ -2,7 +2,7 @@ import { getNow } from '../utils/clock';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { loadGarden } from '../api/friendsApi';
-import type { FriendGarden, HelpResult } from '../api/friendsApi';
+import type { FriendGarden, GuestPlant, HelpResult } from '../api/friendsApi';
 import GardenScene from '../components/Garden/GardenScene';
 import { Button, Card, Icon, TabBar } from '../components/UI';
 import { FriendExam } from '../components/Plant/FriendExam';
@@ -47,8 +47,19 @@ export const FriendVisit = () => {
   }, [id, attempt]);
   useEffect(() => void refresh(), [refresh]);
 
-  const view = useMemo(() => garden && buildGardenView(garden), [garden]);
+  // Во втором саду всё то же самое, кроме растений и оборудования
+  const [isSecond, setIsSecond] = useState(false);
+  const here = useMemo(() => (garden && isSecond && garden.second ? { ...garden, ...garden.second } : garden), [garden, isSecond]);
+  /** Растения друга сервер считает подряд: сначала первый сад, за ним второй */
+  const shift = garden && isSecond ? garden.plants.length : 0;
+  const view = useMemo(() => here && buildGardenView(here), [here]);
   const friend = info?.friends.find((f) => f.id === id);
+
+  const changePlants = (change: (plants: GuestPlant[]) => GuestPlant[], isBoth: boolean) => setGarden((g) => g && {
+    ...g,
+    ...((isBoth || !isSecond) && { plants: change(g.plants) }),
+    ...(g.second && (isBoth || isSecond) && { second: { ...g.second, plants: change(g.second.plants) } }),
+  });
 
   const water = async () => {
     setBusy(true);
@@ -56,16 +67,16 @@ export const FriendVisit = () => {
     setBusy(false);
     if (result === null) return error('Нет связи с сервером, попробуйте позже');
     if (result !== 'helped') return error(REFUSALS[result]);
-    setGarden((g) => g && { ...g, plants: g.plants.map((p) => ({ ...p, waterLevel: 100, troubles: p.troubles?.filter((t) => t !== 'dry') })) });
+    changePlants((plants) => plants.map((p) => ({ ...p, waterLevel: 100, troubles: p.troubles?.filter((t) => t !== 'dry') })), true);
     const coins = useFriendsStore.getState().info?.helps.filter((h) => h.role === 'guest').at(-1)?.coins ?? 0;
     success(coins > 0 ? `Сад полит! Вам +${coins} монет` : 'Сад полит!');
   };
 
   const markAdvised = (index: number, trouble: TroubleId) =>
-    setGarden((g) => g && { ...g, plants: g.plants.map((p, i) => (i === index ? { ...p, advised: [...(p.advised ?? []), trouble] } : p)) });
+    changePlants((plants) => plants.map((p, i) => (i === index ? { ...p, advised: [...(p.advised ?? []), trouble] } : p)), false);
 
   const refusal = !garden || !info ? null
-    : garden.plants.length === 0 ? REFUSALS.empty
+    : garden.plants.length + (garden.second?.plants.length ?? 0) === 0 ? REFUSALS.empty
     : friend?.nextHelpAt ? getWaitText(friend.nextHelpAt)
     : info.helpsLeft === 0 ? REFUSALS.limit : null;
 
@@ -81,8 +92,16 @@ export const FriendVisit = () => {
           </div>
         </div>
 
-        {view && garden ? (
+        {view && garden && here ? (
           <>
+            {garden.second && (
+              <div className="flex gap-2" role="group" aria-label="Сады друга">
+                {[false, true].map((second) => (
+                  <button key={String(second)} type="button" aria-pressed={isSecond === second} onClick={() => { setIsSecond(second); setOpened(null); }}
+                    className={`flex-1 rounded-xl py-2 text-sm font-bold shadow-card ${isSecond === second ? 'bg-primary-600 text-white' : 'bg-white text-surface-700 dark:bg-surface-800 dark:text-surface-200'}`}>Сад {second ? 2 : 1}</button>
+                ))}
+              </div>
+            )}
             <div inert><GardenScene onPlantClick={noop} onNeed={noop} visit={view} /></div>
             <Card>
               <Button className="w-full" size="lg" onClick={water} disabled={busy || !info || refusal !== null}>
@@ -92,16 +111,16 @@ export const FriendVisit = () => {
                 {refusal ?? 'Растения друга немного подрастут, а монеты получите вы оба.'}
               </p>
             </Card>
-            {garden.plants.length > 0 && (
+            {here.plants.length > 0 && (
               <Card>
-                <p className="font-semibold text-surface-800 dark:text-surface-100">Что растёт: {garden.plants.length}</p>
-                {garden.plants.some((p) => p.troubles?.length) && (
+                <p className="font-semibold text-surface-800 dark:text-surface-100">Что растёт: {here.plants.length}</p>
+                {here.plants.some((p) => p.troubles?.length) && (
                   <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">
                     Кому-то здесь плохо. Осмотрите растение и подскажите другу, что делать. Угадаете с первого раза – станете лучше разбираться в теме.
                   </p>
                 )}
                 <ul>
-                  {garden.plants.map((plant, i) => (
+                  {here.plants.map((plant, i) => (
                     <li key={i} className="border-b border-surface-100 py-2 text-sm last:border-0 dark:border-surface-700">
                       <div className="flex justify-between gap-3">
                       <span className="min-w-0 break-words font-medium text-surface-800 dark:text-surface-100">{plant.ownName ?? findStrain(plant.strainId)?.name ?? 'Растение'}</span>
@@ -115,7 +134,7 @@ export const FriendVisit = () => {
                           <button type="button" aria-expanded={opened === i} className="chip shrink-0" onClick={() => setOpened(opened === i ? null : i)}>{opened === i ? 'Свернуть' : 'Осмотреть'}</button>
                         </div>
                       )}
-                      {opened === i && !!plant.troubles?.length && <FriendExam friendId={id} index={i} plant={plant} onAdvised={(t) => markAdvised(i, t)} />}
+                      {opened === i && !!plant.troubles?.length && <FriendExam friendId={id} index={shift + i} plant={plant} onAdvised={(t) => markAdvised(i, t)} />}
                     </li>
                   ))}
                 </ul>

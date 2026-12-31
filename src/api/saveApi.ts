@@ -30,11 +30,14 @@ export interface GameProgress {
   labWeek?: { week: number; tries: number } | null;
   frame?: string | null;
   gearKits?: { id: string; at: number }[];
+  gardenPlaces?: number;
+  gardenNames?: string[];
 }
 
 export interface SaveData {
   game: StoredState<GameProgress>;
-  plants: StoredState<{ plants: unknown[] }>;
+  /** parked – растения сада, где игрока сейчас нет */
+  plants: StoredState<{ plants: unknown[]; parked?: unknown[] }>;
 }
 
 export interface ServerSave {

@@ -27,7 +27,7 @@ const History = ({ log }: Pick<CloneLine, 'log'>) => {
 
 const Line = ({ line }: { line: CloneLine }) => {
   const { renameLine, deleteLine } = useGameStore.getState();
-  const growing = usePlantStore((s) => s.plants.filter((p) => p.lineId === line.id).length);
+  const growing = usePlantStore((s) => [...s.plants, ...s.parked].filter((p) => p.lineId === line.id).length);
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState(line.name);
 

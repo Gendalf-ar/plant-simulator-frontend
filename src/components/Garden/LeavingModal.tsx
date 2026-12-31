@@ -5,8 +5,11 @@ import type { IconName } from '../../config/icons';
 import { findStrain } from '../../config/seeds/registry';
 import { useCloudStore } from '../../store/cloudStore';
 import { useGameStore } from '../../store/gameStore';
+import { switchGarden } from '../../services/gardens';
 import { usePlantStore } from '../../store/plantStore';
 import type { PlantState } from '../../types/plant';
+import { getParkedName, getParkedRipe } from '../../utils/gardens';
+import { getNow } from '../../utils/clock';
 import { isDead } from '../../utils/flooding';
 import { formatMinutes } from '../../utils/growthTime';
 import { getPlantForecast, getSupplies, getTasks, getTips, TRIPS } from '../../utils/leaving';
@@ -47,6 +50,7 @@ interface LeavingModalProps {
 export const LeavingModal = ({ plants, canPlant, onNeed, onPlant, onClose }: LeavingModalProps) => {
   const game = useGameStore();
   const freePlaces = usePlantStore((s) => s.getRemainingSlots());
+  const parked = usePlantStore((s) => s.parked).filter((p) => !isDead(p));
   const isOnline = useCloudStore((s) => s.status === 'saved');
   const [trip, setTrip] = useState<number>(TRIPS[2].minutes);
 
@@ -64,6 +68,8 @@ export const LeavingModal = ({ plants, canPlant, onNeed, onPlant, onClose }: Lea
   const growing = forecasts.filter((f) => f.outcome !== 'ripe');
   const lowest = (pick: (f: PlantForecast) => number) => Math.round(Math.min(...growing.map(pick)));
   const fed = growing.filter((f) => f.plant.stage !== 'seed');
+
+  const parkedRipe = getParkedRipe(parked, game.parkedGarden, getNow() + trip * 60_000).length;
 
   const act = ({ plant, need, id }: LeavingTask) => {
     if (plant && need) {
@@ -135,7 +141,15 @@ export const LeavingModal = ({ plants, canPlant, onNeed, onPlant, onClose }: Lea
             {growing.length > 0 && (
               <p className={`mt-2 ${NOTE}`}>Влажность земли не опустится ниже {lowest((f) => f.water)}%{fed.length > 0 && `, а питание ниже ${Math.round(Math.min(...fed.map((f) => f.food)))}%`}.</p>
             )}
-            {isOnline && getHarvestReminders(alive).length > 0 && <p className={`mt-1 ${NOTE}`}>Когда урожай созреет, бот напишет в Telegram, если вы не отключили напоминания.</p>}
+            {isOnline && getHarvestReminders(alive, Object.values(game.parkedGarden?.ripeAt ?? {})).length > 0 && <p className={`mt-1 ${NOTE}`}>Когда урожай созреет, бот напишет в Telegram, если вы не отключили напоминания.</p>}
+          </>
+        )}
+
+        {parked.length > 0 && (
+          <>
+            <h3 className={TITLE}>{getParkedName(game)}</h3>
+            <p className={NOTE}>Растений {parked.length}, к возвращению созреет {parkedRipe}. Здесь тоже ничего не пропадёт.</p>
+            <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => { switchGarden(); onClose(); window.scrollTo({ top: 0 }); }}>Перейти и проверить</Button>
           </>
         )}
 

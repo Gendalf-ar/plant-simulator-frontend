@@ -1,6 +1,8 @@
 import type { StoreApi } from 'zustand';
 import type { JournalEntry } from '../api/saveApi';
+import { countParked } from '../utils/gardens';
 import type { BreedingState } from './breeding';
+import type { GardensState, ParkedGarden } from './gardens';
 import type { RarityState } from './rarity';
 
 /** Сделки с сервера. Часть игрового хранилища */
@@ -14,7 +16,7 @@ export interface JournalState {
   applyEntry: (entry: JournalEntry, force: boolean) => boolean;
 }
 
-interface Owner extends JournalState, Pick<RarityState, 'takenDeliveries'>, Pick<BreedingState, 'ownStrains'> {
+interface Owner extends JournalState, Pick<GardensState, 'parkedGarden'>, Pick<RarityState, 'takenDeliveries'>, Pick<BreedingState, 'ownStrains'> {
   profile: { coins: number };
   inventory: { id: string; quantity: number }[];
   selectedEquipment: object;
@@ -52,11 +54,19 @@ export const createJournal = <T extends Owner>(setState: StoreApi<T>['setState']
       return taken > 0 ? { ...owned, quantity: Math.max(0, owned.quantity - taken) } : owned;
     });
     const gone = leaving.map((item) => item.id).filter((id) => !left.some((owned) => owned.id === id && owned.quantity > 0));
+    const { parkedGarden } = before;
+    // Осталась одна вещь на два сада: она остаётся там, где игрок сейчас
+    const short = leaving.map((item) => item.id).filter((id) => countParked(parkedGarden, id) > 0
+      && left.find((owned) => owned.id === id)!.quantity < countParked(parkedGarden, id) + (Object.values(selectedEquipment).includes(id) ? 1 : 0));
+    const parked: ParkedGarden | null = parkedGarden && {
+      ...parkedGarden, selectedEquipment: unequip(parkedGarden.selectedEquipment, [...gone, ...short]) as ParkedGarden['selectedEquipment'],
+    };
     setState({
       journal: entry.id,
       profile: { ...profile, coins: Math.max(0, coins) },
       inventory: left.filter((owned) => !gone.includes(owned.id)),
       ...(gone.length > 0 && { selectedEquipment: unequip(selectedEquipment, gone) }),
+      ...(gone.length + short.length > 0 && { parkedGarden: parked }),
     } as unknown as Partial<T>);
     for (const { id, type, count, strain } of entry.items) {
       if (count <= 0) continue;

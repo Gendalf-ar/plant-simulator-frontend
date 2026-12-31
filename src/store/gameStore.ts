@@ -29,6 +29,9 @@ import { createKnowledge } from './knowledge';
 import type { KnowledgeState } from './knowledge';
 import { createGearKits } from './gearKits';
 import type { GearKitsState } from './gearKits';
+import { createGardens } from './gardens';
+import type { GardensState } from './gardens';
+import { countParked, getFreeInventory, getOrderBox } from '../utils/gardens';
 import { createLab } from './lab';
 import type { LabState } from './lab';
 import { createGames } from './games';
@@ -98,7 +101,88 @@ export interface SellOffer {
   coins: number;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState {
+/** Какие приборы стоят в саду и как они настроены */
+export interface GearSettings {
+  potId: string | null;
+  lightId: string | null;
+  substrateId: string | null;
+  boxId: string | null;
+  exhaustId: string | null;
+  fanId: string | null;
+  autoWaterId: string | null;
+  autoFertilizerId: string | null;
+  coolerId: string | null;
+  coolerTargetTemp: number | null;
+  heaterId: string | null;
+  heaterTargetTemp: number | null;
+  heaterMode: 'on' | 'off';
+  co2GeneratorId: string | null;
+  timerId: string | null;
+  timerOnHour: number | null;
+  timerOffHour: number | null;
+  lightDimLevel: number | null;
+  lightSpectrumMode: 'veg' | 'flower' | 'full' | null;
+  lightManualOverride: 'on' | 'off' | null;
+  sensorCo2Id: string | null;
+  sensorTempId: string | null;
+  sensorHumidityId: string | null;
+  sensorSubstrateId: string | null;
+  climateControllerId: string | null;
+  humidifierId: string | null;
+  variableExhaustId: string | null;
+  filterId: string | null;
+  targetTemperature: number | null;
+  targetHumidity: number | null;
+  targetCo2: number | null;
+  humidifierWater: number | null;
+  co2Remaining: number | null;
+  humidifierManual: boolean;
+  exhaustManualSpeed: number | null;
+  autoWaterMode: 'timer' | 'sensor';
+  autoWaterInterval: number;
+  autoWaterThreshold: number;
+  autoFertilizerEnabled: boolean;
+  /** Держать норму растений, а не числа ниже */
+  autoFertilizerByPlan?: boolean;
+  /** Набор микроэлементов в растворе: 0 – нет, 1 – полный */
+  tankMicro?: number;
+  autoFertilizerTargetN: number;
+  autoFertilizerTargetP: number;
+  autoFertilizerTargetK: number;
+  co2Mode: 'auto' | 'on' | 'off';
+  coolerMode: 'on' | 'off';
+  exhaustMode: 'off' | 'on' | 'auto';
+  autoWaterEnabled: boolean;
+  humidifierMode: 'auto' | 'on' | 'off';
+  uvEnabled: boolean;
+  irEnabled: boolean;
+  uvIntensity: number;
+  irIntensity: number;
+  exhaustCurrentPower: number | null;
+  tankCapacity: number;
+  tankWater: number;
+  tankFertilizerAmount: number;
+  tankPH: number;
+  tankTDS: number;
+  targetPH: number | null;
+  phMeterId: string | null;
+  tdsMeterId: string | null;
+  autoPHMeterId: string | null;
+  autoTDSMeterId: string | null;
+  tankNPK: { n: number; p: number; k: number };
+}
+
+export interface Climate {
+  /** Движется ли воздух: вентилятор или вытяжка */
+  hasAirflow?: boolean;
+  temperature: number;
+  humidity: number;
+  co2: number;
+  /** Когда климат считали в последний раз */
+  at?: number;
+}
+
+interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -125,84 +209,8 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
     totalHarvests: number;
   };
   inventory: InventoryItem[];
-  selectedEquipment: {
-    potId: string | null;
-    lightId: string | null;
-    substrateId: string | null;
-    boxId: string | null;
-    exhaustId: string | null;
-    fanId: string | null;
-    autoWaterId: string | null;
-    autoFertilizerId: string | null;
-    coolerId: string | null;
-    coolerTargetTemp: number | null;
-    heaterId: string | null;
-    heaterTargetTemp: number | null;
-    heaterMode: 'on' | 'off';
-    co2GeneratorId: string | null;
-    timerId: string | null;
-    timerOnHour: number | null;
-    timerOffHour: number | null;
-    lightDimLevel: number | null;
-    lightSpectrumMode: 'veg' | 'flower' | 'full' | null;
-    lightManualOverride: 'on' | 'off' | null;
-    sensorCo2Id: string | null;
-    sensorTempId: string | null;
-    sensorHumidityId: string | null;
-    sensorSubstrateId: string | null;
-    climateControllerId: string | null;
-    humidifierId: string | null;
-    variableExhaustId: string | null;
-    filterId: string | null;
-    targetTemperature: number | null;
-    targetHumidity: number | null;
-    targetCo2: number | null;
-    humidifierWater: number | null;
-    co2Remaining: number | null;
-    humidifierManual: boolean;
-    exhaustManualSpeed: number | null;
-    autoWaterMode: 'timer' | 'sensor';
-    autoWaterInterval: number;
-    autoWaterThreshold: number;
-    autoFertilizerEnabled: boolean;
-    /** Держать норму растений, а не числа ниже */
-    autoFertilizerByPlan?: boolean;
-    /** Набор микроэлементов в растворе: 0 – нет, 1 – полный */
-    tankMicro?: number;
-    autoFertilizerTargetN: number;
-    autoFertilizerTargetP: number;
-    autoFertilizerTargetK: number;
-    co2Mode: 'auto' | 'on' | 'off';
-    coolerMode: 'on' | 'off';
-    exhaustMode: 'off' | 'on' | 'auto';
-    autoWaterEnabled: boolean;
-    humidifierMode: 'auto' | 'on' | 'off';
-    uvEnabled: boolean;
-    irEnabled: boolean;
-    uvIntensity: number;
-    irIntensity: number;
-    exhaustCurrentPower: number | null;
-    tankCapacity: number;
-    tankWater: number;
-    tankFertilizerAmount: number;
-    tankPH: number;
-    tankTDS: number;
-    targetPH: number | null;
-    phMeterId: string | null;
-    tdsMeterId: string | null;
-    autoPHMeterId: string | null;
-    autoTDSMeterId: string | null;
-    tankNPK: { n: number; p: number; k: number };
-  };
-  climate: {
-    /** Движется ли воздух: вентилятор или вытяжка */
-    hasAirflow?: boolean;
-    temperature: number;
-    humidity: number;
-    co2: number;
-    /** Когда климат считали в последний раз */
-    at?: number;
-  };
+  selectedEquipment: GearSettings;
+  climate: Climate;
   season: Season;
   day: number;
   lastSyncTime: number;
@@ -319,7 +327,9 @@ const WELCOME_GIFT: InventoryItem[] = [
 const DEFAULT_AUTO_WATER_INTERVAL = 120;
 
 /** Добавляет в инвентарь и экипирует то, чего из набора новичка не хватает */
-const withStarterKit = <T extends Pick<GameState, 'inventory' | 'selectedEquipment'>>(state: T): T => {
+const withStarterKit = <T extends Pick<GameState, 'inventory' | 'selectedEquipment'> & Partial<GardensState>>(state: T): T => {
+  // С двумя садами пустое место – выбор игрока, а вещь может стоять в другом саду
+  if (state.parkedGarden) return state;
   const inventory = [...state.inventory];
   const selectedEquipment = { ...state.selectedEquipment };
   for (const { slot, key, item } of STARTER_KIT) {
@@ -342,7 +352,7 @@ const ACHIEVEMENT_SLOTS = [
 
 export const useGameStore = create<GameState>()(
   persist(
-    (set, get) => withStarterKit<GameState>({
+    (set, get, store) => withStarterKit<GameState>({
       ...createProcessing<GameState>(set, get),
       ...createDaily<GameState>(set, get),
       ...createBreeding<GameState>(set, get),
@@ -358,6 +368,7 @@ export const useGameStore = create<GameState>()(
       ...createLab<GameState>(set, get),
       ...createKnowledge<GameState>(set, get),
       ...createGearKits<GameState>(set, get),
+      ...createGardens<GameState>(set, get, () => store.getInitialState()),
       ...createJournal<GameState>(set, get),
       ...createTank<GameState>(set, get),
       devMode: false,
@@ -499,7 +510,7 @@ export const useGameStore = create<GameState>()(
         const { orders, nextOrdersAt, profile } = get();
         const now = getNow();
         const active = orders.filter((o) => isOrderDone(o) || o.expiresAt > now);
-        if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level, get().selectedEquipment.boxId) });
+        if (active.length < MAX_ORDERS && now >= nextOrdersAt) set({ orders: fillOrders(active, profile.level, getOrderBox(get())) });
         else if (active.length < orders.length) set({ orders: active });
       },
 
@@ -708,6 +719,9 @@ export const useGameStore = create<GameState>()(
       equipItem: (type, id) => {
         const key = SLOT_KEYS[type];
         if (!key || (type === 'box' && blocksBox(usePlantStore.getState().plants, id))) return;
+        // Прибор, который работает в другом саду, сюда не поставить: нужен второй
+        const { parkedGarden, inventory } = get();
+        if (countParked(parkedGarden, id) > 0 && !getFreeInventory(inventory, parkedGarden).some((i) => i.id === id)) return;
         set((state) => {
           let co2Remaining = state.selectedEquipment.co2Remaining;
           if (type === 'co2' && co2Remaining === null) {
@@ -1010,17 +1024,18 @@ export const useGameStore = create<GameState>()(
         })),
 
       getSpareQuantity: (id): number => {
-        const { inventory, selectedEquipment } = get();
+        const { inventory, selectedEquipment, parkedGarden } = get();
         const owned = inventory.find((i) => i.id === id)?.quantity ?? 0;
         const equipped = Object.entries(selectedEquipment).some(([key, value]) => key.endsWith('Id') && value === id) ? 1 : 0;
-        const plants = usePlantStore.getState().plants;
+        const { plants: here, parked } = usePlantStore.getState();
+        const plants = [...here, ...parked];
         // Горшок нужен каждому растению свой, субстрат один на всех
         const pots = plants.filter((p) => p.potId === id).length;
         const seated = plants.filter((p) => p.substrateId === id).length;
         // Шарики заняты каждым растением, а истраченные детали уже списаны
         const part = findPart(id);
         const substrate = part ? (part.use === 'forever' ? seated : 0) : Math.min(1, seated);
-        return Math.max(0, owned - Math.max(equipped, pots, substrate));
+        return Math.max(0, owned - Math.max(equipped + countParked(parkedGarden, id), pots, substrate));
       },
 
       getSellOffer: (id, isAll = false) => {
@@ -1391,7 +1406,8 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'game-storage',
-      version: 6,
+      // Седьмая: второй сад. Старая игра такое сохранение не откроет, иначе она продала бы приборы из него
+      version: 7,
       // Новые достижения появляются и у тех, кто играл раньше
       merge: (saved, current) => {
         const old = { ...(saved ?? {}) } as Partial<GameState>;

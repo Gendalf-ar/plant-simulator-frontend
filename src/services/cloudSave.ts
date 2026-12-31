@@ -3,6 +3,7 @@ import { getNow, isClockDoubtful } from '../utils/clock';
 import { getInitData, getTelegramUserId, LoginExpiredError } from '../api/http';
 import { startTrial } from './trialMode';
 import type { TrialMode } from './trialMode';
+import type { PlantState } from '../types/plant';
 import { deletePlayer, loadSave, storeSave, switchTrial } from '../api/saveApi';
 import type { MissedDeals, SaveData, ServerSave } from '../api/saveApi';
 import { useCloudStore } from '../store/cloudStore';
@@ -65,8 +66,10 @@ const readLocal = (): SaveData => ({
 /** Сад для сервера. Беды растений считаем здесь: друг увидит признаки, а условия в саду ему знать незачем */
 const readForServer = (): SaveData => {
   const { game, plants } = readLocal();
-  const { selectedEquipment } = useGameStore.getState();
-  return { game, plants: { ...plants, state: { ...plants.state, plants: usePlantStore.getState().plants.map((p) => ({ ...p, troubles: findTroubles(p, selectedEquipment) })) } } };
+  const { selectedEquipment, parkedGarden } = useGameStore.getState();
+  const inspect = (list: PlantState[], settings: typeof selectedEquipment) => list.map((p) => ({ ...p, troubles: findTroubles(p, settings) }));
+  const { plants: here, parked } = usePlantStore.getState();
+  return { game, plants: { ...plants, state: { ...plants.state, plants: inspect(here, selectedEquipment), parked: inspect(parked, parkedGarden?.selectedEquipment ?? selectedEquipment) } } };
 };
 
 const resetLocal = () => {
@@ -115,7 +118,7 @@ const summarize = ({ game, plants }: SaveData, savedAt: number | null): Progress
   level: game.state.profile.level,
   coins: game.state.profile.coins,
   harvests: game.state.profile.totalHarvests,
-  plants: plants.state.plants.length,
+  plants: plants.state.plants.length + (plants.state.parked?.length ?? 0),
   savedAt,
 });
 
@@ -148,7 +151,7 @@ const push = async (baseRevision: number, catchUps = 0, force = false): Promise<
   const fingerprint = localFingerprint();
   touched = false;
   try {
-    const result = await storeSave(baseRevision, meta.device, readForServer(), getHarvestReminders(usePlantStore.getState().plants), force);
+    const result = await storeSave(baseRevision, meta.device, readForServer(), getHarvestReminders(usePlantStore.getState().plants, Object.values(useGameStore.getState().parkedGarden?.ripeAt ?? {})), force);
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
     else if ('missed' in result) {
       if (catchUps >= MAX_CATCH_UPS) throw new Error('Сад не догоняет сделки');

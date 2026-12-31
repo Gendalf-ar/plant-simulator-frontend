@@ -6,10 +6,11 @@ import { KITCHEN_LEVEL } from './recipes';
 import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
 import { DAILY_TRIES } from './games';
+import { GARDEN_LEVEL, GARDEN_STEPS } from './gardens';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -129,6 +130,18 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Воды в баке и CO₂ в баллоне набор не прибавляет.',
     ],
     link: { to: '/settings', label: 'Настройки оборудования' },
+  },
+  {
+    id: 'gardens', title: 'Второй сад', icon: 'equipment.box',
+    text: [
+      `С ${GARDEN_LEVEL} уровня можно купить второй сад: кнопка «Второй сад» лежит в «Моей усадьбе». Сначала в нём ${GARDEN_STEPS[0].places} места, с ${GARDEN_STEPS[1].level} уровня можно сделать ${GARDEN_STEPS[1].places}, а с ${GARDEN_STEPS[2].level} – ${GARDEN_STEPS[2].places}.`,
+      'У второго сада свой бокс или теплица, свой климат, бак и приборы. Один прибор в двух садах не работает, нужен второй такой же.',
+      'Монеты, семена, инвентарь, мастерская и наборы оборудования общие.',
+      'Переключатель стоит вверху сада. Пока вы в одном саду, другой живёт как с закрытой игрой: растёт, не сохнет ниже безопасного уровня, а спелый урожай ждёт.',
+      'Растения с разными вкусами удобно развести: сухой воздух для канны, влажный для огурцов.',
+      'Полив друга достаётся обоим садам, а бот напишет об урожае из любого.',
+    ],
+    link: { to: '/', label: 'В сад' },
   },
   {
     id: 'weather', title: 'Погода и цены', icon: 'season.summer',

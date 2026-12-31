@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
 import { findSubstrate, getPotLiters } from '../utils/soil';
+import { GARDEN_STEPS } from '../data/gardens';
 import { useGameStore } from './gameStore';
 import { getMasteryBonus } from '../data/mastery';
 import { getDecorBonus } from '../data/decor';
@@ -94,6 +95,10 @@ interface HarvestPreview {
 
 interface PlantStore {
   plants: PlantState[];
+  /** Растения сада, где игрока сейчас нет. Живут как с закрытой игрой */
+  parked: PlantState[];
+  /** Растения обоих садов */
+  getAllPlants: () => PlantState[];
   selectedStrainId: string | null;
   setSelectedStrainId: (strainId: string) => void;
   /** soilId – своя смесь земли. Без неё берётся обычная земля. lineId – посадить черенок из питомника, а не семя */
@@ -168,13 +173,18 @@ export const usePlantStore = create<PlantStore>()(
   persist(
     (set, get) => ({
       plants: [],
+      parked: [],
       selectedStrainId: null,
 
       setSelectedStrainId: (strainId) => set({ selectedStrainId: strainId }),
 
+      getAllPlants: () => [...get().plants, ...get().parked],
+
       getMaxPlants: () => {
-        const boxId = useGameStore.getState().selectedEquipment.boxId;
-        return EQUIPMENT_SHOP.boxes.find((b) => b.id === boxId)?.plantSlots ?? 1;
+        const { selectedEquipment, gardenNow, gardenPlaces } = useGameStore.getState();
+        const slots = EQUIPMENT_SHOP.boxes.find((b) => b.id === selectedEquipment.boxId)?.plantSlots ?? 1;
+        // Во втором саду мест столько, сколько куплено, даже если бокс больше
+        return gardenNow === 2 ? Math.min(slots, gardenPlaces || GARDEN_STEPS[0].places) : slots;
       },
 
       getRemainingSlots: () => {
@@ -191,7 +201,7 @@ export const usePlantStore = create<PlantStore>()(
         if (!equipped) return [];
         const isFree = (id: string) => {
           const owned = inventory.find((i) => i.id === id)?.quantity ?? 0;
-          return owned > get().plants.filter((p) => p.potId === id).length;
+          return owned > get().getAllPlants().filter((p) => p.potId === id).length;
         };
         const others = inventory.map((i) => i.id).filter((id) =>
           id !== equipped && getEquipSlot(id) === 'pot' && getRequiredEquipmentLevel(id) <= profile.level && isFree(id));
@@ -253,8 +263,8 @@ export const usePlantStore = create<PlantStore>()(
 
         // В гидропонике вместо земли наполнитель или деталь. Не хватает – сажать не во что
         const system = findSystem(potId);
-        const part = system && findPart(soilId ?? choosePart(system, finalStrainId, gameStore.inventory, get().plants));
-        if (system && (!part || !system.hydro.parts.includes(part.id) || getPartLeft(part, gameStore.inventory, get().plants) < getPartNeed(part, finalStrainId))) return false;
+        const part = system && findPart(soilId ?? choosePart(system, finalStrainId, gameStore.inventory, get().getAllPlants()));
+        if (system && (!part || !system.hydro.parts.includes(part.id) || getPartLeft(part, gameStore.inventory, get().getAllPlants()) < getPartNeed(part, finalStrainId))) return false;
         const mixId = system ? null : soilId;
         if (mixId && !gameStore.mixes.some((m) => m.id === mixId && m.liters >= getPotLiters(potId))) return false;
         if (!system && !mixId && !selectedEquipment.substrateId) return false;

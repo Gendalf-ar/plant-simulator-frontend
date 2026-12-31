@@ -32,7 +32,8 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
   const { inventory, season, day, mixes, clones } = useGameStore();
   const { buyEquipment } = useGameStore.getState();
   const { error } = useNotification();
-  const plants = usePlantStore((s) => s.plants);
+  const { plants: here, parked } = usePlantStore();
+  const plants = [...here, ...parked];
   const potIds = usePlantStore.getState().getFreePotIds();
   const [ownPotId, setPotId] = useState<string>();
   const potId = potIds.find((id) => id === ownPotId) ?? potIds[0] ?? null;

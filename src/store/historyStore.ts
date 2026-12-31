@@ -5,6 +5,8 @@ import { persist } from 'zustand/middleware';
 
 export interface HistoryRecord {
   timestamp: number;
+  /** В каком саду измерено. Старые записи – из первого */
+  garden?: number;
   temperature: number;
   humidity: number;
   co2: number;

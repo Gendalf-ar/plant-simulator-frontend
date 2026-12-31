@@ -28,6 +28,7 @@ import { getSettingsLink } from '../utils/settingsLink';
 import { ProfileLink } from '../components/Garden/ProfileLink';
 import { LabCard } from '../components/Lab/LabCard';
 import { Estate } from '../components/Garden/Estate';
+import { GardenSwitch } from '../components/Garden/GardenSwitch';
 import { SceneActions } from '../components/Garden/SceneActions';
 import { HintCard } from '../components/UI/HintCard';
 import { LeavingButton } from '../components/Garden/LeavingButton';
@@ -56,13 +57,15 @@ const WeatherModal = lazyPart(() => import('../components/Garden/WeatherModal').
 
 /** Поля под кнопками сверху и под меню снизу, в точках экрана */
 const MARGINS = { top: 56, bottom: 92 };
+/** Со вторым садом под верхними кнопками стоит переключатель */
+const SWITCH_MARGINS = { ...MARGINS, top: 100 };
 const LEARNING_MARGINS = { top: 56, bottom: 8 };
 
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
   const currentPlants = usePlantGrowth();
   useLearning();
-  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes, clones } = useGameStore();
+  const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes, clones, gardenPlaces, gardenNow } = useGameStore();
   const { error, success } = useNotification();
   const { water, feed, flush } = usePlantCare();
   const tutorialStep = useTutorialStep();
@@ -190,7 +193,7 @@ export const Garden = () => {
           onPotClick={(index) => handlePlantClick(index, true)}
           onGear={(row) => navigate(getSettingsLink(row))}
           onNeed={handleNeed}
-          full={isLearning ? LEARNING_MARGINS : MARGINS}
+          full={isLearning ? LEARNING_MARGINS : gardenPlaces ? SWITCH_MARGINS : MARGINS}
         />
         <div className="pointer-events-none absolute inset-x-3 top-[calc(0.6rem+env(safe-area-inset-top))] flex items-center justify-between">
           <button
@@ -214,6 +217,9 @@ export const Garden = () => {
             <Link to="/help" aria-label="Как играть" className="w-9 h-9 rounded-full bg-primary-200 dark:bg-primary-800 ring-2 ring-white dark:ring-surface-700 flex items-center justify-center text-primary-800 dark:text-primary-200 font-bold">?</Link>
           </div>
         </div>
+        {gardenPlaces > 0 && !isLearning && (
+          <div className="pointer-events-none absolute inset-x-3 top-[calc(3.6rem+env(safe-area-inset-top))] flex justify-center"><GardenSwitch /></div>
+        )}
         {!isLearning && (
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))]">
             <SceneActions
@@ -259,7 +265,7 @@ export const Garden = () => {
 
         {/* Кнопка посадки */}
         {remainingSlots === 0 ? (
-          <p className="mt-3 text-center text-sm text-surface-400">Свободных мест нет. Соберите урожай или купите бокс побольше</p>
+          <p className="mt-3 text-center text-sm text-surface-400">Свободных мест нет. Соберите урожай или {gardenNow === 2 ? 'расширьте второй сад и поставьте бокс побольше' : 'купите бокс побольше'}</p>
         ) : (
           <>
             {canPlant && (

@@ -13,6 +13,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import { useGameStore } from '../../store/gameStore';
 import { useHistoryStore, type HistoryRecord } from '../../store/historyStore';
 import { Button } from '../UI';
 import type { ParamKey } from '../UI/EnvironmentStats';
@@ -44,6 +45,7 @@ const paramKeyMap: Record<ParamKey, HistoryParamKey> = {
 
 export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModalProps) => {
   const { records } = useHistoryStore();
+  const garden = useGameStore((s) => s.gardenNow);
   const [range, setRange] = useState<TimeRange>('week');
 
   const historyKey = paramKeyMap[paramKey];
@@ -59,7 +61,7 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
     }
     const cutoff = now - ms;
     const filtered = records
-      .filter(r => r.timestamp >= cutoff)
+      .filter(r => r.timestamp >= cutoff && (r.garden ?? 1) === garden)
       .map(r => ({
         time: new Date(r.timestamp).toLocaleString(),
         value: r[historyKey],
@@ -68,7 +70,7 @@ export const GraphModal = ({ paramKey, label, unit, color, onClose }: GraphModal
     // Отладка (можно убрать после проверки)
     console.log(`[GraphModal] Диапазон: ${range}, точек: ${filtered.length}`);
     return filtered;
-  }, [records, range, historyKey]);
+  }, [records, range, historyKey, garden]);
 
   return (
     <div className="fixed inset-0 z-50 bg-surface-900/70 backdrop-blur-sm flex items-center justify-center p-4">

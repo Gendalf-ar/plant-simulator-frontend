@@ -14,7 +14,8 @@ import { useGameStore } from '../store/gameStore';
 export const usePlantGrowth = () => {
   const { plants } = usePlantStore();
   const { addRecord } = useHistoryStore();
-  const lastRecordTimeRef = useRef<number>(0);
+  const garden = useGameStore((s) => s.gardenNow);
+  const lastRecordTimeRef = useRef<Record<number, number>>({});
 
   useEffect(() => {
     const update = () => {
@@ -34,7 +35,7 @@ export const usePlantGrowth = () => {
 
       const now = getNow();
       const hour = 3600000;
-      if (now - lastRecordTimeRef.current >= hour) {
+      if (now - (lastRecordTimeRef.current[garden] ?? 0) >= hour) {
         const firstPlant = updated[0] ?? null;
         if (firstPlant) {
           const { externalTemperature, selectedEquipment } = useGameStore.getState();
@@ -54,6 +55,7 @@ export const usePlantGrowth = () => {
 
           addRecord({
             timestamp: now,
+            garden,
             temperature: firstPlant.temperature,
             humidity: firstPlant.humidity,
             co2: firstPlant.co2,
@@ -65,7 +67,7 @@ export const usePlantGrowth = () => {
             substrateMoisture: firstPlant.substrateMoisture,
             exhaustSpeed: exhaustSpeed,
           });
-          lastRecordTimeRef.current = now;
+          lastRecordTimeRef.current[garden] = now;
         }
       }
     };
@@ -73,7 +75,8 @@ export const usePlantGrowth = () => {
     update();
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
-  }, [addRecord]);
+    // В другом саду время досчитываем сразу, не дожидаясь следующей секунды
+  }, [addRecord, garden]);
 
   return plants;
 };

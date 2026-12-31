@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNotification } from '../../hooks/useNotification';
 import { shopService } from '../../services/shopService';
 import { useGameStore } from '../../store/gameStore';
+import { getFreeInventory } from '../../utils/gardens';
 import { compareKit, hasKitGear, isKitOn, KIT_NAMES, MAX_KIT_NAME, MAX_KITS } from '../../utils/gearKit';
 import type { GearKit } from '../../utils/gearKit';
 import { Button } from '../UI';
@@ -24,9 +25,9 @@ const describeKit = ({ gear, settings }: GearKit): string => {
 };
 
 const KitRow = ({ kit }: { kit: GearKit }) => {
-  const { selectedEquipment, inventory, turnOnGearKit, saveGearKit, removeGearKit } = useGameStore();
+  const { selectedEquipment, inventory, parkedGarden, turnOnGearKit, saveGearKit, removeGearKit } = useGameStore();
   const { success } = useNotification();
-  const change = compareKit(kit, selectedEquipment, inventory);
+  const change = compareKit(kit, selectedEquipment, getFreeInventory(inventory, parkedGarden));
   const isOn = isKitOn(change);
 
   const handleSave = () => {
@@ -55,7 +56,7 @@ const KitRow = ({ kit }: { kit: GearKit }) => {
           {change.spill >= 0.1 && <p className={NOTE}>Бак станет меньше, лишняя вода сольётся: {change.spill.toFixed(1).replace('.', ',')} л</p>}
         </div>
       )}
-      {change.missing.length > 0 && <p className={`mt-1 ${NOTE}`}>Нет в инвентаре: {listNames(change.missing)}. На этом месте ничего не изменится.</p>}
+      {change.missing.length > 0 && <p className={`mt-1 ${NOTE}`}>{parkedGarden ? 'Нет свободных' : 'Нет в инвентаре'}: {listNames(change.missing)}. На этом месте ничего не изменится.</p>}
       <div className="mt-1 flex gap-4">
         {!isOn && <button type="button" className={LINK} onClick={handleSave}>Записать текущее</button>}
         <button type="button" className={LINK} onClick={handleRemove}>Удалить</button>

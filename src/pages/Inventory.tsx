@@ -15,12 +15,14 @@ import { Link } from 'react-router-dom';
 import { SeedBankLink } from '../components/Breeding/SeedBankLink';
 import { SoilLink } from '../components/Soil/SoilLink';
 import { WorkshopLink } from '../components/Garden/WorkshopLink';
+import { countParked, getParkedName } from '../utils/gardens';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 
 type Tab = 'all' | 'seeds' | 'equipment' | 'treatment';
 
 export const Inventory = () => {
-  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSellOffer, releaseHelper, getSpareQuantity, profile, ownStrains } = useGameStore();
+  const { inventory, selectedEquipment, equipItem, unequipItem, sellItem, getSellOffer, releaseHelper, getSpareQuantity, profile, ownStrains, parkedGarden, gardenNow, gardenNames } = useGameStore();
+  const parkedName = getParkedName({ gardenNow, gardenNames });
   const { success, error } = useNotification();
 
   const [activeTab, setActiveTab] = useState<Tab>('all');
@@ -58,6 +60,10 @@ export const Inventory = () => {
         error('В саду растёт подсолнух, в гроубоксе он не поместится. Сначала соберите его');
         return;
       }
+      if (item.quantity <= countParked(parkedGarden, item.id)) {
+        error(`${item.name} стоит в саду «${parkedName}». Снимите там или купите ещё один`);
+        return;
+      }
       equipItem(type, item.id);
       success(`${item.name} экипирован`);
     }
@@ -67,6 +73,7 @@ export const Inventory = () => {
     if (getSpareQuantity(item.id) <= 0) {
       error(isEquipped(item.id)
         ? `${item.name} экипирован. Снимите его перед продажей.`
+        : countParked(parkedGarden, item.id) > 0 ? `${item.name} стоит в саду «${parkedName}». Сначала снимите там.`
         : `${item.name} занят растением. Дождитесь урожая.`);
       return;
     }
@@ -164,6 +171,7 @@ export const Inventory = () => {
           <p className="text-xs text-surface-500 dark:text-surface-400">
             {item.type === 'fertilizer' || item.type === 'phAdjuster' ? `${Math.round(item.quantity)} мл` : `x${item.quantity}`}
           </p>
+          {countParked(parkedGarden, item.id) > 0 && <p className="max-w-full truncate text-xs text-primary-700 dark:text-primary-300">{parkedName}: {countParked(parkedGarden, item.id)}</p>}
           <div className="flex flex-wrap gap-1 mt-auto pt-2 w-full">
             {canEquip && (
               <motion.div whileTap={{ scale: 0.9 }} className="flex-1">

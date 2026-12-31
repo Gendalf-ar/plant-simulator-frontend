@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { useNotification } from '../../hooks/useNotification';
+import { getFreeInventory } from '../../utils/gardens';
+import { shopService } from '../../services/shopService';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../../utils/equipSlot';
 import { getEquipmentImage, seedImages } from '../../data/imagePaths';
 import { getPotLiters, hasSoilFor } from '../../utils/soil';
@@ -16,7 +18,10 @@ const REQUIRED = [
 
 /** Чего не хватает для посадки и как это получить в одно нажатие */
 export const PlantingSetup = () => {
-  const { inventory, selectedEquipment, profile, equipItem, mixes, clones } = useGameStore();
+  const { inventory, selectedEquipment, profile, equipItem, mixes, clones, parkedGarden } = useGameStore();
+  // Самое просторное место первым: старый бокс мог остаться в инвентаре
+  const free = getFreeInventory(inventory, parkedGarden);
+  const places = (id: string) => shopService.getById(id)?.price ?? 0;
   const { success } = useNotification();
   const navigate = useNavigate();
   const freePotId = usePlantStore((s) => s.getFreePotId());
@@ -34,7 +39,7 @@ export const PlantingSetup = () => {
       <h3 className="font-semibold text-surface-800 dark:text-surface-100 mb-3">Что нужно для посадки</h3>
       <div className="space-y-3">
         {missing.map(({ slot, label, image }) => {
-          const owned = inventory.find(
+          const owned = (slot === 'box' ? [...free].sort((a, b) => places(b.id) - places(a.id)) : free).find(
             (i) => getEquipSlot(i.id) === slot && i.quantity > 0 && (slot !== 'box' || !blocksBox(usePlantStore.getState().plants, i.id)) && getRequiredEquipmentLevel(i.id) <= profile.level
           );
           return (

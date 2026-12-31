@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useNow } from '../../hooks/useNow';
 import { useReadyRewards } from '../../hooks/useReadyRewards';
+import { switchGarden } from '../../services/gardens';
+import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import type { PlantState } from '../../types/plant';
 import type { PlantNeed } from '../../utils/plantNeeds';
@@ -26,7 +28,14 @@ export const TodoCard = ({ plants, onNeed }: { plants: PlantState[]; onNeed: (pl
   const game = useGameStore();
   const rewards = useReadyRewards();
   const now = useNow();
-  const list = getTodo(game, plants, rewards, now);
+  const parked = usePlantStore((s) => s.parked);
+  const list = getTodo(game, plants, rewards, now, parked);
+  const act = (todo: Todo) => {
+    if (todo.isElsewhere) {
+      switchGarden();
+      window.scrollTo({ top: 0 });
+    } else if (todo.plant && todo.need) onNeed(todo.plant, todo.need);
+  };
   if (list.length === 0) return null;
 
   return (
@@ -37,7 +46,7 @@ export const TodoCard = ({ plants, onNeed }: { plants: PlantState[]; onNeed: (pl
           <li key={todo.id}>
             {todo.to
               ? <Link to={todo.to} className={ROW}><Row todo={todo} /></Link>
-              : <button type="button" className={ROW} onClick={() => todo.plant && todo.need && onNeed(todo.plant, todo.need)}><Row todo={todo} /></button>}
+              : <button type="button" className={ROW} onClick={() => act(todo)}><Row todo={todo} /></button>}
           </li>
         ))}
       </ul>

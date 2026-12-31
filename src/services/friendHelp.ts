@@ -1,6 +1,7 @@
 import type { Help } from '../api/friendsApi';
 import { useGameStore } from '../store/gameStore';
 import { usePlantStore } from '../store/plantStore';
+import { visitParked } from './gardens';
 import { updatePlants } from '../utils/growthCalculator';
 import { isRipe } from '../utils/plantNeeds';
 
@@ -15,8 +16,9 @@ export const applyHelps = (helps: Help[]): Help[] => {
   const fresh = helps.filter((h) => h.id > useGameStore.getState().helpTaken);
   if (fresh.length === 0) return [];
   const waterings = fresh.filter((h) => h.role === 'host');
-  const { plants } = usePlantStore.getState();
-  if (waterings.length > 0 && plants.length > 0) {
+  const waterHere = () => {
+    const { plants } = usePlantStore.getState();
+    if (plants.length === 0) return;
     // Сначала досчитываем время без хозяина, иначе вода от друга сразу бы ушла
     const grown = updatePlants(plants).map((plant) => {
       // Посаженное уже после полива друг не поливал
@@ -30,6 +32,11 @@ export const applyHelps = (helps: Help[]): Help[] => {
       };
     });
     usePlantStore.setState({ plants: grown });
+  };
+  if (waterings.length > 0) {
+    waterHere();
+    // Друг полил оба сада
+    visitParked(waterHere);
   }
   useGameStore.getState().takeHelp(Math.max(...fresh.map((h) => h.id)), fresh.reduce((sum, h) => sum + h.coins, 0));
   return fresh;

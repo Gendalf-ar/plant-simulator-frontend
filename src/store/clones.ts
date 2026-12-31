@@ -35,7 +35,7 @@ export interface ClonesState {
   deleteLine: (lineId: string) => void;
 }
 
-const isGrowing = (lineId: string) => usePlantStore.getState().plants.some((p) => p.lineId === lineId);
+const isGrowing = (lineId: string) => usePlantStore.getState().getAllPlants().some((p) => p.lineId === lineId);
 
 export const createClones = <T extends ClonesState>(setState: StoreApi<T>['setState'], get: () => T): ClonesState => {
   const set = (clones: CloneLine[]) => setState({ clones } as Partial<T>);

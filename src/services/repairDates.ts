@@ -2,6 +2,7 @@ import { getWeek } from '../data/events';
 import { ORDER_PAUSE_MS } from '../data/orders';
 import { useGameStore } from '../store/gameStore';
 import { usePlantStore } from '../store/plantStore';
+import type { PlantState } from '../types/plant';
 import { getNow } from '../utils/clock';
 import { CURE_STEP_MINUTES, getRack, LONGEST_DRYING } from '../utils/curing';
 
@@ -34,12 +35,11 @@ export const repairFutureDates = () => {
     nextDishOrdersAt: Math.min(game.nextDishOrdersAt, now + ORDER_PAUSE_MS),
     cooking: game.cooking.map((c) => ({ ...c, startedAt: Math.min(c.startedAt, now), readyAt: Math.min(c.readyAt, now + c.minutes * 60_000) })),
   });
-  usePlantStore.setState(({ plants }) => ({
-    plants: plants.map((p) => ({
-      ...p,
-      plantedAt: Math.min(p.plantedAt, now),
-      ...(p.lastGrowthUpdate !== undefined && { lastGrowthUpdate: Math.min(p.lastGrowthUpdate, now) }),
-      ...(p.lastAutoWaterTime !== undefined && { lastAutoWaterTime: Math.min(p.lastAutoWaterTime, now / 1000) }),
-    })),
+  const repair = (plants: PlantState[]) => plants.map((p) => ({
+    ...p,
+    plantedAt: Math.min(p.plantedAt, now),
+    ...(p.lastGrowthUpdate !== undefined && { lastGrowthUpdate: Math.min(p.lastGrowthUpdate, now) }),
+    ...(p.lastAutoWaterTime !== undefined && { lastAutoWaterTime: Math.min(p.lastAutoWaterTime, now / 1000) }),
   }));
+  usePlantStore.setState(({ plants, parked }) => ({ plants: repair(plants), parked: repair(parked) }));
 };

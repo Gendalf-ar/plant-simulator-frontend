@@ -22,7 +22,7 @@ export const getFingerprint = (game: GameProgress): string => {
     .filter((i) => i.type !== 'fertilizer' && i.quantity > 0)
     .map((i) => `${i.id}:${i.quantity}`)
     .sort();
-  const { ownStrains = [], pollen = {}, decorOwned = [], decor = {}, takenDeliveries = [], frame = null, journal = 0, labLessons = [], labRescued = [], labNotes = [], labWeek = null, clones = [], practice = {}, gearKits = [] } = game;
+  const { ownStrains = [], pollen = {}, decorOwned = [], decor = {}, takenDeliveries = [], frame = null, journal = 0, labLessons = [], labRescued = [], labNotes = [], labWeek = null, clones = [], practice = {}, gearKits = [], gardenPlaces = 0, gardenNames = [] } = game;
   // Пока игрок ничего не скрещивал, отпечаток прежний, чтобы обновление игры не выглядело новым прогрессом
   const breeding = ownStrains.length || Object.keys(pollen).length
     ? [[ownStrains.map((s) => [s.id, s.name, s.note]), Object.entries(pollen).sort()]] : [];
@@ -34,8 +34,9 @@ export const getFingerprint = (game: GameProgress): string => {
   const nursery = clones.length ? [{ clones: clones.map((c) => [c.id, c.name, c.cuttings]) }] : [];
   const learned = Object.keys(practice).length ? [{ practice: Object.entries(practice).sort() }] : [];
   const kits = gearKits.length ? [{ gearKits: gearKits.map((k) => [k.id, k.at]) }] : [];
+  const second = gardenPlaces ? [{ garden: [gardenPlaces, ...gardenNames] }] : [];
   const deals = journal ? [{ journal }] : [];
-  return JSON.stringify([coins, experience, totalHarvests, items, ...breeding, ...decoration, ...rare, ...deals, ...lab, ...rescued, ...weekly, ...nursery, ...learned, ...kits]);
+  return JSON.stringify([coins, experience, totalHarvests, items, ...breeding, ...decoration, ...rare, ...deals, ...lab, ...rescued, ...weekly, ...nursery, ...learned, ...kits, ...second]);
 };
 
 /** Новая версия игры пересчитала прогресс: это не ход игрока, и считать устройство изменённым не нужно */

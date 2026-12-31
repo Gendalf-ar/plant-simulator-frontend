@@ -141,7 +141,7 @@ export const createBreeding = <T extends Owner>(setState: StoreApi<T>['setState'
 
     getDeleteProblem: (id) => {
       const { batches, rosin, clones } = get();
-      if (usePlantStore.getState().plants.some((p) => p.strainId === id || p.pollinated?.fatherId === id)) return 'Этот сорт сейчас растёт в саду';
+      if (usePlantStore.getState().getAllPlants().some((p) => p.strainId === id || p.pollinated?.fatherId === id)) return 'Этот сорт сейчас растёт в саду';
       if (clones.some((c) => c.strainId === id)) return 'Растение этого сорта есть в питомнике';
       if ([...batches, ...rosin].some((b) => b.strainId === id)) return 'Урожай этого сорта лежит в мастерской';
       return null;

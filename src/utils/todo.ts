@@ -10,6 +10,7 @@ import type { PlantState } from '../types/plant';
 import { countPossible, getStation } from './cooking';
 import { needsAiring } from './curing';
 import { blurNeed } from './exam';
+import { getParkedName, getParkedRipe } from './gardens';
 import { getPlantNeed } from './plantNeeds';
 import type { NeedKind, PlantNeed } from './plantNeeds';
 import { isFree } from './rosin';
@@ -27,6 +28,8 @@ export interface Todo {
   to?: string;
   plant?: PlantState;
   need?: PlantNeed;
+  /** Дело ждёт в другом саду */
+  isElsewhere?: boolean;
 }
 
 /** Больше трёх дел сразу только путает */
@@ -61,9 +64,25 @@ const getPlantTodo = (game: GameState, plants: PlantState[]): Todo | null => {
   };
 };
 
+/** Эти беды сами проходят или не вредят, пока игрока в саду нет */
+const HARMLESS: NeedKind[] = ['cold', 'flood'];
+
+/** Что ждёт в другом саду */
+const getParkedTodo = (game: GameState, parked: PlantState[], now: number): Todo | null => {
+  if (!game.parkedGarden || parked.length === 0) return null;
+  const base = { id: 'garden', isReady: true, isElsewhere: true };
+  const name = getParkedName(game);
+  const ripe = getParkedRipe(parked, game.parkedGarden, now).length;
+  if (ripe > 0) return { ...base, image: ICONS['action.harvest'], title: `${name}: ${NEED_TITLES.harvest[0].toLowerCase()}${NEED_TITLES.harvest.slice(1)}`, text: `Созрело: ${ripe}` };
+  const need = parked.map((plant) => blurNeed(plant, getPlantNeed(plant), game))
+    .filter((n): n is PlantNeed => n !== null && !HARMLESS.includes(n.kind))
+    .sort((a, b) => NEED_ORDER.indexOf(a.kind) - NEED_ORDER.indexOf(b.kind))[0];
+  return need ? { ...base, image: ICONS[need.icon], title: `Загляните в сад «${name}»`, text: NEED_TITLES[need.kind] } : null;
+};
+
 /** Что полезнее всего сделать сейчас. Сначала то, что уже ждёт игрока, потом идеи, чем заняться */
-export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number): Todo[] => {
-  const todo: (Todo | null | false)[] = [getPlantTodo(game, plants)];
+export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number, parked: PlantState[] = []): Todo[] => {
+  const todo: (Todo | null | false)[] = [getPlantTodo(game, plants), getParkedTodo(game, parked, now)];
 
   const cooked = game.cooking.filter((c) => c.readyAt <= now);
   todo.push(cooked.length > 0 && {

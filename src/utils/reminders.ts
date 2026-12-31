@@ -26,14 +26,15 @@ const skipNight = (timestamp: number): number => {
   return date.setHours(NIGHT_END_HOUR, 0, 0, 0);
 };
 
-/** Пока игра закрыта, растения только растут, поэтому время урожая известно заранее */
-export const getHarvestReminders = (plants: PlantState[]): HarvestReminder[] => {
+/** Пока игра закрыта, растения только растут, поэтому время урожая известно заранее. parkedTimes – сроки второго сада */
+export const getHarvestReminders = (plants: PlantState[], parkedTimes: number[] = []): HarvestReminder[] => {
   const times = plants
     .filter((p) => p.health > 0 && !isRipe(p))
     .flatMap((p) => {
       const minutes = getMinutesToHarvest(p);
       return minutes === null ? [] : [skipNight((p.lastGrowthUpdate ?? getNow()) + minutes * MINUTE_MS)];
     })
+    .concat(parkedTimes.filter((at) => at > getNow()).map(skipNight))
     .sort((a, b) => a - b);
 
   const reminders: (HarvestReminder & { first: number })[] = [];

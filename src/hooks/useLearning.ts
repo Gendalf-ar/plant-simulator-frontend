@@ -13,9 +13,12 @@ import { isRipe } from '../utils/plantNeeds';
 /** Растения, которым помогли, прибавляют знаний */
 export const checkExams = (plants: PlantState[]) => {
   const { exams, closeExam, selectedEquipment } = useGameStore.getState();
+  const { parked } = usePlantStore.getState();
   for (const key of Object.keys(exams)) {
     const split = key.lastIndexOf(':');
     const id = key.slice(split + 1) as TroubleId;
+    // Растение другого сада проверим, когда игрок туда вернётся
+    if (parked.some((p) => p.plantId === key.slice(0, split))) continue;
     const plant = plants.find((p) => p.plantId === key.slice(0, split));
     if (plant && findTroubles(plant, selectedEquipment).includes(id)) continue;
     const { theme } = TROUBLES[id];

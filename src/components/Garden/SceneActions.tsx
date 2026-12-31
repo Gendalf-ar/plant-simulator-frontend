@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useNow } from '../../hooks/useNow';
 import { useReadyRewards } from '../../hooks/useReadyRewards';
+import { usePlantStore } from '../../store/plantStore';
 import { useGameStore } from '../../store/gameStore';
 import type { PlantState } from '../../types/plant';
 import { getTodo } from '../../utils/todo';
@@ -22,7 +23,8 @@ export const SceneActions = ({ plants, canPlant, onPlant, onDown }: SceneActions
   const rewards = useReadyRewards();
   const now = useNow();
   const hasKit = game.profile.totalHarvests > 0 && !game.kitsTaken.includes('harvest');
-  const count = getTodo(game, plants, rewards, now).length;
+  const parked = usePlantStore((s) => s.parked);
+  const count = getTodo(game, plants, rewards, now, parked).length;
   return (
     <div className="flex items-center justify-center gap-1.5 min-[360px]:gap-2">
       {canPlant && (

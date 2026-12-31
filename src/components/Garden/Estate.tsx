@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DECOR, findDecor } from '../../data/decor';
 import { findDishFor } from '../../data/dishOrders';
 import { getWeekEvent, TASKS_FOR_PRIZE } from '../../data/events';
+import { GARDEN_LEVEL, getNextStep } from '../../data/gardens';
 import { getEquipmentImage } from '../../data/imagePaths';
 import { isOrderDone } from '../../data/orders';
 import { KITCHEN_LEVEL } from '../../data/recipes';
@@ -17,7 +18,10 @@ import { needsAiring } from '../../utils/curing';
 import { isFree } from '../../utils/rosin';
 import { DecorPicture } from '../Decor/DecorPicture';
 import { ComingSoon } from '../Market/ComingSoon';
+import { lazyPart } from '../../utils/lazyPage';
 import { Icon } from '../UI';
+
+const GardensModal = lazyPart(() => import('./GardensModal').then((m) => m.GardensModal));
 
 interface PlaceProps {
   label: string;
@@ -53,13 +57,15 @@ const Place = ({ label, status, ready = 0, isLocked = false, to, onClick, childr
 
 /** Все места игры в одной сетке: видно, где что-то ждёт */
 export const Estate = () => {
-  const { event, orders, cooking, dishes, dishOrders, batches, ownStrains, decorOwned, profile, getGameTries } = useGameStore();
+  const { event, orders, cooking, dishes, dishOrders, batches, ownStrains, decorOwned, profile, getGameTries, gardenPlaces } = useGameStore();
   const eventRewards = useGameStore(countAllRewards);
   const canSpin = useWheelReady();
   const now = useNow();
   const market = useMarketStore((s) => s.info);
   const refresh = useMarketStore((s) => s.refresh);
   const [showSoon, setShowSoon] = useState(false);
+  const [showGardens, setShowGardens] = useState(false);
+  const gardenStep = getNextStep(gardenPlaces);
   useEffect(() => {
     if (!useMarketStore.getState().info) void refresh();
   }, [refresh]);
@@ -107,7 +113,12 @@ export const Estate = () => {
         <Place to={noMarket ? undefined : '/market'} onClick={() => setShowSoon(true)} label="Барахолка" isLocked={noMarket} status={noMarket ? 'скоро' : market.isTest ? 'проверка' : 'открыта'}>
           <Icon name="ui.market" size="xl" />
         </Place>
+        <Place onClick={() => setShowGardens(true)} label={gardenPlaces ? 'Мои сады' : 'Второй сад'} isLocked={profile.level < GARDEN_LEVEL}
+          status={profile.level < GARDEN_LEVEL ? `с ${GARDEN_LEVEL} уровня` : !gardenPlaces ? 'можно купить' : gardenStep && profile.level >= gardenStep.level ? 'можно расширить' : `мест ${gardenPlaces}`}>
+          <img loading="lazy" fetchPriority="low" src={getEquipmentImage('box-greenhouse-small')} alt="" className="h-11 w-11 object-contain" />
+        </Place>
       </div>
+      {showGardens && <Suspense fallback={null}><GardensModal onClose={() => setShowGardens(false)} /></Suspense>}
       {showSoon && <ComingSoon onClose={() => setShowSoon(false)} />}
     </section>
   );

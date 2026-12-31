@@ -52,12 +52,12 @@ const describePlants = (): string => {
 
 /** Состояние игры для отчёта. Имени и номера игрока здесь нет */
 export const describeGame = (): string => {
-  const { profile, betaMode, devMode, season, day, selectedEquipment: eq, climate } = useGameStore.getState();
+  const { gardenPlaces, gardenNow, profile, betaMode, devMode, season, day, selectedEquipment: eq, climate } = useGameStore.getState();
   const box = EQUIPMENT_SHOP.boxes.find((b) => b.id === eq.boxId)?.name ?? 'нет';
   const light = EQUIPMENT_SHOP.lights.find((l) => l.id === eq.lightId)?.name ?? 'нет';
   return [
     `Версия: ${typeof __BUILD__ === 'undefined' ? 'для разработки' : __BUILD__}`,
-    `Сад: ${betaMode ? 'пробный' : devMode ? 'разработчика' : 'обычный'}, уровень ${profile.level}, ${SEASON_NAMES[season].toLowerCase()}, день ${day}`,
+    `${gardenPlaces ? `Садов два, игрок в ${gardenNow}-м. ` : ''}Сад: ${betaMode ? 'пробный' : devMode ? 'разработчика' : 'обычный'}, уровень ${profile.level}, ${SEASON_NAMES[season].toLowerCase()}, день ${day}`,
     `Место: ${box}, лампа: ${light}`,
     `Климат: ${climate.temperature.toFixed(1)} °C, ${Math.round(climate.humidity)}%, CO₂ ${Math.round(climate.co2)} ppm`,
     `Растения: ${describePlants()}`,

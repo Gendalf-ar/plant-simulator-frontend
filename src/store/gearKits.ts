@@ -1,5 +1,7 @@
 import type { StoreApi } from 'zustand';
 import { getNow } from '../utils/clock';
+import { getFreeInventory } from '../utils/gardens';
+import type { GardensState } from './gardens';
 import { applyKit, compareKit, hasKitGear, isKitOn, MAX_KIT_NAME, MAX_KITS, readKit } from '../utils/gearKit';
 import type { GearKit } from '../utils/gearKit';
 
@@ -13,7 +15,7 @@ export interface GearKitsState {
   turnOnGearKit: (id: string) => boolean;
 }
 
-interface Needs {
+interface Needs extends Pick<GardensState, 'parkedGarden'> {
   inventory: { id: string; name: string; quantity: number }[];
   selectedEquipment: object;
   /** Отмечает новое снаряжение в заданиях и достижениях */
@@ -35,7 +37,8 @@ export const createGearKits = <T extends GearKitsState & Needs>(setState: StoreA
   },
   removeGearKit: (id) => setState({ gearKits: get().gearKits.filter((k) => k.id !== id) } as Partial<T>),
   turnOnGearKit: (id) => {
-    const { gearKits, selectedEquipment, inventory, countEquipped } = get();
+    const { gearKits, selectedEquipment, countEquipped } = get();
+    const inventory = getFreeInventory(get().inventory, get().parkedGarden);
     const kit = gearKits.find((k) => k.id === id);
     if (!kit) return false;
     const change = compareKit(kit, selectedEquipment, inventory);

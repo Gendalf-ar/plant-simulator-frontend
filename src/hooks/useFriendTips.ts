@@ -9,12 +9,13 @@ import { findTroubles } from '../utils/exam';
 
 /** Новые подсказки, которые ещё пригодятся: беда никуда не делась. Каждую называет один раз */
 export const takeTips = (tips: Tip[]): Tip[] => {
-  const { tipSeen, setTipSeen, selectedEquipment } = useGameStore.getState();
+  const { tipSeen, setTipSeen, selectedEquipment, parkedGarden } = useGameStore.getState();
   const fresh = tips.filter((t) => t.id > tipSeen);
   if (fresh.length === 0) return [];
   setTipSeen(Math.max(...fresh.map((t) => t.id)));
-  const { plants } = usePlantStore.getState();
-  return fresh.filter((t) => plants.some((p) => p.plantId === t.plantId && findTroubles(p, selectedEquipment).includes(t.trouble)));
+  const { plants, parked } = usePlantStore.getState();
+  return fresh.filter((t) => plants.some((p) => p.plantId === t.plantId && findTroubles(p, selectedEquipment).includes(t.trouble))
+    || (!!parkedGarden && parked.some((p) => p.plantId === t.plantId && findTroubles(p, parkedGarden.selectedEquipment).includes(t.trouble))));
 };
 
 /** Говорит хозяину, что друзья осмотрели его растения */

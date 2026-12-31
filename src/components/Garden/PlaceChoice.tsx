@@ -43,7 +43,8 @@ interface PartChoiceProps { system: HydroSystem; strainId: string; value: string
 /** Наполнитель или деталь для системы. Чего нет, можно купить тут же, вместе с посадкой */
 export const PartChoice = ({ system, strainId, value, onChange }: PartChoiceProps) => {
   const inventory = useGameStore((s) => s.inventory);
-  const plants = usePlantStore((s) => s.plants);
+  const { plants: here, parked } = usePlantStore();
+  const plants = [...here, ...parked];
   return (
     <fieldset className="mt-3 min-w-0 border-t border-surface-200 pt-3 dark:border-surface-700">
       <legend className="sr-only">Расходники для системы</legend>
