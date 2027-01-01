@@ -50,8 +50,10 @@ export interface FriendGarden {
   plants: GuestPlant[];
   /** Видимое оборудование: место в саду и предмет */
   equipment: Record<string, string>;
+  /** Что показывают датчики. Нет, если сервер ещё старый */
+  climate?: { temperature?: number; humidity?: number; co2?: number };
   /** Второй сад друга, если есть */
-  second?: Pick<FriendGarden, 'plants' | 'equipment'>;
+  second?: Pick<FriendGarden, 'plants' | 'equipment' | 'climate'>;
   decor: DecorSetup;
   /** Рамка портрета */
   frame?: string | null;

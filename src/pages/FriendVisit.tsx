@@ -17,6 +17,8 @@ import { useFriendsStore } from '../store/friendsStore';
 import { buildGardenView } from '../utils/gardenView';
 
 const noop = () => {};
+/** Сколько места оставить сверху и снизу картинки, точек экрана */
+const SCENE_EDGES = { top: 14, bottom: 14 };
 
 const REFUSALS: Record<Exclude<HelpResult, 'helped'>, string> = {
   wait: 'Сегодня вы уже полили этот сад',
@@ -105,7 +107,9 @@ export const FriendVisit = ({ isViewOnly = false }: { isViewOnly?: boolean }) =>
                 ))}
               </div>
             )}
-            <div inert><GardenScene onPlantClick={noop} onNeed={noop} visit={view} /></div>
+            <div inert className="h-[60svh] min-h-[400px] overflow-hidden rounded-2xl shadow-card-hover ring-4 ring-white dark:ring-surface-700">
+              <GardenScene onPlantClick={noop} onNeed={noop} visit={view} full={SCENE_EDGES} />
+            </div>
             {!isViewOnly && <Card>
               <Button className="w-full" size="lg" onClick={water} disabled={busy || !info || refusal !== null}>
                 <Icon name="status.water" size="md" /> Полить сад

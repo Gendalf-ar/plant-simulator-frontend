@@ -107,6 +107,18 @@ export const Co2Figure = ({ id, on, isInside }: { id: string; on: boolean; isIns
   );
 };
 
+/** Пакет CO₂ на шнурке. 0,0 – верх пакета, rope – сколько до потолка */
+export const GasBagFigure = ({ on, rope }: { on: boolean; rope: number }) => {
+  const { half, at, k } = CO2_SOURCES['co2-bag'];
+  return (
+    <g>
+      <path d={`M 0 ${-rope} V 3`} stroke="#67748c" strokeWidth={1.2} />
+      <g transform={`translate(0 ${(at + half) * k - 2})`}><Shot name="co2-bag" half={half} at={at} k={k} /></g>
+      {on && [0, 1, 2].map((i) => <circle key={i} className="art-gas" cx={i * 8 - 8} cy={2 * half * k - 2} r={2} fill="#eafff0" stroke="#8cc3a0" strokeWidth={0.7} style={{ animationDelay: `${-i * 0.8}s` }} />)}
+    </g>
+  );
+};
+
 /** Кондиционер. 0,0 – левый верхний угол */
 export const CoolerFigure = ({ on }: { on: boolean }) => (
   <g>

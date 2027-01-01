@@ -66,6 +66,21 @@ set({ mode: 'on' }); ok(run(600) === 1500, 'вручную без вытяжки
 { set({ co2: 900, vent: 'vent-exhaust-small' }); const a = run(10); set({ co2: 900, vent: 'vent-exhaust-small', old: true }); ok(run(10) === a, 'старые баллоны работают так же'); }
 { const s2 = ['co2-bag', 'co2-cylinder', 'co2-station'].map((gas) => { set({ gas, vent: 'vent-exhaust-small' }); return Math.round(run(300)); }); ok(s2.every((v) => Math.abs(v - 1000) < 5), 'пакет, баллон и станция справляются', s2.join(' ')); }
 
+// Подпись называет настоящую причину
+{
+  const { createRequire } = await import('module'); const R = createRequire(root + '/package.json'), React = R('react'), { renderToStaticMarkup } = R('react-dom/server');
+  const { GasNote } = await L('/components/Garden/GasNote.tsx'), base = { ...G.getInitialState() };
+  // На сервере компонент читает начальное состояние
+  const say = (gear = {}) => { const { climate, selectedEquipment } = g(); Object.assign(G.getInitialState(), { climate, selectedEquipment: { ...selectedEquipment, ...gear } }); const t = renderToStaticMarkup(React.createElement(GasNote, { target: 900 })).replace(/<[^>]+>/g, ''); Object.assign(G.getInitialState(), base); return t; };
+  const LAMP = { lightId: 'led-t3', timerId: 'timer-basic', timerOnHour: 6, timerOffHour: 18, lightManualOverride: null };
+  const check = (o, gear, want, name) => { set({ vent: 'vent-exhaust-small', target: 900, ...o }); run(3); const t = say(gear); ok(want.test(t) && !/или растения/.test(t), name, t); };
+  check({ hour: 20, co2: 420 }, LAMP, /^Лампа выключена: ночью газ не нужен\. Клапан откроется, когда она включится в 6:00\. Сейчас \d+ ppm, цель на день 900\.$/, 'ночь по таймеру');
+  check({ hour: 1, co2: 420 }, { lightId: null }, /^Сейчас темно/, 'ночь без лампы');
+  check({ hour: 12, co2: 420 }, { ...LAMP, lightManualOverride: 'off' }, /выключена вручную/, 'лампа выключена вручную');
+  check({ hour: 12, co2: 420 }, LAMP, /^Газ идёт/, 'днём газ идёт');
+  check({ hour: 12, co2: 1400 }, LAMP, /^Газа хватает, клапан закрыт/, 'газа больше цели');
+}
+
 out(bad ? `ОШИБОК: ${bad}` : 'всё верно');
 await s.close();
 process.exit(bad ? 1 : 0);

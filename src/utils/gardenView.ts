@@ -19,7 +19,10 @@ export interface GardenView extends Pick<Own, 'selectedEquipment' | 'climate' | 
 
 /** Друг присылает только видимое, остальное заполняем обычными значениями */
 export const buildGardenView = (garden: FriendGarden): GardenView => {
-  const { selectedEquipment, climate } = useGameStore.getInitialState();
+  const { selectedEquipment, climate: usual } = useGameStore.getInitialState();
+  const climate = { ...usual, ...garden.climate };
+  // Датчик без показаний не рисуем: выдуманное число хуже, чем никакого
+  const isKnown = (key: 'temperature' | 'humidity' | 'co2') => garden.climate?.[key] !== undefined;
   const plants = garden.plants.map((plant, i): PlantState => ({
     ...plant,
     plantId: `guest-${i}`,
@@ -58,7 +61,10 @@ export const buildGardenView = (garden: FriendGarden): GardenView => {
   return {
     plants,
     names: Object.fromEntries(garden.plants.flatMap((p, i) => (p.ownName ? [[`guest-${i}`, p.ownName]] : []))),
-    selectedEquipment: { ...selectedEquipment, boxId: null, potId: null, substrateId: null, ...garden.equipment, lightManualOverride: 'on' },
+    selectedEquipment: { ...selectedEquipment, boxId: null, potId: null, substrateId: null, ...garden.equipment, lightManualOverride: 'on',
+      exhaustCurrentPower: 50,
+      ...(!isKnown('temperature') && { sensorTempId: null }), ...(!isKnown('humidity') && { sensorHumidityId: null }), ...(!isKnown('co2') && { sensorCo2Id: null }),
+    },
     climate,
     inventory: [],
     // У друга может быть украшение из новой версии игры, которого здесь ещё нет

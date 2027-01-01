@@ -19,6 +19,7 @@ import { getPot, mix } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
 import {
   Co2Figure,
+  GasBagFigure,
   Co2SensorFigure,
   CoolerFigure,
   FanFigure,
@@ -146,9 +147,12 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
     ...(eq.sensorHumidityId ? [`${Math.round(climate.humidity)}%`] : []),
   ];
 
+  /** Пакет висит в самом саду, а баллон и станция стоят снаружи, и газ идёт по трубке */
+  const hasGasBag = eq.co2GeneratorId === 'co2-bag';
+  const hasGasTank = !!eq.co2GeneratorId && !hasGasBag;
   // На весь экран всё, что стоит на полу, собрано в тумбу под садом
-  const hasBench = !!full && (hasTank || !!eq.humidifierId || !!eq.heaterId || !!eq.coolerId || !!eq.co2GeneratorId);
-  const hasHanging = hasExhaust || !!eq.filterId || !!eq.fanId || !!eq.timerId || !!eq.sensorCo2Id || sensorLines.length > 0;
+  const hasBench = !!full && (hasTank || !!eq.humidifierId || !!eq.heaterId || !!eq.coolerId || hasGasTank);
+  const hasHanging = hasExhaust || !!eq.filterId || !!eq.fanId || !!eq.timerId || !!eq.sensorCo2Id || hasGasBag || sensorLines.length > 0;
   // На весь экран высота картинки повторяет экран, а точка экрана переводится в единицы картинки
   const [ref, ratio, pixels] = useElementRatio();
   const height = full ? Math.max(440, 400 * ratio) : CARD_HEIGHT;
@@ -196,6 +200,8 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   /** Точка подвеса лампы. В теплице она поднята под конёк */
   const lampTop = full && isGable ? eaves - 52 : beam - 4;
   const hang = full ? getHangingGear({ left, right, beam, isGable }) : null;
+  /** Петля пакета CO₂ */
+  const bag = hang ? hang.gasBag : { x: left + 27, y: ceiling + 92, scale: 0.72 };
   const cells = getBenchCells(left - 10, right + 10);
   const benchTop = floor + (isGable ? 9 : 14);
   const getCell = (item: BenchItem) => { const { x, width } = cells.find((c) => c.item === item)!; return { x: x + width / 2, y: benchTop + BENCH_HEIGHT / 2, width, height: BENCH_HEIGHT }; };
@@ -220,7 +226,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
     ...(eq.humidifierId ? [{ row: 'humidifier' as const, label: 'Увлажнитель', ...(full ? getCell('humidifier') : { x: left + 17, y: floor - 16, width: 36, height: 42 }) }] : []),
     ...(eq.heaterId ? [{ row: 'heater' as const, label: 'Обогреватель', ...(full ? getCell('heater') : { x: right - 24, y: floor - 16, width: 44, height: 46 }) }] : []),
     ...(hasTank ? [{ row: 'tank' as const, label: 'Бак', ...(full ? getCell('tank') : { x: 28, y: 258, width: 54, height: 58 }) }] : []),
-    ...(eq.co2GeneratorId ? [{ row: 'co2' as const, label: 'Углекислый газ', ...(full ? getCell('co2') : { x: 379, y: ground - 36, width: 42, height: 58 }) }] : []),
+    ...(eq.co2GeneratorId ? [{ row: 'co2' as const, label: 'Углекислый газ', ...(hasGasBag ? { x: bag.x, y: bag.y + 27 * bag.scale, width: 44 * bag.scale, height: 56 * bag.scale } : full ? getCell('co2') : { x: 379, y: ground - 36, width: 42, height: 58 }) }] : []),
   ];
 
   return (
@@ -428,11 +434,22 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
           <g transform={hang ? `translate(${hang.sensors.x - 21 * hang.sensors.scale} ${hang.sensors.y - (sensorLines.length > 1 ? 15 : 9.5) * hang.sensors.scale}) scale(${hang.sensors.scale})` : `translate(${left + 6} ${ceiling + 4})`}><SensorFigure lines={sensorLines} /></g>
         )}
         {eq.sensorCo2Id && <g transform={hang ? `translate(${hang.co2Sensor.x} ${hang.co2Sensor.y}) scale(${hang.co2Sensor.scale})` : `translate(${left + 27} ${ceiling + 43})`}><Co2SensorFigure value={climate.co2} /></g>}
+        {hasGasBag && <g transform={`translate(${bag.x} ${bag.y}) scale(${bag.scale})`}><GasBagFigure on={co2On} rope={(bag.y - beam) / bag.scale} /></g>}
         {eq.timerId && <g transform={hang ? `translate(${hang.timer.x} ${hang.timer.y}) scale(${hang.timer.scale})` : `translate(${left + 27} ${ceiling + 70})`}><TimerFigure hour={hour} /></g>}
 
         {(decor.garland || isFestive) && <g transform={full && `translate(0 ${ceiling - 44})`}><GarlandLayer id={decor.garland ?? 'garland-newyear'} night={night} /></g>}
 
         {stormScene && <ShelterBack scene={stormScene} spots={spots} />}
+
+        {/* Трубка от баллона: выходит из тумбы и поднимается по стенке */}
+        {hasGasTank && (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            {[['#3f6b50', 4], ['#a9d8b8', 2]].map(([color, size]) => (
+              <path key={color} stroke={`${color}`} strokeWidth={size}
+                d={full ? `M ${getCell('co2').x + 20} ${benchTop + 8} V ${floor + 2} H ${right - 7} V ${floor - 96} q 0 -8 -8 -8 h -6` : `M 379 ${ground - 56} V 214 Q 379 204 369 204 H ${right - 8}`} />
+            ))}
+          </g>
+        )}
 
         {/* Растения или пустой горшок */}
         {visible.map((plant, i) => (
@@ -476,7 +493,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             ),
             heater: eq.heaterId && <g transform={`translate(${getCell('heater').x} ${shelf}) scale(0.94)`}><HeaterFigure isInside on={heaterOn} /></g>,
             cooler: eq.coolerId && <g transform={`translate(${getCell('cooler').x} ${shelf})`}><OutdoorUnit id={eq.coolerId} on={eq.coolerMode === 'on'} /></g>,
-            co2: eq.co2GeneratorId && <g transform={`translate(${getCell('co2').x} ${shelf}) scale(${CO2_SCALE[eq.co2GeneratorId] ?? 0.6})`}><Co2Figure isInside id={eq.co2GeneratorId} on={co2On} /></g>,
+            co2: hasGasTank && eq.co2GeneratorId && <g transform={`translate(${getCell('co2').x} ${shelf}) scale(${CO2_SCALE[eq.co2GeneratorId] ?? 0.6})`}><Co2Figure isInside id={eq.co2GeneratorId} on={co2On} /></g>,
           }} />
         )}
         {!full && eq.humidifierId && (
@@ -495,7 +512,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             </g>
           </g>
         )}
-        {!full && eq.co2GeneratorId && <g transform={`translate(379 ${ground - 9})`}><Co2Figure id={eq.co2GeneratorId} on={co2On} /></g>}
+        {!full && hasGasTank && eq.co2GeneratorId && <g transform={`translate(379 ${ground - 9})`}><Co2Figure id={eq.co2GeneratorId} on={co2On} /></g>}
         {/* Фигурки стоят на переднем плане. Перед тумбой они меньше, а на маленькой картинке отодвигаются от бака и баллона */}
         {decor.left && (
           <g transform={`translate(${!full && hasTank ? 76 : hasBench ? 34 : 44} ${ground}) scale(${getFigureScale(decor.left, hasTank, hasBench)})`} pointerEvents="none">
@@ -503,7 +520,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
           </g>
         )}
         {decor.right && (
-          <g transform={`translate(${!full && eq.co2GeneratorId ? 328 : hasBench ? 366 : 353} ${ground}) scale(${getFigureScale(decor.right, !!eq.co2GeneratorId, hasBench)})`} pointerEvents="none">
+          <g transform={`translate(${!full && hasGasTank ? 328 : hasBench ? 366 : 353} ${ground}) scale(${getFigureScale(decor.right, hasGasTank, hasBench)})`} pointerEvents="none">
             <LazyFigure id={decor.right} night={night} />
           </g>
         )}

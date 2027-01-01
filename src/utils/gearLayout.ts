@@ -13,7 +13,7 @@ export interface GearArea {
   isGable: boolean;
 }
 
-export type HangingGear = 'sensors' | 'co2Sensor' | 'timer' | 'exhaust' | 'filter' | 'fan';
+export type HangingGear = 'sensors' | 'co2Sensor' | 'timer' | 'exhaust' | 'filter' | 'fan' | 'gasBag';
 
 /** Середины приборов на большой картинке. Лампа всегда в центре, датчики слева, вытяжка справа */
 export const getHangingGear = ({ left, right, beam, isGable }: GearArea): Record<HangingGear, GearSpot> => {
@@ -21,6 +21,8 @@ export const getHangingGear = ({ left, right, beam, isGable }: GearArea): Record
   return {
     sensors: { x: left + 29, y: first, scale: 1.08 },
     co2Sensor: { x: isGable ? left + 114 : left + 29, y: isGable ? first : beam + 70, scale: 1.08 },
+    // Газ тяжелее воздуха, поэтому пакет висит над листьями. 0,0 – петля пакета
+    gasBag: { x: left + 74, y: beam + 56, scale: 0.95 },
     timer: { x: left + 70, y: first, scale: 0.86 },
     exhaust: { x: right - 25, y: first, scale: 1.08 },
     filter: { x: right - 43, y: first, scale: 1 },

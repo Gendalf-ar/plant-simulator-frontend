@@ -66,6 +66,21 @@ ok(draw('box-open', { lightId: 'led-t4' }).includes('stroke="#343c52" stroke-wid
 ok(!draw('box-open', {}, full).includes('stroke="#343c52" stroke-width="6.4"'), 'без лампы рамы нет');
 ok(getHits(draw('box-growbox-medium', { lightId: 'led-t4' }, full)).length === 1, 'без приборов тумбы нет');
 ok(getHits(draw('box-growbox-medium', GEAR)).length === LABELS.length, 'маленькая картинка показывает все приборы');
+
+// Пакет CO₂ висит в саду, баллон и станция стоят снаружи, и газ идёт по трубке
+for (const [name, boxId] of [['бокс', 'box-growbox-medium'], ['теплица', 'box-greenhouse-small'], ['открытый грунт', 'box-open']]) for (const props of [full, {}]) {
+  const html = draw(boxId, { ...GEAR, co2GeneratorId: 'co2-bag' }, props), hits = getHits(html), bag = hits.find((h) => h.label === 'Углекислый газ');
+  ok(bag && bag.x > 24 && bag.y + bag.h < hits.find((h) => h.label === 'Бак').y, `${name}: пакет висит выше бака`);
+  const near = hits.filter((b) => b !== bag && Math.min(bag.x + bag.w, b.x + b.w) - Math.max(bag.x, b.x) > 12 && Math.min(bag.y + bag.h, b.y + b.h) - Math.max(bag.y, b.y) > 12);
+  ok(near.length === 0, `${name}: пакет ни на что не наезжает`, near.map((b) => b.label).join());
+  ok(!html.includes('#a9d8b8') && draw(boxId, GEAR, props).includes('#a9d8b8'), `${name}: трубка есть только у станции`);
+}
+ok(getHits(draw('box-growbox-medium', { co2GeneratorId: 'co2-bag' }, full)).length === 1 && !draw('box-growbox-medium', { co2GeneratorId: 'co2-bag' }, full).includes('scene/tank'), 'для пакета тумба не нужна');
+// В гостях датчики показывают настоящие числа, а без них датчиков нет
+const { buildGardenView } = await L('/src/utils/gardenView.ts');
+const guest = { name: 'Маша', level: 9, plants: [], decor: {}, season: 'summer', day: 8, equipment: { boxId: 'box-growbox-medium', sensorTempId: 'sensor-temp', sensorCo2Id: 'sensor-co2' } };
+{ const html = draw('box-open', {}, { ...full, visit: buildGardenView({ ...guest, climate: { temperature: 27.3, co2: 873 } }) }); ok(html.includes('27.3°') && html.includes('873'), 'в гостях датчики показывают климат хозяина'); }
+{ const view = buildGardenView(guest).selectedEquipment; ok(!view.sensorTempId && !view.sensorCo2Id, 'старый сервер: выдуманных чисел нет'); }
 out(bad ? `FAILED ${bad}` : 'ALL OK');
 await s.close();
 process.exit(bad ? 1 : 0);
