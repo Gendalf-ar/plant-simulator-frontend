@@ -1,6 +1,6 @@
 import { m as motion } from 'framer-motion';
 import { useGameStore } from '../store/gameStore';
-import { Card, TabBar, Button, Icon, Select } from '../components/UI';
+import { Card, TabBar, Button, Icon, Select, Switch } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { useSettingsRow } from '../hooks/useSettingsRow';
 import { GearKits } from '../components/Equipment/GearKits';
@@ -16,6 +16,9 @@ import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { isGreenhouse } from '../utils/place';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { TankSolution } from '../components/Garden/TankSolution';
+import { DoserFertilizers } from '../components/Garden/DoserFertilizers';
+import { DoserNote } from '../components/Garden/DoserNote';
+import { getDoserState } from '../utils/doser';
 import { GasNote } from '../components/Garden/GasNote';
 import { usePlantStore } from '../store/plantStore';
 import { getBestLightHours } from '../utils/growthTime';
@@ -165,6 +168,7 @@ export const Settings = () => {
 
   const bestLightHours = [...new Set(plants.map(getBestLightHours))].sort((a, b) => b - a);
   const byPlan = selectedEquipment.autoFertilizerByPlan ?? true;
+  const doser = getDoserState(selectedEquipment, inventory, plants);
   const chosenFertilizer = EQUIPMENT_SHOP.fertilizers.find((f) => f.id === selectedFertilizerId);
   // До 20 мл на литр: этого хватит и на передозировку
   const maxFertilizerMl = Math.max(1, Math.min(fertilizers.find((f) => f.id === selectedFertilizerId)?.quantity ?? 1, Math.round((tankWater ?? 5) * 20)));
@@ -315,16 +319,7 @@ export const Settings = () => {
                     <div className="mt-3 border-t border-surface-200 dark:border-surface-700 pt-3">
                       {lightData.hasUV && (
                         <div className="mb-3">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-surface-800 dark:text-surface-100">УФ-спектр</span>
-                            <Button
-                              size="sm"
-                              variant={selectedEquipment.uvEnabled ? 'primary' : 'outline'}
-                              onClick={() => setUVEnabled(!selectedEquipment.uvEnabled)}
-                            >
-                              {selectedEquipment.uvEnabled ? 'Вкл' : 'Выкл'}
-                            </Button>
-                          </div>
+                          <Switch label="УФ-спектр" isOn={selectedEquipment.uvEnabled} onChange={setUVEnabled} />
                           {selectedEquipment.uvEnabled && (
                             <div className="mt-2">
                               <Slider label="Интенсивность УФ" text={`${selectedEquipment.uvIntensity}%`} value={selectedEquipment.uvIntensity} min={0} max={lightData.uvIntensity || 100} step={5} onChange={setUVIntensity} />
@@ -337,16 +332,7 @@ export const Settings = () => {
                       )}
                       {lightData.hasIR && (
                         <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-surface-800 dark:text-surface-100">ИК-спектр</span>
-                            <Button
-                              size="sm"
-                              variant={selectedEquipment.irEnabled ? 'primary' : 'outline'}
-                              onClick={() => setIREnabled(!selectedEquipment.irEnabled)}
-                            >
-                              {selectedEquipment.irEnabled ? 'Вкл' : 'Выкл'}
-                            </Button>
-                          </div>
+                          <Switch label="ИК-спектр" isOn={selectedEquipment.irEnabled} onChange={setIREnabled} />
                           {selectedEquipment.irEnabled && (
                             <div className="mt-2">
                               <Slider label="Интенсивность ИК" text={`${selectedEquipment.irIntensity}%`} value={selectedEquipment.irIntensity} min={0} max={lightData.irIntensity || 100} step={5} onChange={setIRIntensity} />
@@ -575,17 +561,7 @@ export const Settings = () => {
                 <SectionContent section="automation">
                   {autoWaterItem && (
                     <div className="mb-3 border-b border-surface-200 dark:border-surface-700 pb-3">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-surface-800 dark:text-surface-100">{autoWaterItem.name}</span>
-                        <Button
-                          size="sm"
-                          variant={selectedEquipment.autoWaterEnabled ? 'primary' : 'outline'}
-                          onClick={() => setAutoWaterEnabled(!selectedEquipment.autoWaterEnabled)}
-                          className="text-xs"
-                        >
-                          {selectedEquipment.autoWaterEnabled ? 'Вкл' : 'Выкл'}
-                        </Button>
-                      </div>
+                      <Switch label={autoWaterItem.name} isOn={selectedEquipment.autoWaterEnabled} onChange={setAutoWaterEnabled} />
                       <div className="flex gap-2">
                         <Button
                           size="sm"
@@ -620,17 +596,9 @@ export const Settings = () => {
                   )}
                   {autoFertilizerItem && (
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-medium text-surface-800 dark:text-surface-100">{autoFertilizerItem.name}</span>
-                        <Button
-                          size="sm"
-                          variant={selectedEquipment.autoFertilizerEnabled ? 'primary' : 'outline'}
-                          onClick={() => setAutoFertilizerEnabled(!selectedEquipment.autoFertilizerEnabled)}
-                          className="text-xs"
-                        >
-                          {selectedEquipment.autoFertilizerEnabled ? 'Вкл' : 'Выкл'}
-                        </Button>
-                      </div>
+                      <Switch label={autoFertilizerItem.name} isOn={selectedEquipment.autoFertilizerEnabled} onChange={setAutoFertilizerEnabled} />
+                      {doser && <div className="mb-3"><DoserNote state={doser} /></div>}
+                      <DoserFertilizers />
                       <div className="flex flex-wrap gap-2 mb-2">
                         <button type="button" aria-pressed={byPlan} className={`chip ${byPlan ? 'chip-active' : ''}`} onClick={() => setAutoFertilizerByPlan(true)}>По норме растений</button>
                         <button type="button" aria-pressed={!byPlan} className={`chip ${byPlan ? '' : 'chip-active'}`} onClick={() => setAutoFertilizerByPlan(false)}>Свои числа</button>

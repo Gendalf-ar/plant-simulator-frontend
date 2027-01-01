@@ -5,6 +5,7 @@ import { domAnimation, LazyMotion } from 'framer-motion';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { useTelegram } from './hooks/useTelegram';
 import { useGameClock } from './hooks/useGameClock';
+import { usePlantGrowth } from './hooks/usePlantGrowth';
 import { Toast } from './components/UI/Toast';
 import { PageLoading } from './components/Layout/PageLoading';
 import { ScrollToTop } from './components/ScrollToTop';
@@ -57,6 +58,7 @@ const GameClock = () => {
   useFriendTips();
   useDeliveries();
   useWheelRefresh();
+  usePlantGrowth();
   // Сначала спокойно открывается сад, потом догружается остальное
   useEffect(() => {
     const timer = setTimeout(() => void preloadParts(), PRELOAD_DELAY_MS);

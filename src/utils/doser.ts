@@ -16,6 +16,8 @@ export interface DoserGear {
   autoFertilizerId: string | null;
   autoFertilizerEnabled: boolean;
   autoFertilizerByPlan?: boolean;
+  /** Какие удобрения можно брать. Не задано – любые */
+  autoFertilizerPicks?: string[];
   autoFertilizerTargetN: number;
   autoFertilizerTargetP: number;
   autoFertilizerTargetK: number;
@@ -49,10 +51,14 @@ export const getDoserPH = ({ targetPH, autoPHMeterId }: Pick<DoserGear, 'targetP
   return { target, spare: Math.max(0.1, accuracy ?? 0.1) };
 };
 
+/** Удобрения из запаса, которые игрок разрешил дозатору */
+export const getDoserStock = <T extends Stock[number]>({ autoFertilizerPicks: picks }: Pick<DoserGear, 'autoFertilizerPicks'>, inventory: T[]): T[] =>
+  inventory.filter((i) => i.type === 'fertilizer' && i.quantity > 0 && (!picks || picks.includes(i.id)));
+
 const getMiss = (npk: NPK, aim: NPK): number => Math.hypot(...ELEMENTS.map((el) => npk[el] - aim[el]));
 
 /** Лучший раствор, который выйдет из чистой воды и своих удобрений */
-const getFreshMix = (aim: NPK, liters: number, stock: Stock): NPK => {
+export const getFreshMix = (aim: NPK, liters: number, stock: Stock): NPK => {
   let left = stock.map((i) => ({ ...i }));
   let npk: NPK = { n: 0, p: 0, k: 0 };
   for (let i = 0; i < MAX_DOSES; i++) {
@@ -75,38 +81,60 @@ export const isStaleMix = (npk: NPK, aim: NPK, isPro: boolean, liters: number, s
   if (total <= 0) return false;
   // Общую крепость дозатор поправит водой, поэтому смотрим только на состав
   const even = scale(npk, 1 / Math.max(1, total));
-  const limit = isPro ? 1.6 : 2.2;
+  const limit = isPro ? 1.35 : 2.2;
   if (!ELEMENTS.some((el) => even[el] > aim[el] * limit)) return false;
   return getMiss(getFreshMix(aim, liters, stock), aim) < getMiss(even, aim) * 0.5;
 };
 
-export interface DoserState {
+interface Lack {
   text: string;
-  isOk: boolean;
   /** Где это исправить */
-  to?: string;
-  label?: string;
+  to: string;
+  label: string;
 }
 
-/** Справляется ли дозатор сам, а если нет – чего ему не хватает */
-export const getDoserState = (eq: DoserGear, inventory: Stock, plants: Plants): DoserState | null => {
-  if (!eq.autoFertilizerId) return null;
-  if (!eq.autoFertilizerEnabled) return { text: 'Дозатор стоит, но выключен.', isOk: false, to: getSettingsLink('automation'), label: 'Включить' };
-  if (eq.tankWater <= 0) return { text: 'Бак пуст, дозатору не с чем работать.', isOk: false };
+export interface DoserState extends Partial<Lack> {
+  text: string;
+  isOk: boolean;
+  /** Стоит, но не включён */
+  isOff?: boolean;
+  /** Чего не хватает ещё */
+  more?: Lack[];
+}
 
+/** Чего дозатору не хватает, чтобы держать и ppm, и pH */
+const getLacks = (eq: DoserGear, inventory: Stock, plants: Plants): Lack[] => {
+  const lacks: Lack[] = [];
   const goal = getDoserAim(eq, plants);
-  const stock = inventory.filter((i) => i.type === 'fertilizer' && i.quantity > 0);
+  const stock = getDoserStock(eq, inventory);
   if (goal && readMeter(getPpm(eq.tankNPK), eq.autoTDSMeterId) < getPpm(goal.aim) * 0.9 && !chooseDose(eq.tankNPK, goal.aim, eq.tankWater, stock)) {
-    return { text: 'Дозатору нечем поднять ppm: нет подходящего удобрения.', isOk: false, to: '/shop?category=fertilizers', label: 'Купить удобрение' };
+    // Вдруг подходящее есть, но игрок его не отметил
+    const hasOther = !!eq.autoFertilizerPicks && !!chooseDose(eq.tankNPK, goal.aim, eq.tankWater, getDoserStock({}, inventory));
+    lacks.push(hasOther
+      ? { text: 'Выбранные удобрения закончились или не подходят.', to: getSettingsLink('automation'), label: 'Выбрать другие' }
+      : { text: 'Дозатору нечем поднять ppm: нет подходящего удобрения.', to: '/shop?category=fertilizers', label: 'Купить удобрение' });
   }
 
   const ph = getDoserPH(eq);
-  if (!ph) return { text: 'За ppm дозатор следит, а за pH – нет: ему нужен pH-датчик.', isOk: false, to: '/shop?category=autoPHMeters', label: 'Выбрать датчик' };
+  if (!ph) return [...lacks, { text: 'За pH дозатор не следит: ему нужен pH-датчик.', to: '/shop?category=autoPHMeters', label: 'Выбрать датчик' }];
   const off = ph.target - eq.tankPH;
   const type = off > 0 ? 'up' : 'down';
   const hasAdjuster = EQUIPMENT_SHOP.phAdjusters.some((a) => a.type === type && inventory.some((i) => i.id === a.id && i.quantity > 0));
   if (Math.abs(off) > ph.spare * 1.5 && !hasAdjuster) {
-    return { text: `Дозатору нечем выправить pH: закончился ${type === 'up' ? 'PH+' : 'PH-'}.`, isOk: false, to: '/shop?category=phAdjusters', label: `Купить ${type === 'up' ? 'PH+' : 'PH-'}` };
+    const name = type === 'up' ? 'PH+' : 'PH-';
+    lacks.push({ text: `Дозатору нечем выправить pH: нет ${name}.`, to: '/shop?category=phAdjusters', label: `Купить ${name}` });
   }
-  return { text: 'Дозатор сам держит ppm и pH.', isOk: true };
+  return lacks;
+};
+
+/** Справляется ли дозатор сам, а если нет – чего ему не хватает */
+export const getDoserState = (eq: DoserGear, inventory: Stock, plants: Plants): DoserState | null => {
+  if (!eq.autoFertilizerId) return null;
+  const isOff = !eq.autoFertilizerEnabled;
+  if (eq.tankWater <= 0) return isOff ? { text: 'Дозатор стоит, но выключен.', isOk: false, isOff } : { text: 'Бак пуст, дозатору не с чем работать.', isOk: false };
+
+  const lacks = getLacks(eq, inventory, plants);
+  if (isOff) return { text: 'Дозатор стоит, но выключен.', isOk: false, isOff, more: lacks };
+  const [first, ...more] = lacks;
+  return first ? { ...first, isOk: false, more } : { text: 'Дозатор сам держит ppm и pH.', isOk: true };
 };

@@ -30,7 +30,7 @@ const KIT_SETTINGS = [
   'targetTemperature', 'targetHumidity', 'targetCo2', 'co2Mode', 'humidifierMode', 'humidifierManual',
   'exhaustMode', 'exhaustManualSpeed',
   'autoWaterEnabled', 'autoWaterMode', 'autoWaterInterval', 'autoWaterThreshold',
-  'autoFertilizerEnabled', 'autoFertilizerByPlan', 'autoFertilizerTargetN', 'autoFertilizerTargetP', 'autoFertilizerTargetK',
+  'autoFertilizerEnabled', 'autoFertilizerByPlan', 'autoFertilizerPicks', 'autoFertilizerTargetN', 'autoFertilizerTargetP', 'autoFertilizerTargetK',
   'targetPH',
 ] as const;
 
@@ -79,7 +79,7 @@ export const compareKit = (kit: GearKit, selected: object, inventory: Owned[]): 
     if (next) change.add.push(next);
     if (current) change.remove.push(current);
   }
-  change.hasNewSettings = KIT_SETTINGS.some((key) => (kit.settings[key] ?? null) !== (now[key] ?? null));
+  change.hasNewSettings = KIT_SETTINGS.some((key) => JSON.stringify(kit.settings[key] ?? null) !== JSON.stringify(now[key] ?? null));
   const pick = (slot: 'autoWaterId' | 'autoFertilizerId') => {
     const next = kit.gear[slot] ?? null;
     return next && change.missing.includes(next) ? (now[slot] as string | null) : next;

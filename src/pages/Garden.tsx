@@ -5,7 +5,6 @@ import { m as motion, useReducedMotion } from 'framer-motion';
 import { usePlantStore } from '../store/plantStore';
 import type { HarvestResult } from '../store/plantStore';
 import { useLearning } from '../hooks/useLearning';
-import { usePlantGrowth } from '../hooks/usePlantGrowth';
 import { useGameStore } from '../store/gameStore';
 import {
   Button,
@@ -63,7 +62,6 @@ const LEARNING_MARGINS = { top: 56, bottom: 8 };
 
 export const Garden = () => {
   const { plants, plantSeed, harvest, previewHarvest, getFreePotId, getFreePotIds } = usePlantStore();
-  const currentPlants = usePlantGrowth();
   useLearning();
   const { day, selectedEquipment, inventory, profile, pantryChoice, getPantryProblem, mixes, clones, gardenPlaces, gardenNow } = useGameStore();
   const { error, success } = useNotification();
@@ -133,9 +131,7 @@ export const Garden = () => {
     else setHarvested(null);
   };
 
-  const displayPlants = currentPlants.length > 0 ? currentPlants : plants;
-
-  const hasPlants = displayPlants.length > 0;
+  const hasPlants = plants.length > 0;
   const remainingSlots = usePlantStore.getState().getRemainingSlots();
   const hasPot = !!getFreePotId();
   const hasSubstrate = hasSoilFor(getFreePotIds(), mixes, selectedEquipment.substrateId);
@@ -145,7 +141,7 @@ export const Garden = () => {
     && (inventory.some((i) => i.type === 'seed' && i.quantity > 0) || clones.some((c) => c.cuttings > 0));
 
   const handlePlantClick = (index: number, isPot = false) => {
-    const activePlant = displayPlants[index];
+    const activePlant = plants[index];
     if (!activePlant) return;
     setShowRoots(isPot);
     setSelectedPlantId(activePlant.plantId);
@@ -226,7 +222,7 @@ export const Garden = () => {
         {!isLearning && (
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))]">
             <SceneActions
-              plants={displayPlants}
+              plants={plants}
               canPlant={canPlant && remainingSlots > 0}
               onPlant={() => setShowSeedModal(true)}
               onDown={() => detailsRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })}
@@ -240,15 +236,15 @@ export const Garden = () => {
         <div className="-mx-4 mb-3 empty:hidden"><HintCard /></div>
         <Suspense fallback={<div className="mb-3 h-20 rounded-xl bg-white shadow-card dark:bg-surface-800" />}><LabCard /></Suspense>
         <HarvestKit />
-        <CopperCan plants={displayPlants} />
+        <CopperCan plants={plants} />
         <HelpersCard />
-        {!tutorialStep && <TodoCard plants={displayPlants} onNeed={handleNeed} />}
+        {!tutorialStep && <TodoCard plants={plants} onNeed={handleNeed} />}
         {!tutorialStep && hasPlants && <LeavingButton onClick={() => setIsLeaving(true)} />}
 
         {/* Список растений */}
         {hasPlants ? (
           <div className="mt-4 space-y-3">
-            {displayPlants.map((plant, i) => (
+            {plants.map((plant, i) => (
               <motion.div
                 key={plant.plantId}
                 initial={{ y: 20, opacity: 0 }}
@@ -298,8 +294,8 @@ export const Garden = () => {
         <Suspense fallback={<WindowLoading />}>
         {selectedPlantId && (
           <PlantInfoModal
-            plants={displayPlants}
-            initialIndex={displayPlants.findIndex(p => p.plantId === selectedPlantId)}
+            plants={plants}
+            initialIndex={plants.findIndex(p => p.plantId === selectedPlantId)}
             showRoots={showRoots}
             onClose={handleCloseModal}
             onHarvest={handleHarvest}
@@ -310,7 +306,7 @@ export const Garden = () => {
         )}
         {isLeaving && (
           <LeavingModal
-            plants={displayPlants}
+            plants={plants}
             canPlant={canPlant && remainingSlots > 0}
             onNeed={handleNeed}
             onPlant={() => setShowSeedModal(true)}

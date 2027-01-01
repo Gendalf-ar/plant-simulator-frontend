@@ -10,6 +10,7 @@ import { isAsleep } from '../utils/plantNeeds';
 import { getMoldHumidity, NPK_ENOUGH } from '../utils/conditions';
 import { AILMENTS } from '../data/ailments';
 import { SIMULATION } from '../config/simulation';
+import { getDoserState } from '../utils/doser';
 import { getFeedState, getUptake } from '../utils/nutrition';
 import { TROUBLES } from '../data/knowledge';
 import type { TroubleId } from '../data/knowledge';
@@ -44,7 +45,10 @@ export const usePlantProblems = () => {
   const practice = useGameStore((state) => state.practice);
   const labCases = useGameStore((state) => state.labCases);
   const exams = useGameStore((state) => state.exams);
-  const { selectedEquipment, externalTemperature } = useGameStore.getState();
+  const { selectedEquipment, externalTemperature, inventory } = useGameStore.getState();
+  // Если стоит дозатор, советуем чинить его, а не кормить руками
+  const doser = getDoserState(selectedEquipment, inventory, plants);
+  const doserAdvice = doser && (doser.isOk ? null : [doser.text, ...(doser.more ?? []).map((lack) => lack.text)].join(' '));
 
   // ---- Проверка активности автоматического климат-контроля ----
   const exhaustMode = selectedEquipment.exhaustMode;
@@ -220,7 +224,7 @@ export const usePlantProblems = () => {
             type: 'deficiency',
             severity: value < 15 ? 'high' : 'medium',
             message: `Нехватка ${name}: ${fmt(value)} (норма от ${NPK_ENOUGH})`,
-            recommendation: feed,
+            recommendation: doserAdvice ?? feed,
             requiredLevel: 5,
           });
         }
@@ -234,7 +238,7 @@ export const usePlantProblems = () => {
           type: 'deficiency',
           severity: 'medium',
           message: `Из-за pH раствора корни усваивают только ${Math.round(getUptake(tankPH) * 100)}% питания`,
-          recommendation: `Добавьте в бак ${tankPH > 6 ? 'PH-' : 'PH+'}`,
+          recommendation: doserAdvice ?? `Добавьте в бак ${tankPH > 6 ? 'PH-' : 'PH+'}`,
           requiredLevel: 5,
         }));
       }
@@ -313,5 +317,5 @@ export const usePlantProblems = () => {
       nextLevel: level + 1,
       problemsAtNextLevel: unique.filter(p => p.requiredLevel === level + 1).length,
     };
-  }, [plants, level, autoClimateActive, labBook, labRescued, practice, labCases, exams]);
+  }, [doserAdvice, plants, level, autoClimateActive, labBook, labRescued, practice, labCases, exams]);
 };

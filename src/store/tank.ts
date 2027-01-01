@@ -2,7 +2,7 @@ import type { StoreApi } from 'zustand';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import type { PlantState } from '../types/plant';
 import { chooseDose, ELEMENTS, getMicro, getPpm, getPpmPerMl, getTankPlan, PH_BEST, TAP_PH } from '../utils/nutrition';
-import { getDoserAim, getDoserPH, isStaleMix } from '../utils/doser';
+import { getDoserAim, getDoserPH, getDoserStock, isStaleMix } from '../utils/doser';
 import type { NPK, Solution } from '../utils/nutrition';
 import { readMeter } from '../utils/sensors';
 
@@ -26,6 +26,7 @@ interface TankFields {
   autoFertilizerId: string | null;
   autoFertilizerEnabled: boolean;
   autoFertilizerByPlan?: boolean;
+  autoFertilizerPicks?: string[];
   autoFertilizerTargetN: number;
   autoFertilizerTargetP: number;
   autoFertilizerTargetK: number;
@@ -53,6 +54,8 @@ export interface TankState {
   /** Дозатор выравнивает ppm и pH: шаг в секунду */
   runDoser: (plants: Eaters, seconds?: number) => void;
   setAutoFertilizerByPlan: (byPlan: boolean) => void;
+  /** Какие удобрения берёт дозатор. undefined – любые */
+  setAutoFertilizerPicks: (ids?: string[]) => void;
 }
 
 interface Owner extends TankState {
@@ -87,10 +90,11 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
     const portion = DOSER_ML * Math.max(1, tankWater / 10);
     const goal = getDoserAim(eq, plants);
     if (goal) {
+      const stock = getDoserStock(eq, get().inventory);
       const { aim, maxPpm, isPro } = goal;
       const { npk } = get().getSolution();
       const ppm = readMeter(getPpm(npk), eq.autoTDSMeterId);
-      if (isStaleMix(npk, aim, isPro, tankWater, getStock())) {
+      if (isStaleMix(npk, aim, isPro, tankWater, stock)) {
         dilute(0);
         return true;
       }
@@ -99,7 +103,7 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
         return true;
       }
       // Датчик округляет показания, поэтому точный прибор держит раствор ближе к норме
-      const dose = ppm < Math.floor(getPpm(aim)) ? chooseDose(npk, aim, tankWater, getStock()) : null;
+      const dose = ppm < Math.floor(getPpm(aim)) ? chooseDose(npk, aim, tankWater, stock) : null;
       if (dose) {
         get().addFertilizerToTank(dose.config.id, Math.min(portion, dose.ml));
         return true;
@@ -220,5 +224,7 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
     },
 
     setAutoFertilizerByPlan: (byPlan) => change({ autoFertilizerByPlan: byPlan }),
+
+    setAutoFertilizerPicks: (ids) => change({ autoFertilizerPicks: ids }),
   };
 };

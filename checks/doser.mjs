@@ -81,6 +81,39 @@ set(PRO); ok(state(p()).isOk, 'всё есть – сам справляется
 set({ autoFertilizerEnabled: false, autoFertilizerId: null }); G.setState((x) => ({ inventory: [...x.inventory, { id: 'auto-fertilizer', name: 'x', type: 'equipment', quantity: 1, equipment: E.automations.find((a) => a.id === 'auto-fertilizer') }] })); g().equipItem('auto-fertilizer', 'auto-fertilizer'); ok(g().selectedEquipment.autoFertilizerId === 'auto-fertilizer' && g().selectedEquipment.autoFertilizerEnabled, 'поставленный дозатор сразу включён');
 set(PRO); g().runDoser([p()], 3600); ok(Math.abs(ppm() / norm('vegetative') - 1) < 0.05 && Math.abs(sol().ph - 6.2) < 0.15, 'после отсутствия раствор уже готов', `${Math.round(ppm())}, ${sol().ph.toFixed(2)}`);
 
+// Как на снимке игрока: выключен, удобрений и PH- нет. Называем сразу всё
+set({ ...PRO, autoFertilizerEnabled: false, tankPH: 7.4 }, []); { const st = state(p('flowering')); ok(st.isOff && st.more.length === 2 && /удобрени/.test(st.more[0].text) && /PH-/.test(st.more[1].text), 'выключен и пуст – перечисляем всё', JSON.stringify(st.more.map((m) => m.label))); }
+set({ ...PRO, tankPH: 7.4 }, []); ok(state(p('flowering')).more.length === 1, 'включён, но без запасов – два пункта');
+set({ ...PRO, tankPH: 7.4, autoFertilizerByPlan: false, autoFertilizerTargetN: 90, autoFertilizerTargetP: 110, autoFertilizerTargetK: 165, tankNPK: { n: 115, p: 43, k: 86 } }); g().runDoser([p('flowering')], 3600); { const q = sol().npk; ok(Math.abs(q.n - 90) < 20 && Math.abs(q.p - 110) < 20 && Math.abs(q.k - 165) < 25 && Math.abs(sol().ph - 6.2) < 0.15, 'его числа с запасами выходят', JSON.stringify(q) + sol().ph.toFixed(2)); }
+set({ ...PRO, tankPH: 7.4, autoFertilizerByPlan: false, autoFertilizerTargetN: 90, autoFertilizerTargetP: 110, autoFertilizerTargetK: 165, tankNPK: { n: 0, p: 0, k: 0 } }); g().runDoser([p('flowering')], 3600); out('INFO с чистой воды', JSON.stringify(sol().npk));
+// pH выравнивается и без удобрений, и с каплей на дне флакона, в обе стороны и в большом баке
+for (const [name, stock] of [['без удобрений', []], ['с каплей удобрения', ferts(2).map((f) => ({ ...f, quantity: 0.4 }))]]) for (const tankPH of [7.4, 4.8]) for (const liters of [10, 60]) {
+  set({ ...PRO, tankPH, tankCapacity: liters, tankWater: liters, tankNPK: { n: 115, p: 43, k: 86 } }, [...stock, ...ACID]); for (let i = 0; i < 120; i++) g().runDoser([p('flowering')]);
+  ok(Math.abs(sol().ph - 6.2) < 0.15, `pH ${tankPH} ${name}, ${liters} л`, sol().ph.toFixed(2));
+}
+// Дозатор берёт только отмеченные удобрения
+{ const left = () => Object.fromEntries(g().inventory.filter((i) => i.type === 'fertilizer').map((i) => [i.id, i.quantity]));
+  const all = [...ferts(1), ...ferts(2), ...ferts(3), ...ACID], only = ['fertilizer-veg-basic', 'fertilizer-bloom-basic'];
+  const full = { ...PRO, tankPH: 7.4, tankNPK: { n: 0, p: 0, k: 0 } };
+  set(full, all); g().runDoser([p()], 3600); ok(Object.entries(left()).some(([id, ml]) => !only.includes(id) && ml < 5000), 'любые – берёт и улучшенные');
+  set(full, all); g().setAutoFertilizerPicks(only); g().runDoser([p()], 3600);
+  ok(Object.entries(left()).every(([id, ml]) => only.includes(id) || ml === 5000) && Object.values(left()).some((ml) => ml < 5000) && Math.abs(ppm() / norm('vegetative') - 1) < 0.07 && state(p()).isOk, 'берёт только отмеченные и держит норму', `${Math.round(ppm())}`);
+  set(full, [...ferts(2), ...ACID]); g().setAutoFertilizerPicks(only); g().runDoser([p()], 3600); ok(ppm() === 0 && Math.abs(sol().ph - 6.2) < 0.15 && /Выбранные/.test(state(p()).text), 'отмеченные кончились: чужое не берёт, pH правит', state(p()).text);
+  set(full, all); g().setAutoFertilizerPicks([]); g().runDoser([p()], 3600); ok(ppm() === 0 && !state(p()).isOk, 'ничего не отмечено – не кормит');
+  set(full, ACID); g().setAutoFertilizerPicks(only); ok(/category=fertilizers/.test(state(p()).to), 'нет никаких – в магазин');
+  set(full, all); g().setAutoFertilizerPicks(only); g().setAutoFertilizerPicks(undefined); g().runDoser([p()], 3600); ok(ppm() > 0, 'снова любые');
+  const K = await L('utils/gearKit.ts'); set(full, all); g().setAutoFertilizerPicks(only); const kit = K.readKit(g().selectedEquipment); ok(JSON.stringify(kit.settings.autoFertilizerPicks) === JSON.stringify(only), 'набор приборов помнит выбор'); }
+// Сад считается на всех экранах: дозатор и климат не замирают, пока открыты настройки
+{ const fs = await import('node:fs'), read = (f) => fs.readFileSync(root + '/src/' + f, 'utf8'); ok(/const GameClock[^]*usePlantGrowth\(\)[^]*function App/.test(read('App.tsx')) && !/usePlantGrowth/.test(read('pages/Garden.tsx')), 'сад живёт на всех экранах'); }
+// Старое сохранение: включаем один раз, потом слушаемся игрока
+{ const merge = G.persist.getOptions().merge, eq = { ...init.selectedEquipment, autoFertilizerId: 'auto-fertilizer', autoFertilizerEnabled: false };
+  const kit = { id: 'k', gear: { autoFertilizerId: 'auto-fertilizer' }, settings: { autoFertilizerEnabled: false } };
+  const { doserChecked, ...old } = init;
+  const first = merge({ ...old, selectedEquipment: eq, gearKits: [kit], parkedGarden: { selectedEquipment: eq } }, init);
+  ok(first.selectedEquipment.autoFertilizerEnabled && first.parkedGarden.selectedEquipment.autoFertilizerEnabled && first.gearKits[0].settings.autoFertilizerEnabled && first.doserChecked, 'старое сохранение: дозатор включился');
+  ok(!merge({ ...first, selectedEquipment: eq }, init).selectedEquipment.autoFertilizerEnabled, 'выключил сам – остаётся выключенным');
+  ok(!merge({ ...old, selectedEquipment: { ...eq, autoFertilizerId: null } }, init).selectedEquipment.autoFertilizerEnabled, 'без дозатора ничего не меняется'); }
+
 // Целая жизнь в гидропонике без единого нажатия
 const system = E.hydroSystems.at(-1);
 for (const [name, gear] of [['PRO', PRO], ['базовые', BASIC]]) {

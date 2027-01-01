@@ -11,9 +11,9 @@ import { updatePlants } from '../utils/growthCalculator';
 import { useHistoryStore } from '../store/historyStore';
 import { useGameStore } from '../store/gameStore';
 
+/** Раз в секунду считает воздух, бак и растения. Работает на всех экранах: пока открыты настройки или магазин, сад тоже живёт */
 export const usePlantGrowth = () => {
-  const { plants } = usePlantStore();
-  const { addRecord } = useHistoryStore();
+  const addRecord = useHistoryStore((s) => s.addRecord);
   const garden = useGameStore((s) => s.gardenNow);
   const lastRecordTimeRef = useRef<Record<number, number>>({});
 
@@ -77,6 +77,4 @@ export const usePlantGrowth = () => {
     return () => clearInterval(interval);
     // В другом саду время досчитываем сразу, не дожидаясь следующей секунды
   }, [addRecord, garden]);
-
-  return plants;
 };

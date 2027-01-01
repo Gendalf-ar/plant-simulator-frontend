@@ -146,6 +146,7 @@ export interface GearSettings {
   autoFertilizerEnabled: boolean;
   /** Держать норму растений, а не числа ниже */
   autoFertilizerByPlan?: boolean;
+  autoFertilizerPicks?: string[];
   /** Набор микроэлементов в растворе: 0 – нет, 1 – полный */
   tankMicro?: number;
   autoFertilizerTargetN: number;
@@ -193,6 +194,8 @@ interface GameState extends ProcessingState, DailyState, BreedingState, ClonesSt
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
   betaMode: boolean;
+  /** Дозатор из старого сохранения уже включили: раньше после установки он оставался выключенным */
+  doserChecked?: boolean;
   /** Игрок подтвердил, что ему есть 18 лет */
   isAdult: boolean;
   confirmAdult: () => void;
@@ -381,6 +384,7 @@ export const useGameStore = create<GameState>()(
       devMode: false,
       betaMode: false,
       isAdult: false,
+      doserChecked: true,
       confirmAdult: () => set({ isAdult: true }),
       tutorialDone: [],
       completeTutorialStep: (step) => {
@@ -1426,6 +1430,14 @@ export const useGameStore = create<GameState>()(
           return duct ? { ...i, name: duct.name, equipment: duct } : i;
         }) ?? current.inventory;
         const state = { ...current, ...old, ...fillDailyState(old) };
+        const wake = <T extends { autoFertilizerId: string | null; autoFertilizerEnabled: boolean }>(eq: T): T => (eq.autoFertilizerId ? { ...eq, autoFertilizerEnabled: true } : eq);
+        if (!old.doserChecked) {
+          state.doserChecked = true;
+          state.selectedEquipment = wake(state.selectedEquipment);
+          // Набор приборов тоже помнит, что дозатор был выключен
+          state.gearKits = state.gearKits?.map((kit) => (kit.gear.autoFertilizerId ? { ...kit, settings: { ...kit.settings, autoFertilizerEnabled: true } } : kit));
+          if (state.parkedGarden) state.parkedGarden = { ...state.parkedGarden, selectedEquipment: wake(state.parkedGarden.selectedEquipment) };
+        }
         return { ...state, achievements: updateRosinAchievements(withNewAchievements(state.achievements), state) };
       },
       // Старые сохранения: выдаём недостающий набор новичка, подарок и рабочий интервал автополива
