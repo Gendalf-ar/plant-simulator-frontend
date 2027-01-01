@@ -751,6 +751,8 @@ export const useGameStore = create<GameState>()(
               ...state.selectedEquipment,
               [key]: id,
               ...(type === 'co2' ? { co2Remaining } : {}),
+              // Дозатор начинает работать сразу, как его поставили
+              ...(type === 'auto-fertilizer' ? { autoFertilizerEnabled: true } : {}),
               ...(type === 'auto-water' || type === 'auto-fertilizer' ? { tankCapacity: newTankCapacity, tankWater: newTankWater } : {}),
             }
           };

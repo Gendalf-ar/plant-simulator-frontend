@@ -1,3 +1,4 @@
+import { getTankPlan } from '../../utils/nutrition';
 import { isGreenhouse } from '../../utils/place';
 import { Suspense, useState, useRef, useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
@@ -45,23 +46,23 @@ const PARAM_CONFIG: Record<ParamKey, { label: string; icon: IconName; unit: stri
     thresholds: { min: 300, max: 1500 },
   },
   nitrogen: {
-    label: 'N (Азот)',
+    label: 'Азот (N) в баке',
     icon: 'status.nutrition',
-    unit: '',
+    unit: 'ppm',
     color: '#22c55e',
     thresholds: { min: 20, max: 80 },
   },
   phosphorus: {
-    label: 'P (Фосфор)',
+    label: 'Фосфор (P) в баке',
     icon: 'status.nutrition',
-    unit: '',
+    unit: 'ppm',
     color: '#eab308',
     thresholds: { min: 20, max: 80 },
   },
   potassium: {
-    label: 'K (Калий)',
+    label: 'Калий (K) в баке',
     icon: 'status.nutrition',
-    unit: '',
+    unit: 'ppm',
     color: '#f97316',
     thresholds: { min: 20, max: 80 },
   },
@@ -255,7 +256,17 @@ export const EnvironmentStats = () => {
     return <span className="text-red-500 ml-1">↓</span>;
   };
 
+  // Раствор сравниваем с нормой растений, как и в окне бака
+  const plan = getTankPlan(plants);
+  const ELEMENT = { nitrogen: 'n', phosphorus: 'p', potassium: 'k' } as const;
+
   const getValueColor = (key: ParamKey, val: number): string => {
+    if (key === 'nitrogen' || key === 'phosphorus' || key === 'potassium') {
+      if (!plan) return 'text-surface-700 dark:text-surface-200';
+      const share = val / plan[ELEMENT[key]];
+      if (share > 2.2 || share < 0.35) return 'text-red-600 dark:text-red-400';
+      return share > 1.5 || share < 0.7 ? 'text-yellow-600 dark:text-yellow-400' : 'text-green-700 dark:text-green-400';
+    }
     const thresholds = PARAM_CONFIG[key]?.thresholds;
     if (!thresholds) return 'text-gray-800';
     const { min, max } = thresholds;
@@ -327,7 +338,7 @@ export const EnvironmentStats = () => {
               <Icon name={p.icon} size="sm" /> {p.label}
             </span>
             <div className="flex items-center gap-1">
-              <span className={`text-sm font-medium ${getValueColor(p.key, p.value)}`}>
+              <span className={`whitespace-nowrap text-sm font-medium ${getValueColor(p.key, p.value)}`}>
                 {formatValue(p.key, p.value)}{p.unit && ` ${p.unit}`}
               </span>
               {renderTrend(p.key, p.value)}

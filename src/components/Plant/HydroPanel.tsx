@@ -8,6 +8,8 @@ import { findPart, getHydroFit } from '../../utils/hydro';
 import type { HydroFit } from '../../utils/hydro';
 import { getFeedPlan, getPpm, PH_BEST } from '../../utils/nutrition';
 import { readMeter } from '../../utils/sensors';
+import { getDoserState } from '../../utils/doser';
+import { DoserNote } from '../Garden/DoserNote';
 import { Button } from '../UI';
 
 const TROUBLES: Record<NonNullable<HydroFit['trouble']>, string> = {
@@ -22,6 +24,9 @@ export const HydroPanel = ({ plant, system }: { plant: PlantState; system: Hydro
   const eq = useGameStore((s) => s.selectedEquipment);
   const { getSolution, mixTank, fixTankPH } = useGameStore.getState();
   const { success, info, error } = useNotification();
+  const inventory = useGameStore((s) => s.inventory);
+  const plants = usePlantStore((s) => s.plants);
+  const doser = getDoserState(eq, inventory, plants);
   const solution = getSolution();
   const fit = getHydroFit(system, plant, solution);
   const norm = getPpm(getFeedPlan(plant));
@@ -67,10 +72,12 @@ export const HydroPanel = ({ plant, system }: { plant: PlantState; system: Hydro
           </div>
         ))}
       </dl>
-      <div className="mt-3 flex flex-wrap gap-2">
+      {doser && <DoserNote state={doser} />}
+      {/* Когда дозатор справляется сам, кнопки не нужны */}
+      {!doser?.isOk && <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant={fit.trouble === 'weak' || fit.trouble === 'strong' ? 'primary' : 'secondary'} onClick={mix} disabled={norm <= 0}>Развести по норме</Button>
         <Button size="sm" variant={fit.trouble === 'acid' || fit.trouble === 'alkaline' ? 'primary' : 'secondary'} onClick={fixPH}>Выправить pH</Button>
-      </div>
+      </div>}
       <p className="mt-2 text-xs text-surface-500 dark:text-surface-300">
         {findPart(plant.substrateId)?.name}. Раствор общий для всего сада, растениям одной стадии он подходит лучше. <Link to="/settings" className="underline underline-offset-2">Открыть бак</Link>
       </p>

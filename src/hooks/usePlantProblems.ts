@@ -29,6 +29,8 @@ export interface PlantProblem {
 
 /** С этой доли напасти появляются первые признаки и предупреждение */
 const WARN_FROM = 0.3;
+/** Пока до нормы меньше этого, тревожить рано: ближайший полив всё восполнит */
+const NPK_SPARE = 10;
 
 // Вспомогательная функция для форматирования чисел
 const fmt = (v: number) => v.toFixed(1);
@@ -264,13 +266,13 @@ export const usePlantProblems = () => {
       }
 
       // ---- 7. Детальный анализ (уровень 20) ----
-      if (level >= 20 && Math.min(plant.nitrogen, plant.phosphorus, plant.potassium) < NPK_ENOUGH) {
+      if (level >= 20 && plant.stage !== 'seed' && Math.min(plant.nitrogen, plant.phosphorus, plant.potassium) < NPK_ENOUGH - NPK_SPARE) {
         problems.push({
           plantId: plant.plantId,
           plantName,
           type: 'deficiency',
           severity: 'low',
-          message: `NPK у ${plantName}: ${fmt(plant.nitrogen)}-${fmt(plant.phosphorus)}-${fmt(plant.potassium)}`,
+          message: `${plantName}: N ${Math.round(plant.nitrogen)}, P ${Math.round(plant.phosphorus)}, K ${Math.round(plant.potassium)}`,
           recommendation: `Держите N, P и K не ниже ${NPK_ENOUGH} для максимального урожая`,
           requiredLevel: 20,
         });

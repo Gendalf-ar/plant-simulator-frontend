@@ -635,7 +635,7 @@ export const Settings = () => {
                         <button type="button" aria-pressed={!byPlan} className={`chip ${byPlan ? '' : 'chip-active'}`} onClick={() => setAutoFertilizerByPlan(false)}>Свои числа</button>
                       </div>
                       <p className="text-xs text-surface-500 dark:text-surface-400 mb-2">
-                        {byPlan ? 'Дозатор сам выбирает удобрение и крепость для каждой стадии.' : 'Сколько ppm каждого элемента держать в баке.'}
+                        {byPlan ? 'Дозатор сам добавляет удобрение, разбавляет крепкий раствор и правит pH.' : 'Сколько ppm каждого элемента держать в баке.'}
                         {!autoTDSMeterId && ' Без TDS-датчика он немного недоливает.'}
                         {!autoPHMeterId && targetPH == null && ' За pH следит, только если есть pH-датчик или задана цель.'}
                       </p>

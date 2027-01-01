@@ -445,7 +445,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }
 
   // ---- 17. Автодозатор удобрений и pH (только если есть растения) ----
-  useGameStore.getState().runDoser(realPlants);
+  useGameStore.getState().runDoser(realPlants, (getNow() - (climateState?.at ?? getNow())) / 1000);
 
   // ---- 18. Обновление растений (если есть) ----
   const { healthBonus } = useGameStore.getState().getEquipmentBonus();

@@ -4,7 +4,9 @@ import { useNotification } from '../../hooks/useNotification';
 import { ELEMENT_NAMES, ELEMENTS, getPpm, getTankPlan, getUptake } from '../../utils/nutrition';
 import type { NPK } from '../../utils/nutrition';
 import { readMeter } from '../../utils/sensors';
+import { getDoserState } from '../../utils/doser';
 import { Button } from '../UI';
+import { DoserNote } from './DoserNote';
 
 /** Словами: насколько раствор крепкий по сравнению с нормой */
 const describe = (npk: NPK, plan: NPK): { text: string; look: string } => {
@@ -22,6 +24,7 @@ const describe = (npk: NPK, plan: NPK): { text: string; look: string } => {
 export const TankSolution = ({ onAdd }: { onAdd: () => void }) => {
   const eq = useGameStore((s) => s.selectedEquipment);
   const hasFertilizer = useGameStore((s) => s.inventory.some((i) => i.type === 'fertilizer' && i.quantity > 0));
+  const inventory = useGameStore((s) => s.inventory);
   const { mixTank, drainTank } = useGameStore.getState();
   const plants = usePlantStore((s) => s.plants);
   const { success, info } = useNotification();
@@ -30,6 +33,8 @@ export const TankSolution = ({ onAdd }: { onAdd: () => void }) => {
   const meterId = eq.autoTDSMeterId ?? eq.tdsMeterId;
   const state = plan && describe(npk, plan);
   const uptake = Math.round(getUptake(eq.tankPH ?? 7) * 100);
+
+  const doser = getDoserState(eq, inventory, plants);
 
   const mix = () => {
     const ml = Math.round(mixTank(plants));
@@ -41,6 +46,8 @@ export const TankSolution = ({ onAdd }: { onAdd: () => void }) => {
     <div className="border-t border-surface-200 dark:border-surface-700 pt-3 mt-3 text-sm text-surface-700 dark:text-surface-200">
       <p className="font-medium">Раствор</p>
       {state ? <p className={`mt-1 font-bold ${state.look}`}>{state.text}</p> : <p className="mt-1">Сейчас кормить некого: семенам удобрения не нужны.</p>}
+
+      {doser && <DoserNote state={doser} />}
 
       {plan && (
         <div className="mt-2 space-y-2">
