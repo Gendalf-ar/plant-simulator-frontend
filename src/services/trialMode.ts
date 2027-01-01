@@ -3,6 +3,7 @@ import { usePlantStore } from '../store/plantStore';
 import type { PlantState } from '../types/plant';
 import { getNow } from '../utils/clock';
 import { getLevelStart } from '../utils/levels';
+import { MAX_COMPOST } from '../utils/soilLife';
 
 /** На этом уровне открыто всё, что есть в игре */
 const TOP_LEVEL = 25;
@@ -40,11 +41,12 @@ const advance = (plant: PlantState, toEnd: boolean): PlantState => {
 export const growPlants = (toEnd: boolean) =>
   usePlantStore.setState(({ plants }) => ({ plants: plants.map((p) => advance(p, toEnd)) }));
 
-/** Заканчивает сушку, выдержку и готовку, приносит новые заказы */
+/** Заканчивает сушку, выдержку, готовку и компост, приносит новые заказы */
 export const finishWaiting = () => {
   const now = getNow();
-  useGameStore.setState(({ batches, cooking }) => ({
+  useGameStore.setState(({ batches, cooking, compost }) => ({
     nextOrdersAt: 0,
+    compost: { raw: 0, ready: Math.min(MAX_COMPOST, compost.ready + compost.raw), at: now },
     nextDishOrdersAt: 0,
     cooking: cooking.map((c) => ({ ...c, readyAt: Math.min(c.readyAt, now) })),
     batches: batches.map((b) => ({ ...b, readyAt: Math.min(b.readyAt, now), ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now) } }) })),

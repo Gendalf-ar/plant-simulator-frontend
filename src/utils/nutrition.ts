@@ -2,6 +2,7 @@ import { EQUIPMENT_SHOP } from '../config/equipment';
 import { IDEAL_CONDITIONS } from './constants';
 import { findStrain } from '../config/seeds/registry';
 import { findSubstrate } from './soil';
+import { getLifeNeed } from './soilLife';
 import type { Fertilizer } from '../types/equipment';
 import { PlantVariety } from '../types/plant';
 import type { PlantStage, PlantState } from '../types/plant';
@@ -51,7 +52,7 @@ export const getPpm = ({ n, p, k }: NPK): number => n + p + k;
 const share = (v: NPK): NPK => ({ n: v.n / getPpm(v), p: v.p / getPpm(v), k: v.k / getPpm(v) });
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-type Eater = Pick<PlantState, 'stage' | 'strainId' | 'substrateId'>;
+type Eater = Pick<PlantState, 'stage' | 'strainId' | 'substrateId' | 'soilLife'>;
 
 /** Травы всю жизнь растят листья, поэтому и едят как растущий куст */
 const getMenu = ({ stage, strainId }: Eater) =>
@@ -77,10 +78,13 @@ export const getDiet = (strainId?: string): number => (findStrain(strainId)?.cat
 
 /** Какой раствор нужен растению сейчас, ppm */
 export const getFeedPlan = (plant: Eater): NPK => {
-  const total = getMenu(plant).ppm * getDiet(plant.strainId) * getSoilNeed(plant.substrateId);
+  const total = getMenu(plant).ppm * getDiet(plant.strainId) * getSoilNeed(plant.substrateId) * getLifeNeed(plant.soilLife);
   const ratio = getRatio(plant);
   return { n: total * ratio.n, p: total * ratio.p, k: total * ratio.k };
 };
+
+/** Норма, от которой считают пережог. Живая земля просит меньше, но обычный раствор её не жжёт */
+export const getSafePlan = (plant: Eater): NPK => getFeedPlan({ ...plant, soilLife: undefined });
 
 /** Раствор для общего бака: среднее между нормами всех, кто уже ест */
 export const getTankPlan = (plants: (Eater & Pick<PlantState, 'progress'>)[]): NPK | null => {
@@ -102,8 +106,8 @@ export const applyWatering = (plant: Fed, volume: number, { npk, ph, micro }: So
   const pour = volume / POUR_LITERS;
   const uptake = getUptake(ph);
   // Норма для грунта уже учитывает потери, поэтому питание считаем от нормы для обычного грунта
-  const base = getFeedPlan({ ...plant, substrateId: undefined });
-  const plan = getFeedPlan(plant);
+  const base = getFeedPlan({ ...plant, substrateId: undefined, soilLife: undefined });
+  const plan = getSafePlan(plant);
   const isEating = getPpm(base) > 0;
   const gain = (el: keyof NPK) => (isEating ? Math.min(90, GAIN * (npk[el] / base[el]) * uptake) * pour : 0);
   const n = gain('n');

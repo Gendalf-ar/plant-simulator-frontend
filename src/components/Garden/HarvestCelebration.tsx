@@ -14,6 +14,7 @@ import { formatNature } from '../../utils/nature';
 import { describeTiming } from '../../utils/ripenessText';
 import { isOrderDone } from '../../data/orders';
 import { SEASON_BONUS } from '../../data/seasons';
+import { formatLiters } from '../../utils/soil';
 import { useGameStore } from '../../store/gameStore';
 import { getStrainKnowledge, STRAIN_STEPS } from '../../utils/cropForecast';
 
@@ -148,6 +149,13 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
             {result.seeds.map((s) => <p key={s.id}>{s.name}: {s.count} шт.</p>)}
             {result.seeds[0].bred && <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">Отбор: {formatNature(result.seeds[0].bred)}</p>}
           </div>
+        )}
+        {result.soil && (
+          <p className="mt-2 text-sm text-surface-600 dark:text-surface-300">
+            {result.soil.mix && <>Земля вернулась в «{result.soil.mix.name}», плодородие {Math.round(result.soil.mix.life)}%. </>}
+            {result.soil.isSalted && 'Лишние соли её обеднили. '}
+            {result.soil.leaves > 0 && `Ботва легла в компост: ${formatLiters(result.soil.leaves)}.`}
+          </p>
         )}
         {result.order && (
           <p className="mt-3 rounded-lg bg-amber-50 dark:bg-surface-700 px-3 py-2 text-sm font-medium text-surface-700 dark:text-surface-200">

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { SOIL_LEVEL } from '../../data/soil';
 import { useGameStore } from '../../store/gameStore';
+import { getMixLife } from '../../store/soil';
 import type { PlantVariety } from '../../types/plant';
 import { findSubstrate, formatFit, getSoilFit, parseMix } from '../../utils/soil';
 import { MixPicture } from './SoilPicture';
@@ -21,11 +22,12 @@ export const SoilChoice = ({ variety, liters, value, onChange }: SoilChoiceProps
   const plain = findSubstrate(selectedEquipment.substrateId);
   const options = [
     ...(plain ? [{ id: null, name: plain.name, about: 'Не кончается', disabled: false }] : []),
-    ...mixes.flatMap(({ id, name, liters: left }) => {
+    ...mixes.flatMap((mix) => {
+      const { id, name, liters: left } = mix;
       const recipe = parseMix(id);
       if (!recipe) return [];
       const enough = left >= liters;
-      return [{ id, name, about: enough ? `${formatFit(getSoilFit(recipe, variety))}, есть ${left} л` : `Есть ${left} л, нужно ${liters} л`, disabled: !enough }];
+      return [{ id, name, about: enough ? `${formatFit(getSoilFit(recipe, variety))}, плодородие ${Math.round(getMixLife(mix))}%, есть ${left} л` : `Есть ${left} л, нужно ${liters} л`, disabled: !enough }];
     }),
   ];
 

@@ -16,7 +16,7 @@ import { findSystem } from './hydro';
 import { getLifeStage } from './lifeStage';
 import { FLOWERING_HOURS, getDayLength, getLightHours } from './lighting';
 import { getBasilShare } from './neighbors';
-import { getClimateSpeed, getFeedPlan, getFeedState, getPpm } from './nutrition';
+import { getClimateSpeed, getFeedState, getPpm, getSafePlan } from './nutrition';
 import { isAsleep, isRipe } from './plantNeeds';
 
 /** При такой влажности земли растение просит пить, а при таком запасе – есть */
@@ -91,7 +91,7 @@ const foreseeFood = (plant: PlantState): string[] => {
     const stocks = { npk: Math.min(plant.nitrogen, plant.phosphorus, plant.potassium) - HUNGRY, nutrition: plant.nutrition - HUNGRY };
     if (Math.min(stocks.npk, stocks.nutrition) > 0) list.push(`Если не кормить, проголодается ${inTime(countDown(plant, strain, stocks))}.`);
   }
-  const strength = getPpm(tankNPK) / Math.max(1, getPpm(getFeedPlan(plant)));
+  const strength = getPpm(tankNPK) / Math.max(1, getPpm(getSafePlan(plant)));
   if (strength > STRONG) list.push(`Раствор в баке крепче нормы в ${times(strength)} раза: каждый полив будет оставлять соли.`);
   return list;
 };

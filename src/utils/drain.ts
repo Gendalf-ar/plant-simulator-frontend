@@ -10,6 +10,7 @@ import { getWaterAppetite, STAGE_APPETITE } from './lifeStage';
 import { getNatureAppetite } from './nature';
 import { getDiet } from './nutrition';
 import { findSubstrate } from './soil';
+import { getLifeNeed } from './soilLife';
 
 const { dailyDrain } = SIMULATION;
 
@@ -20,7 +21,7 @@ export const getDrain = (plant: PlantState, strain: SeedStrain, air: { temperatu
   const hunger = appetite * getDiet(plant.strainId);
   // Сухой и тёплый воздух тянет воду, сырой почти не берёт. Погода и утепление бокса уже учтены в этом воздухе
   const thirst = getThirst(air, strain.idealConditions ?? IDEAL_CONDITIONS[plant.variety]);
-  const thrift = 1 - getBoost(plant, 'organic');
+  const thrift = (1 - getBoost(plant, 'organic')) * getLifeNeed(plant.soilLife);
   const stage = STAGE_APPETITE[plant.stage];
   return {
     thirst,

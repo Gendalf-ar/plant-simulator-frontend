@@ -33,7 +33,7 @@ interface TankFields {
   autoTDSMeterId: string | null;
 }
 
-type Eaters = Pick<PlantState, 'stage' | 'strainId' | 'substrateId' | 'progress'>[];
+type Eaters = Pick<PlantState, 'stage' | 'strainId' | 'substrateId' | 'soilLife' | 'progress'>[];
 
 /** Бак для полива: вода, раствор и дозатор. Часть игрового хранилища */
 export interface TankState {

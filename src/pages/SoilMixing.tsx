@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { CompostCard } from '../components/Soil/CompostCard';
+import { FeedMix } from '../components/Soil/FeedMix';
+import { LifeMeter } from '../components/Soil/LifeMeter';
 import { MixPicture, SoilPicture } from '../components/Soil/SoilPicture';
 import { SoilVerdict } from '../components/Soil/SoilVerdict';
 import { Button, Card, Icon, TabBar } from '../components/UI';
@@ -10,7 +13,7 @@ import { SOIL_COMPONENTS, SOIL_LEVEL, SOIL_TASTES } from '../data/soil';
 import { useNotification } from '../hooks/useNotification';
 import { useGameStore } from '../store/gameStore';
 import { usePlantStore } from '../store/plantStore';
-import { MAX_MIX_NAME } from '../store/soil';
+import { getMixLife, MAX_MIX_NAME } from '../store/soil';
 import type { SoilMix } from '../store/soil';
 import { PlantVariety } from '../types/plant';
 import { formatCoins } from '../utils/formatCoins';
@@ -66,9 +69,11 @@ const MixCard = ({ mix, onRepeat, onPlant }: MixCardProps) => {
         <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">
           {suits.length ? `Лучше всего для ${SOIL_TASTES[suits[0].variety].forWhom}: ${formatFit(suits[0].fit)}` : 'Ни одной культуре не подходит'}
         </p>
+        {mix.liters > 0 && <div className="mt-2"><LifeMeter life={getMixLife(mix)} /></div>}
+        <FeedMix mix={mix} />
         <div className="mt-2 flex flex-wrap gap-2">
           {mix.liters > 0 && <Button size="sm" onClick={onPlant}>Посадить</Button>}
-          <Button size="sm" variant="secondary" onClick={onRepeat}>Замесить ещё</Button>
+          <Button size="sm" variant="outline" onClick={onRepeat}>Замесить ещё</Button>
           <Button size="sm" variant="outline" ariaLabel={`Удалить ${mix.name}`} onClick={handleDelete}>Удалить</Button>
         </div>
       </div>
@@ -201,10 +206,12 @@ export const SoilMixing = () => {
               {same && <p className="mt-2 text-center text-xs text-surface-500 dark:text-surface-400">Уже есть {same.liters} л такой смеси</p>}
             </Card></div>
 
+            <CompostCard />
+
             {mixes.length > 0 && (
               <section>
                 <h2 className="mb-2 font-semibold text-surface-800 dark:text-surface-100">Ваши смеси</h2>
-                <p className="-mt-1 mb-2 text-xs text-surface-600 dark:text-surface-300">Нажмите «Посадить» или выберите смесь в саду, когда будете сажать семя. Субстрат из магазина для этого не нужен.</p>
+                <p className="-mt-1 mb-2 text-xs text-surface-600 dark:text-surface-300">Нажмите «Посадить» или выберите смесь в саду, когда будете сажать семя. После урожая земля вернётся сюда. Долгий куст истощает её сильнее, компост восстанавливает.</p>
                 <ul className="space-y-3">{mixes.map((mix) => <MixCard key={mix.id} mix={mix} onRepeat={() => handleRepeat(mix)} onPlant={() => navigate('/', { state: { mixId: mix.id } })} />)}</ul>
               </section>
             )}

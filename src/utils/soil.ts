@@ -4,6 +4,7 @@ import { MAX_CLAY_PARTS, SOIL_COMPONENTS, SOIL_TASTES } from '../data/soil';
 import type { SoilComponent } from '../data/soil';
 import type { Pot, Substrate } from '../types/equipment';
 import type { PlantState, PlantVariety } from '../types/plant';
+import { getLifeQuality } from './soilLife';
 
 /** Доли компонентов: буква → сколько десятых частей. Всего их десять */
 export type Recipe = Record<string, number>;
@@ -152,7 +153,7 @@ export const getSoilSpeed = (plant: PlantState): number => {
 
 export const getSoilQuality = (plant: PlantState): number => {
   const fit = fitOf(plant);
-  return fit ? getFitEffect(fit).quality : 0;
+  return fit ? getFitEffect(fit).quality + getLifeQuality(plant.soilLife) : 0;
 };
 
 /** Корни задыхаются в мокрой тяжёлой смеси */
@@ -160,6 +161,9 @@ export const isSoaked = (plant: PlantState): boolean => {
   const fit = fitOf(plant);
   return !!fit && fit.score < 0 && fit.trouble === 'dense' && plant.waterLevel > 70;
 };
+
+/** «1,5 л» */
+export const formatLiters = (liters: number): string => `${(Math.floor(liters * 10 + 1e-6) / 10).toLocaleString('ru-RU')} л`;
 
 /** Сколько литров земли входит в горшок */
 export const getPotLiters = (potId?: string | null): number =>

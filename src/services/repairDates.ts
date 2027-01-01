@@ -32,6 +32,7 @@ export const repairFutureDates = () => {
       readyAt: Math.min(b.readyAt, readyBy),
       ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now + b.jar.steps * CURE_STEP_MINUTES * 60_000) } }),
     })),
+    compost: { ...game.compost, at: Math.min(game.compost.at, now) },
     nextDishOrdersAt: Math.min(game.nextDishOrdersAt, now + ORDER_PAUSE_MS),
     cooking: game.cooking.map((c) => ({ ...c, startedAt: Math.min(c.startedAt, now), readyAt: Math.min(c.readyAt, now + c.minutes * 60_000) })),
   });

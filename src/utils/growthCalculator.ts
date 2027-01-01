@@ -533,6 +533,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
             stage: currentStage,
             strainId: plant.strainId,
             substrateId: plant.substrateId,
+            soilLife: plant.soilLife,
             salts,
             micro,
             waterLevel: newWater,

@@ -4,6 +4,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PlantState } from '../types/plant';
 import { findSubstrate, getPotLiters } from '../utils/soil';
+import { getMixLife } from './soil';
+import type { SoilReturn } from './soil';
 import { GARDEN_STEPS } from '../data/gardens';
 import { useGameStore } from './gameStore';
 import { getMasteryBonus } from '../data/mastery';
@@ -74,6 +76,8 @@ export interface HarvestResult extends HarvestReward {
   scent: FreshScent | null;
   /** Куст остался в горшке: сколько урожаев он ещё даст */
   wavesLeft: number;
+  /** Куда делись земля и ботва. null – куст ещё растёт или не оставил ничего */
+  soil: SoilReturn | null;
   /** Растение в момент сбора: по нему рисуется дневник */
   plant: PlantState;
 }
@@ -314,6 +318,7 @@ export const usePlantStore = create<PlantStore>()(
         const totalGrowthTime = (strain.growthMinutes * 60) / (bonus.growthMultiplier || 1);
         const totalDays = (strain.growthMinutes * 60) / SIMULATION.time.dayDurationSeconds;
 
+        const ownSoil = mixId ? gameStore.mixes.find((m) => m.id === mixId) : undefined;
         if (mixId) useGameStore.getState().spendMix(mixId, getPotLiters(potId));
         if (part && part.use !== 'forever') {
           const need = getPartNeed(part, finalStrainId);
@@ -365,6 +370,7 @@ export const usePlantStore = create<PlantStore>()(
           potId,
           lightId: selectedEquipment.lightId ?? undefined,
           substrateId: substrateId ?? undefined,
+          ...(ownSoil && { soilLife: getMixLife(ownSoil) }),
           boxId: selectedEquipment.boxId ?? undefined,
           exhaustId: selectedEquipment.exhaustId ?? undefined,
           fanId: selectedEquipment.fanId ?? undefined,
@@ -480,6 +486,7 @@ export const usePlantStore = create<PlantStore>()(
 
         const next = startNextWave(plant);
         set((state) => ({ plants: state.plants.flatMap((p) => (p.plantId !== plantId ? [p] : next ? [next] : [])) }));
+        const soil = next ? null : game.returnSoil(plant);
         if (!keep) game.addCoins(reward.coins);
         game.addExperience(reward.exp);
         useGameStore.setState((state) => ({
@@ -516,6 +523,7 @@ export const usePlantStore = create<PlantStore>()(
           report,
           ripeness,
           scent,
+          soil,
           wavesLeft: next ? getWavesLeft(next) : 0,
           plant,
         };
@@ -663,6 +671,8 @@ export const usePlantStore = create<PlantStore>()(
       },
 
       removePlant: (plantId) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        if (plant) useGameStore.getState().returnSoil(plant);
         set((state) => ({
           plants: state.plants.filter(p => p.plantId !== plantId)
         }));
