@@ -44,6 +44,14 @@ interface Thermostat { target: number; temperature: number; outside: number; hea
 export const getThermostatHeat = ({ target, temperature, outside, heatRate, heat, maxHeat, maxCool }: Thermostat): number =>
   Math.max(-maxCool, Math.min(maxHeat, heatRate * (target - outside) - heat + (target - temperature) * AIR.thermostat));
 
+/** Какой обмен воздуха удержит температуру. Ближе градуса к воздуху снаружи вытяжка всё равно не подведёт */
+export const getVentForHeat = ({ target, seen, outside, heat, wallLoss }: { target: number; seen: number; outside: number; heat: number; wallLoss: number }): number =>
+  heat / Math.max(1, target - outside) - wallLoss + (seen - target) * AIR.ventPerDegree;
+
+/** Какой обмен воздуха удержит влажность. fresh – влажность свежего воздуха, когда он нагреется в боксе */
+export const getVentForDamp = ({ target, seen, fresh, moisture }: { target: number; seen: number; fresh: number; moisture: number }): number =>
+  (moisture * (1 - target / 100)) / Math.max(2, target - fresh) + (seen - target) * AIR.ventPerPercent;
+
 export interface GasFlow { target: number; maxFlow: number }
 
 export interface AirChange {

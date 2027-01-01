@@ -47,7 +47,14 @@ export const getAirAdvice = (trouble: AirTrouble, gear: AirGear, roomTemperature
       if (isOpen) return 'На улице сыро. В боксе или теплице влагу унесёт вытяжка';
       if (gear.humidifierId && gear.humidifierMode === 'on') return 'Выключите увлажнитель';
       if (!hasExhaust) return 'Поставьте вытяжку: она уносит влагу';
-      return isBlowing ? 'Прибавьте вытяжку' : 'Включите вытяжку: она уносит влагу';
+      if (!isBlowing) return 'Включите вытяжку: она уносит влагу';
+      if (gear.climateControllerId && gear.sensorHumidityId && (isPro(gear.climateControllerId) || gear.targetHumidity !== null)) {
+        if (!cooler) return 'Снаружи тоже сыро, и вытяжки мало. Поставьте кондиционер: он сушит воздух';
+        if (!isCooling) return 'Включите кондиционер: он сушит воздух';
+        if (gear.variableExhaustId && gear.exhaustMode !== 'auto') return 'Переключите вытяжку на «Авто»';
+        return 'Климат-контроль уже сушит воздух, подождите немного';
+      }
+      return gear.variableExhaustId && (gear.exhaustCurrentPower ?? 0) >= 100 ? 'Вытяжка уже на полной. Поможет кондиционер с климат-контролем: он сушит воздух' : 'Прибавьте вытяжку';
     case 'arid':
       if (isOpen) return 'На открытом воздухе увлажнитель почти не помогает. Перенесите растения в бокс или теплицу';
       if (!gear.humidifierId) return 'Поставьте увлажнитель';

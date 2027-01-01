@@ -14,6 +14,7 @@ import { getFeedState, getUptake } from '../utils/nutrition';
 import { TROUBLES } from '../data/knowledge';
 import type { TroubleId } from '../data/knowledge';
 import { isMystery } from '../utils/exam';
+import { hasAutoTargets } from '../utils/climateTargets';
 import { getAirAdvice } from '../utils/climateAdvice';
 import type { AirTrouble } from '../utils/climateAdvice';
 
@@ -194,7 +195,10 @@ export const usePlantProblems = () => {
             type: 'environment',
             severity: 'medium',
             message: `Влажность ${plant.humidity.toFixed(1)}% (норма ${ideal.humidityMin}–${ideal.humidityMax}%)`,
-            recommendation: advise(plant.humidity < ideal.humidityMin ? 'arid' : 'damp'),
+            // Контроллер послушно держит слишком высокую цель игрока
+            recommendation: plant.humidity > ideal.humidityMax && autoClimateActive && (selectedEquipment.targetHumidity ?? 0) > ideal.humidityMax && !hasAutoTargets(climateControllerId)
+              ? `Поставьте в климат-контроле влажность не выше ${ideal.humidityMax}%`
+              : advise(plant.humidity < ideal.humidityMin ? 'arid' : 'damp'),
             requiredLevel: 3,
           });
         }
@@ -286,21 +290,28 @@ export const usePlantProblems = () => {
       return a.requiredLevel - b.requiredLevel;
     });
 
-    const visible = sorted.filter(p => p.requiredLevel <= level);
-    const hidden = sorted.filter(p => p.requiredLevel > level);
+    // Воздух общий: одну и ту же беду не повторяем для каждого растения
+    const count = new Map<string, number>();
+    const getKey = (p: PlantProblem) => `${p.message}|${p.recommendation}`;
+    for (const p of sorted) count.set(getKey(p), (count.get(getKey(p)) ?? 0) + 1);
+    const unique = sorted
+      .filter((p, i) => sorted.findIndex((other) => getKey(other) === getKey(p)) === i)
+      .map((p) => (count.get(getKey(p))! > 1 ? { ...p, message: `${p.message}, растений: ${count.get(getKey(p))}` } : p));
+    const visible = unique.filter(p => p.requiredLevel <= level);
+    const hidden = unique.filter(p => p.requiredLevel > level);
 
     const recommendations = Array.from(new Set(visible.map(p => p.recommendation)));
 
     return {
-      problems: sorted,
+      problems: unique,
       visibleProblems: visible,
       recommendations,
-      totalProblems: sorted.length,
+      totalProblems: unique.length,
       visibleProblemsCount: visible.length,
       hiddenProblemsCount: hidden.length,
       hasProblems: visible.length > 0,
       nextLevel: level + 1,
-      problemsAtNextLevel: sorted.filter(p => p.requiredLevel === level + 1).length,
+      problemsAtNextLevel: unique.filter(p => p.requiredLevel === level + 1).length,
     };
   }, [plants, level, autoClimateActive, labBook, labRescued, practice, labCases, exams]);
 };

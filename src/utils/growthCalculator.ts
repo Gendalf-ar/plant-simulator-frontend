@@ -31,7 +31,7 @@ import { getLifeStage } from './lifeStage';
 import { isGreenhouse } from './place';
 import { getExposure, getGround, getStormAir, getStormGrowth, getStormShare, getStormThirst, isStormOn, isThreat, RAIN_PER_MINUTE } from './storm';
 import { getOutdoorTemperature, getStreetTemperature, getWeather } from './weather';
-import { getExhaustExchange, getGasCeiling, getLeak, getThermostatHeat, getWallLoss, stepAir, warmHumidity } from './air';
+import { getExhaustExchange, getGasCeiling, getLeak, getThermostatHeat, getVentForDamp, getVentForHeat, getWallLoss, stepAir, warmHumidity } from './air';
 import type { GasFlow } from './air';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
@@ -209,6 +209,33 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
+  // ---- 7а. Влияние растений (если есть) ----
+  let transpiration = 0;
+  let co2Flow = 0;
+  const realPlants = plants.filter(p => p.plantId !== 'virtual' && !isDead(p));
+  for (const p of realPlants) {
+    const activity = evaporationFactorByStage[p.stage] || 1;
+    transpiration += air.transpiration * (p.waterLevel / 100) * activity * (isDay ? 1 : air.nightTranspiration);
+    // На свету растения забирают CO₂, в темноте только дышат
+    co2Flow += (isDay ? -air.co2Uptake : air.co2Breath) * activity;
+  }
+
+  // ---- 7б. Осушение ----
+  // Кондиционер собирает влагу на холодном радиаторе: чем дальше до цели, тем суше воздух он гонит
+  const isDrying = !!cooling && !!climateControllerId && hasHumiditySensor && targetHumidity !== null;
+  const dryness = isDrying ? Math.min(1, Math.max(0, (seenHumidity - targetHumidity! + air.dryFrom) / (2 * air.dryFrom))) : 0;
+  let freshHumidity = Math.min(100, warmHumidity(outside.humidity, roomTemp, commonTemp));
+  if (dryness > 0 && !onStreet) {
+    const dried = Math.max(air.dryMin, targetHumidity! - air.dryDepth * dryness);
+    if (dried < freshHumidity) {
+      freshHumidity = dried;
+      outside.humidity = warmHumidity(dried, commonTemp, roomTemp);
+    }
+  }
+  // В теплице он стоит внутри и сушит её воздух сам
+  const dryRate = dryness > 0 && onStreet ? dryness * cooling!.coolingPower * air.dryPerPower * volumeFactor : 0;
+  const moisture = (transpiration + (onStreet && season === 'winter' ? air.groundMoisture : 0)) * volumeFactor;
+
   // ---- 8. Обмен воздуха ----
   // Вентилятор только перемешивает воздух внутри, а меняет его вытяжка
   let exchange = getLeak(room);
@@ -234,22 +261,19 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         }
       } else {
         if (climateControllerId && hasTempSensor) {
+          // Сколько оборотов нужно, чтобы дать такой обмен воздуха: щели и обычная вытяжка уже дают часть
+          const toRatio = (need: number) => {
+            const perPower = getExhaustExchange(1, room);
+            return perPower > 0 ? Math.min(1, Math.max(0, ((need - exchange) / perPower - vent.minPower) / (vent.maxPower - vent.minPower))) : 0;
+          };
           let powerFromTemp = 0;
           if (targetTemperature !== null) {
             // Проветривать есть смысл, только если снаружи прохладнее
-            const tempDiff = seenTemp - targetTemperature;
-            if (tempDiff > 0 && roomTemp < commonTemp) {
-              const ratio = Math.min(1, tempDiff / 5);
-              powerFromTemp = ratio;
-            }
+            if (roomTemp < commonTemp) powerFromTemp = toRatio(getVentForHeat({ target: targetTemperature, seen: seenTemp, outside: roomTemp, heat: lampHeat * volumeFactor, wallLoss: getWallLoss(room) }));
           }
           let powerFromHum = 0;
           if (hasHumiditySensor && targetHumidity !== null) {
-            const humDiff = seenHumidity - targetHumidity;
-            if (humDiff > 0 && warmHumidity(outside.humidity, roomTemp, commonTemp) < commonHumidity) {
-              const ratio = Math.min(1, humDiff / 15);
-              powerFromHum = ratio;
-            }
+            if (freshHumidity < commonHumidity) powerFromHum = toRatio(getVentForDamp({ target: targetHumidity, seen: seenHumidity, fresh: freshHumidity, moisture }));
           }
           const combinedRatio = Math.max(0.1, powerFromTemp, powerFromHum);
           // Проветривание унесло бы нужное тепло и влагу. Но без свежего воздуха растения останутся без CO₂
@@ -368,17 +392,6 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     }
   }
 
-  // ---- 12. Влияние растений (если есть) ----
-  let transpiration = 0;
-  let co2Flow = 0;
-  const realPlants = plants.filter(p => p.plantId !== 'virtual' && !isDead(p));
-  for (const p of realPlants) {
-    const activity = evaporationFactorByStage[p.stage] || 1;
-    transpiration += air.transpiration * (p.waterLevel / 100) * activity * (isDay ? 1 : air.nightTranspiration);
-    // На свету растения забирают CO₂, в темноте только дышат
-    co2Flow += (isDay ? -air.co2Uptake : air.co2Breath) * activity;
-  }
-
   // Влажный воздух, который не движется, – дом для грибка
   const hasAirflow = !!selectedEquipment.fanId || exchange > getLeak(room) || isExhaustResting;
 
@@ -398,8 +411,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     exchange,
     wallLoss,
     heat: lampHeat * volumeFactor + deviceHeat,
-    transpiration: (transpiration + (onStreet && season === 'winter' ? air.groundMoisture : 0)) * volumeFactor,
-    mist: humidifierEffect,
+    transpiration: moisture,
+    mist: humidifierEffect - dryRate,
     co2Flow: co2Flow * volumeFactor,
     gas,
     seconds,
