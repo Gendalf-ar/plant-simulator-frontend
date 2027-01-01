@@ -37,6 +37,7 @@ const Games = lazyPart(() => import('./pages/Games').then((m) => m.Games));
 const MasteryPage = lazyPart(() => import('./pages/MasteryPage').then((m) => m.MasteryPage));
 const WeekEvent = lazyPart(() => import('./pages/WeekEvent').then((m) => m.WeekEvent));
 const FriendVisit = lazyPart(() => import('./pages/FriendVisit').then((m) => m.FriendVisit));
+const PlayerGardens = lazyPart(() => import('./pages/PlayerGardens').then((m) => m.PlayerGardens));
 const ManageAds = lazyPart(() => import('./pages/ManageAds').then((m) => m.ManageAds));
 const ManageMarket = lazyPart(() => import('./pages/ManageMarket').then((m) => m.ManageMarket));
 const ManageStats = lazyPart(() => import('./pages/ManageStats').then((m) => m.ManageStats));
@@ -104,6 +105,8 @@ function App() {
               <Route path="/games" element={<Games />} />
               <Route path="/event" element={<WeekEvent />} />
               <Route path="/friends/:id" element={<FriendVisit />} />
+              <Route path="/players" element={<PlayerGardens />} />
+              <Route path="/players/:key" element={<FriendVisit isViewOnly />} />
               <Route path="/seeds" element={<SeedBank />} />
               <Route path="/contest" element={<Contest />} />
               <Route path="/help" element={<Help />} />

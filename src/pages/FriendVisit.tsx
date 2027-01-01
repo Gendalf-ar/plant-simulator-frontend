@@ -2,6 +2,7 @@ import { getNow } from '../utils/clock';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { loadGarden } from '../api/friendsApi';
+import { loadPlayerGarden } from '../api/playersApi';
 import type { FriendGarden, GuestPlant, HelpResult } from '../api/friendsApi';
 import GardenScene from '../components/Garden/GardenScene';
 import { Button, Card, Icon, TabBar } from '../components/UI';
@@ -29,9 +30,11 @@ const getWaitText = (nextAt: number) => {
   return hours > 1 ? `Сад полит. Снова можно через ${hours} ч` : 'Сад полит. Снова можно меньше чем через час';
 };
 
-/** В гостях у друга: посмотреть сад, полить его раз в день и подсказать, что с растением */
-export const FriendVisit = () => {
-  const id = Number(useParams().id);
+/** В гостях у друга: посмотреть сад, полить его раз в день и подсказать, что с растением. Создатель игры у любого игрока только смотрит */
+export const FriendVisit = ({ isViewOnly = false }: { isViewOnly?: boolean }) => {
+  const params = useParams();
+  const id = Number(params.id);
+  const key = params.key ?? '';
   const { info, refresh, help } = useFriendsStore();
   const { success, error } = useNotification();
   const [garden, setGarden] = useState<FriendGarden | null>(null);
@@ -42,10 +45,10 @@ export const FriendVisit = () => {
 
   useEffect(() => {
     let isOpen = true;
-    loadGarden(id).then((g) => { if (isOpen) setGarden(g); }, () => { if (isOpen) setFailed(true); });
+    (isViewOnly ? loadPlayerGarden(key) : loadGarden(id)).then((g) => { if (isOpen) setGarden(g); }, () => { if (isOpen) setFailed(true); });
     return () => { isOpen = false; };
-  }, [id, attempt]);
-  useEffect(() => void refresh(), [refresh]);
+  }, [id, key, isViewOnly, attempt]);
+  useEffect(() => { if (!isViewOnly) void refresh(); }, [refresh, isViewOnly]);
 
   // Во втором саду всё то же самое, кроме растений и оборудования
   const [isSecond, setIsSecond] = useState(false);
@@ -84,7 +87,7 @@ export const FriendVisit = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="max-w-md mx-auto px-4 py-6 space-y-3">
         <div className="flex items-center gap-3">
-          <Link to="/rewards?tab=friends" aria-label="Назад к друзьям" className="tile w-10 h-10 shrink-0"><Icon name="common.back" size="sm" /></Link>
+          <Link to={isViewOnly ? '/players' : '/rewards?tab=friends'} aria-label={isViewOnly ? 'Назад к списку' : 'Назад к друзьям'} className="tile w-10 h-10 shrink-0"><Icon name="common.back" size="sm" /></Link>
           {garden && <Avatar name={garden.name} frame={garden.frame} className="mx-1 h-11 w-11 text-lg" />}
           <div className="min-w-0 flex-1">
             <h1 className="page-title truncate">{garden?.name ?? 'В гостях'}</h1>
@@ -95,7 +98,7 @@ export const FriendVisit = () => {
         {view && garden && here ? (
           <>
             {garden.second && (
-              <div className="flex gap-2" role="group" aria-label="Сады друга">
+              <div className="flex gap-2" role="group" aria-label="Какой сад смотреть">
                 {[false, true].map((second) => (
                   <button key={String(second)} type="button" aria-pressed={isSecond === second} onClick={() => { setIsSecond(second); setOpened(null); }}
                     className={`flex-1 rounded-xl py-2 text-sm font-bold shadow-card ${isSecond === second ? 'bg-primary-600 text-white' : 'bg-white text-surface-700 dark:bg-surface-800 dark:text-surface-200'}`}>Сад {second ? 2 : 1}</button>
@@ -103,18 +106,18 @@ export const FriendVisit = () => {
               </div>
             )}
             <div inert><GardenScene onPlantClick={noop} onNeed={noop} visit={view} /></div>
-            <Card>
+            {!isViewOnly && <Card>
               <Button className="w-full" size="lg" onClick={water} disabled={busy || !info || refusal !== null}>
                 <Icon name="status.water" size="md" /> Полить сад
               </Button>
               <p className="mt-2 text-center text-sm text-surface-600 dark:text-surface-300" aria-live="polite">
                 {refusal ?? 'Растения друга немного подрастут, а монеты получите вы оба.'}
               </p>
-            </Card>
+            </Card>}
             {here.plants.length > 0 && (
               <Card>
                 <p className="font-semibold text-surface-800 dark:text-surface-100">Что растёт: {here.plants.length}</p>
-                {here.plants.some((p) => p.troubles?.length) && (
+                {!isViewOnly && here.plants.some((p) => p.troubles?.length) && (
                   <p className="mt-1 text-xs text-surface-600 dark:text-surface-300">
                     Кому-то здесь плохо. Осмотрите растение и подскажите другу, что делать. Угадаете с первого раза – станете лучше разбираться в теме.
                   </p>
@@ -126,7 +129,10 @@ export const FriendVisit = () => {
                       <span className="min-w-0 break-words font-medium text-surface-800 dark:text-surface-100">{plant.ownName ?? findStrain(plant.strainId)?.name ?? 'Растение'}</span>
                       <span className="shrink-0 text-surface-500 dark:text-surface-400">{getStageLabel(plant.stage, plant.variety)}</span>
                       </div>
-                      {!!plant.troubles?.length && (
+                      {isViewOnly && (
+                        <p className="text-xs text-surface-600 dark:text-surface-300">Здоровье {Math.round(plant.health)}%, воды {Math.round(plant.waterLevel)}%{plant.troubles?.length ? <span className="font-semibold text-amber-800 dark:text-amber-200">. {plant.troubles.map((t) => TROUBLES[t]?.cause).filter(Boolean).join(', ')}</span> : null}</p>
+                      )}
+                      {!isViewOnly && !!plant.troubles?.length && (
                         <div className="mt-1 flex items-center justify-between gap-3">
                           {plant.troubles.every((t) => plant.advised?.includes(t))
                             ? <span className="min-w-0 text-primary-700 dark:text-primary-300">✓ Хозяину подсказали</span>
@@ -140,11 +146,11 @@ export const FriendVisit = () => {
                 </ul>
               </Card>
             )}
-            <p className="text-center text-xs text-surface-500 dark:text-surface-400">Сад показан таким, каким друг оставил его в последний раз.</p>
+            <p className="text-center text-xs text-surface-500 dark:text-surface-400">Сад показан таким, каким {isViewOnly ? 'игрок оставил' : 'друг оставил'} его в последний раз.</p>
           </>
         ) : (
           <Card className="text-center">
-            <p className="text-sm text-surface-600 dark:text-surface-300">{failed ? 'Не получилось открыть сад друга.' : 'Идём в гости…'}</p>
+            <p className="text-sm text-surface-600 dark:text-surface-300">{failed ? 'Не получилось открыть сад.' : 'Идём в гости…'}</p>
             {failed && <Button size="sm" className="mt-2" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>Повторить</Button>}
           </Card>
         )}
