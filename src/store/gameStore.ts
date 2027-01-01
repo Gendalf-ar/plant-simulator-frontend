@@ -21,6 +21,8 @@ import { createHoliday } from './holiday';
 import type { HolidayState } from './holiday';
 import { createRarity } from './rarity';
 import { createSoil } from './soil';
+import { createStorm } from './storm';
+import type { StormState } from './storm';
 import type { SoilState } from './soil';
 import type { RarityState } from './rarity';
 import { createKitchen } from './kitchen';
@@ -178,11 +180,13 @@ export interface Climate {
   temperature: number;
   humidity: number;
   co2: number;
+  /** Каким был бы воздух без непогоды. Есть, только пока она идёт */
+  calm?: { temperature: number; humidity: number };
   /** Когда климат считали в последний раз */
   at?: number;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
+interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, DecorState, EventState, HolidayState, RarityState, SoilState, StormState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -362,6 +366,7 @@ export const useGameStore = create<GameState>()(
       ...createRarity<GameState>(set, get),
       ...createHoliday<GameState>(set, get),
       ...createSoil<GameState>(set, get),
+      ...createStorm<GameState>(set, get),
       ...createMastery<GameState>(set, get),
       ...createGames<GameState>(set, get),
       ...createKitchen<GameState>(set, get),

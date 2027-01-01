@@ -29,6 +29,7 @@ import { getAwayFloors } from './awayFloors';
 import { findStrain } from '../config/seeds/registry';
 import { getLifeStage } from './lifeStage';
 import { isGreenhouse } from './place';
+import { getExposure, getGround, getStormAir, getStormGrowth, getStormShare, getStormThirst, isStormOn, isThreat, RAIN_PER_MINUTE } from './storm';
 import { getOutdoorTemperature, getStreetTemperature, getWeather } from './weather';
 import { getExhaustExchange, getLeak, getThermostatHeat, getWallLoss, stepAir, warmHumidity } from './air';
 
@@ -56,13 +57,18 @@ const CO2_WITHOUT_SENSOR = 650;
 const UV_SAFE_HOURS = 18;
 
 // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
+/** Добавляет растению принятую на себя часть непогоды */
+const takeStorm = (storms: PlantState['storms'], share: number): PlantState['storms'] =>
+  ({ ...storms, hit: (storms?.hit ?? 0) + share, now: (storms?.now ?? 0) + share });
+
 export const updatePlants = (plants: PlantState[]): PlantState[] => {
   // ---- Получаем состояние игры ----
   const { selectedEquipment, inventory, season, day, profile, helpers, climate: climateState } = useGameStore.getState();
 
   // ---- 1. Базовый климат (из хранилища или начальные значения) ----
-  let commonTemp = climateState?.temperature ?? 25;
-  let commonHumidity = climateState?.humidity ?? 60;
+  // В непогоду прибор показывает улицу, а расчёт идёт от спокойного воздуха
+  let commonTemp = climateState?.calm?.temperature ?? climateState?.temperature ?? 25;
+  let commonHumidity = climateState?.calm?.humidity ?? climateState?.humidity ?? 60;
   let commonCo2 = climateState?.co2 ?? 400;
 
   // ---- 2. Параметры бокса ----
@@ -398,11 +404,19 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const newCommonHumidity = next.humidity;
   const newCommonCo2 = next.co2 < co2Limit ? Math.min(co2Limit, next.co2 + co2Boost) : next.co2;
 
+  // ---- 13а. Непогода ----
+  const ground = getGround(boxId);
+  const planned = useGameStore.getState().storm;
+  const storm = planned && isStormOn(planned, getNow()) && isThreat(planned.kind, ground) ? planned : null;
+  const calm = { temperature: newCommonTemp, humidity: newCommonHumidity };
+  // Под стеклом прибор показывает то, что чувствуют растения
+  const shown = storm ? getStormAir(storm.kind, calm, ground === 'open' ? 1 : Math.max(0, ...realPlants.map((p) => getExposure(storm, p, selectedEquipment)))) : calm;
+
   // ---- 14. Сохраняем климат в gameStore ----
   useGameStore.setState({
     climate: {
-      temperature: newCommonTemp,
-      humidity: newCommonHumidity,
+      ...shown,
+      ...(storm && { calm }),
       co2: newCommonCo2,
       at: getNow(),
       hasAirflow,
@@ -464,8 +478,10 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const isSpared = onStreet && sinceLastUpdate / 1000 > absence.afterSeconds;
     const temperature = isSpared ? Math.max(ideal.tempMin, newCommonTemp) : newCommonTemp;
     const frozen = !isRipe(plant) && temperature <= ideal.tempMin - air.frozenGap;
-    const grower = isSpared ? { ...plant, frozen: false, temperature: Math.max(ideal.tempMin, plant.temperature) } : plant;
-    const growthSpeed = isAsleep(grower) ? 0 : getGrowthSpeed(grower);
+    const exposure = storm && sinceLastUpdate / 1000 <= absence.afterSeconds ? getExposure(storm, plant, selectedEquipment) : 0;
+    const felt = storm && exposure > 0 ? getStormAir(storm.kind, { temperature, humidity: newCommonHumidity }, exposure) : { temperature, humidity: newCommonHumidity };
+    const grower = plant.storms?.now || exposure > 0 ? { ...plant, ...calm } : isSpared ? { ...plant, frozen: false, temperature: Math.max(ideal.tempMin, plant.temperature) } : plant;
+    const growthSpeed = isAsleep(grower) ? 0 : getGrowthSpeed(grower) * (storm ? getStormGrowth(storm.kind, exposure) : 1);
     const elapsedDays = growOlder(plant, plant.growthDays ?? (nowMs - plant.plantedAt) / msPerDay, (sinceLastUpdate / msPerDay) * growthSpeed);
 
     const life = getLifeStage(plant, strain, elapsedDays, getDayLength(selectedEquipment) <= FLOWERING_HOURS);
@@ -491,7 +507,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     const flood = dryFlood(plant.flood ?? 0, sinceLastUpdate / 1000, plant.substrateId, thirst);
     // Корни страдают, только пока земля мокрая, а не всё время, что игрока не было
     const floodDamage = getFloodDamage(plant.flood ?? 0, flood, Math.min(sinceLastUpdate / 1000, getDrySeconds(plant.flood ?? 0, plant.substrateId, thirst, 0)));
-    let newWater = drain(plant.waterLevel, use.water, floors.water);
+    let newWater = drain(plant.waterLevel, use.water * (storm ? getStormThirst(storm.kind, exposure) : 1), floors.water);
+    if (storm?.kind === 'rain' && !ripe) newWater = Math.min(100, newWater + (RAIN_PER_MINUTE / 60) * exposure * seconds);
     let newNutrition = drain(plant.nutrition, use.nutrition, floors.food);
     let newNitrogen = drain(plant.nitrogen, use.npk, floors.food);
     let newPhosphorus = drain(plant.phosphorus, use.npk, floors.food);
@@ -561,7 +578,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
 
     // ---- Болезни ----
     const health = stepAilments(
-      { plant, stage: currentStage, ideal, temperature, humidity: newCommonHumidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
+      { plant, stage: currentStage, ideal, temperature, humidity: felt.humidity, season, hasAirflow, isOpen, isOverfed: getFeedState(plant) === 'burn' },
       { days: sinceLastUpdate / msPerDay, age: elapsedDays, level: profile.level, protection: boxProtection, helpers, basil, isCalm: away || ripe || frozen },
     );
     const diseaseHealthDrain = getAilmentDrain(health.diseases);
@@ -655,6 +672,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     newHealth = Math.min(100, Math.max(Math.min(plant.health, absence.minHealth), newHealth));
     newHealth = Math.max(0, newHealth - floodDamage);
     if (ripe) newHealth = Math.max(plant.health, newHealth);
+    // Непогода тормозит рост и портит качество, но не губит
+    if (exposure > 0 && floodDamage === 0) newHealth = Math.max(Math.min(plant.health, 100), newHealth);
     // Замёрзшее растение не слабеет, а ждёт тепла
     if (frozen && floodDamage === 0) newHealth = Math.max(plant.health, newHealth);
 
@@ -672,9 +691,9 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       nitrogen: newNitrogen,
       phosphorus: newPhosphorus,
       potassium: newPotassium,
-      temperature,
-      humidity: newCommonHumidity,
+      ...felt,
       co2: newCommonCo2,
+      ...(storm && exposure > 0 && { storms: takeStorm(plant.storms, exposure * getStormShare(storm, seconds)) }),
       frozen: frozen || undefined,
       health: newHealth,
       diseases: health.diseases,
@@ -694,12 +713,14 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Спелое растение уже набрало вес, дневник закрыт. Если оно созрело без игрока, дни после спелости не в счёт
     const lived = Math.max(0, elapsedDays - (plant.growthDays ?? elapsedDays) - (life.ripeDays ?? 0));
     if (ripe) return grown;
+    // Непогода учтена отдельно, поэтому в записи об уходе идёт спокойный воздух
+    const logged = exposure > 0 ? { ...grown, temperature, humidity: newCommonHumidity } : grown;
     return {
       ...grown,
-      feedLog: addToLog(plant.feedLog, lived, grown),
-      climateLog: addClimate(plant.climateLog, lived, grown),
-      scentLog: addScentLog(plant.scentLog, lived, grown),
-      careLog: addCareLog(plant.careLog, lived, sinceLastUpdate / msPerDay, grown, strain),
+      feedLog: addToLog(plant.feedLog, lived, logged),
+      climateLog: addClimate(plant.climateLog, lived, logged),
+      scentLog: addScentLog(plant.scentLog, lived, logged),
+      careLog: addCareLog(plant.careLog, lived, sinceLastUpdate / msPerDay, logged, strain),
       care: trackCare(grown, lived, sinceLastUpdate / 1000, growthSpeed === 0),
       diary: grown.stage === 'seed' ? plant.diary : addPoint(plant.diary, elapsedDays, grown),
     };

@@ -1,3 +1,4 @@
+import { STORM_LEVEL, STORM_MINUTES } from '../utils/storm';
 import type { IconName } from '../config/icons';
 import { PH_MAX, PH_MIN } from '../utils/nutrition';
 import { formatMinutes } from '../utils/growthTime';
@@ -11,7 +12,7 @@ import { COOL, ORDER_BONUS, ORDER_STRENGTH } from '../utils/scent';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -165,6 +166,19 @@ export const HELP_TOPICS: HelpTopic[] = [
       'В жару земля сохнет быстрее, в дождь и туман – медленнее. В боксе всё решает его собственный воздух.',
     ],
     link: { to: '/', label: 'В сад' },
+  },
+  {
+    id: 'storm', title: 'Большая непогода', icon: 'weather.rain',
+    text: [
+      `С ${STORM_LEVEL} уровня раз в день на открытый грунт и теплицу приходит большая непогода. О ней предупреждает красный знак на погоде вверху сада.`,
+      `Она длится ${STORM_MINUTES} минут. Бокса не касается, а ветер и ливень не страшны и теплице.`,
+      'Нажмите на значок погоды и приготовьтесь. От заморозка спасает укрывной материал, от жары – сетка и политая земля, от ливня – навес, от ветра – колышки.',
+      'Мульча помогает от заморозка, жары и ливня. На неё идёт свежая ботва из компоста, а если её нет – солома за монеты.',
+      'Без защиты рост замедлится, а качество упадёт на несколько единиц. Растение от этого не погибнет.',
+      'Ростки и молодые кусты под защитой закаляются, до двух раз. Закалённые легче переносят непогоду, каждая закалка даёт +1 к качеству.',
+      'Приготовиться можно заранее и уйти. Если вас не было в игре, а сад не готов, он ничего не потеряет.',
+    ],
+    link: { to: '/?weather=1', label: 'К прогнозу' },
   },
   {
     id: 'health', title: 'Болезни и вредители', icon: 'status.disease',

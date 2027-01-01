@@ -4,7 +4,10 @@ import { useGameStore } from '../store/gameStore';
 import { usePlantStore } from '../store/plantStore';
 import type { PlantState } from '../types/plant';
 import { getNow } from '../utils/clock';
+import { getLocalDate } from '../utils/localDate';
 import { CURE_STEP_MINUTES, getRack, LONGEST_DRYING } from '../utils/curing';
+
+const DAY_MS = 86_400_000;
 
 /**
  * Возвращает из будущего даты, записанные, пока часы телефона спешили. Иначе подарки и рост
@@ -32,6 +35,8 @@ export const repairFutureDates = () => {
       readyAt: Math.min(b.readyAt, readyBy),
       ...(b.jar && { jar: { ...b.jar, until: Math.min(b.jar.until, now + b.jar.steps * CURE_STEP_MINUTES * 60_000) } }),
     })),
+    // Непогоду назначают только на сегодня
+    ...((game.stormDay > getLocalDate(now) || (game.storm && game.storm.at > now + DAY_MS)) && { stormDay: '', storm: null }),
     compost: { ...game.compost, at: Math.min(game.compost.at, now) },
     nextDishOrdersAt: Math.min(game.nextDishOrdersAt, now + ORDER_PAUSE_MS),
     cooking: game.cooking.map((c) => ({ ...c, startedAt: Math.min(c.startedAt, now), readyAt: Math.min(c.readyAt, now + c.minutes * 60_000) })),

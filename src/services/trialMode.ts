@@ -44,8 +44,10 @@ export const growPlants = (toEnd: boolean) =>
 /** Заканчивает сушку, выдержку, готовку и компост, приносит новые заказы */
 export const finishWaiting = () => {
   const now = getNow();
-  useGameStore.setState(({ batches, cooking, compost }) => ({
+  useGameStore.setState(({ batches, cooking, compost, storm }) => ({
     nextOrdersAt: 0,
+    // Непогода приходит через минуту, чтобы её можно было посмотреть
+    ...(storm && storm.at > now + 60_000 && { storm: { ...storm, at: now + 60_000, until: now + 60_000 + storm.until - storm.at } }),
     compost: { raw: 0, ready: Math.min(MAX_COMPOST, compost.ready + compost.raw), at: now },
     nextDishOrdersAt: 0,
     cooking: cooking.map((c) => ({ ...c, readyAt: Math.min(c.readyAt, now) })),

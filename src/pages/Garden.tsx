@@ -34,7 +34,7 @@ import { LeavingButton } from '../components/Garden/LeavingButton';
 import { TodoCard } from '../components/Garden/TodoCard';
 import { TutorialCard } from '../components/Garden/TutorialCard';
 import { WeatherButton } from '../components/Garden/WeatherButton';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { KeepMethod } from '../utils/rosin';
 import { isEdible, KITCHEN_LEVEL } from '../data/recipes';
 import { PlantVariety } from '../types/plant';
@@ -80,7 +80,10 @@ export const Garden = () => {
   useEffect(() => {
     if (startMixId) navigate('/', { replace: true });
   }, [startMixId, navigate]);
-  const [showWeather, setShowWeather] = useState(false);
+  // Сюда ведёт дело «Приготовьтесь к непогоде»
+  const [params, setParams] = useSearchParams();
+  const showWeather = params.has('weather');
+  const setShowWeather = (isOpen: boolean) => setParams(isOpen ? { weather: '1' } : {}, { replace: true });
   const [isLeaving, setIsLeaving] = useState(false);
 
   const [harvested, setHarvested] = useState<HarvestResult | null>(null);

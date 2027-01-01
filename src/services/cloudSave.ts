@@ -15,7 +15,7 @@ import { useHistoryStore } from '../store/historyStore';
 import { usePlantStore } from '../store/plantStore';
 import { createNonce } from '../utils/nonce';
 import { findTroubles } from '../utils/exam';
-import { getHarvestReminders } from '../utils/reminders';
+import { getHarvestReminders, getStormReminders } from '../utils/reminders';
 import { decideSync, getFingerprint, META_KEY } from '../utils/saveSync';
 import type { SyncMeta } from '../utils/saveSync';
 
@@ -151,7 +151,10 @@ const push = async (baseRevision: number, catchUps = 0, force = false): Promise<
   const fingerprint = localFingerprint();
   touched = false;
   try {
-    const result = await storeSave(baseRevision, meta.device, readForServer(), getHarvestReminders(usePlantStore.getState().plants, Object.values(useGameStore.getState().parkedGarden?.ripeAt ?? {})), force);
+    const result = await storeSave(baseRevision, meta.device, readForServer(), [
+      ...getHarvestReminders(usePlantStore.getState().plants, Object.values(useGameStore.getState().parkedGarden?.ripeAt ?? {})),
+      ...getStormReminders(useGameStore.getState(), usePlantStore.getState().plants),
+    ], force);
     if ('revision' in result) markSaved(result.revision, Date.now(), fingerprint);
     else if ('missed' in result) {
       if (catchUps >= MAX_CATCH_UPS) throw new Error('Сад не догоняет сделки');

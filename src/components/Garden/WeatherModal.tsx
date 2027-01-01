@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { SEASON_BONUS, SEASON_DAYS, SEASON_DEMAND, SEASON_NAMES, SEASONS, VARIETY_NAMES } from '../../data/seasons';
 import { DAY_MINUTES, getDaysToNextSeason, getStreetTemperature, getTomorrowWeather, getWeather } from '../../utils/weather';
+import { getGround, isStormOn, isThreat } from '../../utils/storm';
 import { getNow } from '../../utils/clock';
 import { formatMinutes } from '../../utils/growthTime';
+import { StormCard } from '../Storm/StormCard';
 import { Button, Icon } from '../UI';
 
 /** Погода сегодня и завтра и что в какой сезон дороже */
@@ -14,6 +16,9 @@ export const WeatherModal = ({ onClose }: { onClose: () => void }) => {
   const tomorrow = getTomorrowWeather(season, day);
   const degrees = Math.round(getStreetTemperature(season, day, new Date(getNow()).getHours()));
   const minutes = getDaysToNextSeason(day) * DAY_MINUTES;
+  const storm = useGameStore((s) => s.storm);
+  const boxId = useGameStore((s) => s.selectedEquipment.boxId);
+  const isStorm = !!storm && isStormOn(storm, getNow()) && isThreat(storm.kind, getGround(boxId));
   const percent = Math.round((SEASON_BONUS - 1) * 100);
 
   useEffect(() => {
@@ -26,16 +31,19 @@ export const WeatherModal = ({ onClose }: { onClose: () => void }) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Погода и цены" onClick={onClose}>
       <div className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 text-surface-800 shadow-2xl dark:bg-surface-800 dark:text-surface-100" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-xl font-bold">Погода</h2>
-        <div className="mt-3 flex items-center gap-3">
+        {/* Пока идёт большая непогода, обычной погоды нет */}
+        {!isStorm && <div className="mt-3 flex items-center gap-3">
           <span className="tile h-16 w-16"><Icon name={weather.icon} size="xl" /></span>
           <div className="min-w-0 flex-1">
             <p className="font-bold">{weather.name}, {degrees > 0 ? '+' : degrees < 0 ? '−' : ''}{Math.abs(degrees)}°</p>
             <p className="text-sm text-surface-600 dark:text-surface-300">{weather.hint}</p>
           </div>
-        </div>
+        </div>}
         <p className="mt-2 flex items-center gap-1.5 text-sm text-surface-600 dark:text-surface-300">
           Завтра: <Icon name={tomorrow.icon} size="sm" /> {tomorrow.name.toLowerCase()}
         </p>
+
+        <StormCard />
 
         {season === 'winter' && (
           <p className="mt-3 rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-900/30 dark:text-sky-100">

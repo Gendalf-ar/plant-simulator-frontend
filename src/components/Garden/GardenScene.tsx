@@ -13,6 +13,8 @@ import { isLightCurrentlyOn } from '../../utils/lighting';
 import { getClimateTargets, getHeaterTarget } from '../../utils/climateTargets';
 import { isWintering } from '../../utils/place';
 import { getWeather } from '../../utils/weather';
+import { getGround, isStormOn, isThreat, STORMS } from '../../utils/storm';
+import { ShelterBack, ShelterFront } from '../Storm/StormLayer';
 import { getPot, mix } from '../Art/artUtils';
 import { PotFigure } from '../Art/PotFigure';
 import {
@@ -95,6 +97,7 @@ const CO2_SCALE: Record<string, number> = { 'co2-bag': 0.84, 'co2-station': 0.74
 
 const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, full }: GardenSceneProps) => {
   const { selectedEquipment, decor: ownDecor, climate, inventory, season, day } = { ...useGameStore(), ...visit };
+  const ownStorm = useGameStore((s) => s.storm);
   const ownPlants = usePlantStore((s) => s.plants);
   const plants = visit?.plants ?? ownPlants;
   const uid = useId().replace(/\W/g, '');
@@ -109,7 +112,10 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   const hour = new Date(getNow()).getHours();
   const night = hour < 6 || hour >= 21;
 
-  const weather = getWeather(season, day).kind;
+  // Непогода и укрытия бывают только в своём саду
+  const planned = tryOn || visit ? null : ownStorm;
+  const stormScene = planned && isThreat(planned.kind, getGround(eq.boxId)) ? { kind: planned.kind, isOn: isStormOn(planned, getNow()), done: planned.done } : null;
+  const weather = stormScene?.isOn ? STORMS[stormScene.kind].weather : getWeather(season, day).kind;
   const falls = weather === 'rain' || weather === 'snow';
   // На примерке показываем сад таким, каким он будет и после праздника
   const isFestive = !tryOn && isHoliday();
@@ -167,6 +173,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   const places = grid?.places ?? visible.map((_, i) => ({
     x: left + 8 + slot * (i + 0.5), floor: FLOOR - (visible.length > 3 && i % 2 ? 12 : 0), scale: Math.min(0.92, slot / 108),
   }));
+  const spots = visible.map((p, i) => ({ ...places[i], isSeed: p.stage === 'seed' || p.stage === 'sprout' }));
   const hose = `M 28 222 Q 28 204 44 208 L ${left - 2} 214`;
   const backRows = grid?.rows.slice(0, -1) ?? [];
   /** Приборы под потолком на большой картинке крупнее */
@@ -177,7 +184,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
 
   // Под крышу теплицы ни снег, ни дождь не попадают
   const isGlass = boxType === 'greenhouse';
-  const sheltered = `M -10 -10 H 410 V ${height + 10} H -10 Z${isGlass ? ` M ${left - 8} ${floor} V ${eaves} L 200 ${roof - 5} L ${right + 8} ${eaves} V ${floor} Z` : ''}`;
+  const sheltered = `M -10 -10 H 410 V ${height + 10} H -10 Z${stormScene?.done.includes('canopy') ? ` M ${left} ${ground} V ${ceiling} H ${right} V ${ground} Z` : ''}${isGlass ? ` M ${left - 8} ${floor} V ${eaves} L 200 ${roof - 5} L ${right + 8} ${eaves} V ${floor} Z` : ''}`;
   /** Окно за растениями, когда горшки зимуют дома */
   const view = { x: full ? 62 : 112, y: ceiling + (full ? 44 : 14), width: full ? 276 : 176, height: full ? Math.min(300, (floor - ceiling) * 0.52) : 118 };
 
@@ -425,6 +432,8 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
 
         {(decor.garland || isFestive) && <g transform={full && `translate(0 ${ceiling - 44})`}><GarlandLayer id={decor.garland ?? 'garland-newyear'} night={night} /></g>}
 
+        {stormScene && <ShelterBack scene={stormScene} spots={spots} />}
+
         {/* Растения или пустой горшок */}
         {visible.map((plant, i) => (
           <ScenePlant
@@ -446,6 +455,8 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             <PotFigure potId={eq.potId} substrateId={eq.substrateId} moisture={30} />
           </g>
         )}
+
+        {stormScene && <ShelterFront scene={stormScene} spots={spots} left={left + 4} right={right - 4} top={beam - (full ? 30 : 16)} height={height} uid={uid} />}
 
         {/* Оборудование вокруг */}
         {hasBench && (

@@ -5,9 +5,10 @@ import { IDEAL_CONDITIONS } from './constants';
 import { getHydroQuality } from './hydro';
 import { ELEMENT_NAMES, getBurn, getFeedQuality, getShortage } from './nutrition';
 import { getSoilQuality } from './soil';
+import { getStormQuality } from './storm';
 
 export interface QualityLine {
-  key: 'temperature' | 'humidity' | 'co2' | 'feed' | 'health' | 'disease' | 'burn' | 'soil' | 'hydro' | 'decor' | 'filter' | 'early';
+  key: 'temperature' | 'humidity' | 'co2' | 'feed' | 'health' | 'disease' | 'burn' | 'soil' | 'storm' | 'hydro' | 'decor' | 'filter' | 'early';
   /** Сколько процентов качества прибавилось или пропало */
   points: number;
   title: string;
@@ -60,6 +61,7 @@ export const explainQuality = (plant: PlantState, quality: number, bonus: { deco
     { key: 'disease', points: -10 * plant.diseases.length, title: 'Собрано больным', advice: 'Вылечите растение перед сбором.' },
     { key: 'burn', points: -25 * getBurn(plant.salts), title: 'Соли жгли корни', advice: 'Промойте землю и берите раствор слабее.' },
     { key: 'soil', points: getSoilQuality(plant), title: getSoilQuality(plant) > 0 ? 'Хорошая земля' : 'Неподходящая земля', advice: getSoilQuality(plant) < 0 ? 'Замесите смесь под эту культуру.' : undefined },
+    { key: 'storm', points: getStormQuality(plant), title: getStormQuality(plant) > 0 ? 'Закалка непогодой' : 'Досталось от непогоды', advice: getStormQuality(plant) < 0 ? 'Загляните в прогноз по значку погоды и приготовьтесь заранее.' : undefined },
     { key: 'hydro', points: getHydroQuality(plant.potId), title: 'Гидропоника' },
     { key: 'decor', points: bonus.decor, title: 'Украшения сада' },
     { key: 'filter', points: bonus.filter, title: 'Чистый воздух' },

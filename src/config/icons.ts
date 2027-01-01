@@ -82,6 +82,7 @@ export type IconName =
   | 'weather.fog'
   | 'weather.snow'
   | 'weather.frost'
+  | 'weather.wind'
   // Действия
   | 'action.water'
   | 'action.fertilize'
@@ -177,6 +178,7 @@ export const ICONS: Record<IconName, string> = {
   'weather.fog': '/icons/weather/fog.svg',
   'weather.snow': '/icons/weather/snow.svg',
   'weather.frost': '/icons/weather/frost.svg',
+  'weather.wind': '/icons/weather/wind.svg',
 
   'action.water': '/icons/action/water.svg',
   'action.fertilize': '/icons/action/fertilize.svg',
@@ -273,6 +275,7 @@ export const EMOJI_FALLBACK: Record<IconName, string> = {
   'weather.fog': '🌫️',
   'weather.snow': '🌨️',
   'weather.frost': '🥶',
+  'weather.wind': '💨',
 
   'action.water': '💧',
   'action.fertilize': '🧪',

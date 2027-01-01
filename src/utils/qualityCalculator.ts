@@ -5,6 +5,7 @@ import { getClimateMarks } from './climateLog';
 import { getBurn, getFeedQuality } from './nutrition';
 import { getHydroQuality } from './hydro';
 import { getSoilQuality } from './soil';
+import { getStormQuality } from './storm';
 
 /**
  * Рассчитывает качество урожая (0–100): климат и питание сейчас и за всю жизнь растения.
@@ -25,5 +26,5 @@ export const calculateQuality = (plant: PlantState, bonus = 0): number => {
   const diseasePenalty = plant.diseases.length * 0.1;
   const finalScore = Math.max(0, avg * healthFactor - diseasePenalty - 0.25 * getBurn(plant.salts));
 
-  return Math.min(100, Math.max(0, Math.round(finalScore * 100) + bonus + getSoilQuality(plant) + getHydroQuality(plant.potId)));
+  return Math.min(100, Math.max(0, Math.round(finalScore * 100) + bonus + getSoilQuality(plant) + getHydroQuality(plant.potId) + getStormQuality(plant)));
 };

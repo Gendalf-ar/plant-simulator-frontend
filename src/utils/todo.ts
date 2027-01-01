@@ -14,6 +14,8 @@ import { getParkedName, getParkedRipe } from './gardens';
 import { getPlantNeed } from './plantNeeds';
 import type { NeedKind, PlantNeed } from './plantNeeds';
 import { isFree } from './rosin';
+import { getExposure, getGround, getStormIcon, isAnnounced, isStormOn, isThreat, SAFE_BELOW, STORMS } from './storm';
+import { formatMinutes } from './growthTime';
 
 type GameState = ReturnType<typeof useGameStore.getState>;
 
@@ -80,9 +82,18 @@ const getParkedTodo = (game: GameState, parked: PlantState[], now: number): Todo
   return need ? { ...base, image: ICONS[need.icon], title: `Загляните в сад «${name}»`, text: NEED_TITLES[need.kind] } : null;
 };
 
+/** Скоро непогода, а сад не готов */
+const getStormTodo = ({ storm, selectedEquipment: gear }: GameState, plants: PlantState[], now: number): Todo | null => {
+  if (!isAnnounced(storm, now) || !isThreat(storm.kind, getGround(gear.boxId)) || !plants.some((p) => getExposure(storm, p, gear) > SAFE_BELOW)) return null;
+  return {
+    id: 'storm', image: ICONS[getStormIcon(storm.kind)], title: 'Приготовьтесь к непогоде', isReady: true, to: '/?weather=1',
+    text: `${STORMS[storm.kind].name} ${isStormOn(storm, now) ? 'уже идёт' : `через ${formatMinutes((storm.at - now) / 60_000)}`}`,
+  };
+};
+
 /** Что полезнее всего сделать сейчас. Сначала то, что уже ждёт игрока, потом идеи, чем заняться */
 export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number, parked: PlantState[] = []): Todo[] => {
-  const todo: (Todo | null | false)[] = [getPlantTodo(game, plants), getParkedTodo(game, parked, now)];
+  const todo: (Todo | null | false)[] = [getPlantTodo(game, plants), getStormTodo(game, plants, now), getParkedTodo(game, parked, now)];
 
   const cooked = game.cooking.filter((c) => c.readyAt <= now);
   todo.push(cooked.length > 0 && {
