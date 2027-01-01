@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { findSystem } from '../../utils/hydro';
 import { getRootFill } from '../../utils/pots';
-import { getRootState } from '../../utils/roots';
+import { getRootState, ROOT_FROM } from '../../utils/roots';
 import type { RootState } from '../../utils/roots';
 import type { PlantState } from '../../types/plant';
 import { getPot, getSubstrate, mix, rnd } from './artUtils';
@@ -155,6 +155,17 @@ const PotCut = memo(({ potId, substrateId, fill, state, moisture, flood, salts }
 });
 PotCut.displayName = 'PotCut';
 
+const FIRST_ROOT = 'M 0 2 C 2.4 7 -3.4 11 -0.6 17 C 1.4 21 -0.8 24 0.6 28';
+const FIRST_LENGTH = 28;
+
+/** Первый корешок семени. share – насколько он вырос, 0–1 */
+const FirstRoot = ({ share }: { share: number }) => (
+  <g fill="none" strokeLinecap="round" strokeDasharray={FIRST_LENGTH} strokeDashoffset={FIRST_LENGTH * (1 - share)}>
+    <path d={FIRST_ROOT} stroke="#140b05" strokeWidth={3} opacity={0.4} transform="translate(0.6 0.6)" />
+    <path d={FIRST_ROOT} stroke="#fffaf0" strokeWidth={2} />
+  </g>
+);
+
 /** Растение и его корни в разрезе. Встраивается в чужую картинку, 0,0 – поверхность земли */
 export const RootsView = ({ plant, bush = 1, morphMs }: { plant: PlantState; bush?: number; morphMs?: number }) => {
   const flood = findSystem(plant.potId) ? 0 : Math.round((plant.flood ?? 0) / 5) * 5;
@@ -165,6 +176,7 @@ export const RootsView = ({ plant, bush = 1, morphMs }: { plant: PlantState; bus
         potId={plant.potId} substrateId={plant.substrateId} fill={Math.round(getRootFill(plant) * 40) / 40} state={getRootState(plant)}
         moisture={Math.round(plant.waterLevel / 5) * 5} flood={flood} salts={Math.round((plant.salts ?? 0) / 5) * 5}
       />
+      {plant.stage === 'seed' && plant.progress > ROOT_FROM && plant.health > 0 && <FirstRoot share={(plant.progress - ROOT_FROM) / (100 - ROOT_FROM)} />}
       <g transform={`scale(${bush})`}>
         <PlantFigure
           variety={plant.variety} strainId={plant.strainId} stage={plant.stage} progress={Math.round(plant.progress)} health={Math.round(plant.health)}

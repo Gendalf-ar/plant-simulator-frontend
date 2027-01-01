@@ -6,9 +6,15 @@ import { formatNature, NATURE_TRAITS } from '../utils/nature';
 import { findFactor, getFactors } from './labText';
 
 /** Куст в опыте, где сравнивают характер. Без nature это обычное растение */
-export interface LabBush { name: string; nature?: PlantNature }
+export interface LabBush {
+  name: string;
+  nature?: PlantNature;
+  /** Сорт, на чьих корнях растёт куст */
+  rootId?: string;
+}
 
 export const BUSH_QUESTION = 'Какой куст даст больше урожая?';
+export const GRAFT_QUESTION = 'На чьих корнях урожай будет больше?';
 
 /** Испытания для клонов: в них видно, чего стоит каждая черта */
 export const TRIALS: { id: string; label: string; getSetup: (strain: SeedStrain) => Partial<LabSetup> }[] = [

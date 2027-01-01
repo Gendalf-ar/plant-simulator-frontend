@@ -9,7 +9,8 @@ import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { EQUIPMENT_SHOP } from '../../config/equipment';
 import { findStrain } from '../../config/seeds/registry';
-import { isLightCurrentlyOn } from '../../utils/lighting';
+import { describeLight } from '../../utils/lighting';
+import { useHour } from '../../hooks/useHour';
 import { getClimateTargets, getHeaterTarget } from '../../utils/climateTargets';
 import { isWintering } from '../../utils/place';
 import { getWeather } from '../../utils/weather';
@@ -33,6 +34,7 @@ import {
   SensorFigure,
   TankFigure,
   TankHelper,
+  LightSign,
   TimerFigure,
 } from '../Art/EquipmentFigures';
 import { FenceLayer, GarlandLayer, PathLayer, RugLayer, WallLayer } from '../Decor/DecorFigures';
@@ -110,7 +112,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   // На примерке улица остаётся улицей: забор и дорожку в комнате не показать
   const isHome = !tryOn && isWintering(eq.boxId, season);
   const outdoor = !isHome && (boxType === 'open' || boxType === 'greenhouse');
-  const hour = new Date(getNow()).getHours();
+  const hour = useHour();
   const night = hour < 6 || hour >= 21;
 
   // Непогода и укрытия бывают только в своём саду
@@ -124,7 +126,8 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
   // Свет
   const lamp = EQUIPMENT_SHOP.lights.find((l) => l.id === eq.lightId);
   const dim = (eq.lightDimLevel ?? 100) / 100;
-  const lampOn = !!lamp && dim > 0 && isLightCurrentlyOn(eq);
+  const light = describeLight(eq, eq.lightDimLevel ?? 100);
+  const lampOn = !!lamp && light.isOn;
   const lampColor = lamp ? getLampColor(lamp.type, eq.lightSpectrumMode ?? lamp.spectrumType) : '#ffffff';
 
   // Вентиляция, климат, полив
@@ -408,6 +411,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
             <g transform={`translate(200 ${lampTop}) scale(${gear})`}>
               <LampFigure id={lamp.id} on={lampOn} color={lampColor} />
             </g>
+            {full && <g transform={`translate(200 ${lampTop + 11})`}><LightSign on={lampOn} /></g>}
           </>
         )}
 
@@ -435,7 +439,7 @@ const GardenScene = ({ onPlantClick, onPotClick, onNeed, onGear, tryOn, visit, f
         )}
         {eq.sensorCo2Id && <g transform={hang ? `translate(${hang.co2Sensor.x} ${hang.co2Sensor.y}) scale(${hang.co2Sensor.scale})` : `translate(${left + 27} ${ceiling + 43})`}><Co2SensorFigure value={climate.co2} /></g>}
         {hasGasBag && <g transform={`translate(${bag.x} ${bag.y}) scale(${bag.scale})`}><GasBagFigure on={co2On} rope={(bag.y - beam) / bag.scale} /></g>}
-        {eq.timerId && <g transform={hang ? `translate(${hang.timer.x} ${hang.timer.y}) scale(${hang.timer.scale})` : `translate(${left + 27} ${ceiling + 70})`}><TimerFigure hour={hour} /></g>}
+        {eq.timerId && <g transform={hang ? `translate(${hang.timer.x} ${hang.timer.y}) scale(${hang.timer.scale})` : `translate(${left + 27} ${ceiling + 70})`}><TimerFigure hour={hour} on={lampOn} /></g>}
 
         {(decor.garland || isFestive) && <g transform={full && `translate(0 ${ceiling - 44})`}><GarlandLayer id={decor.garland ?? 'garland-newyear'} night={night} /></g>}
 

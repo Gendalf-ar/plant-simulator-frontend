@@ -31,6 +31,9 @@ export interface PlantTraining { crop: number; tops?: number; tied?: boolean; sh
 /** Чем растение отличается от обычного своего сорта, в процентах. Плюс всегда лучше */
 export interface PlantNature { crop: number; speed: number; hardy: number; thrift: number }
 
+/** Чужие корни. nature – что они меняют в кусте, days и good – сколько дней срасталось и сколько из них в хороших условиях */
+export interface PlantGraft { rootId: string; nature: PlantNature; days: number; good: number }
+
 export interface PlantState {
   plantId: string;
   variety: PlantVariety;
@@ -80,6 +83,8 @@ export interface PlantState {
   training?: PlantTraining;
   /** Нет у растений, посаженных до появления характера и новичками */
   nature?: PlantNature;
+  /** Томат привит на корни другого сорта */
+  graft?: PlantGraft;
   /** Сколько черенков с куста взято */
   cuts?: number;
   /** Из чьего черенка выросло: карточка в питомнике */

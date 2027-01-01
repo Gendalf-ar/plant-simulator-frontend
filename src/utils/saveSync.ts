@@ -22,7 +22,7 @@ export const getFingerprint = (game: GameProgress): string => {
     .filter((i) => i.type !== 'fertilizer' && i.quantity > 0)
     .map((i) => `${i.id}:${i.quantity}`)
     .sort();
-  const { ownStrains = [], pollen = {}, decorOwned = [], decor = {}, takenDeliveries = [], frame = null, journal = 0, labLessons = [], labRescued = [], labNotes = [], labWeek = null, labCases = {}, clones = [], practice = {}, gearKits = [], gardenPlaces = 0, gardenNames = [], mixes = [], compost } = game;
+  const { ownStrains = [], pollen = {}, decorOwned = [], decor = {}, takenDeliveries = [], frame = null, journal = 0, labLessons = [], labRescued = [], labNotes = [], labWeek = null, labCases = {}, clones = [], practice = {}, gearKits = [], gardenPlaces = 0, gardenNames = [], mixes = [], compost, tray, graftsKnown = [] } = game;
   // Пока игрок ничего не скрещивал, отпечаток прежний, чтобы обновление игры не выглядело новым прогрессом
   const breeding = ownStrains.length || Object.keys(pollen).length
     ? [[ownStrains.map((s) => [s.id, s.name, s.note]), Object.entries(pollen).sort()]] : [];
@@ -37,8 +37,10 @@ export const getFingerprint = (game: GameProgress): string => {
   const kits = gearKits.length ? [{ gearKits: gearKits.map((k) => [k.id, k.at]) }] : [];
   const second = gardenPlaces ? [{ garden: [gardenPlaces, ...gardenNames] }] : [];
   const soil = compost?.at || mixes.some((m) => m.life !== undefined) ? [{ soil: [compost?.at ?? 0, ...mixes.map((m) => [m.id, m.liters, m.life ?? null])] }] : [];
+  const sprouts = tray?.seeds.length ? [{ tray: tray.seeds.map((s) => s.id) }] : [];
+  const grafts = graftsKnown.length ? [{ grafts: graftsKnown.length }] : [];
   const deals = journal ? [{ journal }] : [];
-  return JSON.stringify([coins, experience, totalHarvests, items, ...breeding, ...decoration, ...rare, ...deals, ...lab, ...rescued, ...weekly, ...cases, ...nursery, ...learned, ...kits, ...second, ...soil]);
+  return JSON.stringify([coins, experience, totalHarvests, items, ...breeding, ...decoration, ...rare, ...deals, ...lab, ...rescued, ...weekly, ...cases, ...nursery, ...learned, ...kits, ...second, ...soil, ...sprouts, ...grafts]);
 };
 
 /** Новая версия игры пересчитала прогресс: это не ход игрока, и считать устройство изменённым не нужно */

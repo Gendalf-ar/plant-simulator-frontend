@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SeedPacket } from '../components/Art/SeedPacket';
 import { OwnStrainCard } from '../components/Breeding/OwnStrainCard';
+import { SproutTray } from '../components/Breeding/SproutTray';
 import { Nursery } from '../components/Breeding/Nursery';
 import { Card, Icon, TabBar } from '../components/UI';
 import { findStrain } from '../config/seeds/registry';
@@ -41,6 +42,8 @@ export const SeedBank = () => {
           <h1 className="page-title">Банк семян</h1>
         </div>
         {level < BREEDING_LEVEL && <Card className="text-sm text-surface-700 dark:text-surface-200">Скрещивание откроется на {BREEDING_LEVEL} уровне.</Card>}
+
+        <SproutTray />
 
         {level >= NATURE_LEVEL && <Nursery />}
 

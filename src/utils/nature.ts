@@ -2,6 +2,7 @@ import type { PlantNature, PlantState } from '../types/plant';
 import { getStability } from '../config/seeds/breeding';
 import type { SeedStrain } from '../config/seeds/types';
 import { isDead } from './flooding';
+import { getGraftShare } from './graft';
 import { isAutoflower } from './pots';
 
 /** С этого уровня семена вырастают разными и можно брать черенки. Новичку хватает и обычных растений */
@@ -37,11 +38,11 @@ export const rollNature = (strain: SeedStrain, random: () => number = Math.rando
   return build((key) => Math.round((random() + random() - 1) * LIMITS[key] * share) + (strain.own?.bred?.[key] ?? 0));
 };
 
-type Natured = Pick<PlantState, 'nature'>;
+type Natured = Pick<PlantState, 'nature' | 'graft'>;
 
-/** Доля отличия от обычного растения: 0,05 – на 5% больше */
+/** Доля отличия от обычного растения: 0,05 – на 5% больше. Чужие корни прибавляют своё */
 const getShare = (plant: Natured, key: keyof PlantNature): number =>
-  Math.max(-LIMITS[key] - BRED_LIMITS[key], Math.min(LIMITS[key] + BRED_LIMITS[key], plant.nature?.[key] ?? 0)) / 100;
+  Math.max(-LIMITS[key] - BRED_LIMITS[key], Math.min(LIMITS[key] + BRED_LIMITS[key], plant.nature?.[key] ?? 0)) / 100 + getGraftShare(plant.graft, key);
 
 export const getNatureSpeed = (plant: Natured): number => 1 + getShare(plant, 'speed');
 /** Насколько сильно куст страдает от плохих условий */
@@ -55,7 +56,7 @@ export const MAX_CUTS = 3;
 export const CUT_LOSS = 2;
 
 /** Во сколько раз характер и срезанные черенки изменили урожай */
-export const getNatureCrop = (plant: Pick<PlantState, 'nature' | 'cuts'>): number =>
+export const getNatureCrop = (plant: Pick<PlantState, 'nature' | 'graft' | 'cuts'>): number =>
   (1 + getShare(plant, 'crop')) * (1 - (Math.min(MAX_CUTS, plant.cuts ?? 0) * CUT_LOSS) / 100);
 
 /** Характер виден, когда растение подросло */

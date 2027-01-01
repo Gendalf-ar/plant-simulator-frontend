@@ -28,5 +28,5 @@ export const getLeafSign = (plant: Fed): { sign: LeafSign; power: number } | nul
 /** Всё, что в облике растения зависит от ухода: формировка, признаки на листьях и размер по горшку */
 export const getPlantLook = (plant: PlantState) => {
   const found = getLeafSign(plant);
-  return { ...getTrainingLook(plant), sign: found?.sign, signPower: found?.power, size: Math.round(getBushSize(plant) * 100) / 100 };
+  return { ...getTrainingLook(plant), ...(plant.graft && plant.stage !== 'seed' && { grafted: true }), sign: found?.sign, signPower: found?.power, size: Math.round(getBushSize(plant) * 100) / 100 };
 };

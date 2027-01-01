@@ -9,6 +9,7 @@ import { SensorList } from '../components/UI/SensorList';
 import { SectionContent, SectionHeader } from '../components/UI/SettingsSection';
 import { Slider } from '../components/UI/Slider';
 import { useState } from 'react';
+import { LightStatus } from '../components/Equipment/LightStatus';
 import type { Light } from '../types/equipment';
 import { getFilterEffect } from '../utils/airFilter';
 import { getControlled, getHumidifierNote } from '../utils/climateAdvice';
@@ -271,6 +272,7 @@ export const Settings = () => {
                 <Card className="!p-0 overflow-hidden">
                   <SectionHeader section="light" icon="equipment.light" label={lightItem.name} />
                   <SectionContent section="light">
+                    <LightStatus />
                     {isLightDimmable && (
                       <div className="mb-3">
                         <Slider label="Диммер" text={`${currentDimLevel}%`} value={currentDimLevel} min={0} max={100} step={5} onChange={setLightDimLevel} />
@@ -356,6 +358,7 @@ export const Settings = () => {
               <Card className="!p-0 overflow-hidden">
                 <SectionHeader section="timer" icon="equipment.timer" label={timerItem.name} />
                 <SectionContent section="timer">
+                  {lightData && <LightStatus />}
                   <div className="space-y-2">
                     <NumberStepper label="Включить" unit="ч" value={onHour} min={0} max={23} step={1} loop onChange={(hour) => setTimerHours(Math.round(hour), offHour)} />
                     <NumberStepper label="Выключить" unit="ч" value={offHour} min={0} max={23} step={1} loop onChange={(hour) => setTimerHours(onHour, Math.round(hour))} />

@@ -4,6 +4,7 @@ import { Book } from '../components/Lab/Book';
 import { BushForm } from '../components/Lab/BushForm';
 import { CareForm } from '../components/Lab/CareForm';
 import { Experiment } from '../components/Lab/Experiment';
+import { GraftForm } from '../components/Lab/GraftForm';
 import type { ExperimentPlan } from '../components/Lab/Experiment';
 import type { LabMode } from '../components/Lab/ModeSwitch';
 import { PlanForm } from '../components/Lab/PlanForm';
@@ -17,7 +18,7 @@ import type { Lesson } from '../data/labText';
 import { PATIENTS } from '../data/patients';
 import { useGameStore } from '../store/gameStore';
 import { decodeReview } from '../utils/careLog';
-import { createBushPlan, createCarePlan, createPlan, getOrdinaryBush } from '../utils/labPlan';
+import { createBushPlan, createCarePlan, createGraftPlan, createPlan, getOrdinaryBush } from '../utils/labPlan';
 import { readBook } from '../utils/labStudy';
 import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
 import { Case, CaseCard, CaseList } from '../components/Lab/Case';
@@ -39,6 +40,7 @@ const describeNote = ({ factor, values, care, bushes, isScent, results }: LabNot
 /** Опыт из журнала, чтобы его повторить */
 const planNote = ({ strainId, factor, values, care, bushes, setup, isScent }: LabNote): ExperimentPlan => {
   const strain = findStrain(strainId);
+  if (bushes?.some((b) => b.rootId) && setup && strain) return { ...createGraftPlan(strain, bushes.flatMap(({ rootId }) => findStrain(rootId) ?? [])), base: setup };
   if (bushes && setup && strain) return { ...createBushPlan(strain, bushes), base: setup };
   if (!care) return { ...createPlan(strainId, factor), values, isScent };
   const plan = createCarePlan(strainId);
@@ -97,6 +99,11 @@ export const Lab = () => {
     open({ own: '1' });
   };
   const openMode = (mode: LabMode, strainId: string) => {
+    if (mode === 'graft') {
+      const strain = findStrain(strainId);
+      setOwn({ ...own, plan: createGraftPlan(strain?.category === 'tomato' ? strain : createPlan().strain) });
+      return;
+    }
     const clone = clones.find((c) => c.strainId === strainId) ?? clones.find((c) => findStrain(c.strainId));
     setOwn({ ...own, plan: mode === 'care' ? createCarePlan(strainId) : mode === 'factor' ? createPlan(strainId) : planClone(clone) ?? createBushPlan(createPlan(strainId).strain) });
   };
@@ -162,7 +169,7 @@ export const Lab = () => {
               return (
                 <li key={note.at} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
                   <button type="button" disabled={!strain} onClick={() => openOwn(planNote(note))} className="w-full py-2.5 text-left">
-                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {note.bushes ? 'сравнение клонов' : note.care ? 'уход по этапам' : findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
+                    <span className="block text-sm font-medium text-surface-800 dark:text-surface-100">{strain?.name ?? 'Удалённый сорт'}: {note.bushes?.some((b) => b.rootId) ? 'прививка' : note.bushes ? 'сравнение клонов' : note.care ? 'уход по этапам' : findFactor(note.factor).label.toLowerCase()}{note.isRight && ' ✓'}</span>
                     <span className={`block ${MUTED}`}>{describeNote(note)}</span>
                   </button>
                 </li>
@@ -203,6 +210,8 @@ export const Lab = () => {
           <Weekly key={code} from={invite} onBack={() => open({})} />
         ) : isOwn && own.isRunning ? (
           <Experiment key={own.run} plan={own.plan} onBack={() => open({})} onChange={() => { setOwn({ ...own, isRunning: false }); window.scrollTo(0, 0); }} />
+        ) : isOwn && own.plan.isGraft ? (
+          <GraftForm key={`graft-${own.run}`} plan={own.plan} onStart={start} onSwitch={openMode} />
         ) : isOwn && own.plan.bushes ? (
           <BushForm key={`bush-${own.run}`} plan={own.plan} onStart={start} onSwitch={openMode} />
         ) : isOwn && own.plan.plans ? (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SeedStrain } from '../../config/seeds/types';
 import { CARE_QUESTION, CARE_STAGE_NAMES, findWeakSpots } from '../../data/labCare';
-import { BUSH_QUESTION, describeBush, describeTrial, explainBush } from '../../data/labBush';
+import { BUSH_QUESTION, GRAFT_QUESTION, describeBush, describeTrial, explainBush } from '../../data/labBush';
 import type { LabBush } from '../../data/labBush';
 import { describeRun, describeStage, findFactor, PLANT_NAMES } from '../../data/labText';
 import type { Lesson } from '../../data/labText';
@@ -31,6 +31,8 @@ export interface ExperimentPlan {
   plans?: CarePlan[];
   /** Кусты с разным характером в одинаковых условиях. Тогда factor и values не нужны */
   bushes?: LabBush[];
+  /** Кусты отличаются корнями: сорт привит */
+  isGraft?: boolean;
   /** Сравнить запах, а не урожай */
   isScent?: boolean;
   lesson?: Lesson;
@@ -113,8 +115,8 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
       <Card>
         {isShared && <p className={TEXT}>Этот опыт прислали вам. Угадайте итог, а потом попробуйте свои условия.</p>}
         {lesson && <p className={TEXT}>{lesson.story}</p>}
-        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (ownLabels ? 'Что было бы без ошибки' : bushes ? BUSH_QUESTION : plans ? CARE_QUESTION : info.question)}</h2>
-        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {ownLabels ? 'Лаборатория строже сада: сильная ошибка здесь губит растение.' : bushes ? `Отличается только характер. Условия: ${describeTrial(strain, base)}.` : plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
+        <h2 className={`${TITLE} ${lesson || isShared ? 'mt-2' : ''}`}>{lesson?.question ?? (ownLabels ? 'Что было бы без ошибки' : bushes ? (plan.isGraft ? GRAFT_QUESTION : BUSH_QUESTION) : plans ? CARE_QUESTION : info.question)}</h2>
+        <p className="mt-1 text-xs text-surface-500 dark:text-surface-400">{strain.name}. {ownLabels ? 'Лаборатория строже сада: сильная ошибка здесь губит растение.' : bushes ? `${plan.isGraft ? 'Отличаются только корни' : 'Отличается только характер'}. Условия: ${describeTrial(strain, base)}.` : plans ? 'Отличается уход, всё остальное одинаково.' : `Отличается только одно: ${info.label.toLowerCase()}. Всё остальное одинаково.`}</p>
         <div className="mt-3"><LabScene isRoots={isRoots} frames={frames} hours={runs.map(({ setup }, i) => (strain.floweringType === 'photoperiod' && frames[i].plant.photoperiod) || setup.hours)} /></div>
         {isStarted && <ViewSwitch isRoots={isRoots} onChange={setIsRoots} />}
         <ul className="mt-2 grid gap-2" style={{ gridTemplateColumns: `repeat(${runs.length}, minmax(0, 1fr))` }}>
@@ -122,7 +124,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
             <li key={i} className="flex flex-col items-center gap-1 text-center text-surface-700 dark:text-surface-200">
               <PlantBadge index={i} />
               <span className="w-full break-words text-xs font-semibold">{labels[i]}</span>
-              {bushes && !isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{describeBush(bushes[i])}</span>}
+              {bushes && !plan.isGraft && !isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{describeBush(bushes[i])}</span>}
               {isStarted && <span className="text-[11px] leading-tight text-surface-500 dark:text-surface-400">{plant.health <= 0 ? 'Погибло' : runs[i].outcome === 'ripe' && day >= runs[i].days ? 'Урожай собран' : describeStage(plant.stage, plant.variety)}</span>}
             </li>
           ))}
@@ -204,7 +206,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
             {weakSpots?.some((spots) => spots.length > 0) && <p className="mt-3 text-xs text-surface-500 dark:text-surface-400">Каждую ошибку мы проверили отдельно, как если бы остальной уход был безупречным.</p>}
             {traits?.some((list) => list.length > 0) && <p className="mt-3 text-xs text-surface-500 dark:text-surface-400">Каждую черту мы проверили отдельно, как если бы в остальном куст был обычным.</p>}
             {winners.length === 0 && <p className={`mt-3 ${TEXT}`}>Урожая нет ни у кого. {plans ? 'Начните с ошибок, которые названы выше.' : bushes ? 'Попробуйте условия помягче.' : 'Попробуйте значения помягче.'}</p>}
-            {winners.length === runs.length && <p className={`mt-3 ${TEXT}`}>{bushes ? 'Разницы нет: в таких условиях характер не важен. Попробуйте другое испытание.' : 'Разницы почти нет: в этих пределах растению всё равно.'}</p>}
+            {winners.length === runs.length && <p className={`mt-3 ${TEXT}`}>{bushes ? `Разницы нет: в таких условиях ${plan.isGraft ? 'корни не важны' : 'характер не важен'}. Попробуйте другое испытание.` : 'Разницы почти нет: в этих пределах растению всё равно.'}</p>}
             {lesson && (
               <div className="mt-3 border-t border-surface-200 pt-3 dark:border-surface-700">
                 <p className={TEXT}>{lesson.answer}</p>

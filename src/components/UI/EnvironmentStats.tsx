@@ -1,3 +1,4 @@
+import { getLightHours } from '../../utils/lighting';
 import { getTankPlan } from '../../utils/nutrition';
 import { isGreenhouse } from '../../utils/place';
 import { Suspense, useState, useRef, useEffect } from 'react';
@@ -136,7 +137,9 @@ export const EnvironmentStats = () => {
   const humidity = readSensor(climate.humidity ?? 0, selectedEquipment.sensorHumidityId, SENSOR_RANGE.humidity);
   const co2 = readSensor(climate.co2 ?? 0, selectedEquipment.sensorCo2Id, SENSOR_RANGE.co2);
   const substrateMoisture = readSensor(plant?.waterLevel ?? 0, selectedEquipment.sensorSubstrateId, SENSOR_RANGE.substrate);
-  const photoperiod = plant?.photoperiod ?? 0;
+  // Таймер работает и в пустом саду
+  const lightHours = getLightHours(selectedEquipment);
+  const photoperiod = lightHours ?? plant?.photoperiod ?? 0;
   const exhaustPower = selectedEquipment.exhaustCurrentPower ?? 0;
 
   // Формируем список параметров для отображения
@@ -188,8 +191,8 @@ export const EnvironmentStats = () => {
     });
   }
 
-  // Фотопериод – если есть таймер или ручной режим и есть растение
-  if ((selectedEquipment.timerId || selectedEquipment.lightManualOverride !== null) && plant) {
+  // Фотопериод – если есть таймер или ручной режим
+  if ((selectedEquipment.timerId || selectedEquipment.lightManualOverride !== null) && (plant || lightHours !== null)) {
     params.push({
       key: 'photoperiod',
       value: photoperiod,

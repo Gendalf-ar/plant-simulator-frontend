@@ -18,6 +18,8 @@ export interface GameProgress {
   ownStrains?: { id: string; name: string; note: string }[];
   pollen?: Record<string, number>;
   clones?: { id: string; name: string; cuttings: number }[];
+  tray?: { seeds: { id: string }[] };
+  graftsKnown?: string[];
   /** Чему игрок научился в саду */
   practice?: Record<string, { count: number; day: string }>;
   decorOwned?: string[];

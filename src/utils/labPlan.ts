@@ -6,6 +6,7 @@ import type { LabBush } from '../data/labBush';
 import type { Discovery } from '../data/labBook';
 import { CARE_IDEAS, createCare } from '../data/labCare';
 import { findFactor } from '../data/labText';
+import { getGraftNature } from './graft';
 import { getIdealSetup } from './lab';
 import type { LabFactor } from './lab';
 
@@ -30,6 +31,19 @@ export const getOrdinaryBush = ({ own }: SeedStrain): LabBush => ({ name: 'Об�
 /** Клоны против обычного растения в одинаковых условиях */
 export const createBushPlan = (strain: SeedStrain, bushes: LabBush[] = []): ExperimentPlan =>
   ({ strain, base: createTrial(strain, 'good'), factor: 'watering', values: [], bushes });
+
+/** Прививка: своё растение против того же сорта на чужих корнях. Отбор куст сохраняет и на них */
+export const createGraftPlan = (strain: SeedStrain, roots: SeedStrain[] = []): ExperimentPlan => {
+  const bred = strain.own?.bred;
+  const join = (root: SeedStrain) => {
+    const nature = getGraftNature(strain, root);
+    return bred ? { crop: nature.crop + bred.crop, speed: nature.speed + bred.speed, hardy: nature.hardy + bred.hardy, thrift: nature.thrift + bred.thrift } : nature;
+  };
+  return {
+    ...createBushPlan(strain, [{ name: 'Свои корни', nature: bred }, ...roots.map((root) => ({ name: `Корни: ${root.name}`, nature: join(root), rootId: root.id }))]),
+    isGraft: true,
+  };
+};
 
 /** Опыт из книги открытий. Проверять закон нужно на другом сорте, поэтому тот, на котором его увидели, заменяем похожим */
 export const createBookPlan = ({ strainId, factor, idea, values, isScent }: Discovery, seen?: string): ExperimentPlan => {

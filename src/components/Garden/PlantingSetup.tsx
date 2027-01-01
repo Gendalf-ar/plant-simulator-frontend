@@ -18,7 +18,7 @@ const REQUIRED = [
 
 /** Чего не хватает для посадки и как это получить в одно нажатие */
 export const PlantingSetup = () => {
-  const { inventory, selectedEquipment, profile, equipItem, mixes, clones, parkedGarden } = useGameStore();
+  const { inventory, selectedEquipment, profile, equipItem, mixes, clones, tray, parkedGarden } = useGameStore();
   // Самое просторное место первым: старый бокс мог остаться в инвентаре
   const free = getFreeInventory(inventory, parkedGarden);
   const places = (id: string) => shopService.getById(id)?.price ?? 0;
@@ -31,7 +31,7 @@ export const PlantingSetup = () => {
   const hasSoil = hasSoilFor(usePlantStore.getState().getFreePotIds(), mixes, selectedEquipment.substrateId);
   const missing = REQUIRED.filter(({ key }) => (key === 'substrateId' ? !hasSoil : !selectedEquipment[key]));
   const mostMix = Math.max(0, ...mixes.map((m) => m.liters));
-  const hasSeeds = inventory.some((i) => i.type === 'seed' && i.quantity > 0) || clones.some((c) => c.cuttings > 0);
+  const hasSeeds = inventory.some((i) => i.type === 'seed' && i.quantity > 0) || clones.some((c) => c.cuttings > 0) || tray.seeds.length > 0;
   if (missing.length === 0 && hasSeeds && !potsBusy) return null;
 
   return (

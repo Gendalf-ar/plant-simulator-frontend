@@ -1,8 +1,8 @@
-export type LabMode = 'factor' | 'care' | 'bushes';
+export type LabMode = 'factor' | 'care' | 'bushes' | 'graft';
 
-const MODES: [LabMode, string][] = [['factor', 'Одно условие'], ['care', 'Уход по этапам'], ['bushes', 'Свои клоны']];
+const MODES: [LabMode, string][] = [['factor', 'Одно условие'], ['care', 'Уход по этапам'], ['bushes', 'Свои клоны'], ['graft', 'Прививка']];
 
-/** Что сравниваем: одно условие, весь уход по этапам или кусты с разным характером */
+/** Что сравниваем: одно условие, весь уход по этапам кусты с разным характером или чужие корни */
 export const ModeSwitch = ({ mode, onSwitch }: { mode: LabMode; onSwitch: (mode: LabMode) => void }) => (
   <div className="flex flex-wrap gap-2" role="group" aria-label="Что сравниваем">
     {MODES.map(([key, label]) => (

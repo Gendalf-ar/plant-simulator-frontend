@@ -178,11 +178,24 @@ export const Co2SensorFigure = ({ value }: { value: number }) => (
   </g>
 );
 
-/** Таймер света с суточным диском. 0,0 – центр */
-export const TimerFigure = ({ hour }: { hour: number }) => (
+/** Лампочка: жёлтая с лучами – свет горит, серая – погашен. 0,0 – центр */
+export const LightSign = ({ on }: { on: boolean }) => (
+  <g strokeLinecap="round" strokeLinejoin="round">
+    {on && <circle r={15} fill="#ffe27a" opacity={0.45} />}
+    <circle r={10} fill={on ? '#fffbe6' : '#3c4658'} stroke={on ? '#f0b020' : '#8c97a8'} strokeWidth={1.4} />
+    <path d="M -2.2 3 C -2.2 1.4 -4.3 0.5 -4.3 -2.2 A 4.3 4.3 0 0 1 4.3 -2.2 C 4.3 0.5 2.2 1.4 2.2 3 Z" fill={on ? '#ffc928' : 'none'} stroke={on ? '#a86a00' : '#aeb8c6'} strokeWidth={1.1} />
+    <path d="M -1.9 5 H 1.9 M -1.2 6.8 H 1.2" stroke={on ? '#7a5a1c' : '#aeb8c6'} strokeWidth={1.1} />
+    {!on && <path d="M -6 -6 L 6 6" stroke="#aeb8c6" strokeWidth={1.4} />}
+  </g>
+);
+
+/** Таймер света с суточным диском. Огонёк зелёный, пока таймер держит лампу включённой. 0,0 – центр */
+export const TimerFigure = ({ hour, on }: { hour: number; on: boolean }) => (
   <g>
     <Shot name="timer" half={0.95} k={19} />
     <path d="M 0 0 V -5.6" transform={`translate(0 -3) rotate(${hour * 15})`} stroke="#d2392c" strokeWidth={1.3} strokeLinecap="round" />
+    {on && <circle cx={10.5} cy={-12} r={6} fill="#4be07a" opacity={0.45} />}
+    <circle cx={10.5} cy={-12} r={3.4} fill={on ? '#3fe070' : '#5b2a2a'} stroke="#1d242c" strokeWidth={1} />
   </g>
 );
 

@@ -14,7 +14,7 @@ export const HINTS: Record<string, { title: string; text: string; topic: TopicId
   '/kitchen': { title: 'Кухня', text: 'Уберите урожай в кладовую, когда будете его собирать, и приготовьте блюдо. Начните с салата: для него хватит стола.', topic: 'kitchen' },
   '/rarity': { title: 'Лавка редкостей', text: 'Жетоны приходят сами, когда вы играете. Копить можно сколько угодно.', topic: 'rarity' },
   '/soil': { title: 'Замесы земли', text: 'Выберите культуру, и готовый рецепт уже подобран. Доли можно менять: игра сразу покажет, стало ли лучше.', topic: 'soil' },
-  '/seeds': { title: 'Банк семян', text: 'Здесь хранятся пыльца, черенки и сорта, которые вы вывели.', topic: 'breeding' },
+  '/seeds': { title: 'Банк семян', text: 'Здесь проращивают семена и хранят пыльцу, черенки и сорта, которые вы вывели.', topic: 'breeding' },
 };
 
 export const getHintId = (path: string, tab: string | null): string | null =>

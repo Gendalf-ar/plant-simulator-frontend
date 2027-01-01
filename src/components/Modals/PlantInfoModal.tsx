@@ -6,6 +6,7 @@ import { ExamBlock } from '../Plant/ExamBlock';
 import { findTroubles, isMystery } from '../../utils/exam';
 import type { AilmentId } from '../../data/ailments';
 import { TrainingBlock } from '../Plant/TrainingBlock';
+import { GraftBlock } from '../Plant/GraftBlock';
 import { NatureBlock } from '../Plant/NatureBlock';
 import { getPlantLook } from '../../utils/plantLook';
 import { getNow } from '../../utils/clock';
@@ -213,6 +214,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
           <CropForecastLine plant={plant} />
           <DiaryPanel key={`diary-${plant.plantId}`} plant={plant} />
           <TrainingBlock key={`training-${plant.plantId}`} plant={plant} />
+          <GraftBlock plant={plant} />
           <NatureBlock plant={plant} />
           <CropLine plant={plant} />
           <NeighborLine plant={plant} />

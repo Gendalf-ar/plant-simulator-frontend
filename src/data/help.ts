@@ -12,7 +12,7 @@ import { COOL, ORDER_BONUS, ORDER_STRENGTH } from '../utils/scent';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'clones' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'sprouting' | 'clones' | 'grafting' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -337,6 +337,29 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Клона из питомника можно испытать в лаборатории: рядом с обычным растением он проживёт жару, холод или редкий полив. Черенки на это не тратятся.',
     ],
     link: { to: '/seeds', label: 'В питомник' },
+  },
+  {
+    id: 'sprouting', title: 'Проращивание', icon: 'plant.seed',
+    text: [
+      'Семя можно разбудить ещё до посадки. Положите его на блюдце с салфеткой в банке семян: пока в саду нет места, корешок уже растёт.',
+      'Семени нужны вода, воздух и тепло. На сухой салфетке оно спит, в воде ему нечем дышать, а на холоде всё идёт очень медленно.',
+      'Томатам и перцам нужно больше тепла, чем зелени. Переставьте блюдце и посмотрите, как изменится время.',
+      'Готовое семя сажают как обычно, и оно сразу становится ростком. Торопиться незачем: на блюдце оно подождёт сколько угодно.',
+      'Не хотите возиться – сажайте семя сразу в землю, там оно тоже взойдёт.',
+    ],
+    link: { to: '/seeds', label: 'К блюдцу' },
+  },
+  {
+    id: 'grafting', title: 'Прививка томатов', icon: 'plant.sprout',
+    text: [
+      'С 5 уровня томат можно вырастить на корнях другого сорта. Корни выбирают при посадке, и годится любой томат, который вы уже собирали.',
+      'Чем дольше растёт сорт, тем мощнее у него корни. На сильных корнях плодов больше, но куст поспевает позже. На слабых – наоборот.',
+      'Выносливость и экономность тоже приходят от корней. Сорт, который легко болеет от жары, станет крепче на корнях выносливого.',
+      'Пока растение – росток, место прививки срастается. Держите влажность воздуха от 65% и температуру 20–28 °C: чем лучше приживётся, тем больше дадут корни.',
+      'У каждой пары свой результат. Его можно узнать заранее: в лаборатории выберите «Свой опыт», потом «Прививка».',
+      'Черенок с привитого куста вырастет уже на своих корнях.',
+    ],
+    link: { to: '/lab?own=1', label: 'В лабораторию' },
   },
   {
     id: 'selection', title: 'Отбор', icon: 'plant.flowering',

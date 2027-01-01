@@ -36,6 +36,19 @@ export const isLightCurrentlyOn = (selectedEquipment: LightSettings): boolean =>
   }
 };
 
+const pad = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+
+/** Горит ли лампа и когда это изменится. Таймер живёт по часам игрока, а не по игровым дням */
+export const describeLight = (settings: LightSettings, dim = 100): { isOn: boolean; text: string } => {
+  const isOn = dim > 0 && isLightCurrentlyOn(settings);
+  const { lightManualOverride: manual, timerId, timerOnHour, timerOffHour } = settings;
+  if (dim === 0) return { isOn, text: 'Не светит: яркость на нуле' };
+  if (manual !== null) return { isOn, text: isOn ? 'Включена вручную' : 'Выключена вручную' };
+  const [on, off] = timerId ? [timerOnHour ?? 8, timerOffHour ?? 20] : [8, 8 + NATURAL_HOURS];
+  if (on === off) return { isOn, text: 'Горит круглые сутки' };
+  return { isOn, text: isOn ? `Горит, погаснет в ${pad(off)}` : `Погашена, включится в ${pad(on)}` };
+};
+
 /** Фотопериодные сорта зацветают, когда день не длиннее этого */
 export const FLOWERING_HOURS = 12;
 /** За окном день и ночь поровну */

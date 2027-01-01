@@ -16,6 +16,7 @@ import { addClimate } from './climateLog';
 import { addScentLog } from './scent';
 import { addPoint, trackCare } from './diary';
 import { getGrowthSpeed } from './growthTime';
+import { heal } from './graft';
 import { getNatureStress } from './nature';
 import { getClimateTargets, getCoolerTarget, getHeaterTarget } from './climateTargets';
 import { isAsleep, isRipe } from './plantNeeds';
@@ -739,6 +740,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     // Спелое растение уже набрало вес, дневник закрыт. Если оно созрело без игрока, дни после спелости не в счёт
     const lived = Math.max(0, elapsedDays - (plant.growthDays ?? elapsedDays) - (life.ripeDays ?? 0));
     if (ripe) return grown;
+    if (grown.graft && plant.stage === 'sprout') grown.graft = heal(grown.graft, lived, grown.temperature, grown.humidity);
     // Непогода учтена отдельно, поэтому в записи об уходе идёт спокойный воздух
     const logged = exposure > 0 ? { ...grown, temperature, humidity: newCommonHumidity } : grown;
     return {

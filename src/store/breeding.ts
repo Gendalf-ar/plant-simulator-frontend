@@ -7,6 +7,7 @@ import type { PlantNature } from '../types/plant';
 import { isBetterNature, isWorthCard } from '../utils/nature';
 import { updateRosinAchievements } from '../utils/rosinAchievements';
 import type { ClonesState } from './clones';
+import type { TrayState } from './tray';
 import type { DailyState } from './daily';
 import { usePlantStore } from './plantStore';
 import type { ProcessingState } from './processing';
@@ -41,7 +42,7 @@ export interface BreedingState {
   deleteStrain: (id: string) => boolean;
 }
 
-interface Owner extends BreedingState, Pick<ProcessingState, 'batches' | 'rosin' | 'rosinStats' | 'pressNotes' | 'prepNotes'>, Pick<DailyState, 'album'>, Pick<ClonesState, 'clones'> {
+interface Owner extends BreedingState, Pick<ProcessingState, 'batches' | 'rosin' | 'rosinStats' | 'pressNotes' | 'prepNotes'>, Pick<DailyState, 'album'>, Pick<ClonesState, 'clones'>, Pick<TrayState, 'tray'> {
   inventory: { id: string; name: string; quantity: number }[];
   achievements: Achievement[];
   addSeed: (strainId: string) => boolean;
@@ -140,8 +141,9 @@ export const createBreeding = <T extends Owner>(setState: StoreApi<T>['setState'
     },
 
     getDeleteProblem: (id) => {
-      const { batches, rosin, clones } = get();
+      const { batches, rosin, clones, tray } = get();
       if (usePlantStore.getState().getAllPlants().some((p) => p.strainId === id || p.pollinated?.fatherId === id)) return 'Этот сорт сейчас растёт в саду';
+      if (tray.seeds.some((s) => s.strainId === id)) return 'Семя этого сорта прорастает на блюдце';
       if (clones.some((c) => c.strainId === id)) return 'Растение этого сорта есть в питомнике';
       if ([...batches, ...rosin].some((b) => b.strainId === id)) return 'Урожай этого сорта лежит в мастерской';
       return null;

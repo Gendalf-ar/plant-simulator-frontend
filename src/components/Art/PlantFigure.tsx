@@ -59,6 +59,16 @@ const Ties = ({ base }: { base: string }) => {
   );
 };
 
+/** Место прививки: косой срез под прозрачной прищепкой */
+const GraftClip = ({ k }: { k: number }) => (
+  <g transform={`translate(0 ${-9 * k}) scale(${k})`} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M -3.2 2.6 L 3.2 -2.2" stroke="#6b4a22" strokeWidth={1.5} />
+    <path d="M -4.4 -4.6 H 4 Q 5.4 -4.6 5.4 -3.2 V 3.4 Q 5.4 4.8 4 4.8 H -4.4 Z" fill="#8fd0ee" fillOpacity={0.72} stroke="#2c7ca3" strokeWidth={0.9} />
+    <path d="M 5 -2.4 L 11.5 -5.4 M 5 2.6 L 11.5 5" stroke="#2c7ca3" strokeWidth={2.1} />
+    <path d="M -2.8 -3 H 2.6" stroke="#fff" strokeWidth={1.1} opacity={0.9} />
+  </g>
+);
+
 type Layer = PlantFrame['layers'][number];
 
 /** Снимок со всеми оттенками, пятнами и насекомыми */
@@ -71,11 +81,12 @@ interface Drawn extends PlantFrame {
   insectSize: number;
   isDead: boolean;
   isTied: boolean;
+  isGrafted: boolean;
   ailments: string[];
   hasLadybugs: boolean;
 }
 
-const Snapshot = ({ base, layers, wide, high, insectSize: size, isDead, isTied, ailments, hasLadybugs, ms }: Drawn & { ms: number }) => {
+const Snapshot = ({ base, layers, wide, high, insectSize: size, isDead, isTied, isGrafted, ailments, hasLadybugs, ms }: Drawn & { ms: number }) => {
   // Исчезнувший оттенок остаётся прозрачным: так он гаснет, а не пропадает
   const [seen, setSeen] = useState(() => layers.map((layer) => ({ ...layer, isReady: true })));
   const fresh = layers.filter(({ name }) => !seen.some((s) => s.name === name));
@@ -95,6 +106,7 @@ const Snapshot = ({ base, layers, wide, high, insectSize: size, isDead, isTied, 
       {[...seen].sort((a, b) => getRank(a) - getRank(b)).map(({ name, isReady }) => <Shot key={name} name={name} opacity={getOpacity(name)} isReady={isReady} />)}
       {hasInsects && <Suspense fallback={null}><Insects base={base} size={size} ailments={ailments} hasLadybugs={hasLadybugs} /></Suspense>}
       <Fade show={isTied}><Ties base={base} /></Fade>
+      <Fade show={isGrafted}><g transform={`scale(${(1 / wide).toFixed(3)}, ${(1 / high).toFixed(3)})`}><GraftClip k={size < 1 ? 0.6 : 1} /></g></Fade>
     </g>
   );
 };
@@ -119,8 +131,8 @@ export const PlantFigure = memo(({ diseases = [], hasLadybugs = false, animated 
   const [wide, high] = getSpread(look);
   const live: Drawn = {
     ...frame, wide: frame.scale * wide, high: frame.scale * high, insectSize: look.stage === 'sprout' ? 0.55 : 1,
-    isDead, isTied: look.tied ?? false, ailments: diseases, hasLadybugs,
-    look: JSON.stringify([frame, wide, high, isDead, look.tied, diseases, hasLadybugs]),
+    isDead, isTied: look.tied ?? false, isGrafted: look.grafted ?? false, ailments: diseases, hasLadybugs,
+    look: JSON.stringify([frame, wide, high, isDead, look.tied, look.grafted, diseases, hasLadybugs]),
   };
   const [isDrooping, setIsDrooping] = useState(false);
   const ms = isDrooping ? morphMs * DROOP_SHARE : morphMs;

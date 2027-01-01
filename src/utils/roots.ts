@@ -8,6 +8,8 @@ import { getRootFill, isAutoflower, isCrowded } from './pots';
 export type RootState = 'dead' | 'rot' | 'wet' | 'burn' | 'dry' | 'crowded' | 'fine' | 'seed';
 
 const DRY_WATER = 20;
+/** С какого прогресса из семени виден корешок */
+export const ROOT_FROM = 35;
 
 export const getRootState = (plant: PlantState): RootState => {
   if (isDead(plant)) return 'dead';
@@ -32,7 +34,9 @@ export const describeRoots = (plant: PlantState): { title: string; text: string 
     case 'crowded': return { title: 'Корням тесно', text: isAutoflower(plant)
       ? 'Они кружат вдоль стенок. Автоцвет созреет в срок, но куст останется небольшим. Для следующего возьмите горшок просторнее.'
       : 'Они кружат вдоль стенок, рост немного замедлился. В следующий раз возьмите горшок просторнее.' };
-    case 'seed': return { title: 'Корней ещё нет', text: 'Семя только набухает. Первый корешок появится вместе с ростком.' };
+    case 'seed': return plant.progress < ROOT_FROM
+      ? { title: 'Корней ещё нет', text: 'Семя набухает и просыпается.' }
+      : { title: 'Корешок проклюнулся', text: 'Он ищет дорогу вниз, к воде. Следом покажется росток.' };
     default: return { title: 'Корни здоровы', text: `Белые и крепкие.${isHydro ? '' : getRootFill(plant) < 0.45 ? ' Места ещё много.' : ' Земля оплетена хорошо, места хватает.'}` };
   }
 };
