@@ -7,7 +7,7 @@ import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurrentlyOn } from './lighting';
 import { addToLog, applyWatering, getBurn, getFeedScore, getFeedState } from './nutrition';
-import { readSensor } from './sensors';
+import { readSensor, SENSOR_RANGE } from './sensors';
 import { rangeScore } from './conditions';
 import { getBasilShare, getPollinatorShare, needsBees } from './neighbors';
 import { getAilmentDrain, stepAilments, tireHelpers } from './ailments';
@@ -181,8 +181,8 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   const hasCo2Sensor = !!selectedEquipment.sensorCo2Id;
   const hasSubstrateSensor = !!sensorSubstrateId;
   // Автоматика видит климат глазами датчиков: точный реагирует раньше
-  const seenTemp = readSensor(commonTemp, selectedEquipment.sensorTempId, 5);
-  const seenHumidity = readSensor(commonHumidity, selectedEquipment.sensorHumidityId, 12);
+  const seenTemp = readSensor(commonTemp, selectedEquipment.sensorTempId, SENSOR_RANGE.temperature);
+  const seenHumidity = readSensor(commonHumidity, selectedEquipment.sensorHumidityId, SENSOR_RANGE.humidity);
 
   // ---- 6. UV/IR параметры ----
   const uvEnabled = selectedEquipment.uvEnabled ?? false;
@@ -266,21 +266,29 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
             const perPower = getExhaustExchange(1, room);
             return perPower > 0 ? Math.min(1, Math.max(0, ((need - exchange) / perPower - vent.minPower) / (vent.maxPower - vent.minPower))) : 0;
           };
+          // В большом боксе та же вытяжка меняет воздух медленнее, поэтому и поправка мельче
+          const gain = Math.min(1, baseBoxVolume / room.volume);
           let powerFromTemp = 0;
           if (targetTemperature !== null) {
             // Проветривать есть смысл, только если снаружи прохладнее
-            if (roomTemp < commonTemp) powerFromTemp = toRatio(getVentForHeat({ target: targetTemperature, seen: seenTemp, outside: roomTemp, heat: lampHeat * volumeFactor, wallLoss: getWallLoss(room) }));
+            if (roomTemp < commonTemp) powerFromTemp = toRatio(getVentForHeat({ target: targetTemperature, seen: seenTemp, gain, outside: roomTemp, heat: lampHeat * volumeFactor, wallLoss: getWallLoss(room) }));
           }
           let powerFromHum = 0;
           if (hasHumiditySensor && targetHumidity !== null) {
-            if (freshHumidity < commonHumidity) powerFromHum = toRatio(getVentForDamp({ target: targetHumidity, seen: seenHumidity, fresh: freshHumidity, moisture }));
+            if (freshHumidity < commonHumidity) powerFromHum = toRatio(getVentForDamp({ target: targetHumidity, seen: seenHumidity, gain, fresh: freshHumidity, moisture }));
           }
           const combinedRatio = Math.max(0.1, powerFromTemp, powerFromHum);
           // Проветривание унесло бы нужное тепло и влагу. Но без свежего воздуха растения останутся без CO₂
           const isDry = hasHumiditySensor && targetHumidity !== null && seenHumidity < targetHumidity;
           const isCold = targetTemperature !== null && seenTemp < targetTemperature && roomTemp < commonTemp;
           isExhaustResting = powerFromTemp === 0 && powerFromHum === 0 && (isDry || isCold) && commonCo2 > air.outdoorCo2 - STALE_CO2;
-          targetPower = vent.minPower + (vent.maxPower - vent.minPower) * combinedRatio;
+          // Обороты меняются плавно: мотор не прыгает с малых на полные из-за одной ступеньки датчика
+          const before = selectedEquipment.exhaustCurrentPower;
+          const now = before === null || before === undefined ? combinedRatio : before / 100;
+          const ramp = air.ventRamp * seconds;
+          // Из-за мелочи обороты не трогаем, иначе мотор дрожал бы
+          const wanted = Math.abs(combinedRatio - now) < air.ventDeadband ? now : combinedRatio;
+          targetPower = vent.minPower + (vent.maxPower - vent.minPower) * Math.min(now + ramp, Math.max(now - ramp, wanted));
         } else {
           // Без контроллера вытяжка тихо проветривает, чтобы не пересушить воздух
           targetPower = vent.minPower;

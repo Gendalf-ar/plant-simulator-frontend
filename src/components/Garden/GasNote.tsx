@@ -1,6 +1,6 @@
 import { useGameStore } from '../../store/gameStore';
 import { CO2_WITHOUT_SENSOR } from '../../utils/growthCalculator';
-import { readSensor } from '../../utils/sensors';
+import { readSensor, SENSOR_RANGE } from '../../utils/sensors';
 
 /** Что сейчас делает баллон и хватит ли его против вентиляции */
 export const GasNote = ({ target }: { target: number | null }) => {
@@ -9,7 +9,7 @@ export const GasNote = ({ target }: { target: number | null }) => {
   if (co2Mode === 'off' || !co2Remaining) return null;
   const isManual = co2Mode === 'on';
   const aim = sensorCo2Id && climateControllerId && target !== null ? target : CO2_WITHOUT_SENSOR;
-  const level = sensorCo2Id ? ` Сейчас ${Math.round(readSensor(climate.co2, sensorCo2Id, 200))} ppm${isManual ? '' : `, цель ${aim}`}.` : '';
+  const level = sensorCo2Id ? ` Сейчас ${Math.round(readSensor(climate.co2, sensorCo2Id, SENSOR_RANGE.co2))} ppm${isManual ? '' : `, цель ${aim}`}.` : '';
   const { gasCeiling } = climate;
   const isWeak = gasCeiling !== undefined && !isManual && gasCeiling < aim - 5;
 

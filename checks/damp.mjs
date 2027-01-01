@@ -53,6 +53,14 @@ start({ gear: { ...MINE, climateControllerId: 'climate-pro' } }); { const r = li
 start({ n: 0 }); { const r = live(1500); ok(r.h > 52 && r.h < 66, 'пустой бокс', text(r)); }
 for (const season of ['summer', 'autumn']) { start({ box: 'box-greenhouse-large', season, day: season === 'summer' ? 9 : 16 }); const r = live(3000); ok(r.h < 67, `теплица, ${season}`, text(r)); }
 
+// Как на видео игрока: простой термометр, большой бокс, цель рядом с комнатной. Вытяжка не мечется
+for (const box of ['box-growbox-small', 'box-growbox-xl', 'box-greenhouse-large']) for (const sensors of [{}, { sensorTempId: 'sensor-thermometer-basic', sensorHumidityId: 'sensor-hygrometer-basic' }]) for (const targetTemperature of [22, 24, 24.5, 25, 26]) {
+  start({ box, n: 3, season: 'summer', day: 8, gear: { ...MINE, ...sensors }, set: { targetTemperature, targetHumidity: 58 } }); live(600, 1);
+  let jump = 0, low = 100, high = 0, before = null, turns = 0, way = 0; const temps = [];
+  for (let i = 0; i < 90; i++) { const { power, t } = live(1, 1); temps.push(t); low = Math.min(low, power); high = Math.max(high, power); if (before !== null && power !== before) { jump = Math.max(jump, Math.abs(power - before)); const to = Math.sign(power - before); if (way && to !== way) turns++; way = to; } before = power; }
+  ok(jump <= 4 && high - low <= 15 && turns < 20 && Math.max(...temps) - Math.min(...temps) < 0.5, `вытяжка спокойна: ${box}, цель ${targetTemperature}, ${sensors.sensorTempId ?? 'хороший датчик'}`, `${low}–${high}%, шаг ${jump}, разворотов ${turns}, ${Math.min(...temps).toFixed(2)}–${Math.max(...temps).toFixed(2)}°`);
+}
+
 // Без кондиционера чудес нет, и совет честный
 const { coolerId, ...noCooler } = MINE;
 start({ gear: noCooler, day: 15 }); { const r = live(1500); out('INFO без кондиционера', text(r)); const say = A.getAirAdvice('damp', g().selectedEquipment, 24, 28); ok(/кондиционер/.test(say), 'совет – поставить кондиционер', say); }

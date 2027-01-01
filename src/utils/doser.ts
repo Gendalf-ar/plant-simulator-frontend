@@ -1,13 +1,14 @@
 import { EQUIPMENT_SHOP } from '../config/equipment';
-import { chooseDose, ELEMENTS, getPpm, getTankPlan, PH_BEST } from './nutrition';
+import { chooseDose, ELEMENTS, getPpm, getPpmPerMl, getTankPlan, PH_BEST } from './nutrition';
 import type { NPK } from './nutrition';
 import { readMeter } from './sensors';
 import { getSettingsLink } from './settingsLink';
 
 /** Без TDS-датчика дозатор работает на глаз и недоливает, чтобы не сжечь корни */
 const BLIND_SHARE = 0.85;
-/** Дольше этого не сравниваем: столько доз точно хватает на полный бак */
-const MAX_DOSES = 12;
+/** Какую долю нормы вносим за раз, когда прикидываем свежий раствор, и сколько раз */
+const PORTION = 0.04;
+const MAX_DOSES = 50;
 
 type Stock = { id: string; type: string; quantity: number }[];
 type Plants = Parameters<typeof getTankPlan>[0];
@@ -65,25 +66,28 @@ export const getFreshMix = (aim: NPK, liters: number, stock: Stock): NPK => {
     const dose = chooseDose(npk, aim, liters, left);
     if (!dose) break;
     const { npkPercent } = dose.config;
-    const by = (dose.ml * 10) / liters;
+    // Мелкими порциями, как льёт дозатор: одной большой состав легко проскочить
+    const ml = Math.min(dose.ml, (getPpm(aim) * PORTION) / getPpm(getPpmPerMl(dose.config, liters)));
+    const by = (ml * 10) / liters;
     npk = { n: npk.n + npkPercent.n * by, p: npk.p + npkPercent.p * by, k: npk.k + npkPercent.k * by };
-    left = left.map((item) => (item.id === dose.config.id ? { ...item, quantity: item.quantity - dose.ml } : item));
+    left = left.map((item) => (item.id === dose.config.id ? { ...item, quantity: item.quantity - ml } : item));
   }
   return npk;
 };
 
 /**
- * Состав остался от прошлой стадии, и пора налить чистую воду.
+ * Состав остался от прошлой стадии, и пора понемногу заменить его новым.
  * Меняем, только если своими удобрениями выйдет заметно лучше, иначе дозатор лил бы их зря.
  */
-export const isStaleMix = (npk: NPK, aim: NPK, isPro: boolean, liters: number, stock: Stock): boolean => {
+export const isStaleMix = (npk: NPK, aim: NPK, isPro: boolean, liters: number, stock: Stock, isChanging = false): boolean => {
   const total = getPpm(npk) / getPpm(aim);
   if (total <= 0) return false;
   // Общую крепость дозатор поправит водой, поэтому смотрим только на состав
   const even = scale(npk, 1 / Math.max(1, total));
-  const limit = isPro ? 1.35 : 2.2;
+  // Начатую замену доводим почти до новой нормы
+  const limit = isChanging ? 1.1 : isPro ? 1.35 : 2.2;
   if (!ELEMENTS.some((el) => even[el] > aim[el] * limit)) return false;
-  return getMiss(getFreshMix(aim, liters, stock), aim) < getMiss(even, aim) * 0.5;
+  return getMiss(getFreshMix(aim, liters, stock), aim) < getMiss(even, aim) * (isChanging ? 0.8 : 0.5);
 };
 
 interface Lack {
@@ -127,6 +131,19 @@ const getLacks = (eq: DoserGear, inventory: Stock, plants: Plants): Lack[] => {
   return lacks;
 };
 
+/** Что дозатор делает сейчас. Раствор меняется постепенно, и без подписи кажется, что ничего не происходит */
+const getDoserJob = (eq: DoserGear, plants: Plants): string => {
+  const goal = getDoserAim(eq, plants);
+  const ppm = readMeter(getPpm(eq.tankNPK), eq.autoTDSMeterId);
+  if (goal && ppm > goal.maxPpm) return 'Дозатор понемногу разбавляет раствор, потом займётся pH.';
+  if (goal && ppm < getPpm(goal.aim) * 0.97) return 'Дозатор понемногу добавляет удобрение, потом займётся pH.';
+  const ph = getDoserPH(eq);
+  if (ph && Math.abs(ph.target - eq.tankPH) > ph.spare) {
+    return `Дозатор понемногу ${ph.target > eq.tankPH ? 'поднимает' : 'опускает'} pH. Цель – ${ph.target.toLocaleString('ru-RU')}.`;
+  }
+  return 'Дозатор сам держит ppm и pH.';
+};
+
 /** Справляется ли дозатор сам, а если нет – чего ему не хватает */
 export const getDoserState = (eq: DoserGear, inventory: Stock, plants: Plants): DoserState | null => {
   if (!eq.autoFertilizerId) return null;
@@ -136,5 +153,5 @@ export const getDoserState = (eq: DoserGear, inventory: Stock, plants: Plants): 
   const lacks = getLacks(eq, inventory, plants);
   if (isOff) return { text: 'Дозатор стоит, но выключен.', isOk: false, isOff, more: lacks };
   const [first, ...more] = lacks;
-  return first ? { ...first, isOk: false, more } : { text: 'Дозатор сам держит ppm и pH.', isOk: true };
+  return first ? { ...first, isOk: false, more } : { text: getDoserJob(eq, plants), isOk: true };
 };

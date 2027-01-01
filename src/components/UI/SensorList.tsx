@@ -2,7 +2,7 @@ import { getEquipmentImage } from '../../data/imagePaths';
 import { useGameStore } from '../../store/gameStore';
 import { usePlantStore } from '../../store/plantStore';
 import { getPpm } from '../../utils/nutrition';
-import { readMeter, readSensor } from '../../utils/sensors';
+import { readMeter, readSensor, SENSOR_RANGE } from '../../utils/sensors';
 
 const format = (value: number, digits = 0) => value.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
@@ -19,10 +19,10 @@ export const SensorList = () => {
   const getTds = (id: string | null) => (hasWater ? `${format(readMeter(getPpm(getSolution().npk), id))} ppm` : null);
   const { sensorTempId, sensorHumidityId, sensorCo2Id, sensorSubstrateId, phMeterId, autoPHMeterId, tdsMeterId, autoTDSMeterId } = equipment;
   const rows: { id: string | null; label: string; value: string | null; empty?: string }[] = [
-    { id: sensorTempId, label: 'Температура', value: `${format(readSensor(climate.temperature ?? 0, sensorTempId, 5), 1)} °C` },
-    { id: sensorHumidityId, label: 'Влажность воздуха', value: `${format(readSensor(climate.humidity ?? 0, sensorHumidityId, 12))}%` },
-    { id: sensorCo2Id, label: 'CO₂', value: `${format(readSensor(climate.co2 ?? 0, sensorCo2Id, 200))} ppm` },
-    { id: sensorSubstrateId, label: 'Влажность субстрата', value: plant ? `${format(readSensor(plant.waterLevel, sensorSubstrateId, 20))}%` : null, empty: 'нет растений' },
+    { id: sensorTempId, label: 'Температура', value: `${format(readSensor(climate.temperature ?? 0, sensorTempId, SENSOR_RANGE.temperature), 1)} °C` },
+    { id: sensorHumidityId, label: 'Влажность воздуха', value: `${format(readSensor(climate.humidity ?? 0, sensorHumidityId, SENSOR_RANGE.humidity))}%` },
+    { id: sensorCo2Id, label: 'CO₂', value: `${format(readSensor(climate.co2 ?? 0, sensorCo2Id, SENSOR_RANGE.co2))} ppm` },
+    { id: sensorSubstrateId, label: 'Влажность субстрата', value: plant ? `${format(readSensor(plant.waterLevel, sensorSubstrateId, SENSOR_RANGE.substrate))}%` : null, empty: 'нет растений' },
     { id: phMeterId, label: 'pH раствора', value: getPh(phMeterId), empty: 'бак пуст' },
     { id: autoPHMeterId, label: 'pH для автодозатора', value: getPh(autoPHMeterId), empty: 'бак пуст' },
     { id: tdsMeterId, label: 'Питание раствора', value: getTds(tdsMeterId), empty: 'бак пуст' },

@@ -35,7 +35,7 @@ const state = (...plants) => D.getDoserState(g().selectedEquipment, g().inventor
 
 // Снимок игрока: 305 ppm при норме 270, оба датчика PRO
 set({ ...PRO, targetPH: 6.2, tankWater: 28, tankPH: 6.25, tankNPK: { n: 144, p: 54, k: 108 } });
-for (let i = 0; i < 5; i++) g().runDoser([p()]);
+for (let i = 0; i < 60; i++) g().runDoser([p()]);
 ok(Math.abs(ppm() / norm('vegetative') - 1) < 0.05, 'крепкий раствор со снимка разбавлен до нормы', `${Math.round(ppm())} при норме ${Math.round(norm('vegetative'))}`);
 ok(Math.abs(sol().ph - 6.2) < 0.15, 'и pH на месте', sol().ph.toFixed(2));
 
@@ -52,14 +52,14 @@ for (const [name, gear, low, high, phOff] of [['PRO', PRO, 0.96, 1.06, 0.13], ['
   }
   ok(worst[0] >= low && worst[1] <= high, `${name}: ppm у нормы`, worst.map((v) => v.toFixed(2)).join('–'));
   ok(ph <= phOff, `${name}: pH у цели`, ph.toFixed(2));
-  ok(slow < 40 && tiny === 0, `${name}: выравнивает и останавливается, ничего не льёт зря`, `до ${slow} с`);
+  ok(slow < 320 && tiny === 0, `${name}: выравнивает и останавливается, ничего не льёт зря`, `до ${slow} с`);
 }
 
 // Только дозатор, без датчиков
 set(); for (let i = 0; i < 200; i++) g().runDoser([p()]);
 ok(ppm() / norm('vegetative') > 0.8 && ppm() / norm('vegetative') < 0.9 && sol().ph > 6.5, 'без датчиков ppm на глаз, pH не трогает', `${(ppm() / norm('vegetative')).toFixed(2)}, pH ${sol().ph.toFixed(2)}`);
 ok(/pH-датчик/.test(state(p())?.text) && state(p()).to.includes('autoPHMeters'), 'и говорит, что нужен pH-датчик');
-{ set({ tankNPK: { n: 400, p: 130, k: 260 } }); for (let i = 0; i < 9; i++) g().runDoser([p()]); ok(ppm() / norm('vegetative') < 1.3, 'но крепкий раствор разбавит'); }
+{ set({ tankNPK: { n: 400, p: 130, k: 260 } }); for (let i = 0; i < 200; i++) g().runDoser([p()]); ok(ppm() / norm('vegetative') < 1.3, 'но крепкий раствор разбавит'); }
 
 // Смена стадии и чужие удобрения
 set(PRO); for (let i = 0; i < 200; i++) g().runDoser([p()]); const veg = { ...sol().npk }; for (let i = 0; i < 200; i++) g().runDoser([p('flowering')]);
@@ -69,7 +69,7 @@ for (const [name, gear] of [['PRO', PRO], ['базовые', BASIC], ['без д
   if (used('fertilizer') !== first) ok(false, `одно удобрение: ${name}, ${only.id}, ${stage} – льёт без конца`, used('fertilizer') - first);
 }
 ok(true, 'с одним неподходящим удобрением раствор не меняется по кругу');
-set({ ...PRO, autoFertilizerByPlan: false, autoFertilizerTargetN: 100, autoFertilizerTargetP: 50, autoFertilizerTargetK: 80, tankNPK: { n: 300, p: 150, k: 240 } }); for (let i = 0; i < 90; i++) g().runDoser([p()]); ok(Math.abs(ppm() - 230) < 13, 'свои числа тоже держит', Math.round(ppm()));
+set({ ...PRO, autoFertilizerByPlan: false, autoFertilizerTargetN: 100, autoFertilizerTargetP: 50, autoFertilizerTargetK: 80, tankNPK: { n: 300, p: 150, k: 240 } }); for (let i = 0; i < 300; i++) g().runDoser([p()]); ok(Math.abs(ppm() - 230) < 13, 'свои числа тоже держит', Math.round(ppm()));
 set({ ...PRO, tankNPK: { n: 50, p: 20, k: 30 } }); g().runDoser([p('seed')]); ok(ppm() === 100, 'для одних семян крепость не меняет');
 
 // Чего не хватает
@@ -84,7 +84,7 @@ set(PRO); g().runDoser([p()], 3600); ok(Math.abs(ppm() / norm('vegetative') - 1)
 // Как на снимке игрока: выключен, удобрений и PH- нет. Называем сразу всё
 set({ ...PRO, autoFertilizerEnabled: false, tankPH: 7.4 }, []); { const st = state(p('flowering')); ok(st.isOff && st.more.length === 2 && /удобрени/.test(st.more[0].text) && /PH-/.test(st.more[1].text), 'выключен и пуст – перечисляем всё', JSON.stringify(st.more.map((m) => m.label))); }
 set({ ...PRO, tankPH: 7.4 }, []); ok(state(p('flowering')).more.length === 1, 'включён, но без запасов – два пункта');
-set({ ...PRO, tankPH: 7.4, autoFertilizerByPlan: false, autoFertilizerTargetN: 90, autoFertilizerTargetP: 110, autoFertilizerTargetK: 165, tankNPK: { n: 115, p: 43, k: 86 } }); g().runDoser([p('flowering')], 3600); { const q = sol().npk; ok(Math.abs(q.n - 90) < 20 && Math.abs(q.p - 110) < 20 && Math.abs(q.k - 165) < 25 && Math.abs(sol().ph - 6.2) < 0.15, 'его числа с запасами выходят', JSON.stringify(q) + sol().ph.toFixed(2)); }
+set({ ...PRO, tankPH: 7.4, autoFertilizerByPlan: false, autoFertilizerTargetN: 90, autoFertilizerTargetP: 110, autoFertilizerTargetK: 165, tankNPK: { n: 115, p: 43, k: 86 } }); for (let i = 0; i < 12; i++) g().runDoser([p('flowering')], 20); g().runDoser([p('flowering')], 3600); { const q = sol().npk; ok(Math.abs(q.n - 90) < 20 && Math.abs(q.p - 110) < 20 && Math.abs(q.k - 165) < 25 && Math.abs(sol().ph - 6.2) < 0.15, 'его числа с запасами выходят', JSON.stringify(q) + sol().ph.toFixed(2)); }
 set({ ...PRO, tankPH: 7.4, autoFertilizerByPlan: false, autoFertilizerTargetN: 90, autoFertilizerTargetP: 110, autoFertilizerTargetK: 165, tankNPK: { n: 0, p: 0, k: 0 } }); g().runDoser([p('flowering')], 3600); out('INFO с чистой воды', JSON.stringify(sol().npk));
 // pH выравнивается и без удобрений, и с каплей на дне флакона, в обе стороны и в большом баке
 for (const [name, stock] of [['без удобрений', []], ['с каплей удобрения', ferts(2).map((f) => ({ ...f, quantity: 0.4 }))]]) for (const tankPH of [7.4, 4.8]) for (const liters of [10, 60]) {
@@ -103,6 +103,16 @@ for (const [name, stock] of [['без удобрений', []], ['с капле�
   set(full, ACID); g().setAutoFertilizerPicks(only); ok(/category=fertilizers/.test(state(p()).to), 'нет никаких – в магазин');
   set(full, all); g().setAutoFertilizerPicks(only); g().setAutoFertilizerPicks(undefined); g().runDoser([p()], 3600); ok(ppm() > 0, 'снова любые');
   const K = await L('utils/gearKit.ts'); set(full, all); g().setAutoFertilizerPicks(only); const kit = K.readKit(g().selectedEquipment); ok(JSON.stringify(kit.settings.autoFertilizerPicks) === JSON.stringify(only), 'набор приборов помнит выбор'); }
+// Раствор меняется плавно: ни одного прыжка, и скорость не зависит от бака
+for (const liters of [5, 30, 120]) for (const [name, eq] of [['снизу', { tankPH: 7.4, tankNPK: { n: 50, p: 17, k: 33 } }], ['сверху', { tankPH: 5, tankNPK: { n: 180, p: 60, k: 120 } }]]) {
+  set({ ...PRO, ...eq, tankCapacity: liters, tankWater: liters }); let jump = 0, jumpPh = 0, done = 0;
+  for (let i = 1; i <= 300; i++) { const a = ppm(), h = sol().ph; g().runDoser([p()]); jump = Math.max(jump, Math.abs(ppm() - a)); jumpPh = Math.max(jumpPh, Math.abs(sol().ph - h)); if (ppm() !== a || sol().ph !== h) done = i; }
+  ok(jump <= 6 && jumpPh <= 0.06 && done >= 30 && done <= 200 && Math.abs(sol().ph - 6.2) < 0.06 && Math.abs(ppm() / norm('vegetative') - 1) < 0.05, `плавно ${name}, ${liters} л`, `за ${done} с, шаг ${jump.toFixed(1)} ppm и ${jumpPh.toFixed(3)} pH, итог ${Math.round(ppm())} и ${sol().ph.toFixed(2)}`);
+}
+set({ ...PRO, tankPH: 7.4, tankNPK: { n: 105, p: 35, k: 70 } }); { const a = state(p()).text; for (let i = 0; i < 20; i++) g().runDoser([p()]); const b = sol().ph; for (let i = 0; i < 200; i++) g().runDoser([p()]); ok(/опускает pH/.test(a) && b < 7.2 && b > 6.8 && /держит/.test(state(p()).text), 'подпись говорит, чем занят', `${a} через 20 с ${b.toFixed(2)}`); }
+// Новая стадия: состав переходит плавно, бак ни разу не пустеет
+set(PRO); for (let i = 0; i < 300; i++) g().runDoser([p()]); { let low = 999, jump = 0, done = 0; const aim = N.getTankPlan([p('flowering')]), spent = used('fertilizer'); for (let i = 1; i <= 400; i++) { const a = ppm(); g().runDoser([p('flowering')]); low = Math.min(low, ppm()); jump = Math.max(jump, Math.abs(ppm() - a)); if (!done && N.ELEMENTS.every((el) => Math.abs(sol().npk[el] / aim[el] - 1) < 0.2)) done = i; }
+  ok(low > norm('vegetative') * 0.85 && jump < 12 && done > 20 && done < 250, 'смена стадии плавная', `не ниже ${Math.round(low)} ppm, шаг ${jump.toFixed(1)}, за ${done} с, вышло ${N.ELEMENTS.map((el) => Math.round(sol().npk[el])).join('/')} из ${N.ELEMENTS.map((el) => Math.round(aim[el])).join('/')}, ушло ${Math.round(used('fertilizer') - spent)} мл`); }
 // Сад считается на всех экранах: дозатор и климат не замирают, пока открыты настройки
 { const fs = await import('node:fs'), read = (f) => fs.readFileSync(root + '/src/' + f, 'utf8'); ok(/const GameClock[^]*usePlantGrowth\(\)[^]*function App/.test(read('App.tsx')) && !/usePlantGrowth/.test(read('pages/Garden.tsx')), 'сад живёт на всех экранах'); }
 // Старое сохранение: включаем один раз, потом слушаемся игрока

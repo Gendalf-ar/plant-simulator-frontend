@@ -9,9 +9,14 @@ import { readMeter } from '../utils/sensors';
 const EMPTY: NPK = { n: 0, p: 0, k: 0 };
 /** Регулятор pH рассчитан на бак в 5 литров: в большом баке нужно больше */
 const PH_LITERS = 5;
-/** Сколько миллилитров дозатор вносит за раз на каждые 10 литров бака */
-const DOSER_ML = 5;
-/** Столько шагов хватает, чтобы привести в порядок самый большой бак */
+/** Насколько дозатор меняет раствор за секунду. Настоящий капает понемногу и ждёт, пока всё перемешается */
+const PPM_SPEED = 5;
+const PH_SPEED = 0.02;
+/** Какую часть бака он за секунду заменяет чистой водой */
+const DILUTE_SPEED = 0.01;
+/** То же, когда меняется весь состав */
+const CHANGE_SPEED = 0.02;
+/** Долгое отсутствие считаем не дольше стольких шагов, но крупнее */
 const MAX_STEPS = 120;
 
 /** Поля экипировки, которые относятся к баку */
@@ -81,48 +86,56 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
     change({ tankNPK: next, tankTDS: getPpm(next), tankPH: TAP_PH + (ph - TAP_PH) * keep, tankFertilizerAmount: (get().selectedEquipment.tankFertilizerAmount ?? 0) * keep });
   };
 
+  // Начатое доводим до цели, а не до края допуска, иначе дозатор включался бы каждую минуту
+  let fixing: 'up' | 'down' | null = null;
+  let isDiluting = false;
+  let isChanging = false;
+
   /** Один шаг дозатора: сначала крепость, потом pH. Говорит, было ли что исправлять */
-  const stepDoser = (plants: Eaters): boolean => {
+  const stepDoser = (plants: Eaters, seconds: number): boolean => {
     const eq = get().selectedEquipment;
     const { tankWater = 0 } = eq;
     if (!eq.autoFertilizerId || !eq.autoFertilizerEnabled || tankWater <= 0) return false;
 
-    const portion = DOSER_ML * Math.max(1, tankWater / 10);
     const goal = getDoserAim(eq, plants);
     if (goal) {
       const stock = getDoserStock(eq, get().inventory);
       const { aim, maxPpm, isPro } = goal;
+      isChanging = isStaleMix(get().getSolution().npk, aim, isPro, tankWater, stock, isChanging);
+      // Старый раствор уходит понемногу, и тут же добавляется новый: пустой воды растения не видят
+      if (isChanging) dilute(Math.max(0, 1 - CHANGE_SPEED * seconds));
       const { npk } = get().getSolution();
       const ppm = readMeter(getPpm(npk), eq.autoTDSMeterId);
-      if (isStaleMix(npk, aim, isPro, tankWater, stock)) {
-        dilute(0);
-        return true;
-      }
-      if (ppm > maxPpm) {
-        dilute(getPpm(aim) / getPpm(npk));
+      isDiluting = ppm > maxPpm || (isDiluting && ppm > Math.ceil(getPpm(aim)));
+      if (isDiluting) {
+        // Делим на показание датчика: по нему же дозатор решает, пора ли закончить
+        dilute(Math.max(getPpm(aim) / ppm, 1 - DILUTE_SPEED * seconds));
         return true;
       }
       // Датчик округляет показания, поэтому точный прибор держит раствор ближе к норме
       const dose = ppm < Math.floor(getPpm(aim)) ? chooseDose(npk, aim, tankWater, stock) : null;
       if (dose) {
-        get().addFertilizerToTank(dose.config.id, Math.min(portion, dose.ml));
+        get().addFertilizerToTank(dose.config.id, Math.min(((isChanging ? 2 : 1) * PPM_SPEED * seconds) / getPpm(getPpmPerMl(dose.config, tankWater)), dose.ml));
         return true;
       }
     }
 
     const acid = getDoserPH(eq);
-    if (!acid) return false;
+    if (!acid) return isChanging;
     const { ph } = get().getSolution();
     const diff = acid.target - (readMeter(ph, eq.autoPHMeterId) || ph);
-    if (Math.abs(diff) < acid.spare - 0.001) return false;
     const type = diff > 0 ? 'up' : 'down';
+    // Перешли цель или дошли до неё – хватит
+    if (Math.abs(diff) < 0.005 || fixing !== type) fixing = null;
+    if (Math.abs(diff) >= acid.spare - 0.001) fixing = type;
+    if (!fixing) return isChanging;
     const adjuster = EQUIPMENT_SHOP.phAdjusters
       .filter((a) => a.type === type)
       .sort((a, b) => b.strength - a.strength)
       .flatMap((config) => get().inventory.filter((i) => i.id === config.id && i.quantity > 0).map((item) => ({ config, item })))[0];
-    if (!adjuster) return false;
-    const ml = (Math.abs(diff) * tankWater) / (adjuster.config.strength * PH_LITERS);
-    get().addPHAdjuster(adjuster.config.id, Math.min(portion, ml, adjuster.item.quantity));
+    if (!adjuster) return isChanging;
+    const ml = (Math.min(Math.abs(diff), PH_SPEED * seconds) * tankWater) / (adjuster.config.strength * PH_LITERS);
+    get().addPHAdjuster(adjuster.config.id, Math.min(ml, adjuster.item.quantity));
     return true;
   };
 
@@ -220,7 +233,7 @@ export const createTank = <T extends Owner>(setState: StoreApi<T>['setState'], g
     runDoser: (plants, seconds = 1) => {
       // Дозатор работал и пока игра была закрыта
       const steps = Math.min(MAX_STEPS, Math.max(1, Math.round(seconds)));
-      for (let i = 0; i < steps && stepDoser(plants); i++);
+      for (let i = 0; i < steps && stepDoser(plants, Math.max(1, seconds / steps)); i++);
     },
 
     setAutoFertilizerByPlan: (byPlan) => change({ autoFertilizerByPlan: byPlan }),
