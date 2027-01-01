@@ -2,7 +2,7 @@
 import { getNow } from './clock';
 import type { PlantState, PlantStage } from '../types/plant';
 import { PlantStage as PlantStageEnum } from '../types/plant';
-import type { Cooler, CO2Generator, VariableExhaust, Humidifier, Pot } from '../types/equipment';
+import type { Cooler, VariableExhaust, Humidifier, Pot } from '../types/equipment';
 import { IDEAL_CONDITIONS, DAY_DURATION_SECONDS } from './constants';
 import { SIMULATION } from '../config/simulation';
 import { FLOWERING_HOURS, getDayLength, getDaylight, getLightHours, isLightCurrentlyOn } from './lighting';
@@ -31,7 +31,8 @@ import { getLifeStage } from './lifeStage';
 import { isGreenhouse } from './place';
 import { getExposure, getGround, getStormAir, getStormGrowth, getStormShare, getStormThirst, isStormOn, isThreat, RAIN_PER_MINUTE } from './storm';
 import { getOutdoorTemperature, getStreetTemperature, getWeather } from './weather';
-import { getExhaustExchange, getLeak, getThermostatHeat, getWallLoss, stepAir, warmHumidity } from './air';
+import { getExhaustExchange, getGasCeiling, getLeak, getThermostatHeat, getWallLoss, stepAir, warmHumidity } from './air';
+import type { GasFlow } from './air';
 
 // ========== ДОСТУП К ПАРАМЕТРАМ СИМУЛЯЦИИ ==========
 const air = SIMULATION.air;
@@ -52,7 +53,7 @@ const evaporationFactorByStage: Record<PlantStage, number> = {
 const STALE_CO2 = 40;
 
 /** До какого CO₂ работает генератор, если датчика или контроллера нет */
-const CO2_WITHOUT_SENSOR = 650;
+export const CO2_WITHOUT_SENSOR = 650;
 /** Ультрафиолет вредит, только если лампа почти не гаснет */
 const UV_SAFE_HOURS = 18;
 
@@ -336,13 +337,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
   }));
 
   // ---- 11. CO₂ генератор ----
-  let co2Boost = 0;
-  let co2Limit: number = air.co2Max;
+  let gas: GasFlow | undefined;
   let newCo2Remaining = co2Remaining;
   if (co2GeneratorId && co2Mode !== 'off') {
-    const invItem = inventory.find((item) => item.id === co2GeneratorId && item.type === 'equipment');
-    if (invItem && invItem.equipment && 'co2Boost' in invItem.equipment) {
-      const gen = invItem.equipment as CO2Generator;
+    // В старых сохранениях у купленного прибора записана прежняя подача, поэтому берём её из магазина
+    const gen = EQUIPMENT_SHOP.co2Generators.find((item) => item.id === co2GeneratorId);
+    if (gen) {
       let shouldRun = false;
       if (co2Mode === 'on') {
         if (newCo2Remaining > 0) shouldRun = true;
@@ -356,9 +356,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
         }
       }
       if (shouldRun) {
-        // Автоматика закрывает клапан у цели, а в ручном режиме газ идёт без остановки
-        co2Boost = gen.co2Boost * volumeFactor * seconds;
-        if (co2Mode === 'auto') co2Limit = hasCo2Sensor && climateControllerId && targetCo2 !== null ? targetCo2 : CO2_WITHOUT_SENSOR;
+        // Автоматика прикрывает клапан у цели, а в ручном режиме газ идёт в полную силу
+        const isManual = co2Mode === 'on';
+        gas = {
+          target: isManual ? Infinity : hasCo2Sensor && climateControllerId && targetCo2 !== null ? targetCo2 : CO2_WITHOUT_SENSOR,
+          maxFlow: gen.co2Boost * volumeFactor,
+        };
         const drain = seconds / 3600;
         newCo2Remaining = Math.max(0, newCo2Remaining - drain);
       }
@@ -398,11 +401,12 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
     transpiration: (transpiration + (onStreet && season === 'winter' ? air.groundMoisture : 0)) * volumeFactor,
     mist: humidifierEffect,
     co2Flow: co2Flow * volumeFactor,
+    gas,
     seconds,
   });
   const newCommonTemp = next.temperature;
   const newCommonHumidity = next.humidity;
-  const newCommonCo2 = next.co2 < co2Limit ? Math.min(co2Limit, next.co2 + co2Boost) : next.co2;
+  const newCommonCo2 = next.co2;
 
   // ---- 13а. Непогода ----
   const ground = getGround(boxId);
@@ -420,6 +424,7 @@ export const updatePlants = (plants: PlantState[]): PlantState[] => {
       co2: newCommonCo2,
       at: getNow(),
       hasAirflow,
+      ...(gas && { gasCeiling: getGasCeiling(outside.co2, exchange, co2Flow * volumeFactor, gas.maxFlow) }),
     }
   });
 

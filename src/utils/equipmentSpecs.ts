@@ -29,7 +29,7 @@ const NUMBERS: Record<string, [string, Format]> = {
   plantSlots: ['Мест для растений', plain],
   coolingPower: ['Охлаждение', plain],
   heatingPower: ['Мощность', (v) => `${v / 1000} кВт`],
-  co2Boost: ['CO₂', (v) => `+${v} ppm`],
+  co2Boost: ['Подача CO₂', (v) => `до ${v} ppm в секунду в боксе на 200 л`],
   durationHours: ['Работает', (v) => `${v} ч`],
   capacity: ['Бак', (v) => `${v} л`],
   tankLiters: ['Бак', (v) => `${v} л`],

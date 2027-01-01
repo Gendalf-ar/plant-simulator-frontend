@@ -182,6 +182,8 @@ export interface Climate {
   co2: number;
   /** Каким был бы воздух без непогоды. Есть, только пока она идёт */
   calm?: { temperature: number; humidity: number };
+  /** Выше этого CO₂ не поднимется: остальное унесёт вентиляция. Есть, только пока газ идёт */
+  gasCeiling?: number;
   /** Когда климат считали в последний раз */
   at?: number;
 }

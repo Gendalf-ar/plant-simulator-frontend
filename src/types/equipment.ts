@@ -159,6 +159,7 @@ export interface CO2Generator {
   id: string;
   name: string;
   type: 'bag' | 'cylinder';
+  /** Сколько ppm в секунду даёт открытый клапан в боксе на 200 литров */
   co2Boost: number;
   durationHours: number;
   price: number;

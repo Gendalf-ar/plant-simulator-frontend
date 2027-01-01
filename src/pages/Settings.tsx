@@ -16,6 +16,7 @@ import { getClimateTargets, hasAutoTargets } from '../utils/climateTargets';
 import { isGreenhouse } from '../utils/place';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { TankSolution } from '../components/Garden/TankSolution';
+import { GasNote } from '../components/Garden/GasNote';
 import { usePlantStore } from '../store/plantStore';
 import { getBestLightHours } from '../utils/growthTime';
 import { pickFertilizer } from '../utils/feeding';
@@ -721,7 +722,7 @@ export const Settings = () => {
                 <SectionHeader section="co2" icon="equipment.co2" label={co2Item.name} />
                 <SectionContent section="co2">
                   <p className="text-sm text-surface-600 dark:text-surface-300">
-                    +{co2Data.co2Boost} ppm
+                    Газ набирается постепенно, а вентиляция часть уносит.
                     <br />
                     Остаток: {co2Remaining > 0 ? `${Math.round(co2Remaining)} ч` : 'пусто'}
                   </p>
@@ -739,6 +740,7 @@ export const Settings = () => {
                   </Button>
                   <div className="mt-3">
                     <NumberStepper label="Уровень CO₂" unit="ppm" value={selectedEquipment.targetCo2} min={300} max={1500} step={50} start={800} onChange={setTargetCo2} onClear={() => setTargetCo2(null)} />
+                    <GasNote target={autoTargets.co2} />
                   </div>
                   <div className="flex gap-2 mt-2">
                     <Button

@@ -44,6 +44,8 @@ interface Thermostat { target: number; temperature: number; outside: number; hea
 export const getThermostatHeat = ({ target, temperature, outside, heatRate, heat, maxHeat, maxCool }: Thermostat): number =>
   Math.max(-maxCool, Math.min(maxHeat, heatRate * (target - outside) - heat + (target - temperature) * AIR.thermostat));
 
+export interface GasFlow { target: number; maxFlow: number }
+
 export interface AirChange {
   /** Воздух вокруг бокса */
   outside: Air;
@@ -58,6 +60,8 @@ export interface AirChange {
   mist: number;
   /** Растения: меньше нуля – забирают CO₂, больше – выдыхают, ppm в секунду */
   co2Flow: number;
+  /** Открытый баллон: до какого уровня и не больше скольких ppm в секунду он даёт */
+  gas?: GasFlow;
   seconds: number;
 }
 
@@ -65,8 +69,25 @@ export interface AirChange {
 const settle = (value: number, balance: number, rate: number, seconds: number): number =>
   balance + (value - balance) * Math.exp(-rate * seconds);
 
+/** Выше этого газ не поднимется: столько же вытяжка и щели уносят, сколько даёт баллон */
+export const getGasCeiling = (outside: number, exchange: number, co2Flow: number, maxFlow: number): number =>
+  Math.min(AIR.co2Max, outside + (maxFlow + co2Flow) / exchange);
+
+/** CO₂ через несколько секунд. Клапан возмещает то, что уносит вентиляция, и прикрывается у цели, поэтому газ набирается постепенно */
+const stepCo2 = (co2: number, { outside, exchange, co2Flow, gas, seconds }: Pick<AirChange, 'outside' | 'exchange' | 'co2Flow' | 'gas' | 'seconds'>): number => {
+  if (!gas) return settle(co2, outside.co2 + co2Flow / exchange, exchange, seconds);
+  let level = co2;
+  // Клапан всё время подстраивается, поэтому длинный шаг делим на секунды
+  for (let left = seconds; left > 0; left -= 1) {
+    const need = exchange * (gas.target - outside.co2) - co2Flow + (gas.target - level) * AIR.co2Valve;
+    const flow = Math.min(gas.maxFlow, Math.max(0, need));
+    level = settle(level, outside.co2 + (co2Flow + flow) / exchange, exchange, Math.min(1, left));
+  }
+  return level;
+};
+
 /** Воздух в боксе через несколько секунд. Вытяжка не «убавляет» влагу, тепло и CO₂, а меняет воздух на тот, что снаружи */
-export const stepAir = (air: Air, { outside, exchange, wallLoss, heat, transpiration, mist, co2Flow, seconds }: AirChange): Air => {
+export const stepAir = (air: Air, { outside, exchange, wallLoss, heat, transpiration, mist, co2Flow, gas, seconds }: AirChange): Air => {
   const heatRate = exchange + wallLoss;
   const temperature = settle(air.temperature, outside.temperature + heat / heatRate, heatRate, seconds);
 
@@ -80,6 +101,6 @@ export const stepAir = (air: Air, { outside, exchange, wallLoss, heat, transpira
   return {
     temperature,
     humidity: Math.min(100, Math.max(0, humidity)),
-    co2: Math.min(AIR.co2Max, Math.max(AIR.co2Min, settle(air.co2, outside.co2 + co2Flow / exchange, exchange, seconds))),
+    co2: Math.min(AIR.co2Max, Math.max(AIR.co2Min, stepCo2(air.co2, { outside, exchange, co2Flow, gas, seconds }))),
   };
 };
