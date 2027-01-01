@@ -28,6 +28,7 @@ export interface GameProgress {
   labRescued?: string[];
   labNotes?: { at: number }[];
   labWeek?: { week: number; tries: number } | null;
+  labCases?: Record<string, { wrong: number[]; isSolved?: boolean }>;
   frame?: string | null;
   gearKits?: { id: string; at: number }[];
   gardenPlaces?: number;

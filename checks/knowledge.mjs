@@ -21,9 +21,10 @@ const g=()=>G.getState(),good={temperature:24,humidity:60,co2:420},find=(o={},se
  ok(ids.every(i=>['a1','b22','c333'].every(p=>{const o=X.getOptions(p,i,[i]);return o.length===3&&o.includes(i)&&new Set(o).size===3})),'right answer is always offered');
  ok(!X.getOptions('a','hot',['hot','dry']).includes('dry'),'another real trouble is not a wrong answer')}
 // ступени
-{const n={labBook:null,labRescued:[],practice:{}},st=(o,t='water')=>Z.getKnowledge({...n,...o},t);
+{const n={labBook:null,labRescued:[],practice:{},labCases:{}},st=(o,t='water')=>Z.getKnowledge({...n,...o},t);
  ok(st({}).step===0&&st({}).left===1,'newcomer');ok(st({labBook:{laws:{flood:['x']}}}).step===1,'one law');ok(st({labBook:{laws:{flood:['x','y'],drought:['x']}}}).step===2,'proved law');ok(st({labRescued:['aphids']},'pests').step===1,'patient');
  const all={laws:Object.fromEntries(DISCOVERIES.map(d=>[d.id,['x','y']]))};ok(K.THEMES.every(t=>st({labBook:all},t.id).step===3&&st({labBook:all},t.id).left===null),'lab alone is enough for every theme');
+ ok(st({labCases:{care:{wrong:[0],isSolved:true}}}).step===1&&st({labCases:{care:{wrong:[0]}}}).step===0,'solved case');
  ok(st({practice:{air:{count:3,day:''}}},'air').step===2,'garden alone gives understanding, not foresight');
  ok(Z.findGrown(n,{...n,labRescued:['cold']}).map(x=>x.id+x.step).join()==='air1','new step is noticed')}
 // осмотр

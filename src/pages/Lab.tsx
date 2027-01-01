@@ -20,6 +20,8 @@ import { decodeReview } from '../utils/careLog';
 import { createBushPlan, createCarePlan, createPlan, getOrdinaryBush } from '../utils/labPlan';
 import { readBook } from '../utils/labStudy';
 import { decodeCare, decodePlan, decodeWeek } from '../utils/labShare';
+import { Case, CaseCard, CaseList } from '../components/Lab/Case';
+import { getOpenCases } from '../data/labCases';
 import type { CloneLine } from '../store/clones';
 import type { LabNote } from '../store/lab';
 
@@ -74,14 +76,16 @@ export const Lab = () => {
   const lesson = LESSONS.find((l) => l.id === params.get('lesson'));
   const [own, setOwn] = useState<{ plan: ExperimentPlan; isRunning: boolean; run: number }>(() => ({ plan: planClone(clones.find((c) => c.id === params.get('clone'))) ?? createPlan(), isRunning: false, run: 0 }));
   const patient = PATIENTS.find((p) => p.id === params.get('patient'));
+  const task = getOpenCases().find((c) => c.id === params.get('case'));
+  const openCase = (id: string) => open({ case: id });
   const nextPatient = PATIENTS.find((p) => p.id !== patient?.id && !labRescued.includes(p.id));
   const code = params.get('try');
   const shared = useMemo(() => decodePlan(code), [code]);
   const reviewCode = params.get('review');
   const review = useMemo(() => decodeReview(reviewCode), [reviewCode]);
   const invite = decodeWeek(code);
-  const isWeekly = !lesson && !patient && (invite !== null || params.has('week'));
-  const isOwn = !lesson && !patient && params.has('own');
+  const isWeekly = !lesson && !patient && !task && (invite !== null || params.has('week'));
+  const isOwn = !lesson && !patient && !task && params.has('own');
   const tab = params.get('tab') ?? 'lessons';
 
   const open = (next: Record<string, string>) => {
@@ -111,6 +115,7 @@ export const Lab = () => {
       <Button variant="outline" className="w-full" onClick={() => openOwn(createCarePlan())}>Сравнить уход по этапам</Button>
 
       <WeeklyCard onOpen={() => open({ week: '1' })} />
+      <CaseCard onOpen={openCase} />
 
       <div className="flex gap-1.5" role="group" aria-label="Что показать">
         {([['lessons', 'Уроки'], ['book', 'Книга'], ['rescue', 'Больные'], ['journal', 'Журнал']] as const).map(([key, label]) => (
@@ -144,6 +149,8 @@ export const Lab = () => {
           </ul>
         </Card>
       )}
+
+      {tab === 'rescue' && <CaseList onOpen={openCase} />}
 
       {tab === 'journal' && labNotes.length === 0 && <Card><p className="text-sm text-surface-700 dark:text-surface-200">Здесь появятся ваши опыты: условия и чем всё закончилось.</p></Card>}
       {tab === 'journal' && labNotes.length > 0 && (
@@ -181,13 +188,15 @@ export const Lab = () => {
     <div className="min-h-screen bg-gradient-green pb-28">
       <div className="mx-auto max-w-md space-y-4 px-4 py-6">
         <div className="flex items-center gap-3">
-          {(lesson || patient || review || isOwn || shared || isWeekly) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
-          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : review ? 'Разбор урожая' : isWeekly ? 'Опыт недели' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
+          {(lesson || patient || task || review || isOwn || shared || isWeekly) && <button type="button" aria-label="Назад в лабораторию" onClick={() => open(patient || task ? { tab: 'rescue' } : {})} className="tile h-10 w-10 shrink-0"><Icon name="common.back" size="sm" /></button>}
+          <h1 className="page-title min-w-0 flex-1">{lesson ? lesson.title : patient ? 'Спасите растение' : task ? 'Что пошло не так?' : review ? 'Разбор урожая' : isWeekly ? 'Опыт недели' : isOwn ? 'Свой опыт' : shared ? 'Опыт от друга' : 'Лаборатория'}</h1>
         </div>
         {lesson ? (
           <Experiment key={lesson.id} plan={lessonPlans.get(lesson.id)!} onBack={() => open({})} onChange={() => openOwn(lessonPlans.get(lesson.id)!)} onNext={nextLesson && (() => open({ lesson: nextLesson.id }))} />
         ) : patient ? (
           <Rescue key={patient.id} patient={patient} onBack={() => open({ tab: 'rescue' })} onNext={nextPatient && (() => open({ patient: nextPatient.id }))} />
+        ) : task ? (
+          <Case key={task.id} task={task} onBack={() => open({ tab: 'rescue' })} />
         ) : review ? (
           <Review key={reviewCode} {...review} onBack={() => open({})} onChange={openOwn} />
         ) : isWeekly ? (

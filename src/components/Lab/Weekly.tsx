@@ -15,6 +15,7 @@ import { LabChart } from './LabChart';
 import { LabScene } from './LabScene';
 import { PlantBadge } from './PlantBadge';
 import { ShareButton } from './ShareButton';
+import { Stars } from './Stars';
 import { usePlayback } from './usePlayback';
 
 const TEXT = 'text-sm text-surface-700 dark:text-surface-200';
@@ -24,10 +25,6 @@ const LINK = 'w-full py-2 text-sm text-surface-600 underline underline-offset-2 
 const NAMES = ['Эта попытка', 'Ваш рекорд'];
 /** После стольких попыток без трёх звёзд появляется подсказка */
 const HINT_AFTER = 3;
-
-const Stars = ({ count }: { count: number }) => (
-  <span role="img" aria-label={`Звёзд: ${count} из ${MAX_STARS}`} className="text-lg leading-none tracking-wide text-amber-500">{'★'.repeat(count)}<span className="text-surface-300 dark:text-surface-600">{'★'.repeat(MAX_STARS - count)}</span></span>
-);
 
 /** Рекорд этой недели. Прошлая неделя уже не в счёт */
 const useRecord = (week: number) => {

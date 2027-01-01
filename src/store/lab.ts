@@ -33,6 +33,12 @@ export interface LabWeekRecord {
   tries: number;
 }
 
+/** Дело о погибшем растении: какие записи дневника проверили зря и найдена ли причина */
+export interface CaseResult {
+  wrong: number[];
+  isSolved?: boolean;
+}
+
 /** Больше в журнале не хранится: сохранение должно оставаться небольшим */
 const MAX_NOTES = 20;
 
@@ -44,9 +50,13 @@ export interface LabState {
   labRescued: string[];
   /** Опыт недели. null – игрок ещё не пробовал */
   labWeek: LabWeekRecord | null;
+  /** Дела «Что пошло не так», за которые игрок брался */
+  labCases: Record<string, CaseResult>;
   /** Книга открытий. null – ещё не заведена, читать через readBook */
   labBook: LabBook | null;
   addLabTry: (week: number, harvest: number, values: LabValues) => void;
+  /** Проверка одной записи дневника. Раскрытое дело уже не меняется */
+  checkSuspect: (id: string, index: number, isRight: boolean) => void;
   finishLesson: (id: string) => void;
   addRescued: (id: string) => void;
   /** Книгу открытий считает лаборатория: её законы не должны загружаться вместе со всей игрой */
@@ -60,12 +70,18 @@ export const createLab = <T extends LabState>(setState: StoreApi<T>['setState'],
     labNotes: [],
     labRescued: [],
     labWeek: null,
+    labCases: {},
     labBook: null,
     addLabTry: (week, harvest, values) => {
       const last = get().labWeek;
       const record = last?.week === week ? last : null;
       const isBetter = !record || harvest > record.harvest;
       set({ labWeek: { week, harvest: isBetter ? harvest : record.harvest, values: isBetter ? values : record.values, tries: (record?.tries ?? 0) + 1 } });
+    },
+    checkSuspect: (id, index, isRight) => {
+      const { [id]: old = { wrong: [] } } = get().labCases;
+      if (old.isSolved || old.wrong.includes(index)) return;
+      set({ labCases: { ...get().labCases, [id]: isRight ? { ...old, isSolved: true } : { wrong: [...old.wrong, index] } } });
     },
     addRescued: (id) => {
       if (!get().labRescued.includes(id)) set({ labRescued: [...get().labRescued, id] });

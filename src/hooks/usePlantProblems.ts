@@ -39,6 +39,7 @@ export const usePlantProblems = () => {
   const labBook = useGameStore((state) => state.labBook);
   const labRescued = useGameStore((state) => state.labRescued);
   const practice = useGameStore((state) => state.practice);
+  const labCases = useGameStore((state) => state.labCases);
   const exams = useGameStore((state) => state.exams);
   const { selectedEquipment, externalTemperature } = useGameStore.getState();
 
@@ -57,7 +58,7 @@ export const usePlantProblems = () => {
       const plantName = strain?.name || 'Неизвестное растение';
       const ideal = strain?.idealConditions;
       // Пока игрок не знает причины, показываем признак
-      const blur = (id: TroubleId, problem: PlantProblem): PlantProblem => (isMystery(plant, id, { labBook, labRescued, practice, exams })
+      const blur = (id: TroubleId, problem: PlantProblem): PlantProblem => (isMystery(plant, id, { labBook, labRescued, practice, labCases, exams })
         ? { ...problem, type: 'health', message: `${plantName}: ${TROUBLES[id].sign[0].toLowerCase()}${TROUBLES[id].sign.slice(1)}`, recommendation: 'Откройте растение и осмотрите его' } : problem);
 
       if (isDead(plant)) {
@@ -299,5 +300,5 @@ export const usePlantProblems = () => {
       nextLevel: level + 1,
       problemsAtNextLevel: sorted.filter(p => p.requiredLevel === level + 1).length,
     };
-  }, [plants, level, autoClimateActive, labBook, labRescued, practice, exams]);
+  }, [plants, level, autoClimateActive, labBook, labRescued, practice, labCases, exams]);
 };

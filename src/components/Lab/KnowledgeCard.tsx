@@ -10,13 +10,14 @@ const MUTED = 'text-xs text-surface-500 dark:text-surface-400';
 export const KnowledgeCard = ({ book }: { book: NonNullable<Learned['labBook']> }) => {
   const labRescued = useGameStore((s) => s.labRescued);
   const practice = useGameStore((s) => s.practice);
+  const labCases = useGameStore((s) => s.labCases);
   return (
     <Card>
       <h2 className="font-semibold text-surface-800 dark:text-surface-100">Мои знания</h2>
       <p className="mt-1 text-sm text-surface-700 dark:text-surface-200">Чем лучше вы знаете тему, тем больше видите в саду: нажмите на растение, и там будет ответ, что с ним.</p>
       <ul className="mt-2 divide-y divide-surface-100 dark:divide-surface-700">
         {THEMES.map(({ id, name }) => {
-          const { step, left } = getKnowledge({ labBook: book, labRescued, practice }, id);
+          const { step, left } = getKnowledge({ labBook: book, labRescued, practice, labCases }, id);
           return (
             <li key={id} className="py-2.5">
               <div className="flex items-center justify-between gap-3">

@@ -36,8 +36,8 @@ const Result = ({ patient, runs, cure, isRight, onRetry, onBack, onNext }: Resul
   const addRescued = useGameStore((s) => s.addRescued);
   const [isRoots, setIsRoots] = useState(false);
   const [grown] = useState(() => {
-    const { labBook, labRescued, practice } = useGameStore.getState();
-    const known = { labBook, practice };
+    const { labBook, labRescued, practice, labCases } = useGameStore.getState();
+    const known = { labBook, practice, labCases };
     return findGrown({ ...known, labRescued }, { ...known, labRescued: [...new Set([...labRescued, patient.id])] });
   });
   const maxDay = Math.max(...runs.map((run) => run.days));

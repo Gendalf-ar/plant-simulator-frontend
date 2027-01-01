@@ -26,7 +26,6 @@ import { usePlantCare } from '../hooks/usePlantCare';
 import { useTutorialStep } from '../hooks/useTutorial';
 import { getSettingsLink } from '../utils/settingsLink';
 import { ProfileLink } from '../components/Garden/ProfileLink';
-import { LabCard } from '../components/Lab/LabCard';
 import { Estate } from '../components/Garden/Estate';
 import { GardenSwitch } from '../components/Garden/GardenSwitch';
 import { SceneActions } from '../components/Garden/SceneActions';
@@ -54,6 +53,7 @@ const PantryChoice = lazyPart(() => import('../components/Kitchen/PantryChoice')
 const EquipmentListModal = lazyPart(() => import('../components/Modals/EquipmentListModal').then((m) => m.EquipmentListModal));
 const LeavingModal = lazyPart(() => import('../components/Garden/LeavingModal').then((m) => m.LeavingModal));
 const WeatherModal = lazyPart(() => import('../components/Garden/WeatherModal').then((m) => m.WeatherModal));
+const LabCard = lazyPart(() => import('../components/Lab/LabCard').then((m) => m.LabCard));
 
 /** Поля под кнопками сверху и под меню снизу, в точках экрана */
 const MARGINS = { top: 56, bottom: 92 };
@@ -235,7 +235,7 @@ export const Garden = () => {
       <div ref={detailsRef} className="max-w-md mx-auto px-4 pt-4 scroll-mt-0">
         {tutorialStep && <TutorialCard step={tutorialStep} />}
         <div className="-mx-4 mb-3 empty:hidden"><HintCard /></div>
-        <LabCard />
+        <Suspense fallback={<div className="mb-3 h-20 rounded-xl bg-white shadow-card dark:bg-surface-800" />}><LabCard /></Suspense>
         <HarvestKit />
         <CopperCan plants={displayPlants} />
         <HelpersCard />

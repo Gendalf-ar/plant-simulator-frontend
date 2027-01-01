@@ -2,13 +2,13 @@ import type { AilmentId } from './ailments';
 
 export type Theme = 'water' | 'food' | 'air' | 'light' | 'pests';
 
-/** Темы знаний. laws – законы из книги открытий, patients – больные из лаборатории. Здесь только их имена: сами законы загружаются вместе с лабораторией */
-export const THEMES: { id: Theme; name: string; laws: string[]; patients: string[] }[] = [
-  { id: 'water', name: 'Вода', laws: ['flood', 'drought', 'rhythm', 'spare', 'thirst'], patients: ['flood', 'drought'] },
-  { id: 'food', name: 'Питание', laws: ['hunger', 'burn', 'less', 'nearly', 'acid', 'alkaline', 'window', 'stock'], patients: ['burn', 'hunger', 'ph'] },
-  { id: 'air', name: 'Воздух', laws: ['cold', 'heat', 'mild', 'dryair', 'damp'], patients: ['cold'] },
-  { id: 'light', name: 'Свет', laws: ['dark', 'enough', 'shortday', 'anyday'], patients: ['dark'] },
-  { id: 'pests', name: 'Болезни и вредители', laws: ['aphids', 'delay', 'bloomdamp'], patients: ['mold', 'aphids'] },
+/** Темы знаний. laws – законы из книги открытий, patients – больные из лаборатории, cases – раскрытые дела. Здесь только их имена: сами законы загружаются вместе с лабораторией */
+export const THEMES: { id: Theme; name: string; laws: string[]; patients: string[]; cases: string[] }[] = [
+  { id: 'water', name: 'Вода', laws: ['flood', 'drought', 'rhythm', 'spare', 'thirst'], patients: ['flood', 'drought'], cases: ['care', 'holiday'] },
+  { id: 'food', name: 'Питание', laws: ['hunger', 'burn', 'less', 'nearly', 'acid', 'alkaline', 'window', 'stock'], patients: ['burn', 'hunger', 'ph'], cases: ['well', 'triple', 'bottle'] },
+  { id: 'air', name: 'Воздух', laws: ['cold', 'heat', 'mild', 'dryair', 'damp'], patients: ['cold'], cases: ['balcony', 'heater'] },
+  { id: 'light', name: 'Свет', laws: ['dark', 'enough', 'shortday', 'anyday'], patients: ['dark'], cases: ['lamp', 'corner'] },
+  { id: 'pests', name: 'Болезни и вредители', laws: ['aphids', 'delay', 'bloomdamp'], patients: ['mold', 'aphids'], cases: ['bouquet', 'window'] },
 ];
 
 /** Ступени знания: сколько шагов нужно для каждой и что она даёт */

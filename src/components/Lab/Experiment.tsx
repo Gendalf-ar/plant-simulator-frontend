@@ -63,7 +63,7 @@ export const Experiment = ({ plan, onBack, onChange, onNext, labels: ownLabels, 
   // Книга и журнал до этого опыта: с ними сравниваем, что нового он показал
   const [past] = useState(() => {
     const game = useGameStore.getState();
-    return { book: readBook(game), notes: game.labNotes, labRescued: game.labRescued, practice: game.practice };
+    return { book: readBook(game), notes: game.labNotes, labRescued: game.labRescued, practice: game.practice, labCases: game.labCases };
   });
   const [guess, setGuess] = useState<number | null>(null);
   /** Прогноз для остальных растений. Делать его не обязательно */
