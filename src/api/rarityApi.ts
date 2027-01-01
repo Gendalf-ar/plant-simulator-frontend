@@ -3,7 +3,7 @@ import { request } from './http';
 export type RarityKind = 'seeds' | 'equipment' | 'decor' | 'frame';
 /** Код с таким подарком открывает бета-режим */
 export const BETA_CODE = 'beta';
-export type TokenSource = 'event' | 'contest' | 'help' | 'orders';
+export type TokenSource = 'event' | 'contest' | 'help' | 'orders' | 'recognized';
 
 export interface RarityOffer {
   id: string;

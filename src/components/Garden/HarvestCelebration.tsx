@@ -174,6 +174,8 @@ export const HarvestCelebration = ({ result, onClose }: { result: HarvestResult;
             <Icon name="status.quality" size="md" /> Новый уровень: {result.newLevel}
           </motion.p>
         )}
+        {result.isNamed && <p className="mt-2 text-sm font-bold text-surface-800 dark:text-surface-100">Вот и имя: это «{result.name}»</p>}
+        {result.foundUnnamed && <p className="mt-2 rounded-xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900">В урожае нашлось семя без названия! Посадите его и узнайте сорт.</p>}
         {result.rareSeed && (
           <p className="mt-3 text-sm font-medium text-surface-700 dark:text-surface-200"><Icon name="ui.rewards" size="sm" /> В корзине нашлось редкое семя</p>
         )}

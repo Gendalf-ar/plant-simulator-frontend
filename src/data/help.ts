@@ -12,7 +12,7 @@ import { COOL, ORDER_BONUS, ORDER_STRENGTH } from '../utils/scent';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'sprouting' | 'clones' | 'grafting' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'sprouting' | 'unnamed' | 'clones' | 'grafting' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -348,6 +348,17 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Не хотите возиться – сажайте семя сразу в землю, там оно тоже взойдёт.',
     ],
     link: { to: '/seeds', label: 'К блюдцу' },
+  },
+  {
+    id: 'unnamed', title: 'Семя без названия', icon: 'plant.seed',
+    text: [
+      'С 3 уровня в урожае изредка попадается семя со стёртой подписью. Какой это сорт, покажет само растение.',
+      'Посадите его и следите за приметами в окне растения. Вид куста виден рано, цвет и запах – только при созревании.',
+      'Сравните приметы с похожими сортами и назовите имя. Ответ один, но торопиться незачем: чем старше растение, тем больше видно.',
+      'Угадали – получите жетон для лавки редкостей и ещё одно семя этого сорта. Не угадали – урожай всё равно ваш, а имя узнаете при сборе.',
+      'Пыльцу и черенки такое растение даст, только когда у него появится имя.',
+    ],
+    link: { to: '/', label: 'В сад' },
   },
   {
     id: 'grafting', title: 'Прививка томатов', icon: 'plant.sprout',

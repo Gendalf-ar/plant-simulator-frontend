@@ -6,6 +6,7 @@ import { ExamBlock } from '../Plant/ExamBlock';
 import { findTroubles, isMystery } from '../../utils/exam';
 import type { AilmentId } from '../../data/ailments';
 import { TrainingBlock } from '../Plant/TrainingBlock';
+import { UnnamedBlock } from '../Plant/UnnamedBlock';
 import { GraftBlock } from '../Plant/GraftBlock';
 import { NatureBlock } from '../Plant/NatureBlock';
 import { getPlantLook } from '../../utils/plantLook';
@@ -207,6 +208,7 @@ export const PlantInfoModal = ({ plants, initialIndex, showRoots = false, onClos
 
         <div className="space-y-4">
           <FloodLine plant={plant} />
+          <UnnamedBlock key={`name-${plant.plantId}`} plant={plant} />
           <ExamBlock key={`exam-${plant.plantId}`} plant={plant} />
           {plant.diseases.filter((id) => !unknown.includes(id as AilmentId)).map((id) => <AilmentCard key={id} plant={plant} id={id} />)}
           {system && <HydroPanel plant={plant} system={system} />}

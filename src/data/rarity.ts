@@ -1,4 +1,4 @@
-import type { RarityKind, TokenSource } from '../api/rarityApi';
+import type { RarityInfo, RarityKind, TokenSource } from '../api/rarityApi';
 import { EQUIPMENT_SHOP } from '../config/equipment';
 import { RARE_STRAINS } from '../config/seeds/rare';
 import { findStrain } from '../config/seeds/registry';
@@ -48,5 +48,10 @@ export const SOURCE_LABELS: Record<TokenSource, { label: string; to: string }> =
   event: { label: 'Главный приз события недели', to: '/event' },
   contest: { label: 'Участие в турнире недели', to: '/contest' },
   orders: { label: 'Каждые три выполненных заказа', to: '/rewards?tab=orders' },
+  recognized: { label: 'Узнать сорт без названия', to: '/help?topic=unnamed' },
   help: { label: 'Полив сада друга', to: '/rewards?tab=friends' },
 };
+
+/** За узнанные сорта сервер пишет только после первого жетона, а знать о них нужно раньше */
+export const fillSources = (week: RarityInfo['week']): RarityInfo['week'] =>
+  (week.some((w) => w.source === 'recognized') ? week : [...week, { source: 'recognized', earned: 0, max: 2 }]);

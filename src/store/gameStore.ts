@@ -14,6 +14,8 @@ import type { ProcessingState } from './processing';
 import { createBreeding } from './breeding';
 import { createClones } from './clones';
 import { createTray } from './tray';
+import { createUnnamed } from './unnamed';
+import type { UnnamedState } from './unnamed';
 import type { TrayState } from './tray';
 import type { ClonesState } from './clones';
 import type { BreedingState } from './breeding';
@@ -191,7 +193,7 @@ export interface Climate {
   at?: number;
 }
 
-interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, TrayState, DecorState, EventState, HolidayState, RarityState, SoilState, StormState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
+interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, TrayState, UnnamedState, DecorState, EventState, HolidayState, RarityState, SoilState, StormState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -369,6 +371,7 @@ export const useGameStore = create<GameState>()(
       ...createBreeding<GameState>(set, get),
       ...createClones<GameState>(set, get),
       ...createTray<GameState>(set, get),
+      ...createUnnamed<GameState>(set, get),
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),
       ...createRarity<GameState>(set, get),

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BREEDING_LEVEL, canCross, formatGeneration, getAromaForecast, getAutoForecast, getDescent, getForecast, getStability, MAX_SEEDS, MIN_SEEDS } from '../../config/seeds/breeding';
 import { isHerb } from '../../config/seeds/waves';
 import { findStrain } from '../../config/seeds/registry';
+import { isUnnamed } from '../../config/seeds/unnamed';
 import { SCENTS } from '../../config/seeds/scents';
 import type { SeedStrain } from '../../config/seeds/types';
 import { TRAITS } from '../../data/traits';
@@ -121,7 +122,7 @@ export const BreedingBlock = ({ plant }: { plant: PlantState }) => {
   const { success } = useNotification();
   const strain = findStrain(plant.strainId);
   const isFlowering = plant.stage === 'flowering' && plant.health > 0;
-  if (!strain || isHerb(plant.variety) || profile.level < BREEDING_LEVEL || (plant.stage === 'fruiting' && !plant.pollinated)) return null;
+  if (!strain || isUnnamed(strain.id) || isHerb(plant.variety) || profile.level < BREEDING_LEVEL || (plant.stage === 'fruiting' && !plant.pollinated)) return null;
 
   const isPollenFull = (pollen[plant.strainId] ?? 0) >= MAX_POLLEN;
   const isBankFull = ownStrains.length >= MAX_OWN_STRAINS;

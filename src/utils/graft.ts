@@ -1,6 +1,7 @@
 import { expressTrait } from '../config/seeds/genetics';
 import type { TraitKey } from '../config/seeds/genetics';
 import type { SeedStrain } from '../config/seeds/types';
+import { isUnnamed } from '../config/seeds/unnamed';
 import type { PlantGraft, PlantNature } from '../types/plant';
 import { PlantVariety } from '../types/plant';
 
@@ -24,7 +25,7 @@ export const GRAFT_KEYS = ['crop', 'speed', 'hardy', 'thrift'] as const;
 
 /** Прививают только томаты и только на другой сорт */
 export const canGraft = (scion: SeedStrain | undefined, root: SeedStrain | undefined): boolean =>
-  !!scion && !!root && scion.id !== root.id && scion.category === PlantVariety.TOMATO && root.category === PlantVariety.TOMATO;
+  !!scion && !!root && !isUnnamed(scion.id) && scion.id !== root.id && scion.category === PlantVariety.TOMATO && root.category === PlantVariety.TOMATO;
 
 /** −1…1, постоянно для пары: одни сорта ладят друг с другом лучше, чем другие */
 const getLuck = (pair: string): number => ([...pair].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 9973, 7) / 9973) * 2 - 1;

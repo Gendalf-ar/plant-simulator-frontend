@@ -1,6 +1,7 @@
 import type { PlantNature, PlantState } from '../types/plant';
 import { getStability } from '../config/seeds/breeding';
 import type { SeedStrain } from '../config/seeds/types';
+import { isUnnamed } from '../config/seeds/unnamed';
 import { isDead } from './flooding';
 import { getGraftShare } from './graft';
 import { isAutoflower } from './pots';
@@ -89,6 +90,7 @@ export const describeNature = (nature: PlantNature): string => {
 
 /** Почему с куста нельзя взять черенок. null – можно */
 export const getCutProblem = (plant: PlantState): string | null => {
+  if (isUnnamed(plant.strainId)) return 'Сначала узнайте, что это за сорт.';
   if (isAutoflower(plant)) return 'Автоцветы черенками не размножают: срезанная ветка того же возраста, что и куст, и сразу зацветёт крошечной.';
   if (plant.variety === 'sunflower') return 'Подсолнух черенками не размножают, только семенами.';
   if (isDead(plant)) return 'Растение погибло.';

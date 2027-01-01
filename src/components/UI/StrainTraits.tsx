@@ -3,6 +3,7 @@ import { FORM_NAMES, getDefaultForm } from '../../config/seeds/forms';
 import { expressColor, expressTrait } from '../../config/seeds/genetics';
 import { HABIT_NAMES } from '../../config/seeds/look';
 import { describeAroma } from '../../config/seeds/scents';
+import { isUnnamed } from '../../config/seeds/unnamed';
 import { TRAITS } from '../../data/traits';
 import type { SeedStrain } from '../../config/seeds/types';
 
@@ -12,6 +13,7 @@ const COLORS: Record<FruitColor, string> = {
 
 /** Коротко: чем сорт выделяется среди других */
 export const StrainBadges = ({ strain }: { strain: SeedStrain }) => {
+  if (isUnnamed(strain.id)) return null;
   const badges = TRAITS.flatMap(({ key, strong, weak }) => {
     const value = expressTrait(strain.genes[key]);
     if (value >= 4) return [{ text: strong, className: 'bg-green-100 text-green-900' }];

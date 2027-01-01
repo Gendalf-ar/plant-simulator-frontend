@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { m as motion, useReducedMotion } from 'framer-motion';
+import { isUnnamed } from '../config/seeds/unnamed';
 import { usePlantStore } from '../store/plantStore';
 import type { HarvestResult } from '../store/plantStore';
 import { useLearning } from '../hooks/useLearning';
@@ -105,6 +106,14 @@ export const Garden = () => {
   const handleHarvest = (plantId: string) => {
     const preview = previewHarvest(plantId);
     if (!preview) return;
+    const plant = plants.find((p) => p.plantId === plantId);
+    // После сбора гадать уже поздно
+    if (isUnnamed(plant?.strainId) && !plant?.guessed) {
+      setShowRoots(false);
+      setSelectedPlantId(plantId);
+      success('Сначала назовите сорт: приметы в окне растения');
+      return;
+    }
     const variety = preview.strain.category;
     if (variety === PlantVariety.WEED) return setChoosingId(plantId);
     const canCook = profile.level >= KITCHEN_LEVEL && isEdible(variety);

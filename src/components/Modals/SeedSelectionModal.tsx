@@ -9,6 +9,7 @@ import { SeedPacket } from '../Art/SeedPacket';
 import { Button, Icon } from '../UI';
 import { SoilChoice } from '../Soil/SoilChoice';
 import { chooseMix, getPotLiters } from '../../utils/soil';
+import { isUnnamed } from '../../config/seeds/unnamed';
 import { SeedShape } from '../Art/SeedShape';
 import { RootChoice } from '../Garden/RootChoice';
 import { getNow } from '../../utils/clock';
@@ -186,8 +187,8 @@ export const SeedSelectionModal = ({ onSelect, onClose, startMixId }: SeedSelect
                   <SeedPacket strainId={strain.id} className="w-12 h-12 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-surface-800 dark:text-surface-100">{strain.name}</p>
-                    <p className="text-xs text-gray-500">{count} шт. в инвентаре, растёт {formatGrowthTime(strain)}</p>
-                    {willRipenInSeason(season, day, strain) && (
+                    <p className="text-xs text-gray-500">{isUnnamed(strain.id) ? 'Подпись стёрлась. Вырастите и узнайте сорт по приметам' : `${count} шт. в инвентаре, растёт ${formatGrowthTime(strain)}`}</p>
+                    {!isUnnamed(strain.id) && willRipenInSeason(season, day, strain) && (
                       <p className="text-xs font-medium text-green-700 dark:text-green-400">Должен созреть в свой сезон: цена выше на {Math.round((SEASON_BONUS - 1) * 100)}%</p>
                     )}
                     {!canGrowIn(strain.category, boxId) && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Не для гроубокса: только улица или теплица</p>}

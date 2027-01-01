@@ -83,6 +83,8 @@ export interface PlantState {
   training?: PlantTraining;
   /** Нет у растений, посаженных до появления характера и новичками */
   nature?: PlantNature;
+  /** Какой сорт назвал игрок, если не угадал. none – не стал отвечать */
+  guessed?: string;
   /** Томат привит на корни другого сорта */
   graft?: PlantGraft;
   /** Сколько черенков с куста взято */

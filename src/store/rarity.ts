@@ -9,7 +9,7 @@ const MAX_WEEKS = 10;
 /** Вещи из лавки редкостей и то, за что сервер даёт жетоны. Часть игрового хранилища */
 export interface RarityState {
   /** По этим числам сервер начисляет жетоны */
-  activity: { orders: number; eventWeeks: number[] };
+  activity: { orders: number; eventWeeks: number[]; recognized?: number };
   countOrder: () => void;
   countEventPrize: (week: number) => void;
   /** Номера вещей с сервера, которые уже лежат в этом сохранении */

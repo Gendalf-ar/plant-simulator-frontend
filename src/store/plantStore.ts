@@ -23,6 +23,7 @@ import type { HarvestReward } from '../utils/harvestReward';
 import { getEquipSlot, getRequiredEquipmentLevel } from '../utils/equipSlot';
 import { applyFeeding, FEED_ML, isWellFed, pickFertilizer } from '../utils/feeding';
 import { findStrain } from '../config/seeds/registry';
+import { isUnnamed, toNamed } from '../config/seeds/unnamed';
 import { applyBooster, canBoost, getBoost } from '../utils/boosters';
 import { FROZEN_WEIGHT, getHarvestGrams } from '../utils/rosin';
 import { getPortions } from '../utils/cooking';
@@ -57,6 +58,10 @@ export interface HarvestResult extends HarvestReward {
   strainId: string;
   quality: number;
   rareSeed: boolean;
+  /** Сорт был неизвестен, и его имя открылось при сборе */
+  isNamed: boolean;
+  /** В урожае нашлось семя без подписи */
+  foundUnnamed: boolean;
   /** Семена от опыления */
   seeds: SeedLot[];
   /** Новый сорт в альбоме или рекорд качества */
@@ -144,6 +149,8 @@ interface PlantStore {
   getFreePotId: () => string | null;
   /** Все виды свободных горшков и систем, первым тот, что стоит в саду */
   getFreePotIds: () => string[];
+  /** Ответ на вопрос, что за сорт. null – игрок не знает. true – угадал */
+  nameStrain: (plantId: string, answer: string | null) => boolean;
   removePlant: (plantId: string) => void;
   updateHumidifierWater: (newWater: number) => void;
   getMaxPlants: () => number;
@@ -476,6 +483,9 @@ export const usePlantStore = create<PlantStore>()(
       },
 
       harvest: (plantId, keep) => {
+        const isHidden = isUnnamed(get().plants.find((p) => p.plantId === plantId)?.strainId);
+        // Имя неизвестного сорта открывается при сборе: дальше это обычный урожай
+        if (isHidden && get().previewHarvest(plantId)) set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, strainId: toNamed(p.strainId!) } : p)) }));
         const plant = get().plants.find((p) => p.plantId === plantId);
         const preview = get().previewHarvest(plantId);
         if (!plant || !preview) return null;
@@ -523,6 +533,8 @@ export const usePlantStore = create<PlantStore>()(
         const order = game.deliverHarvest(strain, quality);
         game.completeTutorialStep('harvest');
 
+        const foundUnnamed = game.findUnnamed(get().getAllPlants().some((p) => isUnnamed(p.strainId)));
+
         const level = useGameStore.getState().profile.level;
         return {
           coins: keep ? 0 : reward.coins,
@@ -533,6 +545,8 @@ export const usePlantStore = create<PlantStore>()(
           strainId: strain.id,
           quality,
           rareSeed,
+          isNamed: isHidden,
+          foundUnnamed,
           seeds,
           albumNews,
           inSeason,
@@ -666,7 +680,7 @@ export const usePlantStore = create<PlantStore>()(
       collectPollen: (plantId) => {
         const plant = get().plants.find((p) => p.plantId === plantId);
         const game = useGameStore.getState();
-        if (!plant || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || game.profile.level < BREEDING_LEVEL) return false;
+        if (!plant || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollenTaken || isUnnamed(plant.strainId) || game.profile.level < BREEDING_LEVEL) return false;
         if (!game.addPollen(plant.strainId, plant.nature)) return false;
         game.trackEvent({ kind: 'pollen' });
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollenTaken: true } : p)) }));
@@ -678,7 +692,7 @@ export const usePlantStore = create<PlantStore>()(
         const mother = findStrain(plant?.strainId);
         const father = findStrain(fatherId);
         const game = useGameStore.getState();
-        if (!plant || !mother || !father || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated) return false;
+        if (!plant || !mother || !father || isHerb(plant.variety) || plant.stage !== 'flowering' || plant.health <= 0 || plant.pollinated || isUnnamed(plant.strainId)) return false;
         if (!canCross(mother, father) || game.profile.level < BREEDING_LEVEL || game.ownStrains.length >= MAX_OWN_STRAINS) return false;
         const nature = fatherId === plant.strainId ? undefined : game.pollenNature[fatherId]?.[0];
         // Своей пыльцы у растения достаточно
@@ -686,6 +700,16 @@ export const usePlantStore = create<PlantStore>()(
         set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, pollinated: { fatherId, name, ...(nature && { nature }) } } : p)) }));
         game.trackEvent({ kind: 'pollinate' });
         return true;
+      },
+
+      nameStrain: (plantId, answer) => {
+        const plant = get().plants.find((p) => p.plantId === plantId);
+        if (!plant || plant.guessed || !isUnnamed(plant.strainId) || plant.health <= 0 || plant.stage === 'seed' || plant.stage === 'sprout') return false;
+        const real = toNamed(plant.strainId!);
+        const isRight = answer === real;
+        set((state) => ({ plants: state.plants.map((p) => (p.plantId === plantId ? { ...p, ...(isRight ? { strainId: real } : { guessed: answer ?? 'none' }) } : p)) }));
+        if (isRight) useGameStore.getState().noteRecognized(real);
+        return isRight;
       },
 
       removePlant: (plantId) => {

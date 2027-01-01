@@ -6,7 +6,7 @@ import { BetaCard } from '../components/UI/TrialCard';
 import { CodeCard } from '../components/Rarity/CodeCard';
 import { RarityPicture } from '../components/Rarity/RarityPicture';
 import { Button, Card, Icon, TabBar } from '../components/UI';
-import { describeRarity, SOURCE_LABELS } from '../data/rarity';
+import { describeRarity, fillSources, SOURCE_LABELS } from '../data/rarity';
 import { useNotification } from '../hooks/useNotification';
 import { useRarityStore } from '../store/rarityStore';
 import { getNow } from '../utils/clock';
@@ -92,7 +92,7 @@ export const RarityShop = () => {
             <Card>
               <h2 className="font-semibold text-surface-800 dark:text-surface-100">Как получить жетоны</h2>
               <ul className="mt-1">
-                {info.week.map(({ source, earned, max }) => (
+                {fillSources(info.week).map(({ source, earned, max }) => (
                   <li key={source} className="border-b border-surface-100 last:border-0 dark:border-surface-700">
                     <Link to={SOURCE_LABELS[source].to} className="flex items-center justify-between gap-3 py-2.5 text-sm text-surface-700 dark:text-surface-200">
                       <span>{SOURCE_LABELS[source].label}</span>

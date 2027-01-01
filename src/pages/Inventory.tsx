@@ -9,6 +9,7 @@ import { ImageWithFallback } from '../components/UI/ImageWithFallback';
 import { Button, Card, TabBar, Icon } from '../components/UI';
 import { useNotification } from '../hooks/useNotification';
 import { findStrain } from '../config/seeds/registry';
+import { isUnnamed } from '../config/seeds/unnamed';
 import { isRareItem } from '../data/rarity';
 import { HELPERS } from '../data/ailments';
 import { Link } from 'react-router-dom';
@@ -128,7 +129,7 @@ export const Inventory = () => {
     const canEquip = getEquipSlot(item.id) !== null;
     const requiredLevel = getRequiredLevel(item.id);
     const isLocked = playerLevel < requiredLevel;
-    const canSell = !isOwnStrain(item.id) && !isRareItem(item.id) && (!isEquippedItem || getSpareQuantity(item.id) > 0);
+    const canSell = !isOwnStrain(item.id) && !isUnnamed(item.id) && !isRareItem(item.id) && (!isEquippedItem || getSpareQuantity(item.id) > 0);
     const canSellAll = canSell && (getSellOffer(item.id)?.sparePacks ?? 0) > 1;
 
     return (

@@ -1,6 +1,8 @@
 import { getStrainLook } from '../../config/seeds/look';
 import { findStrain } from '../../config/seeds/registry';
+import { isUnnamed } from '../../config/seeds/unnamed';
 import { getSeedPacket } from './plantFrames';
+import { PlainPacket } from './PlainPacket';
 
 /** Цветная полоса на пакете, куда печатается название. Размеры в единицах снимка */
 const LABEL = { x: 17.2, y: 10.1, width: 31, height: 12.6 };
@@ -24,6 +26,8 @@ const splitName = (name: string): string[] => {
 export const SeedPacket = ({ strainId, className = '' }: { strainId: string; className?: string }) => {
   const look = getStrainLook(strainId);
   if (!look) return null;
+  // Картинка на пакете выдала бы сорт
+  if (isUnnamed(strainId)) return <PlainPacket className={className} />;
   const lines = splitName(findStrain(strainId)!.name);
   const longest = Math.max(...lines.map((line) => line.length));
   const size = Math.min(8.5, LABEL.height / (lines.length * LINE_HEIGHT), LABEL.width / (longest * CHAR_WIDTH));
