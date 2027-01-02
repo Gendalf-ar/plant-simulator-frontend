@@ -17,6 +17,7 @@ import { createTray } from './tray';
 import { createUnnamed } from './unnamed';
 import type { UnnamedState } from './unnamed';
 import type { TrayState } from './tray';
+import type { CitrusTree } from '../utils/citrus';
 import type { ClonesState } from './clones';
 import type { BreedingState } from './breeding';
 import { createDecor } from './decor';
@@ -194,6 +195,8 @@ export interface Climate {
 }
 
 interface GameState extends ProcessingState, DailyState, BreedingState, ClonesState, TrayState, UnnamedState, DecorState, EventState, HolidayState, RarityState, SoilState, StormState, TankState, MasteryState, GamesState, JournalState, KitchenState, LabState, KnowledgeState, GearKitsState, GardensState {
+  /** Домашние цитрусовые. Действия с ними лежат в store/citrus.ts */
+  trees: CitrusTree[];
   /** Режим разработчика: монеты не кончаются. Включает только сервер и только владельцу */
   devMode: boolean;
   /** Пробный сад бета-тестера: обычный отложен на сервере. Монеты кончаются, как у всех */
@@ -371,6 +374,7 @@ export const useGameStore = create<GameState>()(
       ...createBreeding<GameState>(set, get),
       ...createClones<GameState>(set, get),
       ...createTray<GameState>(set, get),
+      trees: [],
       ...createUnnamed<GameState>(set, get),
       ...createDecor<GameState>(set, get),
       ...createEvents<GameState>(set, get),

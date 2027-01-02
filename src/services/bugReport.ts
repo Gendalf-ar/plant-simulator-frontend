@@ -8,7 +8,7 @@ import { getStageLabel } from '../data/stageLabels';
 
 const SECTIONS: Record<string, string> = {
   '/': 'Сад', '/lab': 'Лаборатория', '/shop': 'Магазин', '/inventory': 'Инвентарь', '/settings': 'Настройки', '/rewards': 'Награды', '/profile': 'Профиль',
-  '/workshop': 'Мастерская', '/kitchen': 'Кухня', '/album': 'Альбом', '/decor': 'Украшения', '/mastery': 'Мастерство', '/games': 'Мини-игры',
+  '/workshop': 'Мастерская', '/kitchen': 'Кухня', '/trees': 'Зимний сад', '/album': 'Альбом', '/decor': 'Украшения', '/mastery': 'Мастерство', '/games': 'Мини-игры',
   '/event': 'Событие недели', '/friends': 'Сад друга', '/seeds': 'Свои сорта', '/contest': 'Турнир', '/help': 'Как играть',
   '/market': 'Барахолка', '/rarity': 'Лавка редкостей', '/soil': 'Смесь земли', '/wheel': 'Колесо удачи',
 };

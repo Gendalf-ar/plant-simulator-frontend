@@ -7,12 +7,13 @@ import { KITCHEN_LEVEL } from './recipes';
 import { SOIL_LEVEL } from './soil';
 import { MASTERY_LEVEL } from './mastery';
 import { DAILY_TRIES } from './games';
+import { CITRUS_LEVEL, TREE_SLOTS } from './citrusLevel';
 import { GARDEN_LEVEL, GARDEN_STEPS } from './gardens';
 import { COOL, ORDER_BONUS, ORDER_STRENGTH } from '../utils/scent';
 import { SEASON_BONUS, SEASON_DAYS } from './seasons';
 
 export type TopicId =
-  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'sprouting' | 'unnamed' | 'clones' | 'grafting' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
+  | 'helpers' | 'start' | 'lab' | 'water' | 'feeding' | 'soil' | 'soil-life' | 'hydro' | 'climate' | 'kits' | 'gardens' | 'weather' | 'storm' | 'health' | 'knowledge' | 'training' | 'crops' | 'neighbors' | 'harvest' | 'loupe' | 'leaving' | 'workshop' | 'scent' | 'kitchen' | 'breeding' | 'sprouting' | 'unnamed' | 'citrus' | 'clones' | 'grafting' | 'selection' | 'income' | 'wheel' | 'games' | 'rarity' | 'friends';
 
 export interface HelpTopic {
   id: TopicId;
@@ -359,6 +360,20 @@ export const HELP_TOPICS: HelpTopic[] = [
       'Пыльцу и черенки такое растение даст, только когда у него появится имя.',
     ],
     link: { to: '/', label: 'В сад' },
+  },
+  {
+    id: 'citrus', title: 'Зимний сад: цитрусовые', icon: 'nav.garden',
+    text: [
+      `С ${CITRUS_LEVEL} уровня в «Моей усадьбе» открыт зимний сад. В нём живут лимон, мандарин, кумкват, лайм, апельсин и грейпфрут. Второе место откроется на ${TREE_SLOTS[1]} уровне, третье на ${TREE_SLOTS[2]}.`,
+      'Дерево растёт по настоящему времени: до взрослого размера ему нужно около двух месяцев. Погибнуть оно не может. Без воды и питания просто замирает.',
+      'Поливайте, когда земля подсохла. Если лить воду в мокрую землю, корни устают и дерево растёт медленнее.',
+      'Плоды появляются на боковых ветках третьего порядка. Первую обрезку сделайте, как только отрастут новые побеги. Каждая следующая делает крону гуще, а урожай больше.',
+      'Мандарину, кумквату, апельсину и грейпфруту перед цветением нужен отдых на прохладной веранде, меньше суток или сутки. Лимону и лайму он не нужен.',
+      'Когда завяжутся плоды, решите, сколько оставить. Если оставить всё, плодов будет больше, но они мельче. Если немного, вырастут крупные и созреют раньше.',
+      'Размер дерева ограничивает горшок. Когда корни его заполнят, пересадите в кадку на один размер больше.',
+      'Спелые плоды не портятся, но пока они висят, дерево не зацветёт снова.',
+    ],
+    link: { to: '/trees', label: 'В зимний сад' },
   },
   {
     id: 'grafting', title: 'Прививка томатов', icon: 'plant.sprout',

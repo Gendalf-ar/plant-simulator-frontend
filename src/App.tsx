@@ -31,6 +31,7 @@ const Album = lazyPart(() => import('./pages/Album').then((m) => m.Album));
 const Contest = lazyPart(() => import('./pages/Contest').then((m) => m.Contest));
 const Workshop = lazyPart(() => import('./pages/Workshop').then((m) => m.Workshop));
 const Kitchen = lazyPart(() => import('./pages/Kitchen').then((m) => m.Kitchen));
+const Trees = lazyPart(() => import('./pages/Trees').then((m) => m.Trees));
 const SeedBank = lazyPart(() => import('./pages/SeedBank').then((m) => m.SeedBank));
 const Decor = lazyPart(() => import('./pages/Decor').then((m) => m.Decor));
 const Games = lazyPart(() => import('./pages/Games').then((m) => m.Games));
@@ -99,6 +100,7 @@ function App() {
               <Route path="/profile" element={<Profile />} />
               <Route path="/workshop" element={<Workshop />} />
               <Route path="/kitchen" element={<Kitchen />} />
+              <Route path="/trees" element={<Trees />} />
               <Route path="/album" element={<Album />} />
               <Route path="/decor" element={<Decor />} />
               <Route path="/mastery" element={<MasteryPage />} />

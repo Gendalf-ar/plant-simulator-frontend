@@ -7,6 +7,7 @@ import { findStrain } from '../config/seeds/registry';
 import type { ReadyReward } from '../hooks/useReadyRewards';
 import type { useGameStore } from '../store/gameStore';
 import type { PlantState } from '../types/plant';
+import type { TreeCall } from './citrus';
 import { countPossible, getStation } from './cooking';
 import { needsAiring } from './curing';
 import { blurNeed } from './exam';
@@ -91,6 +92,10 @@ const getStormTodo = ({ storm, selectedEquipment: gear }: GameState, plants: Pla
   };
 };
 
+const TREE_TITLES: Record<TreeCall, string> = {
+  water: 'Полейте дерево', ripe: 'Соберите цитрусы', thin: 'Решите, сколько завязи оставить', cool: 'Дереву нужна прохлада', warm: 'Верните дерево в тепло',
+};
+
 /** Что полезнее всего сделать сейчас. Сначала то, что уже ждёт игрока, потом идеи, чем заняться */
 export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyReward[], now: number, parked: PlantState[] = []): Todo[] => {
   const todo: (Todo | null | false)[] = [getPlantTodo(game, plants), getStormTodo(game, plants, now), getParkedTodo(game, parked, now)];
@@ -99,6 +104,13 @@ export const getTodo = (game: GameState, plants: PlantState[], rewards: ReadyRew
   todo.push(cooked.length > 0 && {
     id: 'cooked', image: getDishImage(cooked[0].recipeId), title: 'Заберите блюдо', isReady: true, to: '/kitchen',
     text: `${findRecipe(cooked[0].recipeId)?.name ?? 'Блюдо'}${cooked.length > 1 ? ` и ещё ${cooked.length - 1}` : ''}`,
+  });
+
+  const waiting = game.trees.filter((t) => t.call && t.call.at <= now);
+  const tree = waiting.find((t) => t.call?.what === 'ripe') ?? waiting[0];
+  todo.push(!!tree?.call && {
+    id: 'tree', image: `/images/citrus/fruit-${tree.kind}.webp`, title: TREE_TITLES[tree.call.what], isReady: true, to: '/trees',
+    text: waiting.length > 1 ? `В зимнем саду ждут: ${waiting.length}` : 'Оно в зимнем саду',
   });
 
   const airing = game.batches.filter((b) => needsAiring(b, now)).length;

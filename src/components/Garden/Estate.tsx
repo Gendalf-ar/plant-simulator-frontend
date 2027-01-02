@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DECOR, findDecor } from '../../data/decor';
+import { CITRUS_LEVEL } from '../../data/citrusLevel';
 import { findDishFor } from '../../data/dishOrders';
 import { getWeekEvent, TASKS_FOR_PRIZE } from '../../data/events';
 import { GARDEN_LEVEL, getNextStep } from '../../data/gardens';
@@ -57,7 +58,7 @@ const Place = ({ label, status, ready = 0, isLocked = false, to, onClick, childr
 
 /** Все места игры в одной сетке: видно, где что-то ждёт */
 export const Estate = () => {
-  const { event, orders, cooking, dishes, dishOrders, batches, ownStrains, decorOwned, profile, getGameTries, gardenPlaces } = useGameStore();
+  const { event, orders, cooking, dishes, dishOrders, batches, ownStrains, decorOwned, profile, getGameTries, gardenPlaces, trees } = useGameStore();
   const eventRewards = useGameStore(countAllRewards);
   const canSpin = useWheelReady();
   const now = useNow();
@@ -78,6 +79,7 @@ export const Estate = () => {
   const tries = getGameTries();
   const noKitchen = profile.level < KITCHEN_LEVEL;
   const noBreeding = profile.level < BREEDING_LEVEL;
+  const noTrees = profile.level < CITRUS_LEVEL && trees.length === 0;
   const noMarket = market?.isOpen !== true;
 
   return (
@@ -97,6 +99,9 @@ export const Estate = () => {
         </Place>
         <Place to="/kitchen" label="Кухня" isLocked={noKitchen} ready={cooked + givable} status={noKitchen ? `с ${KITCHEN_LEVEL} уровня` : cooking.length > cooked ? `готовится ${cooking.length - cooked}` : dishes.length > 0 ? `блюд ${dishes.length}` : 'свободна'}>
           <img loading="lazy" fetchPriority="low" src={getEquipmentImage('kitchen-stove')} alt="" className="h-11 w-11" />
+        </Place>
+        <Place to="/trees" label="Зимний сад" isLocked={noTrees} ready={trees.filter((t) => t.call && t.call.at <= now).length} status={noTrees ? `с ${CITRUS_LEVEL} уровня` : trees.length > 0 ? `деревьев ${trees.length}` : 'место для лимона'}>
+          <img loading="lazy" fetchPriority="low" src="/images/citrus/fruit-lemon.webp" alt="" className="h-11 w-11 object-contain" />
         </Place>
         <Place to="/workshop" label="Мастерская" ready={airing} status={dry > 0 ? `высохло ${dry}` : batches.length > 0 ? `партий ${batches.length}` : 'свободна'}>
           <img loading="lazy" fetchPriority="low" src={getEquipmentImage('press-neo')} alt="" className="h-11 w-11" />

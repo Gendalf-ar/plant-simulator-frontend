@@ -20,6 +20,7 @@ export interface GameProgress {
   clones?: { id: string; name: string; cuttings: number }[];
   tray?: { seeds: { id: string }[] };
   graftsKnown?: string[];
+  trees?: { id: string; acts: number }[];
   /** Чему игрок научился в саду */
   practice?: Record<string, { count: number; day: string }>;
   decorOwned?: string[];
